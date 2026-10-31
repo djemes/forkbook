@@ -67,6 +67,7 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 - 2026-10-31 · **Delete undo keeps the deleted recipe in memory** while the snackbar shows (owner, Phase 1), instead of a soft-delete column every query would have to filter. If the app is killed in those seconds, the delete stands. The cover file is deleted only after the undo window.
 - 2026-10-31 · **Search index is maintained by the repository,** not SQL triggers: one FTS4 row is built from four tables (recipe, ingredients, tags), so it's rewritten in the same transaction as each recipe write. unicode61 folds case and accents ("creme" finds "Crème").
 - 2026-10-31 · **detekt skips `TooManyFunctions` for `@Dao` interfaces** (`config/detekt/detekt.yml`): a DAO is one function per query. Not a baseline entry; other classes are still checked.
+- 2026-10-31 · **List and detail sit side by side from 840 dp wide** (Material's list-detail default; owner left it to the session, Phase 1). Landscape tablets show both panes. Portrait tablets (≈800 dp) show the list, then the recipe full-width with ingredients and steps in two columns: two panes there would leave the recipe about 400 dp, narrower than a phone. NAV-3 updated.
 
 ## Open
 | # | Question | When |
