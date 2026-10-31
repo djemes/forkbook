@@ -31,7 +31,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -66,22 +65,23 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val basis = MutableStateFlow(NutritionBasis.SERVING)
     private val picker = MutableStateFlow<PickerState?>(null)
 
-    private val recipeAndParent = recipes.observeRecipe(recipeId).flatMapLatest { recipe ->
+    /**
+     * The recipe with what's worked out from it, recalculated whenever it changes: servings, amounts, matches
+     * (NUT-6). One flow, so the numbers on screen always belong to the recipe on screen.
+     */
+    private val content = recipes.observeRecipe(recipeId).flatMapLatest { recipe ->
         val parentId = recipe?.parentRecipeId?.takeIf { recipe.origin == Origin.AI_ADAPTED }
         val parentTitle = parentId?.let { id -> recipes.observeRecipe(id).map { it?.title } } ?: flowOf(null)
-        parentTitle.map { recipe to it }
+        parentTitle.map { title -> Content(recipe, title, recipe?.let { nutritionOf(it) }) }
     }
 
-    /** Recalculated whenever the recipe changes: servings, amounts, matches (NUT-6). */
-    private val nutritionView = recipeAndParent.mapLatest { (recipe, _) ->
-        recipe?.let {
-            val byId = nutrition.foodsFor(it)
-            NutritionView.build(it, byId, nutrition.calculate(it, byId))
-        }
+    private suspend fun nutritionOf(recipe: Recipe): NutritionView {
+        val byId = nutrition.foodsFor(recipe)
+        return NutritionView.build(recipe, byId, nutrition.calculate(recipe, byId))
     }
 
-    val state: StateFlow<DetailUiState> = combine(recipeAndParent, nutritionView, basis, picker) { (recipe, parentTitle), view, b, p ->
-        DetailUiState(loaded = true, recipe = recipe, parentTitle = parentTitle, nutrition = view, basis = b, picker = p)
+    val state: StateFlow<DetailUiState> = combine(content, basis, picker) { c, b, p ->
+        DetailUiState(loaded = true, recipe = c.recipe, parentTitle = c.parentTitle, nutrition = c.nutrition, basis = b, picker = p)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), DetailUiState())
 
     private val eventChannel = Channel<DetailEvent>(Channel.BUFFERED)
@@ -177,6 +177,8 @@ class RecipeDetailViewModel @AssistedInject constructor(
     interface Factory {
         fun create(recipeId: String): RecipeDetailViewModel
     }
+
+    private data class Content(val recipe: Recipe?, val parentTitle: String?, val nutrition: NutritionView?)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
