@@ -27,5 +27,7 @@ Forkbook is a personal Android recipe and cooking companion (Kotlin, Jetpack Com
 
 ## Commands
 - Build and check: `./gradlew assembleDebug testDebugUnitTest lintDebug detekt`
-- Pure-Kotlin tests only: `./gradlew :core:domain:test :core:importer:test` (extend as modules are added)
-- Screenshot tests: `./gradlew :app:verifyRoborazziDebug`; re-record on purpose with `recordRoborazziDebug`. VERIFY the task names when the plugin is added.
+- Pure-Kotlin tests only, no SDK needed: `./gradlew -PjvmOnly :core:model:test :core:domain:test :core:importer:test :core:network:test`
+- Screenshot tests: `./gradlew verifyRoborazziDebug`; re-record on purpose with `recordRoborazziDebug`.
+- Filtered test runs need the real task, e.g. `:app:testGithubDebugUnitTest --tests "*Name*"`; the `testDebugUnitTest` alias rejects `--tests`.
+- On the owner's PC, use `tools/gw.sh` instead of `./gradlew`, and read `docs/LOCAL_DEVELOPMENT.md`. Never install on the owner's phone: set `ANDROID_SERIAL` to an emulator.
