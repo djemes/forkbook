@@ -1,0 +1,41 @@
+name: Cloud setup check
+
+# Proves tools/cloud/setup.sh on a clean Linux machine with no Android SDK, the way a cloud session
+# runs it. Started by hand or when the script changes, not on every push.
+on:
+  push:
+    branches: [main]
+    paths: ['tools/cloud/setup.sh']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Remove the runner's SDK
+        run: |
+          sudo rm -rf "$ANDROID_HOME" /usr/local/lib/android
+          echo "ANDROID_HOME=" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=" >> "$GITHUB_ENV"
+
+      - name: Run the setup script twice (it must be repeatable)
+        run: |
+          bash tools/cloud/setup.sh
+          bash tools/cloud/setup.sh
+          test -f local.properties
+
+      - name: A debug build works with that SDK
+        run: ./gradlew assembleDebug --stacktrace
