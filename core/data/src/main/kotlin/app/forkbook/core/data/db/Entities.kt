@@ -1,5 +1,6 @@
 package app.forkbook.core.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -11,6 +12,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Relation
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.MatchStatus
+import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
@@ -52,6 +54,14 @@ data class RecipeEntity(
     val updatedAt: Long,
     val lastCookedAt: Long?,
     val timesCooked: Int,
+    /**
+     * Calculated per serving when the recipe was last saved (v2), so the Library can filter by it (LIB-5).
+     * A lower bound when [nutritionStatus] is PARTIAL; null when unavailable.
+     */
+    @ColumnInfo(defaultValue = "NULL") val kcalPerServing: Double? = null,
+    @ColumnInfo(defaultValue = "NULL") val proteinGPerServing: Double? = null,
+    /** Null until the recipe's nutrition has been calculated once (rows from v1). */
+    @ColumnInfo(defaultValue = "NULL") val nutritionStatus: NutritionStatus? = null,
 )
 
 @Entity(
@@ -128,6 +138,17 @@ data class FoodCacheEntity(
     val nutrientsPer100gJson: String,
     val portionsJson: String,
     val fetchedAt: Long,
+)
+
+/**
+ * The food a normalized ingredient name was matched to, chosen or confirmed by the user (NUT-3), like
+ * Forkcast's AI match cache. [foodId] is a `food_cache` id (`USDA_BUNDLED:170000`). Added in v2.
+ */
+@Entity(tableName = "ingredient_match_memory")
+data class MatchMemoryEntity(
+    @PrimaryKey val key: String,
+    val foodId: String,
+    val updatedAt: Long,
 )
 
 /**

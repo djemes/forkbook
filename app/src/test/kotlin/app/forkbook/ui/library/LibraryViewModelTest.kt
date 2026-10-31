@@ -8,11 +8,11 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
-import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.Recipe
+import app.forkbook.testing.TestRepositories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -38,7 +38,7 @@ class LibraryViewModelTest {
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
-        recipes = RecipeRepository(db, CoverImageStore(context)) { 1_000L }
+        recipes = TestRepositories(context, db).recipes
         viewModel = LibraryViewModel(LibraryRepository(db), recipes, SavedStateHandle())
     }
 

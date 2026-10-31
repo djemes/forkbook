@@ -1,21 +1,55 @@
 package app.forkbook.core.data
 
 import android.content.Context
+import androidx.datastore.core.DataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.fooddb.FoodDatabase
+import app.forkbook.core.data.fooddb.FoodDbFiles
 import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.nutrition.FoodRepository
+import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.network.HttpClientFactory
+import app.forkbook.core.network.OffClient
+import app.forkbook.core.network.UsdaClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import java.io.File
+import java.util.UUID
 
-/** An in-memory database and a repository over it, with a clock the test moves by hand. */
-class TestDb {
+/**
+ * An in-memory user database, the real bundled food database (copied from the APK's assets, as on a phone),
+ * and repositories over them, with a clock the test moves by hand. The network answers 503 unless a test
+ * passes its own [online] engine, so nothing ever leaves the machine.
+ */
+class TestDb(online: MockEngine? = null) {
     val context: Context = ApplicationProvider.getApplicationContext()
     val db: ForkbookDatabase = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
+    val foodDb: FoodDatabase = shared(context)
     var now = 1_000L
     val covers = CoverImageStore(context)
-    val repository = RecipeRepository(db, covers) { now }
+    private val http = HttpClientFactory.create("Forkbook/test", online ?: MockEngine { respond("", HttpStatusCode.ServiceUnavailable) })
+    val settings = SettingsRepository(
+        DataStoreFactory.create(AppSettingsSerializer) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") },
+    )
+    val foods = FoodRepository(foodDb, db, UsdaClient(http) { "test-key" }, OffClient(http), settings) { now }
+    val nutrition = NutritionRepository(foods)
+    val repository = RecipeRepository(db, covers, { now }, nutrition)
     val library = LibraryRepository(db)
 
     fun close() = db.close()
+
+    companion object {
+        private var foodDbInstance: FoodDatabase? = null
+
+        /** Copying 5 MB per test is slow; one open copy serves every test in the run (it's read-only). */
+        @Synchronized
+        fun shared(context: Context): FoodDatabase = foodDbInstance?.takeIf { it.isOpen } ?: FoodDbFiles.open(context).also { foodDbInstance = it }
+    }
 }

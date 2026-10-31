@@ -1,0 +1,34 @@
+package app.forkbook.testing
+
+import android.content.Context
+import androidx.datastore.core.DataStoreFactory
+import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.fooddb.FoodDatabase
+import app.forkbook.core.data.fooddb.FoodDbFiles
+import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.nutrition.FoodRepository
+import app.forkbook.core.data.nutrition.NutritionRepository
+import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.network.HttpClientFactory
+import app.forkbook.core.network.OffClient
+import app.forkbook.core.network.UsdaClient
+import java.io.File
+import java.util.UUID
+
+/** Repositories over a test database and the real bundled food database. Online searches are never made. */
+class TestRepositories(context: Context, db: ForkbookDatabase, now: () -> Long = { 1_000L }) {
+    val settings = SettingsRepository(DataStoreFactory.create(AppSettingsSerializer) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") })
+    private val http = HttpClientFactory.create("Forkbook/test")
+    val foods = FoodRepository(foodDb(context), db, UsdaClient(http) { null }, OffClient(http), settings, now)
+    val nutrition = NutritionRepository(foods)
+    val recipes = RecipeRepository(db, CoverImageStore(context), now, nutrition)
+
+    companion object {
+        private var shared: FoodDatabase? = null
+
+        @Synchronized
+        fun foodDb(context: Context): FoodDatabase = shared?.takeIf { it.isOpen } ?: FoodDbFiles.open(context).also { shared = it }
+    }
+}

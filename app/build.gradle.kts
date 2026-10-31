@@ -225,4 +225,5 @@ dependencies {
     testImplementation(libs.turbine)
     // ViewModel tests run on a real in-memory database.
     testImplementation(libs.room.runtime)
+    testImplementation(libs.datastore)
 }

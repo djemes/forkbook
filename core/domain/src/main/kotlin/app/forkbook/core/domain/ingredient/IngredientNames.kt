@@ -15,8 +15,7 @@ object IngredientNames {
     /** Words whose final "s" isn't a plural. */
     private val UNCOUNTABLE = setOf(
         "molasses", "hummus", "couscous", "asparagus", "swiss", "grits", "brussels", "jus", "citrus", "octopus",
-        "bass", "glass", "watercress", "cress", "lemongrass", "series", "species", "chops", "greens", "oats",
-        "peas", "lentils", "chickpeas", "beans",
+        "bass", "glass", "watercress", "cress", "lemongrass", "series", "species", "greens",
     )
 
     /** Words that describe but don't identify a food, dropped for the second lookup ("fresh basil" → "basil"). */

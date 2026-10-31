@@ -5,8 +5,10 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.MatchStatus
+import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
@@ -17,7 +19,7 @@ import app.forkbook.core.model.TagKind
  * destructive fallback.
  */
 @Database(
-    version = 1,
+    version = 2,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -27,11 +29,14 @@ import app.forkbook.core.model.TagKind
         RecipeTagEntity::class,
         FoodCacheEntity::class,
         RecipeFtsEntity::class,
+        MatchMemoryEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class)
+@TypeConverters(EnumConverters::class, NutritionConverters::class)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
+
+    abstract fun nutritionDao(): NutritionDao
 
     companion object {
         const val FILE_NAME = "forkbook.db"
@@ -39,8 +44,25 @@ abstract class ForkbookDatabase : RoomDatabase() {
 }
 
 object ForkbookMigrations {
-    /** Every migration, oldest first. Version 1 is the first schema, so there are none yet. */
-    val ALL: Array<Migration> = emptyArray()
+
+    /**
+     * v2 (Phase 2, nutrition): per-serving kcal, protein and status on `recipe` for the Library's nutrition
+     * filters, and `ingredient_match_memory`. Existing recipes get null nutrition, calculated on first open.
+     */
+    val MIGRATION_1_2 = object : Migration(1, 2) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `kcalPerServing` REAL DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `proteinGPerServing` REAL DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `nutritionStatus` TEXT DEFAULT NULL")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ingredient_match_memory` " +
+                    "(`key` TEXT NOT NULL, `foodId` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            )
+        }
+    }
+
+    /** Every migration, oldest first. */
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */
@@ -64,4 +86,11 @@ class EnumConverters {
     @TypeConverter fun fromTagKind(value: TagKind): String = value.name
 
     @TypeConverter fun toTagKind(value: String): TagKind = TagKind.entries.firstOrNull { it.name == value } ?: TagKind.TAG
+}
+
+/** Nutrition enums (v2), stored by name like the rest. */
+class NutritionConverters {
+    @TypeConverter fun fromNutritionStatus(value: NutritionStatus?): String? = value?.name
+
+    @TypeConverter fun toNutritionStatus(value: String?): NutritionStatus? = NutritionStatus.entries.firstOrNull { it.name == value }
 }

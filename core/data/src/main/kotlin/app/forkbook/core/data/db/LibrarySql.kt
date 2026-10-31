@@ -4,6 +4,8 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import app.forkbook.core.domain.SearchQuery
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
+import app.forkbook.core.model.NutritionFilters
+import app.forkbook.core.model.NutritionStatus
 
 /**
  * SQL for a Library query (LIB-4, LIB-5). User text only ever reaches SQLite as bound arguments, and the
@@ -46,7 +48,7 @@ object LibrarySql {
             args.addAll(f.origins.map { it.name }.sorted())
         }
         if (f.neverCooked) where += "timesCooked = 0"
-        // f.nutrition is applied once recipes carry nutrition (Phase 2).
+        nutrition(f.nutrition, where, args)
 
         val order = when (query.sort) {
             LibrarySort.RECENTLY_ADDED -> "createdAt DESC, id"
@@ -55,5 +57,27 @@ object LibrarySql {
             LibrarySort.TITLE -> "title COLLATE NOCASE, id"
         }
         return Statement("SELECT $COLUMNS FROM recipe WHERE ${where.joinToString(" AND ")} ORDER BY $order", args)
+    }
+
+    /**
+     * Per-serving nutrition filters (LIB-5). A partial recipe's numbers are lower bounds ("at least"), so it
+     * can pass a minimum but never a maximum: only fully calculated recipes are known to be under a limit.
+     */
+    private fun nutrition(n: NutritionFilters, where: MutableList<String>, args: MutableList<Any>) {
+        val calculated = "nutritionStatus = '${NutritionStatus.CALCULATED.name}'"
+        val known = "nutritionStatus IN ('${NutritionStatus.CALCULATED.name}', '${NutritionStatus.PARTIAL.name}')"
+        n.minKcalPerServing?.let {
+            where += "$known AND kcalPerServing >= ?"
+            args += it
+        }
+        n.maxKcalPerServing?.let {
+            where += "$calculated AND kcalPerServing <= ?"
+            args += it
+        }
+        n.minProteinGPerServing?.let {
+            where += "$known AND proteinGPerServing >= ?"
+            args += it
+        }
+        if (n.completeNutritionOnly) where += calculated
     }
 }

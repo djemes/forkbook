@@ -8,13 +8,22 @@ import androidx.room.Room
 import app.forkbook.core.data.Clock
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.ForkbookMigrations
+import app.forkbook.core.data.fooddb.FoodDatabase
+import app.forkbook.core.data.fooddb.FoodDbFiles
+import app.forkbook.core.data.net.ConnectivityNetworkWaiter
+import app.forkbook.core.data.secrets.SecretName
+import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.network.HttpClientFactory
+import app.forkbook.core.network.UsdaKeyProvider
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 import javax.inject.Singleton
 
@@ -40,4 +49,25 @@ object DataModule {
 
     @Provides
     fun clock(): Clock = Clock(System::currentTimeMillis)
+
+    /** The bundled USDA database, a separate read-only file (CLAUDE.md rule 8). */
+    @Provides
+    @Singleton
+    fun foodDatabase(@ApplicationContext context: Context): FoodDatabase = FoodDbFiles.open(context)
+
+    @Provides
+    @Singleton
+    fun secretStore(@ApplicationContext context: Context): SecretStore =
+        SecretStore(SecretStore.secretsFile(context), { SecretStore.androidAead(context) }, Dispatchers.IO)
+
+    @Provides
+    @Singleton
+    fun httpClient(@ApplicationContext context: Context): HttpClient =
+        HttpClientFactory.create(USER_AGENT, network = ConnectivityNetworkWaiter(context))
+
+    @Provides
+    fun usdaKey(secrets: SecretStore): UsdaKeyProvider = UsdaKeyProvider { secrets.get(SecretName.USDA_API_KEY) }
+
+    /** Open Food Facts asks apps to name themselves. No version or device details: nothing identifies the user. */
+    private const val USER_AGENT = "Forkbook/1 (Android recipe app)"
 }

@@ -6,6 +6,7 @@ import app.forkbook.core.data.db.RecipeFtsEntity
 import app.forkbook.core.data.db.RecipeSummaryRow
 import app.forkbook.core.data.db.StepEntity
 import app.forkbook.core.data.db.TagEntity
+import app.forkbook.core.data.nutrition.NutritionSummary
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
@@ -13,7 +14,7 @@ import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 
-internal fun Recipe.toEntity() = RecipeEntity(
+internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     id = id,
     title = title,
     description = description,
@@ -44,6 +45,9 @@ internal fun Recipe.toEntity() = RecipeEntity(
     updatedAt = updatedAt,
     lastCookedAt = lastCookedAt,
     timesCooked = timesCooked,
+    kcalPerServing = summary?.kcalPerServing,
+    proteinGPerServing = summary?.proteinGPerServing,
+    nutritionStatus = summary?.status,
 )
 
 internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: List<StepEntity>, tags: List<TagEntity>) = Recipe(

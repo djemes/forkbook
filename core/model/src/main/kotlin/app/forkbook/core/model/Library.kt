@@ -31,7 +31,7 @@ data class LibraryFilters(
     val maxTotalMin: Int? = null,
     val origins: Set<Origin> = emptySet(),
     val neverCooked: Boolean = false,
-    /** Nutrition filters: in the model now, applied once recipes have nutrition (Phase 2). */
+    /** Per-serving calories and protein, and "has complete nutrition" (Phase 2). */
     val nutrition: NutritionFilters = NutritionFilters(),
 ) {
     val activeCount: Int
@@ -42,7 +42,7 @@ data class LibraryFilters(
             maxTotalMin != null,
             origins.isNotEmpty(),
             neverCooked,
-        ).count { it }
+        ).count { it } + nutrition.activeCount
 }
 
 data class NutritionFilters(
@@ -50,6 +50,10 @@ data class NutritionFilters(
     val maxKcalPerServing: Double? = null,
     val minProteinGPerServing: Double? = null,
     val completeNutritionOnly: Boolean = false,
-)
+) {
+    /** The calorie range counts as one filter. */
+    val activeCount: Int
+        get() = listOf(minKcalPerServing != null || maxKcalPerServing != null, minProteinGPerServing != null, completeNutritionOnly).count { it }
+}
 
 enum class LibrarySort { RECENTLY_ADDED, RECENTLY_COOKED, TITLE }

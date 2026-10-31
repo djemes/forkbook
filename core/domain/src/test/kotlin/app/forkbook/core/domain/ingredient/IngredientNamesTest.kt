@@ -19,7 +19,7 @@ class IngredientNamesTest {
             "tomatoes" to "tomato", "potatoes" to "potato", "berries" to "berry", "leaves" to "leaf", "radishes" to "radish",
             "peaches" to "peach", "cloves" to "clove", "olives" to "olive", "onions" to "onion", "molasses" to "molasses",
             "hummus" to "hummus", "asparagus" to "asparagus", "couscous" to "couscous", "glass" to "glass", "eggs" to "egg",
-            "chilies" to "chily", "anchovies" to "anchovy", "boxes" to "box", "oats" to "oats", "peas" to "peas",
+            "chilies" to "chily", "anchovies" to "anchovy", "boxes" to "box", "oats" to "oat", "peas" to "pea", "lentils" to "lentil",
         ).forEach { (plural, one) -> assertThat(IngredientNames.singular(plural)).isEqualTo(one) }
     }
 
