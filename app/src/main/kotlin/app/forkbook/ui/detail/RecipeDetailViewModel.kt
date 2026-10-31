@@ -72,12 +72,13 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val content = recipes.observeRecipe(recipeId).flatMapLatest { recipe ->
         val parentId = recipe?.parentRecipeId?.takeIf { recipe.origin == Origin.AI_ADAPTED }
         val parentTitle = parentId?.let { id -> recipes.observeRecipe(id).map { it?.title } } ?: flowOf(null)
-        parentTitle.map { title -> Content(recipe, title, recipe?.let { nutritionOf(it) }) }
-    }
-
-    private suspend fun nutritionOf(recipe: Recipe): NutritionView {
-        val byId = nutrition.foodsFor(recipe)
-        return NutritionView.build(recipe, byId, nutrition.calculate(recipe, byId))
+        parentTitle.map { title ->
+            val view = recipe?.let {
+                val byId = nutrition.foodsFor(it)
+                NutritionView.build(it, byId, nutrition.calculate(it, byId))
+            }
+            Content(recipe, title, view)
+        }
     }
 
     val state: StateFlow<DetailUiState> = combine(content, basis, picker) { c, b, p ->
