@@ -224,6 +224,8 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.tink.android)
     // ViewModel tests run on a real in-memory database.
     testImplementation(libs.room.runtime)
     testImplementation(libs.datastore)

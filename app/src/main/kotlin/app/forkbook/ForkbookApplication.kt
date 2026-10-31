@@ -1,7 +1,29 @@
 package app.forkbook
 
 import android.app.Application
+import app.forkbook.core.data.nutrition.NutritionUpkeep
+import app.forkbook.core.data.secrets.SecretStore
+import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 @HiltAndroidApp
-class ForkbookApplication : Application()
+class ForkbookApplication : Application() {
+
+    @Inject lateinit var secrets: Lazy<SecretStore>
+
+    @Inject lateinit var nutritionUpkeep: Lazy<NutritionUpkeep>
+
+    /** Lives as long as the process. Lazy injection keeps the database work off the main thread. */
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onCreate() {
+        super.onCreate()
+        appScope.launch { secrets.get().refresh() }
+        appScope.launch { nutritionUpkeep.get().calculateMissing() }
+    }
+}

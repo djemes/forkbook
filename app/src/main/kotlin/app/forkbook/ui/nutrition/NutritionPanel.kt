@@ -1,6 +1,5 @@
 package app.forkbook.ui.nutrition
 
-import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -12,12 +11,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -98,6 +95,43 @@ fun NutritionPanel(
     }
 }
 
+/** The editor's live preview: the same numbers as the panel, per serving, and nothing to choose (NUT-6). */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun NutritionPerServingCard(result: NutritionCalculator.Result, modifier: Modifier = Modifier) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = RoundedCornerShape(20.dp), modifier = modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    stringResource(R.string.editor_nutrition_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                StatusBadge(result.status)
+            }
+            if (result.status != NutritionStatus.UNAVAILABLE) {
+                Energy(result[NutrientKey.ENERGY_KCAL])
+                MacroBars(result.perServing)
+            }
+            if (result.missingLines > 0) {
+                Text(
+                    pluralStringResource(R.plurals.nutrition_missing, result.missingLines, result.missingLines, result.countedLines),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(stringResource(R.string.editor_nutrition_body), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** Chips, not segments: three equal segments cut the labels off on a phone, worse at large text sizes. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BasisChooser(basis: NutritionBasis, onBasis: (NutritionBasis) -> Unit) {
     val options = listOf(
@@ -105,14 +139,9 @@ private fun BasisChooser(basis: NutritionBasis, onBasis: (NutritionBasis) -> Uni
         NutritionBasis.RECIPE to R.string.nutrition_basis_recipe,
         NutritionBasis.PER_100G to R.string.nutrition_basis_100g,
     )
-    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-        options.forEachIndexed { i, (b, label) ->
-            SegmentedButton(
-                selected = basis == b,
-                onClick = { onBasis(b) },
-                shape = SegmentedButtonDefaults.itemShape(i, options.size),
-                label = { Text(stringResource(label), maxLines = 1) },
-            )
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (b, label) ->
+            FilterChip(selected = basis == b, onClick = { onBasis(b) }, label = { Text(stringResource(label)) })
         }
     }
 }
@@ -120,16 +149,21 @@ private fun BasisChooser(basis: NutritionBasis, onBasis: (NutritionBasis) -> Uni
 @Composable
 private fun Energy(value: NutrientValue) {
     val text = nutrientText(NutrientKey.ENERGY_KCAL, value, short = false)
+    val spoken = nutrientSpoken(NutrientKey.ENERGY_KCAL, value, text)
     Text(
         text,
         style = MaterialTheme.typography.displaySmall,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.semantics { contentDescription = nutrientSpoken(NutrientKey.ENERGY_KCAL, text) },
+        modifier = Modifier.semantics { contentDescription = spoken },
     )
 }
 
+/** TalkBack gets "No data" for the "—" sighted users see. */
 @Composable
-private fun nutrientSpoken(key: NutrientKey, text: String) = stringResource(R.string.nutrition_spoken, nutrientName(key), text)
+private fun nutrientSpoken(key: NutrientKey, value: NutrientValue, text: String): String {
+    val amount = if (value.amount == null) stringResource(R.string.nutrition_unavailable_description) else text
+    return stringResource(R.string.nutrition_spoken, nutrientName(key), amount)
+}
 
 /** Protein, carbs and fat with bars sized by their share of energy (4, 4 and 9 kcal per gram). */
 @Composable
@@ -197,10 +231,15 @@ private fun NutrientTable(values: Map<NutrientKey, NutrientValue>) {
 }
 
 /** The page's own numbers, beside Forkbook's and never mixed in (NUT-5). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Stated(stated: Map<NutrientKey, Double>) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(stringResource(R.string.nutrition_stated_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
             StatusBadge(NutritionStatus.STATED_BY_SOURCE)
         }
@@ -212,46 +251,6 @@ private fun Stated(stated: Map<NutrientKey, Double>) {
         }
         Text(stringResource(R.string.nutrition_stated_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-}
-
-/** A tiny textual badge, like Forkcast's source badges. Color is never the only signal: the word is there. */
-@Composable
-fun StatusBadge(status: NutritionStatus, modifier: Modifier = Modifier) {
-    val (container, content) = when (status) {
-        NutritionStatus.CALCULATED -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-        NutritionStatus.PARTIAL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-        NutritionStatus.STATED_BY_SOURCE, NutritionStatus.UNAVAILABLE ->
-            MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Surface(color = container, contentColor = content, shape = RoundedCornerShape(8.dp), modifier = modifier) {
-        Text(stringResource(statusLabel(status)), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
-    }
-}
-
-@StringRes
-fun statusLabel(status: NutritionStatus): Int = when (status) {
-    NutritionStatus.CALCULATED -> R.string.nutrition_status_calculated
-    NutritionStatus.PARTIAL -> R.string.nutrition_status_partial
-    NutritionStatus.STATED_BY_SOURCE -> R.string.nutrition_status_stated
-    NutritionStatus.UNAVAILABLE -> R.string.nutrition_status_unavailable
-}
-
-/** "548 kcal", "at least 548 kcal" (partial), "—" (no data). [short] uses "≥" for tight rows. */
-@Composable
-fun nutrientText(key: NutrientKey, value: NutrientValue, short: Boolean): String {
-    val amount = value.amount ?: return stringResource(R.string.nutrition_unavailable)
-    val text = amountText(key, amount)
-    return when (value.status) {
-        NutritionStatus.PARTIAL -> stringResource(if (short) R.string.nutrition_at_least_short else R.string.nutrition_at_least, text)
-        else -> text
-    }
-}
-
-/** An amount in the nutrient's own unit, digits in the user's locale: "32 g", "410 mg", "2.4 µg". */
-@Composable
-fun amountText(key: NutrientKey, amount: Double): String {
-    val locale = LocalConfiguration.current.locales[0]
-    return stringResource(NutrientText.unitRes(key.unit), NutrientText.number(amount, key.unit, locale))
 }
 
 private const val KCAL_PER_G_PROTEIN = 4.0

@@ -1,5 +1,6 @@
 package app.forkbook.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -32,7 +33,7 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Forkbook's own license (bundled in the assets at build time) and the open-source libraries it uses. */
+/** Forkbook's own license (bundled in the assets at build time), the open-source libraries it uses, and its food data. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {
@@ -55,8 +56,13 @@ fun LicensesScreen(onBack: () -> Unit) {
             PrimaryTabRow(selectedTabIndex = tab) {
                 Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.licenses_forkbook)) })
                 Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.licenses_libraries)) })
+                Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.licenses_data)) })
             }
-            if (tab == 0) AppLicense() else Libraries()
+            when (tab) {
+                0 -> AppLicense()
+                1 -> Libraries()
+                else -> FoodData()
+            }
         }
     }
 }
@@ -81,6 +87,15 @@ private fun AppLicense() {
 private fun Libraries() {
     val libraries by produceLibraries(R.raw.aboutlibraries)
     LibrariesContainer(libraries, Modifier.fillMaxSize())
+}
+
+@Composable
+private fun FoodData() {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+        listOf(R.string.licenses_usda, R.string.licenses_off).forEach {
+            Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        }
+    }
 }
 
 private val APP_LICENSE_FILES = listOf("LICENSE-ADDITIONAL-PERMISSION.md", "LICENSE")

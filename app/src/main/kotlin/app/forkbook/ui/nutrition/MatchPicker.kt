@@ -3,7 +3,8 @@ package app.forkbook.ui.nutrition
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -43,10 +44,26 @@ import app.forkbook.R
 import app.forkbook.core.model.Food
 import app.forkbook.core.model.FoodSource
 import app.forkbook.core.model.NutrientKey
+import app.forkbook.core.network.FoodApiError
 import app.forkbook.ui.format.Formats
 
 /** Why an online source failed, as the picker says it. */
-enum class OnlineProblem { OFFLINE, INVALID_KEY, RATE_LIMITED, SERVER }
+enum class OnlineProblem {
+    OFFLINE,
+    INVALID_KEY,
+    RATE_LIMITED,
+    SERVER,
+    ;
+
+    companion object {
+        fun of(error: FoodApiError) = when (error) {
+            is FoodApiError.Offline -> OFFLINE
+            is FoodApiError.InvalidKey -> INVALID_KEY
+            is FoodApiError.RateLimited -> RATE_LIMITED
+            is FoodApiError.Server, is FoodApiError.BadResponse -> SERVER
+        }
+    }
+}
 
 /** The match picker for one ingredient (NUT-3). */
 data class PickerState(
@@ -62,7 +79,9 @@ data class PickerState(
     val onlineSearched: Boolean = false,
     val onlineEnabled: Boolean = true,
     val problems: Map<FoodSource, OnlineProblem> = emptyMap(),
-)
+) {
+    val foundNothingOnline: Boolean get() = onlineSearched && !searchingOnline && online.isEmpty() && problems.isEmpty()
+}
 
 data class PickerActions(
     val onQuery: (String) -> Unit = {},
@@ -105,12 +124,13 @@ fun MatchPicker(state: PickerState, actions: PickerActions) {
             item { Heading(stringResource(R.string.picker_current)) }
             item { FoodRow(food, selected = true, onClick = null) }
         }
-        item { Heading(stringResource(R.string.picker_offline_results)) }
-        if (state.local.isEmpty()) item { Note(stringResource(R.string.picker_no_results)) }
-        items(state.local, key = { "local-" + it.id }) { food -> FoodRow(food, selected = food.id == state.current?.id) { actions.onChoose(food) } }
+        // Online first: it's one button until asked, and it would be lost under a full page of local results.
         item { Heading(stringResource(R.string.picker_online_results)) }
         item { OnlinePart(state, actions) }
         items(state.online, key = { "online-" + it.id }) { food -> FoodRow(food, selected = food.id == state.current?.id) { actions.onChoose(food) } }
+        item { Heading(stringResource(R.string.picker_offline_results)) }
+        if (state.local.isEmpty()) item { Note(stringResource(R.string.picker_no_results)) }
+        items(state.local, key = { "local-" + it.id }) { food -> FoodRow(food, selected = food.id == state.current?.id) { actions.onChoose(food) } }
         item { Note(stringResource(R.string.picker_remembered), Modifier.padding(vertical = 16.dp)) }
     }
 }
@@ -119,7 +139,7 @@ fun MatchPicker(state: PickerState, actions: PickerActions) {
 private fun WeightField(state: PickerState, actions: PickerActions) {
     val locale = LocalConfiguration.current.locales[0]
     var text by remember(state.ingredientId, state.grams) { mutableStateOf(state.grams?.takeIf { state.userGrams }?.let { Formats.number(it, locale) }.orEmpty()) }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
             value = text,
             onValueChange = { text = it },
@@ -128,9 +148,12 @@ private fun WeightField(state: PickerState, actions: PickerActions) {
             supportingText = { Text(stringResource(R.string.picker_weight_hint)) },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             singleLine = true,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
         )
-        OutlinedButton(onClick = { actions.onGrams(Formats.parseNumber(text, locale)?.takeIf { it > 0 }) }) {
+        OutlinedButton(
+            onClick = { actions.onGrams(Formats.parseNumber(text, locale)?.takeIf { it > 0 }) },
+            modifier = Modifier.align(Alignment.End),
+        ) {
             Text(stringResource(R.string.picker_weight_save))
         }
     }
@@ -148,7 +171,7 @@ private fun OnlinePart(state: PickerState, actions: PickerActions) {
             }
         }
         state.problems.forEach { (source, problem) -> Note(problemText(source, problem), color = MaterialTheme.colorScheme.error) }
-        if (state.onlineSearched && !state.searchingOnline && state.online.isEmpty() && state.problems.isEmpty()) Note(stringResource(R.string.picker_no_results))
+        if (state.foundNothingOnline) Note(stringResource(R.string.picker_no_results))
     }
 }
 
@@ -161,6 +184,7 @@ private fun problemText(source: FoodSource, problem: OnlineProblem): String = wh
 }
 
 /** One food: its name, brand, source badge and energy per 100 g, so similar entries can be told apart. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FoodRow(food: Food, selected: Boolean, onClick: (() -> Unit)?) {
     Surface(
@@ -171,20 +195,18 @@ private fun FoodRow(food: Food, selected: Boolean, onClick: (() -> Unit)?) {
             .heightIn(min = 56.dp)
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(food.name, style = MaterialTheme.typography.bodyLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SourceBadge(food.source)
-                    food.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(food.name, style = MaterialTheme.typography.bodyLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                SourceBadge(food.source)
+                food.brand?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                food.nutrientsPer100g[NutrientKey.ENERGY_KCAL]?.let { kcal ->
+                    Text(
+                        stringResource(R.string.picker_kcal_per_100g, amountText(NutrientKey.ENERGY_KCAL, kcal)),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            }
-            food.nutrientsPer100g[NutrientKey.ENERGY_KCAL]?.let { kcal ->
-                Text(
-                    stringResource(R.string.picker_kcal_per_100g, amountText(NutrientKey.ENERGY_KCAL, kcal)),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
         }
     }

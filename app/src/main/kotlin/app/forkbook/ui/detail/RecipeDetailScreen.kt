@@ -44,10 +44,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
-import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.nutrition.MatchPickerSheet
+import app.forkbook.ui.nutrition.NutritionBasis
+import app.forkbook.ui.nutrition.NutritionPanel
+import app.forkbook.ui.nutrition.NutritionView
+import app.forkbook.ui.nutrition.PickerActions
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
 import app.forkbook.ui.recipe.PersonalMarker
@@ -58,6 +62,10 @@ data class DetailActions(
     val onToggleFavorite: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    val onBasis: (NutritionBasis) -> Unit = {},
+    /** Opens the match picker for one ingredient (NUT-3). */
+    val onChooseFood: (String) -> Unit = {},
+    val picker: PickerActions = PickerActions(),
 )
 
 /**
@@ -124,7 +132,7 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions) {
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {
-                recipe != null -> RecipeContent(recipe, state.parentTitle)
+                recipe != null -> RecipeContent(recipe, state, actions)
                 state.loaded -> Text(
                     stringResource(R.string.recipe_not_found),
                     style = MaterialTheme.typography.bodyLarge,
@@ -134,11 +142,13 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions) {
             }
         }
     }
+    state.picker?.let { MatchPickerSheet(it, actions.picker) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecipeContent(recipe: Recipe, parentTitle: String?) {
+private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailActions) {
+    val nutrition = state.nutrition
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH
         Column(
@@ -153,15 +163,22 @@ private fun RecipeContent(recipe: Recipe, parentTitle: String?) {
             recipe.coverImagePath?.let {
                 CoverImage(it, Modifier.fillMaxWidth().aspectRatio(if (twoColumns) 21f / 9f else 16f / 10f), corner = 16.dp)
             }
-            Header(recipe, parentTitle)
+            Header(recipe, state.parentTitle, nutrition)
+            val panel: @Composable () -> Unit = {
+                nutrition?.let { NutritionPanel(it, state.basis, actions.onBasis, actions.onChooseFood) }
+            }
             if (twoColumns) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-                    Column(Modifier.weight(2f)) { Ingredients(recipe.ingredients) }
+                    Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Ingredients(recipe.ingredients, nutrition?.lines, actions.onChooseFood)
+                        panel()
+                    }
                     Column(Modifier.weight(3f)) { Steps(recipe.steps) }
                 }
             } else {
-                Ingredients(recipe.ingredients)
+                Ingredients(recipe.ingredients, nutrition?.lines, actions.onChooseFood)
                 Steps(recipe.steps)
+                panel()
             }
             recipe.notes?.let { notes ->
                 SectionTitle(stringResource(R.string.recipe_notes))
@@ -174,7 +191,7 @@ private fun RecipeContent(recipe: Recipe, parentTitle: String?) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Header(recipe: Recipe, parentTitle: String?) {
+private fun Header(recipe: Recipe, parentTitle: String?, nutrition: NutritionView?) {
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -202,6 +219,7 @@ private fun Header(recipe: Recipe, parentTitle: String?) {
             Fact(R.drawable.ic_restaurant, recipe.yieldText ?: servings, if (recipe.yieldText != null) servings else null)
             recipe.cuisine?.let { Fact(null, it, null) }
         }
+        nutrition?.let { NutritionSummary(it) }
         if (recipe.tags.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 recipe.tags.forEach { tag -> TagLabel(tag.name) }
@@ -239,25 +257,6 @@ private fun TagLabel(name: String) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
         )
-    }
-}
-
-@Composable
-private fun Ingredients(ingredients: List<Ingredient>) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.recipe_ingredients))
-        if (ingredients.isEmpty()) Placeholder(stringResource(R.string.recipe_no_ingredients))
-        var group: String? = null
-        ingredients.forEach { ingredient ->
-            if (ingredient.groupLabel != group) {
-                group = ingredient.groupLabel
-                group?.let { GroupTitle(it) }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(stringResource(R.string.ingredient_bullet), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
-                Text(ingredient.originalText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
     }
 }
 
@@ -302,7 +301,7 @@ private fun Source(recipe: Recipe) {
 }
 
 @Composable
-private fun SectionTitle(text: String) {
+internal fun SectionTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleLarge,
@@ -312,7 +311,7 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun GroupTitle(text: String) {
+internal fun GroupTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
@@ -322,7 +321,7 @@ private fun GroupTitle(text: String) {
 }
 
 @Composable
-private fun Placeholder(text: String) {
+internal fun Placeholder(text: String) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 

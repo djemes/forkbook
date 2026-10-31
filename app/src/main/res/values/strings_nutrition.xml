@@ -76,8 +76,8 @@
     <string name="ingredient_needs_amount">Add a weight</string>
     <!-- %1$s is the food's name, %2$s its weight ("120 g"). -->
     <string name="ingredient_match">%1$s · %2$s</string>
-    <!-- Shown before a weight the user typed. -->
-    <string name="ingredient_weight_yours">your weight</string>
+    <!-- A weight the user typed. %1$s is the weight ("120 g"). -->
+    <string name="ingredient_weight_yours">%1$s, your weight</string>
 
     <!-- Match picker (NUT-3) -->
     <string name="picker_title">Choose a food</string>
@@ -110,6 +110,9 @@
     <!-- Editor -->
     <string name="editor_nutrition_title">Nutrition per serving</string>
     <string name="editor_nutrition_body">Updates as you type. Choose foods for each line on the recipe page.</string>
+    <string name="editor_field_cooked_weight">Cooked weight in grams</string>
+    <string name="editor_field_cooked_weight_hint">Optional. The finished dish, for values per 100 g.</string>
+    <string name="editor_error_cooked_weight">Enter a weight above 0.</string>
 
     <!-- Library filters (LIB-5) -->
     <string name="filter_section_nutrition">Nutrition per serving</string>
@@ -121,6 +124,7 @@
 
     <!-- Settings › Food databases (SET-4) -->
     <string name="settings_food_databases">Food databases</string>
+    <string name="settings_food_databases_body">USDA foods, Open Food Facts and API keys</string>
     <string name="settings_food_offline">USDA foods on this phone</string>
     <string name="settings_food_offline_body">About 13,000 foods, always available, no key needed.</string>
     <string name="settings_usda_online">Search FoodData Central online</string>

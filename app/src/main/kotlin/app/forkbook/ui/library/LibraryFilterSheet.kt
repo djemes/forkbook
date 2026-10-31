@@ -6,30 +6,41 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.model.LibraryFilters
+import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.originLabel
 
-/** Library filters (LIB-5). Nutrition filters join in Phase 2, once recipes have nutrition. */
+/** Library filters (LIB-5). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryFilterSheet(
@@ -54,7 +65,8 @@ fun LibraryFilters(filters: LibraryFilters, cuisines: List<String>, tags: List<T
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp)
             .padding(bottom = 24.dp)
-            .navigationBarsPadding(),
+            .navigationBarsPadding()
+            .imePadding(),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Text(
@@ -90,6 +102,8 @@ fun LibraryFilters(filters: LibraryFilters, cuisines: List<String>, tags: List<T
                 )
             }
         }
+
+        NutritionSection(filters.nutrition) { onChange(filters.copy(nutrition = it)) }
 
         Section(stringResource(R.string.filter_section_origin)) {
             Origin.entries.forEach { origin ->
@@ -128,6 +142,47 @@ fun LibraryFilters(filters: LibraryFilters, cuisines: List<String>, tags: List<T
             }
         }
     }
+}
+
+/** Per-serving limits, applied as they're typed. Recipes with no calculated nutrition never pass a limit. */
+@Composable
+private fun NutritionSection(filters: NutritionFilters, onChange: (NutritionFilters) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.filter_section_nutrition), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LimitField(stringResource(R.string.filter_kcal_min), filters.minKcalPerServing, Modifier.weight(1f)) { onChange(filters.copy(minKcalPerServing = it)) }
+            LimitField(stringResource(R.string.filter_kcal_max), filters.maxKcalPerServing, Modifier.weight(1f)) { onChange(filters.copy(maxKcalPerServing = it)) }
+        }
+        LimitField(stringResource(R.string.filter_protein_min), filters.minProteinGPerServing, Modifier.fillMaxWidth()) { onChange(filters.copy(minProteinGPerServing = it)) }
+        FilterChip(
+            selected = filters.completeNutritionOnly,
+            onClick = { onChange(filters.copy(completeNutritionOnly = !filters.completeNutritionOnly)) },
+            label = { Text(stringResource(R.string.filter_complete_nutrition)) },
+        )
+        Text(stringResource(R.string.filter_nutrition_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** A number or nothing. The text stays as typed, so "1." isn't rewritten mid-word; Reset still clears it. */
+@Composable
+private fun LimitField(label: String, value: Double?, modifier: Modifier, onValue: (Double?) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    var text by rememberSaveable { mutableStateOf(value?.let { Formats.number(it, locale) }.orEmpty()) }
+    LaunchedEffect(value) {
+        if (Formats.parseNumber(text, locale) != value) text = value?.let { Formats.number(it, locale) }.orEmpty()
+    }
+    OutlinedTextField(
+        value = text,
+        onValueChange = {
+            text = it
+            onValue(Formats.parseNumber(it, locale)?.takeIf { number -> number >= 0 })
+        },
+        label = { Text(label, maxLines = 1) },
+        isError = text.isNotBlank() && Formats.parseNumber(text, locale)?.takeIf { it >= 0 } == null,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+        modifier = modifier,
+    )
 }
 
 @OptIn(ExperimentalLayoutApi::class)

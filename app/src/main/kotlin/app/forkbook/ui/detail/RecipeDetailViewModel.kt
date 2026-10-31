@@ -11,7 +11,6 @@ import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
-import app.forkbook.core.network.FoodApiError
 import app.forkbook.ui.nutrition.NutritionBasis
 import app.forkbook.ui.nutrition.NutritionView
 import app.forkbook.ui.nutrition.OnlineProblem
@@ -152,7 +151,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
                 searchingOnline = false,
                 onlineSearched = true,
                 online = results.foods,
-                problems = results.errors.mapValues { (_, e) -> problem(e) },
+                problems = results.errors.mapValues { (_, e) -> OnlineProblem.of(e) },
             )
         }
     }
@@ -173,13 +172,6 @@ class RecipeDetailViewModel @AssistedInject constructor(
     }
 
     private suspend fun currentRecipe(): Recipe? = state.value.recipe ?: recipes.get(recipeId)
-
-    private fun problem(e: FoodApiError) = when (e) {
-        is FoodApiError.Offline -> OnlineProblem.OFFLINE
-        is FoodApiError.InvalidKey -> OnlineProblem.INVALID_KEY
-        is FoodApiError.RateLimited -> OnlineProblem.RATE_LIMITED
-        is FoodApiError.Server, is FoodApiError.BadResponse -> OnlineProblem.SERVER
-    }
 
     @AssistedFactory
     interface Factory {

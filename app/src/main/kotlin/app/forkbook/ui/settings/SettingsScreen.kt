@@ -38,10 +38,11 @@ import app.forkbook.core.data.settings.ThemeMode
 data class SettingsActions(
     val onTheme: (ThemeMode) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
+    val onFoodDatabases: () -> Unit = {},
     val onLicenses: () -> Unit = {},
 )
 
-/** Settings (SET-1, part of SET-7). Food databases, AI and backups join in their phases. */
+/** Settings (SET-1, SET-4, part of SET-7). AI and backups join in their phases. */
 @Composable
 fun SettingsScreen(
     settings: AppSettings,
@@ -82,25 +83,17 @@ fun SettingsScreen(
                 }
             }
             if (dynamicColorAvailable) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 64.dp)
-                        .toggleable(value = settings.appearance.dynamicColor, role = Role.Switch) { actions.onDynamicColor(it) }
-                        .padding(horizontal = 16.dp),
-                ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(stringResource(R.string.settings_dynamic_color), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            stringResource(R.string.settings_dynamic_color_body),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                    Switch(checked = settings.appearance.dynamicColor, onCheckedChange = null)
-                }
+                SwitchItem(
+                    stringResource(R.string.settings_dynamic_color),
+                    stringResource(R.string.settings_dynamic_color_body),
+                    settings.appearance.dynamicColor,
+                    actions.onDynamicColor,
+                )
             }
+
+            HorizontalDivider(Modifier.padding(vertical = 8.dp))
+            Group(stringResource(R.string.nutrition_title))
+            Item(stringResource(R.string.settings_food_databases), stringResource(R.string.settings_food_databases_body), onClick = actions.onFoodDatabases)
 
             HorizontalDivider(Modifier.padding(vertical = 8.dp))
             Group(stringResource(R.string.settings_about))
@@ -120,7 +113,7 @@ private fun themeLabel(mode: ThemeMode) = stringResource(
 )
 
 @Composable
-private fun Group(title: String) {
+internal fun Group(title: String) {
     Text(
         title,
         style = MaterialTheme.typography.titleSmall,
@@ -130,7 +123,25 @@ private fun Group(title: String) {
 }
 
 @Composable
-private fun Item(title: String, body: String, onClick: (() -> Unit)? = null) {
+internal fun SwitchItem(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = 16.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null)
+    }
+}
+
+@Composable
+internal fun Item(title: String, body: String, onClick: (() -> Unit)? = null) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

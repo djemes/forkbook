@@ -16,7 +16,7 @@ data class IngredientDraft(val id: String, val text: String, val source: Ingredi
 
 data class StepDraft(val id: String, val text: String)
 
-enum class FormError { TITLE_MISSING, SERVINGS_INVALID, PREP_INVALID, COOK_INVALID, TOTAL_INVALID }
+enum class FormError { TITLE_MISSING, SERVINGS_INVALID, PREP_INVALID, COOK_INVALID, TOTAL_INVALID, COOKED_WEIGHT_INVALID }
 
 /**
  * Everything the editor shows, as the user typed it. Numbers stay text until [toRecipe], so a half-typed
@@ -36,6 +36,8 @@ data class EditorForm(
     val tags: String = "",
     val notes: String = "",
     val coverPath: String? = null,
+    /** Grams of the finished dish, for per-100 g values (NUT-6). Empty means the ingredients' weight. */
+    val cookedWeight: String = "",
     val ingredients: List<EditorRow<IngredientDraft>> = emptyList(),
     val steps: List<EditorRow<StepDraft>> = emptyList(),
 ) {
@@ -46,6 +48,8 @@ data class EditorForm(
         if (!validMinutes(prep)) add(FormError.PREP_INVALID)
         if (!validMinutes(cook)) add(FormError.COOK_INVALID)
         if (!validMinutes(total)) add(FormError.TOTAL_INVALID)
+        val cooked = Formats.parseNumber(cookedWeight, locale)
+        if (cookedWeight.isNotBlank() && (cooked == null || cooked <= 0.0)) add(FormError.COOKED_WEIGHT_INVALID)
     }
 
     /** The total shown as a hint while the user hasn't set one: prep + cook. */
@@ -68,6 +72,7 @@ data class EditorForm(
             cuisine = cuisine.ifBlank { null },
             notes = notes.ifBlank { null },
             coverImagePath = coverPath,
+            cookedWeightG = Formats.parseNumber(cookedWeight, locale)?.takeIf { it > 0 },
             // Categories, courses and diets aren't edited here yet: keep them.
             tags = base.tags.filter { it.kind != TagKind.TAG } + editedTags,
             ingredients = GroupedRows.fromRows(ingredients) { draft, label ->
@@ -132,6 +137,7 @@ data class EditorForm(
             tags = recipe.tags.filter { it.kind == TagKind.TAG }.joinToString(", ") { it.name },
             notes = recipe.notes.orEmpty(),
             coverPath = recipe.coverImagePath,
+            cookedWeight = recipe.cookedWeightG?.let { Formats.number(it, locale) }.orEmpty(),
             ingredients = GroupedRows.toRows(
                 recipe.ingredients.map { IngredientDraft(it.id, it.originalText, it) to it.groupLabel },
                 labelOf = { it.second },

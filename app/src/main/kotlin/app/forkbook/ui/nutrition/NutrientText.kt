@@ -1,11 +1,21 @@
 package app.forkbook.ui.nutrition
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientUnit
+import app.forkbook.core.model.NutrientValue
+import app.forkbook.core.model.NutritionStatus
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -33,6 +43,46 @@ object NutrientText {
     }
 
     private const val SMALL = 10.0
+}
+
+/** A tiny textual badge, like Forkcast's source badges. Color is never the only signal: the word is there. */
+@Composable
+fun StatusBadge(status: NutritionStatus, modifier: Modifier = Modifier) {
+    val (container, content) = when (status) {
+        NutritionStatus.CALCULATED -> MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+        NutritionStatus.PARTIAL -> MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+        NutritionStatus.STATED_BY_SOURCE, NutritionStatus.UNAVAILABLE ->
+            MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(color = container, contentColor = content, shape = RoundedCornerShape(8.dp), modifier = modifier) {
+        Text(stringResource(statusLabel(status)), style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp))
+    }
+}
+
+@StringRes
+fun statusLabel(status: NutritionStatus): Int = when (status) {
+    NutritionStatus.CALCULATED -> R.string.nutrition_status_calculated
+    NutritionStatus.PARTIAL -> R.string.nutrition_status_partial
+    NutritionStatus.STATED_BY_SOURCE -> R.string.nutrition_status_stated
+    NutritionStatus.UNAVAILABLE -> R.string.nutrition_status_unavailable
+}
+
+/** "548 kcal", "at least 548 kcal" (partial), "—" (no data). [short] uses "≥" for tight rows. */
+@Composable
+fun nutrientText(key: NutrientKey, value: NutrientValue, short: Boolean): String {
+    val amount = value.amount ?: return stringResource(R.string.nutrition_unavailable)
+    val text = amountText(key, amount)
+    return when (value.status) {
+        NutritionStatus.PARTIAL -> stringResource(if (short) R.string.nutrition_at_least_short else R.string.nutrition_at_least, text)
+        else -> text
+    }
+}
+
+/** An amount in the nutrient's own unit, digits in the user's locale: "32 g", "410 mg", "2.4 µg". */
+@Composable
+fun amountText(key: NutrientKey, amount: Double): String {
+    val locale = LocalConfiguration.current.locales[0]
+    return stringResource(NutrientText.unitRes(key.unit), NutrientText.number(amount, key.unit, locale))
 }
 
 @Composable
