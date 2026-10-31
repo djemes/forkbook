@@ -1,0 +1,988 @@
+[
+  {
+    "title": "Buttermilk-free pancakes",
+    "servings": 4,
+    "expectedKcalPerServing": 325.6,
+    "lines": [
+      {
+        "text": "1 1/2 cups all-purpose flour",
+        "fdcId": 168894,
+        "grams": 187.5,
+        "kcalPer100g": 364.0
+      },
+      {
+        "text": "3 1/2 tsp baking powder",
+        "fdcId": 172803,
+        "grams": 16.1,
+        "kcalPer100g": 53.0
+      },
+      {
+        "text": "1 tbsp sugar",
+        "fdcId": 169655,
+        "grams": 12.5,
+        "kcalPer100g": 387.0
+      },
+      {
+        "text": "1/4 tsp salt",
+        "fdcId": 173468,
+        "grams": 1.5,
+        "kcalPer100g": 0.0
+      },
+      {
+        "text": "1 1/4 cups whole milk",
+        "fdcId": 171265,
+        "grams": 305.0,
+        "kcalPer100g": 61.0
+      },
+      {
+        "text": "1 large egg",
+        "fdcId": 171287,
+        "grams": 50,
+        "kcalPer100g": 143.0
+      },
+      {
+        "text": "3 tbsp butter, melted",
+        "fdcId": 173410,
+        "grams": 42.6,
+        "kcalPer100g": 717.0
+      }
+    ]
+  },
+  {
+    "title": "Chicken and broccoli stir-fry",
+    "servings": 4,
+    "expectedKcalPerServing": 300.8,
+    "lines": [
+      {
+        "text": "1 lb boneless skinless chicken breasts",
+        "fdcId": 171077,
+        "grams": 453.59,
+        "kcalPer100g": 120.0
+      },
+      {
+        "text": "2 tbsp soy sauce",
+        "fdcId": 174277,
+        "grams": 32,
+        "kcalPer100g": 53.0
+      },
+      {
+        "text": "1 tbsp sesame oil",
+        "fdcId": 171016,
+        "grams": 13.6,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "2 cups broccoli florets",
+        "fdcId": 170379,
+        "grams": 182,
+        "kcalPer100g": 34.0
+      },
+      {
+        "text": "1 red bell pepper, sliced",
+        "fdcId": 170108,
+        "grams": 119,
+        "kcalPer100g": 26.0
+      },
+      {
+        "text": "3 cloves garlic, minced",
+        "fdcId": 169230,
+        "grams": 9,
+        "kcalPer100g": 149.0
+      },
+      {
+        "text": "1 tbsp grated fresh ginger",
+        "fdcId": 169231,
+        "grams": 6,
+        "kcalPer100g": 80.0
+      },
+      {
+        "text": "2 cups cooked rice",
+        "fdcId": 168878,
+        "grams": 316,
+        "kcalPer100g": 130.0
+      }
+    ]
+  },
+  {
+    "title": "Spaghetti bolognese",
+    "servings": 6,
+    "expectedKcalPerServing": 578.7,
+    "lines": [
+      {
+        "text": "1 lb ground beef",
+        "fdcId": 174036,
+        "grams": 453.59,
+        "kcalPer100g": 254.0
+      },
+      {
+        "text": "1 onion, diced",
+        "fdcId": 170000,
+        "grams": 110,
+        "kcalPer100g": 40.0
+      },
+      {
+        "text": "2 carrots, diced",
+        "fdcId": 170393,
+        "grams": 122,
+        "kcalPer100g": 41.0
+      },
+      {
+        "text": "2 stalks celery, diced",
+        "fdcId": 169988,
+        "grams": 80,
+        "kcalPer100g": 14.0
+      },
+      {
+        "text": "3 cloves garlic, minced",
+        "fdcId": 169230,
+        "grams": 9,
+        "kcalPer100g": 149.0
+      },
+      {
+        "text": "1 (28 oz) can crushed tomatoes",
+        "fdcId": 170501,
+        "grams": 793.79,
+        "kcalPer100g": 32.0
+      },
+      {
+        "text": "2 tbsp tomato paste",
+        "fdcId": 170459,
+        "grams": 32,
+        "kcalPer100g": 82.0
+      },
+      {
+        "text": "2 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 27.0,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 lb spaghetti",
+        "fdcId": 169736,
+        "grams": 453.59,
+        "kcalPer100g": 371.0
+      },
+      {
+        "text": "salt, to taste",
+        "fdcId": null,
+        "grams": 0,
+        "kcalPer100g": null
+      }
+    ]
+  },
+  {
+    "title": "Guacamole",
+    "servings": 4,
+    "expectedKcalPerServing": 261.6,
+    "lines": [
+      {
+        "text": "3 avocados",
+        "fdcId": 171705,
+        "grams": 603,
+        "kcalPer100g": 160.0
+      },
+      {
+        "text": "juice of 1 lime",
+        "fdcId": 168156,
+        "grams": 44,
+        "kcalPer100g": 25.0
+      },
+      {
+        "text": "1/2 red onion, finely diced",
+        "fdcId": 790577,
+        "grams": 98.5,
+        "kcalPer100g": 44.0
+      },
+      {
+        "text": "1 jalapeño, seeded and minced",
+        "fdcId": 168576,
+        "grams": 14,
+        "kcalPer100g": 29.0
+      },
+      {
+        "text": "1/4 cup chopped fresh cilantro",
+        "fdcId": 169997,
+        "grams": 4,
+        "kcalPer100g": 23.0
+      },
+      {
+        "text": "1/2 tsp salt",
+        "fdcId": 173468,
+        "grams": 3,
+        "kcalPer100g": 0.0
+      },
+      {
+        "text": "1 medium tomato, diced",
+        "fdcId": 170457,
+        "grams": 123,
+        "kcalPer100g": 18.0
+      }
+    ]
+  },
+  {
+    "title": "Banana bread",
+    "servings": 10,
+    "expectedKcalPerServing": 220.4,
+    "lines": [
+      {
+        "text": "3 ripe bananas, mashed",
+        "fdcId": 173944,
+        "grams": 354,
+        "kcalPer100g": 89.0
+      },
+      {
+        "text": "1/3 cup butter, melted",
+        "fdcId": 173410,
+        "grams": 75.67,
+        "kcalPer100g": 717.0
+      },
+      {
+        "text": "3/4 cup sugar",
+        "fdcId": 169655,
+        "grams": 150.0,
+        "kcalPer100g": 387.0
+      },
+      {
+        "text": "1 large egg, beaten",
+        "fdcId": 171287,
+        "grams": 50,
+        "kcalPer100g": 143.0
+      },
+      {
+        "text": "1 tsp vanilla extract",
+        "fdcId": 173471,
+        "grams": 4.2,
+        "kcalPer100g": 288.0
+      },
+      {
+        "text": "1 tsp baking soda",
+        "fdcId": 175040,
+        "grams": 4.6,
+        "kcalPer100g": 0.0
+      },
+      {
+        "text": "pinch of salt",
+        "fdcId": null,
+        "grams": 0,
+        "kcalPer100g": null
+      },
+      {
+        "text": "1 1/2 cups all-purpose flour",
+        "fdcId": 168894,
+        "grams": 187.5,
+        "kcalPer100g": 364.0
+      }
+    ]
+  },
+  {
+    "title": "Overnight oats",
+    "servings": 1,
+    "expectedKcalPerServing": 442.5,
+    "lines": [
+      {
+        "text": "1/2 cup rolled oats",
+        "fdcId": 173904,
+        "grams": 40.5,
+        "kcalPer100g": 379.0
+      },
+      {
+        "text": "1/2 cup whole milk",
+        "fdcId": 171265,
+        "grams": 122.0,
+        "kcalPer100g": 61.0
+      },
+      {
+        "text": "1/4 cup plain Greek yogurt",
+        "fdcId": 2705422,
+        "grams": 61.25,
+        "kcalPer100g": 94.0
+      },
+      {
+        "text": "1 tbsp chia seeds",
+        "fdcId": 2707590,
+        "grams": 10.5,
+        "kcalPer100g": 486.0
+      },
+      {
+        "text": "1 tbsp honey",
+        "fdcId": 169640,
+        "grams": 21,
+        "kcalPer100g": 304.0
+      },
+      {
+        "text": "1/2 cup blueberries",
+        "fdcId": 171711,
+        "grams": 74.0,
+        "kcalPer100g": 57.0
+      }
+    ]
+  },
+  {
+    "title": "Black bean soup",
+    "servings": 4,
+    "expectedKcalPerServing": 362.7,
+    "lines": [
+      {
+        "text": "2 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 27,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 onion, chopped",
+        "fdcId": 170000,
+        "grams": 110,
+        "kcalPer100g": 40.0
+      },
+      {
+        "text": "3 cloves garlic, minced",
+        "fdcId": 169230,
+        "grams": 9,
+        "kcalPer100g": 149.0
+      },
+      {
+        "text": "2 (15 oz) cans black beans",
+        "fdcId": 175188,
+        "grams": 850.49,
+        "kcalPer100g": 91.0
+      },
+      {
+        "text": "3 cups chicken broth",
+        "fdcId": 172884,
+        "grams": 720,
+        "kcalPer100g": 36.0
+      },
+      {
+        "text": "1 tsp ground cumin",
+        "fdcId": 170923,
+        "grams": 2.1,
+        "kcalPer100g": 375.0
+      },
+      {
+        "text": "1/4 cup sour cream",
+        "fdcId": 171257,
+        "grams": 57.5,
+        "kcalPer100g": 198.0
+      }
+    ]
+  },
+  {
+    "title": "Cheese omelette",
+    "servings": 1,
+    "expectedKcalPerServing": 448.5,
+    "lines": [
+      {
+        "text": "3 large eggs",
+        "fdcId": 171287,
+        "grams": 150,
+        "kcalPer100g": 143.0
+      },
+      {
+        "text": "1 tbsp butter",
+        "fdcId": 173410,
+        "grams": 14.2,
+        "kcalPer100g": 717.0
+      },
+      {
+        "text": "1/4 cup shredded cheddar cheese",
+        "fdcId": 173414,
+        "grams": 28.25,
+        "kcalPer100g": 403.0
+      },
+      {
+        "text": "2 tbsp whole milk",
+        "fdcId": 171265,
+        "grams": 30,
+        "kcalPer100g": 61.0
+      },
+      {
+        "text": "salt and pepper",
+        "fdcId": null,
+        "grams": 0,
+        "kcalPer100g": null
+      }
+    ]
+  },
+  {
+    "title": "Greek salad",
+    "servings": 4,
+    "expectedKcalPerServing": 218.0,
+    "lines": [
+      {
+        "text": "1 cucumber, sliced",
+        "fdcId": 168409,
+        "grams": 301,
+        "kcalPer100g": 15.0
+      },
+      {
+        "text": "2 medium tomatoes, cut into wedges",
+        "fdcId": 170457,
+        "grams": 246,
+        "kcalPer100g": 18.0
+      },
+      {
+        "text": "1/2 red onion, thinly sliced",
+        "fdcId": 790577,
+        "grams": 98.5,
+        "kcalPer100g": 44.0
+      },
+      {
+        "text": "4 oz feta cheese",
+        "fdcId": 173420,
+        "grams": 113.4,
+        "kcalPer100g": 265.0
+      },
+      {
+        "text": "1/2 cup kalamata olives",
+        "fdcId": 169094,
+        "grams": 67.2,
+        "kcalPer100g": 116.0
+      },
+      {
+        "text": "3 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 40.5,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 tbsp red wine vinegar",
+        "fdcId": 172240,
+        "grams": 14.9,
+        "kcalPer100g": 19.0
+      }
+    ]
+  },
+  {
+    "title": "Chocolate chip cookies",
+    "servings": 24,
+    "expectedKcalPerServing": 235.0,
+    "lines": [
+      {
+        "text": "2 1/4 cups all-purpose flour",
+        "fdcId": 168894,
+        "grams": 281.25,
+        "kcalPer100g": 364.0
+      },
+      {
+        "text": "1 tsp baking soda",
+        "fdcId": 175040,
+        "grams": 4.6,
+        "kcalPer100g": 0.0
+      },
+      {
+        "text": "1 tsp salt",
+        "fdcId": 173468,
+        "grams": 6,
+        "kcalPer100g": 0.0
+      },
+      {
+        "text": "1 cup unsalted butter, softened",
+        "fdcId": 173430,
+        "grams": 227,
+        "kcalPer100g": 717.0
+      },
+      {
+        "text": "3/4 cup sugar",
+        "fdcId": 169655,
+        "grams": 150,
+        "kcalPer100g": 387.0
+      },
+      {
+        "text": "3/4 cup packed brown sugar",
+        "fdcId": 168833,
+        "grams": 165.0,
+        "kcalPer100g": 380.0
+      },
+      {
+        "text": "2 large eggs",
+        "fdcId": 171287,
+        "grams": 100,
+        "kcalPer100g": 143.0
+      },
+      {
+        "text": "2 tsp vanilla extract",
+        "fdcId": 173471,
+        "grams": 8.4,
+        "kcalPer100g": 288.0
+      },
+      {
+        "text": "2 cups semisweet chocolate chips",
+        "fdcId": 167976,
+        "grams": 336,
+        "kcalPer100g": 480.0
+      }
+    ]
+  },
+  {
+    "title": "Roast chicken thighs and potatoes",
+    "servings": 4,
+    "expectedKcalPerServing": 469.3,
+    "lines": [
+      {
+        "text": "2 lb boneless skinless chicken thighs",
+        "fdcId": 173627,
+        "grams": 907.18,
+        "kcalPer100g": 121.0
+      },
+      {
+        "text": "1 1/2 lb baby potatoes",
+        "fdcId": 170026,
+        "grams": 680.38,
+        "kcalPer100g": 77.0
+      },
+      {
+        "text": "2 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 27,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 tsp smoked paprika",
+        "fdcId": 171329,
+        "grams": 2.3,
+        "kcalPer100g": 282.0
+      },
+      {
+        "text": "1 tsp garlic powder",
+        "fdcId": 171325,
+        "grams": 3.1,
+        "kcalPer100g": 331.0
+      },
+      {
+        "text": "salt and pepper, to taste",
+        "fdcId": null,
+        "grams": 0,
+        "kcalPer100g": null
+      }
+    ]
+  },
+  {
+    "title": "Hummus",
+    "servings": 8,
+    "expectedKcalPerServing": 120.7,
+    "lines": [
+      {
+        "text": "1 (15 oz) can chickpeas, drained and rinsed",
+        "fdcId": 173800,
+        "grams": 253,
+        "kcalPer100g": 139.0
+      },
+      {
+        "text": "1/4 cup tahini",
+        "fdcId": 170189,
+        "grams": 60,
+        "kcalPer100g": 595.0
+      },
+      {
+        "text": "3 tbsp lemon juice",
+        "fdcId": 167747,
+        "grams": 45.75,
+        "kcalPer100g": 22.0
+      },
+      {
+        "text": "2 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 27,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 clove garlic",
+        "fdcId": 169230,
+        "grams": 3,
+        "kcalPer100g": 149.0
+      },
+      {
+        "text": "1/2 tsp ground cumin",
+        "fdcId": 170923,
+        "grams": 1.05,
+        "kcalPer100g": 375.0
+      },
+      {
+        "text": "3 tbsp water",
+        "fdcId": 173647,
+        "grams": 44.4,
+        "kcalPer100g": 0.0
+      }
+    ]
+  },
+  {
+    "title": "Honey soy salmon with rice",
+    "servings": 2,
+    "expectedKcalPerServing": 779.2,
+    "lines": [
+      {
+        "text": "2 salmon fillets (6 oz each)",
+        "fdcId": 175167,
+        "grams": 340.19,
+        "kcalPer100g": 208.0
+      },
+      {
+        "text": "1 cup long-grain white rice",
+        "fdcId": 168877,
+        "grams": 185,
+        "kcalPer100g": 365.0
+      },
+      {
+        "text": "1 tbsp soy sauce",
+        "fdcId": 174277,
+        "grams": 16,
+        "kcalPer100g": 53.0
+      },
+      {
+        "text": "1 tbsp honey",
+        "fdcId": 169640,
+        "grams": 21,
+        "kcalPer100g": 304.0
+      },
+      {
+        "text": "1 cup frozen peas",
+        "fdcId": 170016,
+        "grams": 134,
+        "kcalPer100g": 77.0
+      }
+    ]
+  },
+  {
+    "title": "Strawberry banana smoothie",
+    "servings": 2,
+    "expectedKcalPerServing": 307.9,
+    "lines": [
+      {
+        "text": "2 ripe bananas",
+        "fdcId": 173944,
+        "grams": 236,
+        "kcalPer100g": 89.0
+      },
+      {
+        "text": "1 cup strawberries",
+        "fdcId": 167762,
+        "grams": 144,
+        "kcalPer100g": 32.0
+      },
+      {
+        "text": "1 cup whole milk",
+        "fdcId": 171265,
+        "grams": 244,
+        "kcalPer100g": 61.0
+      },
+      {
+        "text": "1/2 cup plain Greek yogurt",
+        "fdcId": 2705422,
+        "grams": 122.5,
+        "kcalPer100g": 94.0
+      },
+      {
+        "text": "1 tbsp peanut butter",
+        "fdcId": 174266,
+        "grams": 16,
+        "kcalPer100g": 598.0
+      }
+    ]
+  },
+  {
+    "title": "Stovetop mac and cheese",
+    "servings": 6,
+    "expectedKcalPerServing": 406.8,
+    "lines": [
+      {
+        "text": "8 oz elbow macaroni",
+        "fdcId": 169736,
+        "grams": 226.8,
+        "kcalPer100g": 371.0
+      },
+      {
+        "text": "3 tbsp butter",
+        "fdcId": 173410,
+        "grams": 42.6,
+        "kcalPer100g": 717.0
+      },
+      {
+        "text": "3 tbsp all-purpose flour",
+        "fdcId": 168894,
+        "grams": 23.44,
+        "kcalPer100g": 364.0
+      },
+      {
+        "text": "2 cups whole milk",
+        "fdcId": 171265,
+        "grams": 488,
+        "kcalPer100g": 61.0
+      },
+      {
+        "text": "2 cups shredded cheddar cheese",
+        "fdcId": 173414,
+        "grams": 226,
+        "kcalPer100g": 403.0
+      },
+      {
+        "text": "1/2 tsp salt",
+        "fdcId": 173468,
+        "grams": 3,
+        "kcalPer100g": 0.0
+      }
+    ]
+  },
+  {
+    "title": "Lentil soup",
+    "servings": 6,
+    "expectedKcalPerServing": 193.3,
+    "lines": [
+      {
+        "text": "1 cup dried lentils, rinsed",
+        "fdcId": 172420,
+        "grams": 192,
+        "kcalPer100g": 352.0
+      },
+      {
+        "text": "1 onion, chopped",
+        "fdcId": 170000,
+        "grams": 110,
+        "kcalPer100g": 40.0
+      },
+      {
+        "text": "2 carrots, chopped",
+        "fdcId": 170393,
+        "grams": 122,
+        "kcalPer100g": 41.0
+      },
+      {
+        "text": "2 stalks celery, chopped",
+        "fdcId": 169988,
+        "grams": 80,
+        "kcalPer100g": 14.0
+      },
+      {
+        "text": "1 (14.5 oz) can diced tomatoes",
+        "fdcId": 170051,
+        "grams": 411.07,
+        "kcalPer100g": 16.0
+      },
+      {
+        "text": "6 cups vegetable broth",
+        "fdcId": 171583,
+        "grams": 1326,
+        "kcalPer100g": 5.0
+      },
+      {
+        "text": "2 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 27,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 tsp ground cumin",
+        "fdcId": 170923,
+        "grams": 2.1,
+        "kcalPer100g": 375.0
+      }
+    ]
+  },
+  {
+    "title": "Shrimp tacos",
+    "servings": 4,
+    "expectedKcalPerServing": 420.4,
+    "lines": [
+      {
+        "text": "1 lb shrimp, peeled and deveined",
+        "fdcId": 175179,
+        "grams": 453.59,
+        "kcalPer100g": 85.0
+      },
+      {
+        "text": "8 corn tortillas",
+        "fdcId": 175036,
+        "grams": 192,
+        "kcalPer100g": 218.0
+      },
+      {
+        "text": "2 cups shredded cabbage",
+        "fdcId": 169975,
+        "grams": 140,
+        "kcalPer100g": 25.0
+      },
+      {
+        "text": "1/4 cup mayonnaise",
+        "fdcId": 171009,
+        "grams": 55.0,
+        "kcalPer100g": 680.0
+      },
+      {
+        "text": "1 avocado, sliced",
+        "fdcId": 171705,
+        "grams": 201,
+        "kcalPer100g": 160.0
+      },
+      {
+        "text": "1 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 13.5,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "1 tsp chili powder",
+        "fdcId": 171319,
+        "grams": 2.7,
+        "kcalPer100g": 282.0
+      },
+      {
+        "text": "1 lime, cut into wedges",
+        "fdcId": 168155,
+        "grams": 67,
+        "kcalPer100g": 30.0
+      }
+    ]
+  },
+  {
+    "title": "Caprese pasta",
+    "servings": 4,
+    "expectedKcalPerServing": 587.3,
+    "lines": [
+      {
+        "text": "12 oz penne",
+        "fdcId": 169736,
+        "grams": 340.19,
+        "kcalPer100g": 371.0
+      },
+      {
+        "text": "2 tbsp olive oil",
+        "fdcId": 171413,
+        "grams": 27,
+        "kcalPer100g": 884.0
+      },
+      {
+        "text": "2 cups cherry tomatoes, halved",
+        "fdcId": 170457,
+        "grams": 298,
+        "kcalPer100g": 18.0
+      },
+      {
+        "text": "8 oz fresh mozzarella, cubed",
+        "fdcId": 170845,
+        "grams": 226.8,
+        "kcalPer100g": 299.0
+      },
+      {
+        "text": "1/2 cup fresh basil leaves",
+        "fdcId": 172232,
+        "grams": 12,
+        "kcalPer100g": 23.0
+      },
+      {
+        "text": "2 cloves garlic, minced",
+        "fdcId": 169230,
+        "grams": 6,
+        "kcalPer100g": 149.0
+      },
+      {
+        "text": "1/4 cup grated parmesan",
+        "fdcId": 171247,
+        "grams": 25,
+        "kcalPer100g": 420.0
+      }
+    ]
+  },
+  {
+    "title": "Beef and bean chili",
+    "servings": 6,
+    "expectedKcalPerServing": 463.2,
+    "lines": [
+      {
+        "text": "1 1/2 lb ground beef",
+        "fdcId": 174036,
+        "grams": 680.38,
+        "kcalPer100g": 254.0
+      },
+      {
+        "text": "1 onion, diced",
+        "fdcId": 170000,
+        "grams": 110,
+        "kcalPer100g": 40.0
+      },
+      {
+        "text": "1 green bell pepper, diced",
+        "fdcId": 170427,
+        "grams": 119,
+        "kcalPer100g": 20.0
+      },
+      {
+        "text": "2 (15 oz) cans kidney beans, drained",
+        "fdcId": 174285,
+        "grams": 532,
+        "kcalPer100g": 124.0
+      },
+      {
+        "text": "1 (28 oz) can crushed tomatoes",
+        "fdcId": 170501,
+        "grams": 793.79,
+        "kcalPer100g": 32.0
+      },
+      {
+        "text": "2 tbsp chili powder",
+        "fdcId": 171319,
+        "grams": 16,
+        "kcalPer100g": 282.0
+      },
+      {
+        "text": "1 tsp ground cumin",
+        "fdcId": 170923,
+        "grams": 2.1,
+        "kcalPer100g": 375.0
+      },
+      {
+        "text": "1 cup beef broth",
+        "fdcId": 171538,
+        "grams": 240,
+        "kcalPer100g": 7.0
+      }
+    ]
+  },
+  {
+    "title": "Maple walnut granola",
+    "servings": 8,
+    "expectedKcalPerServing": 333.2,
+    "lines": [
+      {
+        "text": "3 cups rolled oats",
+        "fdcId": 173904,
+        "grams": 243,
+        "kcalPer100g": 379.0
+      },
+      {
+        "text": "1 cup chopped walnuts",
+        "fdcId": 170187,
+        "grams": 117,
+        "kcalPer100g": 654.0
+      },
+      {
+        "text": "1/3 cup maple syrup",
+        "fdcId": 169661,
+        "grams": 105.0,
+        "kcalPer100g": 260.0
+      },
+      {
+        "text": "1/4 cup coconut oil, melted",
+        "fdcId": 171412,
+        "grams": 54.5,
+        "kcalPer100g": 892.0
+      },
+      {
+        "text": "1/2 tsp ground cinnamon",
+        "fdcId": 171320,
+        "grams": 1.3,
+        "kcalPer100g": 247.0
+      },
+      {
+        "text": "1/2 cup raisins",
+        "fdcId": 168165,
+        "grams": 72.5,
+        "kcalPer100g": 299.0
+      },
+      {
+        "text": "pinch of salt",
+        "fdcId": null,
+        "grams": 0,
+        "kcalPer100g": null
+      }
+    ]
+  }
+]

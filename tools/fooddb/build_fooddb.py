@@ -38,7 +38,7 @@ DEFAULT_OUT = ROOT / "core/data/src/main/assets/fooddb/fooddb.db"
 BASE_URL = "https://fdc.nal.usda.gov/fdc-datasets/"
 
 # Must equal FoodDatabase.RELEASE. Bump both whenever the file changes.
-RELEASE = "2026-10-31.1"
+RELEASE = "2026-10-31.2"
 
 # Checked 2026-10-31. Foundation 2026-10-29's CSV zip has no food.csv, food_nutrient.csv or
 # food_portion.csv, so the build uses the April 2026 release. SR Legacy's last release is 2018-04.

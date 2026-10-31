@@ -103,6 +103,14 @@ class GramResolverTest {
         assertThat(grams("1 cup mystery powder", emptyList())).isNull()
     }
 
+    @Test fun drainedCansUseTheDrainedWeight() {
+        val chickpeas = listOf(ServingSize("can drained", 253.0))
+        assertThat(grams("1 (15 oz) can chickpeas, drained and rinsed", chickpeas)).isEqualTo(GramResolver.Result(253.0, GramsSource.USDA_PORTION))
+        assertThat(grams("2 (15 oz) cans chickpeas, drained", chickpeas)!!.grams).isEqualTo(506.0)
+        // Not drained: the whole can.
+        assertThat(grams("1 (15 oz) can chickpeas", chickpeas)!!.grams).isWithin(0.1).of(425.2)
+    }
+
     @Test fun rangesUseTheMiddle() {
         assertThat(grams("2-3 cloves garlic", garlic)!!.grams).isEqualTo(7.5)
     }

@@ -26,7 +26,7 @@ abstract class FoodDatabase : RoomDatabase() {
          * Must equal the `release` row the build script wrote (FoodDbAssetTest checks it). Bump it with
          * every rebuilt file, or phones keep their old copy.
          */
-        const val RELEASE = "2026-10-31.1"
+        const val RELEASE = "2026-10-31.2"
         const val ASSET_PATH = "fooddb/fooddb.db"
     }
 }

@@ -18,7 +18,7 @@ object GramResolver {
     data class Result(val grams: Double, val source: GramsSource)
 
     private val PREP_WORDS = setOf("chopped", "sliced", "diced", "grated", "shredded", "mashed", "minced", "packed", "sifted", "melted", "whole", "pieces", "cubed", "crumbled")
-    private val CONTAINER_WORDS = setOf("package", "packet", "can", "jar", "bottle", "box", "bag", "container", "carton", "envelope", "pouch", "tub", "bar", "stick", "roll")
+    internal val CONTAINER_WORDS = setOf("package", "packet", "can", "jar", "bottle", "box", "bag", "container", "carton", "envelope", "pouch", "tub", "bar", "stick", "roll")
     private val GENERIC_COUNT_WORDS = listOf("whole", "each", "piece", "unit", "item", "fruit", "regular")
     private val UNIT_LABELS: Map<MeasureUnit, List<String>> = mapOf(
         MeasureUnit.CLOVE to listOf("clove"),
@@ -47,6 +47,7 @@ object GramResolver {
     fun resolve(p: ParsedIngredient, portions: List<ServingSize>, foodName: String? = null): Result? {
         val qty = p.countedQuantity
         val unit = p.unit
+        drainedCan(p, portions)?.let { return it }
         return when {
             unit?.isMass == true && qty != null -> Result(qty * unit.factor, GramsSource.STATED)
             p.statedGrams != null -> Result(p.statedGrams, GramsSource.STATED)
@@ -56,6 +57,16 @@ object GramResolver {
             unit != null && unit.dimension == Dimension.COUNT -> byCountUnit(qty, unit, p, portions, foodName)
             else -> byCount(qty, p, portions)
         }
+    }
+
+    /**
+     * "1 (15 oz) can chickpeas, drained": the label's 15 oz includes the liquid poured away. USDA weighs a
+     * drained can ("can drained solids" = 253 g), which is what's eaten.
+     */
+    private fun drainedCan(p: ParsedIngredient, portions: List<ServingSize>): Result? {
+        if (p.unit != MeasureUnit.CAN || p.preparation?.contains("drain", ignoreCase = true) != true) return null
+        val drained = portions.firstOrNull { s -> s.label.contains("can", ignoreCase = true) && s.label.contains("drained", ignoreCase = true) } ?: return null
+        return Result((p.countedQuantity ?: 1.0) * drained.grams, GramsSource.USDA_PORTION)
     }
 
     /** Grams per millilitre of this food, from its volume portions or the density table. Used by unit conversion too. */
@@ -77,6 +88,8 @@ object GramResolver {
         if (prepWords.isNotEmpty() && restWords.any { it in prepWords }) score += 4
         if (prepWords.isEmpty() && restWords.isEmpty()) score += 2
         if (prepWords.isEmpty() && restWords.any { it in PREP_WORDS && it != "whole" }) score -= 1
+        // "1 cup strawberries": whole is the plain reading.
+        if (prepWords.isEmpty() && "whole" in restWords) score += 0.5
         return score
     }
 
@@ -87,9 +100,9 @@ object GramResolver {
 
     private fun byCountUnit(qty: Double, unit: MeasureUnit, p: ParsedIngredient, portions: List<ServingSize>, foodName: String?): Result? {
         val words = UNIT_LABELS[unit].orEmpty()
-        val candidates = portions.filter { s -> labelWords(s.label).any { w -> words.any { w == it || IngredientNames.singular(w) == it } } }
+        val candidates = portions.filter { s -> PortionPicks.labelWords(s.label).any { w -> words.any { w == it || IngredientNames.singular(w) == it } } }
         if (candidates.isNotEmpty()) {
-            val best = pickBySize(candidates, p.size ?: "medium") ?: candidates.first()
+            val best = PortionPicks.pickBySize(candidates, p.size ?: "medium") ?: candidates.first()
             return Result(qty * best.grams, GramsSource.USDA_PORTION)
         }
         if (unit == MeasureUnit.STICK) return byVolume(qty * STICK_ML, MeasureUnit.CUP, p, portions, foodName)
@@ -98,23 +111,14 @@ object GramResolver {
 
     /** "2 eggs", "1 large onion", "juice of 1 lemon". */
     private fun byCount(qty: Double, p: ParsedIngredient, portions: List<ServingSize>): Result? {
-        val countable = portions.filter(::isCountPortion)
-        val chosen = pickBySize(countable, p.size ?: defaultSize(p.name))
-            ?: byName(countable, p.name)
-            ?: countable.firstOrNull { s -> labelWords(s.label).firstOrNull() in GENERIC_COUNT_WORDS }
+        val countable = portions.filter(PortionPicks::isCountPortion)
+        val chosen = PortionPicks.pickBySize(countable, p.size ?: defaultSize(p.name))
+            ?: PortionPicks.byName(countable, p.name)
+            ?: countable.firstOrNull { s -> PortionPicks.labelWords(s.label).firstOrNull() in GENERIC_COUNT_WORDS }
             ?: countable.firstOrNull { !it.label.equals("Quantity not specified", ignoreCase = true) && !it.label.contains("slice", ignoreCase = true) }
             ?: countable.firstOrNull()
             ?: return null
         return Result(qty * chosen.grams, GramsSource.USDA_PORTION)
-    }
-
-    /** A portion that weighs one item: not a volume, weight, container or "serving". */
-    private fun isCountPortion(s: ServingSize): Boolean {
-        val first = labelWords(s.label).firstOrNull() ?: return false
-        val unit = UnitWords.leadingUnit(s.label)?.first
-        val isMeasure = unit != null && (unit.isMass || unit.isVolume)
-        val isServing = s.label.startsWith("serving", ignoreCase = true) || s.label.startsWith("NLEA", ignoreCase = true)
-        return !isMeasure && first !in CONTAINER_WORDS && !isServing
     }
 
     /** US recipes mean large eggs. Everything else defaults to medium. */
@@ -123,21 +127,6 @@ object GramResolver {
         return if ("egg" in words || "yolk" in words) "large" else "medium"
     }
 
-    private fun pickBySize(portions: List<ServingSize>, size: String?): ServingSize? {
-        if (size == null) return null
-        val wanted = size.lowercase().replace("-", " ")
-        val word = Regex("""\b${Regex.escape(wanted)}\b""")
-        fun label(s: ServingSize) = s.label.lowercase().replace("-", " ")
-        return portions.firstOrNull { label(it).startsWith(wanted) }
-            ?: portions.firstOrNull { word.containsMatchIn(label(it)) && !(wanted == "large" && "extra large" in label(it)) }
-    }
-
-    private fun byName(portions: List<ServingSize>, name: String): ServingSize? {
-        val words = IngredientNames.searchWords(name).toSet()
-        return portions.firstOrNull { s -> labelWords(s.label).map(IngredientNames::singular).any { it in words } }
-    }
-
-    private fun labelWords(label: String) = label.lowercase().split(Regex("""[^a-z]+""")).filter { it.isNotBlank() }
 }
 
 /** Densities for common liquids whose USDA entry has no volume portion. g/ml. */
