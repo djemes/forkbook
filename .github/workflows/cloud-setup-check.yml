@@ -36,6 +36,8 @@ jobs:
           bash tools/cloud/setup.sh
           bash tools/cloud/setup.sh
           test -f local.properties
+          test ! -e "$HOME/android-sdk/cmdline-tools/latest/bin/android"
+          test -f "$HOME/.gradle/init.d/forkbook-central-mirror.init.gradle.kts"
 
       - name: A debug build works with that SDK
         run: ./gradlew assembleDebug --stacktrace

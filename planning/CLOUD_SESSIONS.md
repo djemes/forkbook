@@ -6,22 +6,26 @@ Cloud sessions (Claude Code on the web) run in a fresh Linux container that clon
 - Maven Google and Gradle are reachable;
 - there are 4 CPUs and 15 GB RAM.
 
+Checked in the first cloud session (2026-10-31): with the domains below allowed, all of them answer, and so do Maven Google and Gradle. Maven Central rate-limits the container (HTTP 429), so the setup script points cloud builds at Google's mirror of Central (see below).
+
 ## 1. One-time setup (owner, in the claude.ai environment settings)
 Open the cloud environment menu in a session's title bar → **Edit** (steps: [cloud environments docs](https://code.claude.com/docs/en/cloud-environments#network-access)).
 1. **Network access:** keep package managers allowed. Under Allowed domains add:
    - `dl.google.com` (Android SDK)
    - `fdc.nal.usda.gov` and `api.nal.usda.gov` (Phase 2 food DB build and tests)
    - `world.openfoodfacts.org`
-   - VERIFY the domains in the first session; it reports anything denied.
 2. **Setup script:** paste the contents of `tools/cloud/setup.sh` (written in Phase 0; outline below). The script can't read the environment's secrets, and it doesn't need any.
 3. **Repositories:** the session uses `djemes/forkbook`. Forkcast can be attached **read-only** when a session needs it (the session asks to add `djemes/forkcast`; it must never push there).
 4. **No secrets** in the cloud environment: no signing key, no AI keys. Debug builds use the standard debug key; AI code is tested against a fake server (like Forkcast's `tools/screenshots/fake_ai.py`) or recorded fixtures.
 
 ### `tools/cloud/setup.sh`
 The script is in the repo. It installs command-line tools build 15859902 (SHA-1 checked; newer builds add an Android CLI that collects usage data), `platform-tools`, `platforms;android-37.0` and `build-tools;37.0.0`, then writes `local.properties`.
+- Build 15859902 still ships `bin/android`, a launcher that downloads that CLI the first time it runs. Nothing uses it, so the script deletes it.
+- Maven Central answers cloud containers with HTTP 429. Gradle treats that as an error instead of trying the next repository, and Robolectric can't download its `android-all` jars, so builds and screenshot tests fail. The script writes a Gradle init script to `~/.gradle/init.d/` that sends Central requests, including Robolectric's, to Google's mirror (`maven-central.storage-download.googleapis.com`), which serves the same files. CI and local builds don't run the script.
 - It always exits 0. If the SDK download fails, the session still starts, and the pure Kotlin modules still work with `-PjvmOnly`.
 - `.github/workflows/cloud-setup-check.yml` proves it on a clean Linux machine. Run that workflow by hand after changing the script.
-- VERIFY in the first cloud session: `sdkmanager` works through the container's network proxy, and the script's search finds the checkout.
+- Checked in the first cloud session: `sdkmanager` works through the container's proxy, the script finds the checkout, and `./gradlew assembleDebug testDebugUnitTest lintDebug detekt` and `verifyRoborazziDebug` pass (about 8 minutes from a cold Gradle cache).
+- After changing the script, paste it into the environment's setup box again.
 
 ## 2. Rules for every cloud session
 - Read `CLAUDE.md`, then the phase's section in `planning/ROADMAP.md` and the relevant parts of the other planning docs.
