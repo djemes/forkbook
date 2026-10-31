@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Nutrient names: the same as Forkcast's. -->
+    <string name="n_energy">Energia</string>
+    <string name="n_protein">Proteína</string>
+    <string name="n_carbs">Carboidratos</string>
+    <string name="n_fat">Gordura</string>
+    <string name="n_sat_fat">Gordura saturada</string>
+    <string name="n_trans_fat">Gordura trans</string>
+    <string name="n_mono_fat">Gordura monoinsaturada</string>
+    <string name="n_poly_fat">Gordura poli-insaturada</string>
+    <string name="n_cholesterol">Colesterol</string>
+    <string name="n_fiber">Fibras</string>
+    <string name="n_sugars">Açúcares</string>
+    <string name="n_added_sugars">Açúcares adicionados</string>
+    <string name="n_sodium">Sódio</string>
+    <string name="n_potassium">Potássio</string>
+    <string name="n_calcium">Cálcio</string>
+    <string name="n_iron">Ferro</string>
+    <string name="n_magnesium">Magnésio</string>
+    <string name="n_vitamin_a">Vitamina A</string>
+    <string name="n_vitamin_c">Vitamina C</string>
+    <string name="n_vitamin_d">Vitamina D</string>
+    <string name="n_vitamin_b12">Vitamina B12</string>
+    <string name="n_caffeine">Cafeína</string>
+    <string name="n_alcohol">Álcool</string>
+    <string name="n_water">Água</string>
+
+    <!-- Amounts. A thin space before the unit. -->
+    <string name="unit_kcal">%1$s kcal</string>
+    <string name="unit_g">%1$s g</string>
+    <string name="unit_mg">%1$s mg</string>
+    <string name="unit_ug">%1$s µg</string>
+    <string name="nutrition_at_least">pelo menos %1$s</string>
+    <string name="nutrition_at_least_short">≥ %1$s</string>
+    <string name="nutrition_unavailable">—</string>
+    <string name="nutrition_unavailable_description">Sem dados</string>
+    <string name="nutrition_incomplete">dados incompletos</string>
+    <string name="nutrition_spoken">%1$s: %2$s</string>
+
+    <!-- Statuses (NUT-5) -->
+    <string name="nutrition_status_calculated">Calculado</string>
+    <string name="nutrition_status_partial">Parcial</string>
+    <string name="nutrition_status_stated">Informado pela fonte</string>
+    <string name="nutrition_status_unavailable">Indisponível</string>
+
+    <!-- Nutrition panel (NUT-6, NUT-7) -->
+    <string name="nutrition_title">Nutrição</string>
+    <string name="nutrition_basis_serving">Por porção</string>
+    <string name="nutrition_basis_recipe">Receita inteira</string>
+    <string name="nutrition_basis_100g">Por 100 g</string>
+    <string name="nutrition_per_100g_needs_weight">Por 100 g precisa do peso de todos os ingredientes, ou do peso cozido no editor.</string>
+    <plurals name="nutrition_missing">
+        <item quantity="one">%1$d de %2$d ingredientes não foi contado</item>
+        <item quantity="many">%1$d de %2$d ingredientes não foram contados</item>
+        <item quantity="other">%1$d de %2$d ingredientes não foram contados</item>
+    </plurals>
+    <string name="nutrition_fix">Corrigir</string>
+    <string name="nutrition_none_counted">Escolha alimentos para os ingredientes e veja a nutrição.</string>
+    <string name="nutrition_all_nutrients">Todos os nutrientes</string>
+    <string name="nutrition_hide_nutrients">Menos nutrientes</string>
+    <string name="nutrition_source_note">Calculado pelo Forkbook a partir do USDA FoodData Central e dos alimentos que você escolheu.</string>
+    <string name="food_odbl">Dados do Open Food Facts, disponíveis sob a Open Database License.</string>
+    <string name="nutrition_stated_title">Informado pela fonte</string>
+    <string name="nutrition_stated_note">Os números da própria receita, não conferidos pelo Forkbook.</string>
+    <string name="nutrition_summary_kcal">%1$s por porção</string>
+
+    <!-- Ingredient lines -->
+    <string name="ingredient_not_counted">não contado</string>
+    <string name="ingredient_needs_food">Escolha um alimento</string>
+    <string name="ingredient_needs_amount">Adicione um peso</string>
+    <string name="ingredient_match">%1$s · %2$s</string>
+    <string name="ingredient_weight_yours">%1$s, seu peso</string>
+
+    <!-- Match picker (NUT-3) -->
+    <string name="picker_title">Escolha um alimento</string>
+    <string name="picker_search">Buscar alimentos</string>
+    <string name="picker_current">Agora</string>
+    <string name="picker_offline_results">Alimentos neste celular</string>
+    <string name="picker_online_results">On-line</string>
+    <string name="picker_search_online">Buscar on-line</string>
+    <string name="picker_searching">Buscando…</string>
+    <string name="picker_no_results">Nenhum alimento encontrado. Tente menos palavras ou palavras mais simples.</string>
+    <string name="picker_online_off">A busca on-line está desligada. Ligue em Configurações › Bancos de alimentos.</string>
+    <string name="picker_error_offline">Sem conexão. Os alimentos neste celular continuam funcionando.</string>
+    <string name="picker_error_usda_key">O FoodData Central recusou a chave de API. Confira em Configurações › Bancos de alimentos.</string>
+    <string name="picker_error_rate_limited">O FoodData Central está ocupado ou o limite gratuito acabou. Tente mais tarde, ou adicione sua própria chave em Configurações › Bancos de alimentos.</string>
+    <string name="picker_error_server">%1$s não respondeu. Tente de novo em instantes.</string>
+    <string name="picker_weight">Peso em gramas</string>
+    <string name="picker_weight_hint">Deixe vazio para usar o peso que o Forkbook calcula.</string>
+    <string name="picker_weight_save">Salvar peso</string>
+    <string name="picker_kcal_per_100g">%1$s / 100 g</string>
+    <string name="picker_remembered">O Forkbook vai usar a sua escolha para este ingrediente das próximas vezes também.</string>
+    <!-- Food source badges, tiny and textual like Forkcast's. -->
+    <string name="source_usda_bundled">USDA</string>
+    <string name="source_usda">USDA on-line</string>
+    <string name="source_off">OFF</string>
+    <string name="source_custom">Seu</string>
+    <string name="source_name_usda">FoodData Central</string>
+    <string name="source_name_off">Open Food Facts</string>
+
+    <!-- Editor -->
+    <string name="editor_nutrition_title">Nutrição por porção</string>
+    <string name="editor_nutrition_body">Atualiza enquanto você digita. Escolha os alimentos de cada linha na página da receita.</string>
+    <string name="editor_field_cooked_weight">Peso cozido em gramas</string>
+    <string name="editor_field_cooked_weight_hint">Opcional. A receita pronta, para os valores por 100 g.</string>
+    <string name="editor_error_cooked_weight">Digite um peso maior que 0.</string>
+
+    <!-- Library filters (LIB-5) -->
+    <string name="filter_section_nutrition">Nutrição por porção</string>
+    <string name="filter_kcal_min">Mín. de kcal</string>
+    <string name="filter_kcal_max">Máx. de kcal</string>
+    <string name="filter_protein_min">Mín. de proteína (g)</string>
+    <string name="filter_complete_nutrition">Com nutrição completa</string>
+    <string name="filter_nutrition_note">Receitas com nutrição parcial podem atingir um mínimo, mas não um máximo.</string>
+
+    <!-- Settings › Food databases (SET-4) -->
+    <string name="settings_food_databases">Bancos de alimentos</string>
+    <string name="settings_food_databases_summary">Chave do USDA e Open Food Facts</string>
+    <string name="settings_food_offline">Alimentos do USDA neste celular</string>
+    <string name="settings_food_offline_body">Cerca de 13.000 alimentos, sempre disponíveis, sem precisar de chave.</string>
+    <string name="settings_usda_online">Buscar on-line no FoodData Central</string>
+    <string name="settings_usda_online_body">Alimentos de marca e mais novos, quando você busca na escolha de alimentos.</string>
+    <string name="fdb_usda_title">USDA FoodData Central</string>
+    <string name="fdb_usda_body">Opcional. Uma chave gratuita do Departamento de Agricultura dos EUA dá mais buscas de alimentos. Sem ela, o Forkbook usa uma chave de demonstração compartilhada, limitada a 10 buscas por hora.</string>
+    <string name="fdb_usda_key">Chave de API</string>
+    <string name="fdb_paste">Colar</string>
+    <string name="fdb_status_own">Usando a sua chave.</string>
+    <string name="fdb_status_demo">Usando a chave de demonstração compartilhada.</string>
+    <string name="fdb_remove_key">Remover chave</string>
+    <string name="fdb_off_title">Open Food Facts</string>
+    <string name="fdb_off_body">Banco de dados grátis, feito pela comunidade, principalmente de alimentos embalados. Não precisa de chave. Dados sob a Open Database License.</string>
+    <string name="fdb_show_key">Mostrar chave</string>
+    <string name="fdb_hide_key">Ocultar chave</string>
+    <string name="fdb_steps_title">Pegue uma chave gratuita em 3 passos</string>
+    <string name="fdb_step_1">Abra a página de cadastro do Departamento de Agricultura dos EUA (USDA).</string>
+    <string name="fdb_step_2">Informe o seu nome e e-mail e faça o cadastro.</string>
+    <string name="fdb_step_3">Copie a chave que você receber (ela também chega no seu e-mail), volte aqui e toque em Colar.</string>
+    <string name="fdb_open_signup">Abrir a página de cadastro</string>
+    <string name="fdb_save_check">Conferir e salvar</string>
+    <string name="fdb_checking">Conferindo a chave com o USDA…</string>
+    <string name="fdb_key_works">A chave funciona. As buscas de alimentos agora a usam.</string>
+    <string name="fdb_err_key">O USDA não aceitou esta chave. Confira se copiou a chave inteira e cole de novo.</string>
+    <string name="fdb_err_offline">Sem conexão. Conecte-se ao Wi-Fi ou aos dados móveis e tente de novo, ou salve a chave agora.</string>
+    <string name="fdb_err_server">O servidor do USDA não respondeu direito. Tente mais tarde, ou salve a chave agora.</string>
+    <string name="settings_off">Buscar no Open Food Facts</string>
+    <string name="settings_off_body">Produtos embalados, quando você busca na escolha de alimentos.</string>
+    <string name="settings_youtube_key">Chave da YouTube Data API</string>
+    <string name="settings_youtube_key_body">Opcional e gratuita. Permite que as importações leiam a descrição de um vídeo.</string>
+    <string name="settings_key_privacy">As chaves ficam guardadas com criptografia neste celular e só saem dele para o serviço a que pertencem.</string>
+
+    <!-- Licenses: data sources -->
+    <string name="licenses_data">Dados de alimentos</string>
+    <string name="licenses_usda">USDA FoodData Central: Foundation Foods, SR Legacy e FNDDS. Domínio público (CC0 1.0).</string>
+    <string name="licenses_off">Open Food Facts, buscado somente on-line. Open Database License (ODbL).</string>
+</resources>
