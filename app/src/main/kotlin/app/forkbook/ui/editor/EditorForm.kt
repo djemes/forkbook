@@ -58,15 +58,15 @@ data class EditorForm(
             .map { name -> existingTags[name.lowercase()] ?: Tag(newId(), name, TagKind.TAG) }
         return base.copy(
             title = title,
-            description = description,
+            description = description.ifBlank { null },
             servings = Formats.parseNumber(servings, locale) ?: DEFAULT_SERVINGS,
-            yieldText = yieldText,
+            yieldText = yieldText.ifBlank { null },
             prepMin = Formats.parseMinutes(prep),
             cookMin = Formats.parseMinutes(cook),
             totalMin = Formats.parseMinutes(total),
             totalMinIsManual = total.isNotBlank(),
-            cuisine = cuisine,
-            notes = notes,
+            cuisine = cuisine.ifBlank { null },
+            notes = notes.ifBlank { null },
             coverImagePath = coverPath,
             // Categories, courses and diets aren't edited here yet: keep them.
             tags = base.tags.filter { it.kind != TagKind.TAG } + editedTags,

@@ -14,7 +14,7 @@ Same as Forkcast. Start from Forkcast's `gradle/libs.versions.toml` and re-check
 | Persistence | Room (user DB plus a read-only bundled food DB), DataStore holding a JSON `AppSettings` |
 | Network | Ktor client (OkHttp engine), kotlinx.serialization |
 | Background | WorkManager (imports, AI queue, backups, update check), AlarmManager (timers) |
-| Images | Coil 3; CameraX for photos |
+| Images | Coil 3; cover photos from the system camera app (`TakePicture`) and the Photo Picker, so no camera or storage permission. CameraX only if a later phase needs a live camera view |
 | On-device ML | ML Kit text recognition (cookbook OCR), ML Kit barcode (OFF lookup, later) |
 | HTML parsing | Jsoup (MIT) [R] |
 | PDF text | PdfBox-Android (Apache-2.0) for the text layer; `PdfRenderer` plus ML Kit OCR for scanned pages [R][V: library maintenance and size; Android 15+ has platform PDF text APIs but minSdk is 29] |

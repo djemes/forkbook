@@ -217,7 +217,8 @@ private fun RecipeList(recipes: List<RecipeSummary>, onOpen: (String) -> Unit, s
 
 @Composable
 private fun RecipeRow(recipe: RecipeSummary, selected: Boolean, onClick: () -> Unit) {
-    val container = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    // Not secondaryContainer: the origin badge uses it and would vanish on a selected row.
+    val container = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

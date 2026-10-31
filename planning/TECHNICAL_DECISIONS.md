@@ -62,6 +62,11 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 - 2026-10-31 · **Git identity is per repo,** `Gabe` with the GitHub noreply address, as in Forkcast, so no history clean-up is needed before going public.
 - 2026-10-31 · **CI uploads no debug APKs,** only reports on failure: a private repo's Actions storage filled up in Forkcast.
 - 2026-10-31 · **For later:** PdfBox-Android's last release is 2.0.27.0 from January 2023, so check it again before R5 is approved (Phase 5). R6 rejects `USE_EXACT_ALARM` over Play policy, which doesn't apply to the `github` flavor, so reconsider it for that flavor in Phase 3.
+- 2026-10-31 · **Cover photos use the system camera app and the Photo Picker,** not CameraX (owner, Phase 1): no CAMERA or storage permission, less code, the phone's own camera UI. The capture goes to a private cache folder shared with the camera app through a FileProvider and is deleted after it's re-encoded. CameraX stays available if cookbook OCR (Phase 5) needs a live view. `ARCHITECTURE.md` §1 updated.
+- 2026-10-31 · **The Library's top field is plain search until Phase 6** (owner, Phase 1): "Search recipes", so it doesn't promise Ask before Ask exists. Phase 6 turns it into the Ask bar (NAV-2, C13). `PRODUCT_REQUIREMENTS.md` NAV-2 updated.
+- 2026-10-31 · **Delete undo keeps the deleted recipe in memory** while the snackbar shows (owner, Phase 1), instead of a soft-delete column every query would have to filter. If the app is killed in those seconds, the delete stands. The cover file is deleted only after the undo window.
+- 2026-10-31 · **Search index is maintained by the repository,** not SQL triggers: one FTS4 row is built from four tables (recipe, ingredients, tags), so it's rewritten in the same transaction as each recipe write. unicode61 folds case and accents ("creme" finds "Crème").
+- 2026-10-31 · **detekt skips `TooManyFunctions` for `@Dao` interfaces** (`config/detekt/detekt.yml`): a DAO is one function per query. Not a baseline entry; other classes are still checked.
 
 ## Open
 | # | Question | When |

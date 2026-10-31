@@ -3,8 +3,6 @@ package app.forkbook.ui.editor
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -159,7 +157,6 @@ fun RecipeEditorScreen(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boolean, actions: EditorActions) {
     val locale = LocalConfiguration.current.locales[0]
@@ -206,7 +203,8 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boo
             )
         }
 
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), maxItemsInEachRow = 3) {
+        // A Row, not a FlowRow: text fields have a 280 dp minimum width that only a weight overrides.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val minutesError = stringResource(R.string.editor_error_minutes)
             NumberField(
                 form.prep,
@@ -234,7 +232,9 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boo
                 minutesError,
                 KeyboardType.Number,
                 Modifier.weight(1f),
-                placeholder = form.computedTotal()?.toString(),
+                hint = form.computedTotal()?.takeIf { form.total.isBlank() }?.let {
+                    stringResource(R.string.editor_total_auto, Formats.duration(it, locale))
+                },
             )
         }
         Text(
@@ -294,6 +294,7 @@ private fun NumberField(
     keyboard: KeyboardType,
     modifier: Modifier,
     placeholder: String? = null,
+    hint: String? = null,
 ) {
     OutlinedTextField(
         value = value,
@@ -301,7 +302,11 @@ private fun NumberField(
         label = { Text(label, maxLines = 1) },
         placeholder = placeholder?.let { { Text(it) } },
         isError = isError,
-        supportingText = if (isError) ({ Text(error) }) else null,
+        supportingText = when {
+            isError -> ({ Text(error) })
+            hint != null -> ({ Text(hint) })
+            else -> null
+        },
         singleLine = true,
         keyboardOptions = KeyboardOptions(keyboardType = keyboard, imeAction = ImeAction.Next),
         modifier = modifier,

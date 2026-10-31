@@ -104,6 +104,8 @@
     <string name="editor_field_cook">Cook</string>
     <string name="editor_field_total">Total</string>
     <string name="editor_minutes_hint">Times are in minutes. Leave Total empty to use prep + cook.</string>
+    <!-- Under an empty Total field; %1$s is prep + cook, e.g. "35 min". -->
+    <string name="editor_total_auto">Auto: %1$s</string>
     <string name="editor_field_cuisine">Cuisine</string>
     <string name="editor_field_tags">Tags</string>
     <string name="editor_field_tags_hint">Separate tags with commas.</string>

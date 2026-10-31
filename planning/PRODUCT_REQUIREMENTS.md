@@ -21,7 +21,7 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
   - **Settings**
 
   Bottom bar on phones, navigation rail on tablets and in landscape. Imports are reached from the Library (an "Imports" chip with a badge when something is waiting for review).
-- **NAV-2 (MVP)** At the top of the Library, an **Ask bar**: "Ask for a recipe…". See §5.
+- **NAV-2 (MVP)** At the top of the Library, an **Ask bar**: "Ask for a recipe…". See §5. Until Ask exists (Phase 6), the same place is a plain library search field ("Search recipes").
 - **NAV-3 (MVP)** Adaptive layouts. Phone: list, then detail. Tablet or landscape: list and detail side by side. Cooking mode: steps on one side, ingredients and timers on the other.
 
 ## 3. Recipe library (LIB)
