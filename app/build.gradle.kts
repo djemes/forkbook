@@ -100,7 +100,7 @@ android {
             // en-XA (long, accented) and ar-XB (right-to-left) to check layouts.
             isPseudoLocalesEnabled = true
             // With the release key present (owner's PC), debug builds share its signature.
-            // Without it (CI, cloud sessions, other machines), the standard debug key is used.
+            // Without it (CI, other machines), the standard debug key is used.
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
         }
         release {
@@ -132,9 +132,9 @@ android {
     }
 
     // Only the app's languages: library strings in 80 others would bloat resources.arsc and could
-    // show a system dialog in a language the app doesn't speak. Add pt-rBR when it ships.
+    // show a system dialog in a language the app doesn't speak.
     androidResources {
-        localeFilters += listOf("en", "en-rXA", "ar-rXB")
+        localeFilters += listOf("en", "pt-rBR", "en-rXA", "ar-rXB")
     }
 }
 
@@ -187,6 +187,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.browser)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -198,7 +199,6 @@ dependencies {
     implementation(libs.compose.ui.graphics)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
-    implementation(libs.compose.material3.navigation.suite)
     implementation(libs.compose.material3.adaptive)
     implementation(libs.compose.material3.adaptive.layout)
     implementation(libs.compose.material3.adaptive.navigation)

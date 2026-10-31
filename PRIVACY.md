@@ -1,0 +1,40 @@
+# Forkbook — Privacy Policy
+
+Effective date: October 31, 2026.
+
+## Summary
+
+- Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data. • Your data is stored on your phone. • Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below. • No ads, no analytics, no tracking.
+
+## What Forkbook stores on your phone
+
+Your recipes, their cover photos, the foods you choose for them, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+
+## When data leaves your phone
+
+- Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply. • Checking a USDA key sends that key to USDA FoodData Central. • Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply. • Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
+
+## Android permissions
+
+- Internet and network status: the online food searches you ask for; waiting for a connection before sending.
+- Biometric: unlocking saved API keys before showing or copying them.
+
+## Children
+
+Forkbook is intended for adults (18+) and isn't directed at children.
+
+## Security
+
+Data is stored in the app's private storage on your device. API keys are encrypted with a key held by Android's secure keystore.
+
+## Your choices
+
+You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
+
+## Changes
+
+If this policy changes, the new version will be included in an app update and posted with the source code at https://github.com/djemes/forkbook. Significant changes will be shown in the app.
+
+## Contact
+
+Open an issue at https://github.com/djemes/forkbook/issues.

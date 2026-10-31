@@ -1,40 +1,74 @@
 package app.forkbook
 
+import android.content.Context
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.core.data.settings.ThemeMode
-import app.forkbook.navigation.ForkbookApp
-import app.forkbook.ui.settings.SettingsViewModel
+import app.forkbook.navigation.ForkbookNavHost
+import app.forkbook.ui.common.ProvideLinkOpener
+import app.forkbook.ui.legal.Agreement
+import app.forkbook.ui.legal.AgreementScreen
 import app.forkbook.ui.theme.ForkbookTheme
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    private val settingsViewModel: SettingsViewModel by viewModels()
+    private val viewModel: MainViewModel by viewModels()
+
+    // The app's own language on Android 10–12 (AppLanguage).
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The splash stays until the settings are read, so the app never flashes the wrong theme.
-        installSplashScreen().setKeepOnScreenCondition { settingsViewModel.settings.value == null }
+        val splash = installSplashScreen()
         super.onCreate(savedInstanceState)
+        splash.setKeepOnScreenCondition { viewModel.start.value == null }
         enableEdgeToEdge()
         setContent {
-            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-            val appearance = settings?.appearance
-            val dark = when (appearance?.theme) {
+            val start by viewModel.start.collectAsStateWithLifecycle()
+            val current = start ?: return@setContent
+            val appearance = current.settings.appearance
+            val dark = when (appearance.theme) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
-                else -> isSystemInDarkTheme()
             }
-            ForkbookTheme(darkTheme = dark, useWallpaperColors = appearance?.dynamicColor == true) {
-                ForkbookApp(versionName = BuildConfig.VERSION_NAME)
+
+            // Status and navigation bar icons follow the app's theme, not just the system's.
+            DisposableEffect(dark) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                    navigationBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark },
+                )
+                onDispose {}
+            }
+
+            ForkbookTheme(darkTheme = dark, useWallpaperColors = appearance.dynamicColor) {
+                ProvideLinkOpener(dark) {
+                    // The terms come before anything else, first run included (FIRST-1).
+                    if (current.needsAgreement) {
+                        AgreementScreen(
+                            whatChanged = current.acceptedVersion?.let { Agreement.changes[Agreement.VERSION] },
+                            onAccept = viewModel::acceptAgreement,
+                            onDecline = ::finishAndRemoveTask,
+                        )
+                    } else {
+                        // Decided once per launch, so finishing first run doesn't rebuild the graph mid-transition.
+                        val needsOnboarding = remember { current.needsOnboarding }
+                        ForkbookNavHost(startWithOnboarding = needsOnboarding)
+                    }
+                }
             }
         }
     }

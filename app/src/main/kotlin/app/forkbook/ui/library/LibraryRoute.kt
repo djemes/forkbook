@@ -9,16 +9,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.adaptive.layout.AnimatedPane
-import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
-import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
-import androidx.compose.material3.adaptive.navigation.NavigableListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
 import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -27,41 +29,62 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
-import app.forkbook.ui.detail.DetailActions
-import app.forkbook.ui.detail.DetailEvent
-import app.forkbook.ui.detail.RecipeDetailScreen
-import app.forkbook.ui.detail.RecipeDetailViewModel
-import app.forkbook.ui.nutrition.PickerActions
-import kotlinx.coroutines.launch
+import app.forkbook.ui.detail.RecipeDetailRoute
+
+/** Where the Library can go, and what the rest of the app asks of it. */
+data class HomeNav(
+    val openRecipe: (String) -> Unit = {},
+    val newRecipe: () -> Unit = {},
+    val editRecipe: (String) -> Unit = {},
+    val shopping: () -> Unit = {},
+    val settings: () -> Unit = {},
+    /** A recipe to show: the editor just saved it, or the window just got wide. */
+    val openRequest: String? = null,
+    val onOpenHandled: () -> Unit = {},
+    /** A recipe deleted on its own page: deleted here, so Undo shows on the Library. */
+    val deleteRequest: String? = null,
+    val onDeleteHandled: () -> Unit = {},
+)
+
+/** From 840 dp wide the window holds the list and a recipe side by side (NAV-3). */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun showsTwoPanes(): Boolean = calculatePaneScaffoldDirective(currentWindowAdaptiveInfo()).maxHorizontalPartitions > 1
 
 /**
- * The Library with recipe detail: list then detail on phones, side by side where there's room (NAV-3).
- * [openRequest] opens a recipe the editor just saved.
+ * The home screen. On phones a recipe is a page of its own, so it moves like every other page (planning/DESIGN.md
+ * §15); on wide windows it opens beside the list. The selection survives the window narrowing, and then becomes that page.
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun LibraryRoute(
-    openRequest: String?,
-    onOpenHandled: () -> Unit,
-    onCreate: () -> Unit,
-    onEdit: (String) -> Unit,
-    viewModel: LibraryViewModel = hiltViewModel(),
-) {
+fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // Only for the pane layout: the open recipe is `selected`, and Back is the NavHost's.
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
-    val scope = rememberCoroutineScope()
+    val twoPanes = showsTwoPanes()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
-    val selectedId = navigator.currentDestination?.contentKey
-    val twoPane = navigator.scaffoldValue[ListDetailPaneScaffoldRole.List] == PaneAdaptedValue.Expanded &&
-        navigator.scaffoldValue[ListDetailPaneScaffoldRole.Detail] == PaneAdaptedValue.Expanded
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
 
-    fun open(id: String) = scope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
-
-    LaunchedEffect(openRequest) {
-        if (openRequest != null) {
-            navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, openRequest)
-            onOpenHandled()
+    LaunchedEffect(nav.openRequest) {
+        nav.openRequest?.let {
+            selected = it
+            nav.onOpenHandled()
+        }
+    }
+    LaunchedEffect(nav.deleteRequest) {
+        nav.deleteRequest?.let {
+            viewModel.delete(it)
+            if (selected == it) selected = null
+            nav.onDeleteHandled()
+        }
+    }
+    LaunchedEffect(twoPanes, selected) {
+        if (!twoPanes) {
+            selected?.let {
+                selected = null
+                nav.openRecipe(it)
+            }
         }
     }
 
@@ -78,78 +101,44 @@ fun LibraryRoute(
         if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete() else viewModel.undoExpired()
     }
 
-    NavigableListDetailPaneScaffold(
-        navigator = navigator,
-        listPane = {
-            AnimatedPane {
-                LibraryScreen(
-                    state = state,
-                    actions = LibraryActions(
-                        onText = viewModel::setText,
-                        onFilters = viewModel::setFilters,
-                        onClear = viewModel::clearSearchAndFilters,
-                        onSort = viewModel::setSort,
-                        onToggleLayout = viewModel::toggleLayout,
-                        onOpen = { open(it) },
-                        onCreate = onCreate,
-                    ),
-                    snackbar = snackbar,
-                    selectedId = if (twoPane) selectedId else null,
-                )
-            }
-        },
+    val actions = LibraryActions(
+        onText = viewModel::setText,
+        onFilters = viewModel::setFilters,
+        onClear = viewModel::clearSearchAndFilters,
+        onSort = viewModel::setSort,
+        onToggleLayout = viewModel::toggleLayout,
+        onOpen = { if (twoPanes) selected = it else nav.openRecipe(it) },
+        onCreate = nav.newRecipe,
+        onShopping = nav.shopping,
+        onSettings = nav.settings,
+    )
+    if (!twoPanes) {
+        LibraryScreen(state = state, actions = actions, snackbar = snackbar)
+        return
+    }
+    ListDetailPaneScaffold(
+        directive = navigator.scaffoldDirective,
+        value = navigator.scaffoldValue,
+        listPane = { AnimatedPane { LibraryScreen(state = state, actions = actions, snackbar = snackbar, selectedId = selected) } },
         detailPane = {
             AnimatedPane {
-                val id = selectedId
+                val id = selected
                 if (id == null) {
                     NothingSelected()
                 } else {
-                    DetailPane(
+                    RecipeDetailRoute(
                         id = id,
-                        onBack = if (twoPane) null else ({ scope.launch { navigator.navigateBack() } }),
-                        onEdit = { onEdit(id) },
+                        onBack = null,
+                        onEdit = { nav.editRecipe(id) },
                         onDelete = {
                             viewModel.delete(id)
-                            scope.launch { navigator.navigateBack() }
+                            selected = null
                         },
-                        onOpen = { open(it) },
+                        onOpen = { selected = it },
                     )
                 }
             }
         },
-    )
-}
-
-@Composable
-private fun DetailPane(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: (String) -> Unit) {
-    val viewModel = hiltViewModel<RecipeDetailViewModel, RecipeDetailViewModel.Factory>(key = id) { it.create(id) }
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    val resources = LocalResources.current
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is DetailEvent.Duplicated -> onOpen(event.id)
-            }
-        }
-    }
-    RecipeDetailScreen(
-        state = state,
-        actions = DetailActions(
-            onBack = onBack,
-            onEdit = onEdit,
-            onToggleFavorite = viewModel::toggleFavorite,
-            onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
-            onDelete = onDelete,
-            onBasis = viewModel::setBasis,
-            onChooseFood = { viewModel.openPicker(it) },
-            picker = PickerActions(
-                onQuery = viewModel::setQuery,
-                onSearchOnline = { viewModel.searchOnline() },
-                onChoose = { viewModel.choose(it) },
-                onGrams = { viewModel.setGrams(it) },
-                onDismiss = viewModel::closePicker,
-            ),
-        ),
     )
 }
 

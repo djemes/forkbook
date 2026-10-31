@@ -22,6 +22,9 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
+import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.LocalHelp
+import app.forkbook.ui.help.showError
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -30,13 +33,14 @@ import java.io.File
  * photo, so Forkbook needs no storage or camera permission (LIB-6).
  */
 @Composable
-fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel: RecipeEditorViewModel = hiltViewModel()) {
+fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, onDelete: (String) -> Unit, viewModel: RecipeEditorViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val openHelp = LocalHelp.current
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var captureFile by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -46,7 +50,10 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel:
             when (event) {
                 is EditorEvent.Saved -> onSaved(event.id)
                 EditorEvent.Closed -> onClose()
-                EditorEvent.CoverFailed -> snackbar.showSnackbar(resources.getString(R.string.editor_photo_failed))
+                is EditorEvent.Deleted -> onDelete(event.id)
+                EditorEvent.CoverFailed -> snackbar.showError(resources.getString(R.string.editor_photo_failed), resources.getString(R.string.help_link)) {
+                    openHelp(HelpEntry.RECIPE_PHOTO)
+                }
             }
         }
     }
@@ -71,6 +78,7 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel:
             onEdit = viewModel::edit,
             onSave = { viewModel.save(locale) },
             onClose = ::close,
+            onDelete = viewModel::delete,
             newId = ::newRecipeId,
             onPickPhoto = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onTakePhoto = {
@@ -81,7 +89,11 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel:
                     take.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                 } catch (ignored: ActivityNotFoundException) {
                     captureFile = null
-                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.editor_photo_no_camera)) }
+                    scope.launch {
+                        snackbar.showError(resources.getString(R.string.editor_photo_no_camera), resources.getString(R.string.help_link)) {
+                            openHelp(HelpEntry.RECIPE_PHOTO)
+                        }
+                    }
                 }
             },
             onRemovePhoto = viewModel::removeCover,

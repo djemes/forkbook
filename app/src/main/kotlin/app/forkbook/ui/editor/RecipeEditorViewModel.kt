@@ -40,12 +40,17 @@ data class EditorUiState(
     val dirty: Boolean = false,
     /** What the form adds up to right now (NUT-6). Null until worked out. */
     val nutrition: NutritionCalculator.Result? = null,
-)
+) {
+    val canSave: Boolean get() = loaded && !saving && form.title.isNotBlank()
+}
 
 sealed interface EditorEvent {
     data class Saved(val id: String) : EditorEvent
     data object CoverFailed : EditorEvent
     data object Closed : EditorEvent
+
+    /** ⋮ Delete: the Library deletes the recipe, so its Undo shows there. */
+    data class Deleted(val id: String) : EditorEvent
 }
 
 /** Create or edit a recipe (LIB-2). The `recipeId` navigation argument is absent for a new one. */
@@ -143,6 +148,14 @@ class RecipeEditorViewModel @Inject constructor(
         viewModelScope.launch {
             discardCoversExcept(base.coverImagePath)
             eventChannel.send(EditorEvent.Closed)
+        }
+    }
+
+    /** ⋮ Delete, for a saved recipe. Unsaved edits go with it. */
+    fun delete() {
+        viewModelScope.launch {
+            discardCoversExcept(base.coverImagePath)
+            eventChannel.send(EditorEvent.Deleted(base.id))
         }
     }
 

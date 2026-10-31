@@ -6,16 +6,14 @@
     <string name="nav_shopping">Shopping list</string>
     <string name="nav_settings">Settings</string>
 
-    <string name="library_empty_title">No recipes yet</string>
-    <string name="library_empty_body">Recipes you add will show up here.</string>
     <string name="shopping_empty_title">Your list is empty</string>
     <string name="shopping_empty_body">Ingredients you add from a recipe will show up here.</string>
-    <string name="settings_empty_title">Nothing to set yet</string>
-    <string name="settings_empty_body">Settings will appear here as the app grows.</string>
     <!-- Common actions -->
     <string name="action_back">Back</string>
     <string name="action_more">More options</string>
     <string name="action_undo">Undo</string>
+    <string name="action_continue">Continue</string>
+    <string name="cancel">Cancel</string>
     <!-- Joins short items, e.g. "Prep 10 min · Cook 25 min". -->
     <string name="list_separator">" · "</string>
 
@@ -27,6 +25,9 @@
     <string name="library_show_grid">Show as grid</string>
     <string name="library_show_list">Show as list</string>
     <string name="library_new_recipe">New recipe</string>
+    <string name="library_first_title">Start your library</string>
+    <string name="library_first_body">No recipes yet. Add one you cook often, and Forkbook works out its nutrition from real food data.</string>
+    <string name="library_first_add">Add a recipe</string>
     <string name="library_no_matches_title">Nothing matches</string>
     <string name="library_no_matches_body">Try other words, or clear the search and filters.</string>
     <string name="library_clear_search">Clear search and filters</string>
@@ -93,8 +94,8 @@
     <!-- Recipe editor -->
     <string name="editor_title_new">New recipe</string>
     <string name="editor_title_edit">Edit recipe</string>
-    <string name="editor_close">Close</string>
     <string name="editor_save">Save</string>
+    <string name="editor_need_title">Give it a title</string>
     <string name="editor_field_title">Title</string>
     <string name="editor_field_description">Description</string>
     <string name="editor_field_servings">Servings</string>
@@ -109,13 +110,12 @@
     <string name="editor_field_cuisine">Cuisine</string>
     <string name="editor_field_tags">Tags</string>
     <string name="editor_field_tags_hint">Separate tags with commas.</string>
-    <string name="editor_error_title">Give the recipe a title.</string>
     <string name="editor_error_servings">Enter a number above 0.</string>
     <string name="editor_error_minutes">Whole minutes only.</string>
     <string name="editor_photo_pick">Choose photo</string>
     <string name="editor_photo_take">Take photo</string>
     <string name="editor_photo_remove">Remove photo</string>
-    <string name="editor_photo_failed">That picture couldn’t be opened. Try another one.</string>
+    <string name="editor_photo_failed">That photo couldn’t be opened. Try another one.</string>
     <string name="editor_photo_no_camera">No camera app found on this phone.</string>
     <string name="editor_ingredient">Ingredient</string>
     <string name="editor_group_name">Group name, e.g. For the sauce</string>
@@ -130,22 +130,102 @@
     <string name="editor_reorder">Drag to reorder</string>
     <string name="editor_move_up">Move up</string>
     <string name="editor_move_down">Move down</string>
-    <string name="editor_discard_title">Discard changes?</string>
-    <string name="editor_discard_body">What you changed since the last save will be lost.</string>
-    <string name="editor_discard_confirm">Discard</string>
-    <string name="editor_keep_editing">Keep editing</string>
+
+    <!-- Shared with Forkcast: the same words in both apps. -->
+    <string name="discard_title">Discard changes?</string>
+    <string name="discard_body">Your changes haven’t been saved.</string>
+    <string name="discard_confirm">Discard</string>
+    <string name="discard_keep">Keep editing</string>
+    <string name="advanced">Advanced</string>
+    <string name="advanced_state_open">Shown</string>
+    <string name="advanced_state_closed">Hidden</string>
+    <string name="link_no_browser">No browser on this phone can open the link.</string>
+
+    <!-- Saved keys -->
+    <string name="key_saved_encrypted">Stored encrypted on this phone.</string>
+    <string name="key_copy">Copy key</string>
+    <string name="key_copied">Copied. The clipboard clears in a minute.</string>
+    <string name="key_clear_clipboard">Clear clipboard now</string>
+    <string name="key_locked">Stored encrypted. Unlock with your fingerprint, face or screen lock to show or copy it.</string>
+    <string name="key_unlock_title">Unlock to see the key</string>
+    <string name="key_unlock_subtitle">%1$s</string>
+    <string name="key_no_lock_title">Set a screen lock first</string>
+    <string name="key_no_lock_body">Showing or copying a saved key needs your phone’s screen lock (PIN, pattern, password, fingerprint or face), so nobody holding your phone can read it. You can still paste a new key without one.</string>
+    <string name="key_open_security">Open security settings</string>
+    <string name="key_state_shown">Key shown</string>
+    <string name="key_state_hidden">Key hidden</string>
+    <string name="key_replace">Replace key</string>
+    <string name="key_new">New key</string>
+    <string name="key_save_anyway">Save anyway</string>
 
     <!-- Settings -->
+    <string name="settings_group_cooking">Your cooking</string>
+    <string name="settings_group_connections">Data and connections</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_units">Units</string>
+    <string name="settings_units_summary">Metric or US amounts</string>
     <string name="settings_appearance">Appearance</string>
-    <string name="settings_theme_system">Same as the phone</string>
-    <string name="settings_theme_light">Light</string>
-    <string name="settings_theme_dark">Dark</string>
-    <string name="settings_dynamic_color">Wallpaper colors</string>
-    <string name="settings_dynamic_color_body">Use colors from your wallpaper instead of Forkbook’s.</string>
+    <string name="settings_appearance_summary">Light, dark and colors</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_summary">English, Portuguese, or the phone’s language</string>
+    <string name="settings_help">Help</string>
+    <string name="settings_help_summary">Answers to common questions, and what the words mean</string>
     <string name="settings_about">About</string>
-    <string name="settings_version">Version</string>
+    <string name="settings_about_summary">Version, privacy and licenses</string>
     <string name="settings_licenses">Licenses</string>
-    <string name="settings_licenses_body">Forkbook’s license and the open-source libraries it uses</string>
+    <string name="language_device">The phone’s language</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="theme_system">System default</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="appearance_wallpaper_colors">Use wallpaper colors</string>
+    <string name="appearance_wallpaper_colors_summary">Match your phone’s colors instead of the Forkbook palette.</string>
+    <string name="units_body">How amounts show while you cook. A recipe’s own text never changes.</string>
+    <string name="units_metric">Metric</string>
+    <string name="units_metric_summary">Grams, milliliters, °C</string>
+    <string name="units_us">US</string>
+    <string name="units_us_summary">Cups, ounces, °F</string>
+
+    <!-- About -->
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_legal_title">Terms, privacy and licenses</string>
+    <string name="about_terms">Terms of use and disclaimer</string>
+    <string name="about_privacy_policy">Privacy policy</string>
+    <string name="about_privacy_title">Privacy</string>
+    <string name="about_privacy_body">Forkbook has no accounts, no analytics, no ads, and no server of its own. Your recipes stay on this phone. It only talks to food databases (USDA, Open Food Facts), and only when you search them.</string>
+    <string name="about_medical_title">Not medical advice</string>
+    <string name="about_medical_body">Forkbook gives estimates. Weigh food when accuracy matters, check allergens yourself, and talk to a doctor or dietitian before big changes.</string>
+    <string name="about_attributions_title">Attributions</string>
+    <string name="about_attribution_off">Food data from Open Food Facts (openfoodfacts.org), available under the Open Database License (ODbL).</string>
+    <string name="about_attribution_usda">Food data from USDA FoodData Central (fdc.nal.usda.gov), U.S. Department of Agriculture.</string>
+    <string name="about_not_affiliated">Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi or any recipe site. Product names belong to their owners.</string>
     <string name="licenses_forkbook">Forkbook</string>
     <string name="licenses_libraries">Libraries</string>
+
+    <!-- The agreement (FIRST-1). The terms themselves are in strings_legal.xml. -->
+    <string name="agreement_title">Before you start</string>
+    <string name="agreement_intro">Please read Forkbook’s terms. You can read them again any time in Settings › About.</string>
+    <string name="agreement_changed_title">What changed</string>
+    <string name="agreement_confirm_age">I am 18 or older</string>
+    <string name="agreement_confirm_terms">I have read and agree to the Terms of Use and Disclaimer</string>
+    <string name="agreement_accept">I agree</string>
+    <string name="agreement_accept_hint">Check both boxes to continue.</string>
+    <string name="agreement_decline">Decline</string>
+    <string name="agreement_decline_title">Close Forkbook?</string>
+    <string name="agreement_decline_body">Forkbook can be used only after you accept its terms. You can open it again any time.</string>
+    <string name="agreement_decline_close">Close Forkbook</string>
+    <string name="agreement_decline_back">Back to the terms</string>
+    <string name="agreement_legal_language">The terms are in English.</string>
+    <string name="terms_accepted">You accepted version %1$d on %2$s.</string>
+    <string name="terms_not_accepted">Not accepted on this phone yet.</string>
+
+    <!-- First run (FIRST-2) -->
+    <string name="onboarding_step_of">Step %1$d of %2$d</string>
+    <string name="onb_welcome_title">Welcome to Forkbook</string>
+    <string name="onb_welcome_body">Keep your recipes in one place, see what’s in them, and cook from them.</string>
+    <string name="onb_welcome_private">Everything stays on your phone. No account, no ads.</string>
+    <string name="onb_welcome_start">Get started</string>
+    <string name="onb_units_title">Your units</string>
+    <string name="onb_units_body">The units you cook in. You can change them later in Settings › Units.</string>
+    <string name="not_medical_advice">Forkbook gives estimates, not medical advice.</string>
 </resources>

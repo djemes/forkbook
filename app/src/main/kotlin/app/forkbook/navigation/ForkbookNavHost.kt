@@ -1,0 +1,236 @@
+package app.forkbook.navigation
+
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
+import app.forkbook.ui.detail.RecipeDetailRoute
+import app.forkbook.ui.editor.RecipeEditorRoute
+import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.HelpRoute
+import app.forkbook.ui.help.LocalHelp
+import app.forkbook.ui.legal.PrivacyPolicyScreen
+import app.forkbook.ui.legal.TermsRoute
+import app.forkbook.ui.library.HomeNav
+import app.forkbook.ui.library.LibraryRoute
+import app.forkbook.ui.library.showsTwoPanes
+import app.forkbook.ui.onboarding.OnboardingRoute
+import app.forkbook.ui.settings.AboutRoute
+import app.forkbook.ui.settings.AppearanceRoute
+import app.forkbook.ui.settings.FoodDatabasesRoute
+import app.forkbook.ui.settings.LanguageRoute
+import app.forkbook.ui.settings.LicensesScreen
+import app.forkbook.ui.settings.SettingsActions
+import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.settings.UnitsRoute
+import app.forkbook.ui.shopping.ShoppingScreen
+import app.forkbook.ui.theme.Motion
+import kotlinx.coroutines.flow.first
+import kotlinx.serialization.Serializable
+
+@Serializable data object OnboardingDestination
+@Serializable data object LibraryDestination
+
+/** One recipe as a page of its own, on phones. From 840 dp wide it opens beside the list instead. */
+@Serializable data class RecipeDestination(val id: String)
+
+/** Edit [recipeId], or write a new recipe (null). */
+@Serializable data class RecipeEditDestination(val recipeId: String? = null)
+@Serializable data object ShoppingDestination
+@Serializable data object SettingsDestination
+@Serializable data object UnitsDestination
+@Serializable data object FoodDatabasesDestination
+@Serializable data object AppearanceDestination
+@Serializable data object LanguageDestination
+@Serializable data object AboutDestination
+@Serializable data object TermsDestination
+@Serializable data object PrivacyPolicyDestination
+@Serializable data object LicensesDestination
+
+/** Settings › Help, opened at [entry] (a [HelpEntry] name) when an error links to it. */
+@Serializable data class HelpDestination(val entry: String? = null)
+
+/** Key on the Library's back-stack entry: a recipe to open (the editor just saved it, or the window just got wide). */
+private const val OPEN_RECIPE = "open_recipe"
+
+/** Key on the Library's back-stack entry: a recipe to delete, with Undo there. */
+private const val DELETE_RECIPE = "delete_recipe"
+
+/**
+ * The whole app, Forkcast's model: one home, and everything else a full page with a back arrow (NAV-1).
+ * [home] is the Library; a test passes its own, so the rest of the graph runs without Hilt.
+ */
+@Composable
+fun ForkbookNavHost(
+    startWithOnboarding: Boolean,
+    navController: NavHostController = rememberNavController(),
+    home: @Composable (HomeNav) -> Unit = { LibraryRoute(it) },
+) {
+    val back: () -> Unit = { navController.popBackStack() }
+    val twoPanes = showsTwoPanes()
+    val focus = LocalFocusManager.current
+    val window = LocalWindowInfo.current
+    // A new window focuses the Library's search field by itself, which opens the keyboard over the list.
+    LaunchedEffect(Unit) {
+        snapshotFlow { window.isWindowFocused }.first { it }
+        withFrameNanos { }
+        focus.clearFocus(force = true)
+    }
+
+    // Forward: Material shared axis X (planning/DESIGN.md §15), the new screen slides 30 dp in from the right
+    // as the old one fades. Back (button, arrow or swipe): the page slides away to the right and the
+    // one underneath slides in from a little to the left. With predictive back the same slide follows
+    // the finger, so a swipe previews the page below (replaces Navigation's default 70 % zoom-out).
+    val axis = with(LocalDensity.current) { Motion.SHARED_AXIS.roundToPx() }
+    // Every error's "Help" opens its entry, from any screen.
+    val openHelp: (HelpEntry) -> Unit = { navController.navigate(HelpDestination(it.name)) { launchSingleTop = true } }
+    CompositionLocalProvider(LocalHelp provides openHelp) {
+        NavHost(
+            navController = navController,
+            startDestination = if (startWithOnboarding) OnboardingDestination else LibraryDestination,
+            enterTransition = {
+                slideInHorizontally(Motion.enter(Motion.LONG)) { axis } +
+                    fadeIn(Motion.enter(Motion.LONG - Motion.SHARED_AXIS_FADE_OUT, delay = Motion.SHARED_AXIS_FADE_OUT))
+            },
+            exitTransition = { slideOutHorizontally(Motion.exit(Motion.LONG)) { -axis } + fadeOut(Motion.exit(Motion.SHARED_AXIS_FADE_OUT)) },
+            popEnterTransition = { backUnder(follow = false) },
+            popExitTransition = { backAway(follow = false) },
+            predictivePopEnterTransition = { _ -> backUnder(follow = true) },
+            predictivePopExitTransition = { _ -> backAway(follow = true) },
+        ) {
+            composable<OnboardingDestination> {
+                OnboardingRoute(
+                    onFinished = {
+                        navController.navigate(LibraryDestination) {
+                            popUpTo(OnboardingDestination) { inclusive = true }
+                        }
+                    },
+                )
+            }
+            recipePages(navController, twoPanes, home)
+            settingsPages(navController)
+            composable<ShoppingDestination> { ShoppingScreen(onBack = back) }
+        }
+    }
+}
+
+/** The Library, a recipe's page and the editor. */
+private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPanes: Boolean, home: @Composable (HomeNav) -> Unit) {
+    /** Back to the Library, which deletes [id] and offers Undo (LIB-2). */
+    fun deleteRecipe(id: String) {
+        runCatching { navController.getBackStackEntry<LibraryDestination>().savedStateHandle[DELETE_RECIPE] = id }
+        navController.popBackStack<LibraryDestination>(inclusive = false)
+    }
+
+    composable<LibraryDestination> { entry ->
+        val openRequest by entry.savedStateHandle.getStateFlow<String?>(OPEN_RECIPE, null).collectAsStateWithLifecycle()
+        val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_RECIPE, null).collectAsStateWithLifecycle()
+        home(
+            HomeNav(
+                openRecipe = { navController.navigate(RecipeDestination(it)) },
+                newRecipe = { navController.navigate(RecipeEditDestination()) },
+                editRecipe = { navController.navigate(RecipeEditDestination(it)) },
+                shopping = { navController.navigate(ShoppingDestination) },
+                settings = { navController.navigate(SettingsDestination) },
+                openRequest = openRequest,
+                onOpenHandled = { entry.savedStateHandle[OPEN_RECIPE] = null },
+                deleteRequest = deleteRequest,
+                onDeleteHandled = { entry.savedStateHandle[DELETE_RECIPE] = null },
+            ),
+        )
+    }
+    composable<RecipeDestination> { entry ->
+        val id = entry.toRoute<RecipeDestination>().id
+        // The window got wide (a tablet turned, a phone unfolded): the Library shows this recipe beside the list.
+        if (twoPanes) {
+            LaunchedEffect(Unit) {
+                navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_RECIPE, id)
+                navController.popBackStack()
+            }
+        }
+        RecipeDetailRoute(
+            id = id,
+            onBack = { navController.popBackStack() },
+            onEdit = { navController.navigate(RecipeEditDestination(id)) },
+            onDelete = { deleteRecipe(id) },
+            onOpen = { navController.navigate(RecipeDestination(it)) { popUpTo<RecipeDestination> { inclusive = true } } },
+        )
+    }
+    composable<RecipeEditDestination> {
+        RecipeEditorRoute(
+            onSaved = { id ->
+                val fromLibrary = navController.previousBackStackEntry?.destination?.hasRoute<LibraryDestination>() == true
+                if (fromLibrary && !twoPanes) {
+                    navController.navigate(RecipeDestination(id)) { popUpTo<RecipeEditDestination> { inclusive = true } }
+                } else {
+                    if (fromLibrary) navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_RECIPE, id)
+                    navController.popBackStack()
+                }
+            },
+            onClose = { navController.popBackStack() },
+            onDelete = ::deleteRecipe,
+        )
+    }
+}
+
+/** Settings and the pages under it, each a full page with a back arrow (SET-0). */
+private fun NavGraphBuilder.settingsPages(navController: NavHostController) {
+    val back: () -> Unit = { navController.popBackStack() }
+    composable<SettingsDestination> {
+        SettingsScreen(
+            onBack = back,
+            actions = SettingsActions(
+                units = { navController.navigate(UnitsDestination) },
+                foodDatabases = { navController.navigate(FoodDatabasesDestination) },
+                appearance = { navController.navigate(AppearanceDestination) },
+                language = { navController.navigate(LanguageDestination) },
+                help = { navController.navigate(HelpDestination()) },
+                about = { navController.navigate(AboutDestination) },
+            ),
+        )
+    }
+    composable<UnitsDestination> { UnitsRoute(onBack = back) }
+    composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }
+    composable<AppearanceDestination> { AppearanceRoute(onBack = back) }
+    composable<LanguageDestination> { LanguageRoute(onBack = back) }
+    composable<AboutDestination> {
+        AboutRoute(
+            onBack = back,
+            onOpenTerms = { navController.navigate(TermsDestination) },
+            onOpenPrivacy = { navController.navigate(PrivacyPolicyDestination) },
+            onOpenLicenses = { navController.navigate(LicensesDestination) },
+        )
+    }
+    composable<TermsDestination> { TermsRoute(onBack = back) }
+    composable<PrivacyPolicyDestination> { PrivacyPolicyScreen(onBack = back) }
+    composable<LicensesDestination> { LicensesScreen(onBack = back) }
+    composable<HelpDestination> { HelpRoute(onBack = back) }
+}
+
+/** Back: the page underneath slides in from a quarter width to the left and brightens. [follow]: tracks a swipe. */
+private fun backUnder(follow: Boolean): EnterTransition =
+    slideInHorizontally(if (follow) Motion.follow() else Motion.change(Motion.LONG)) { -it / 4 } +
+        fadeIn(if (follow) Motion.follow() else Motion.change(Motion.LONG), initialAlpha = Motion.BACK_UNDER_ALPHA)
+
+/** Back: the current page slides all the way out to the right. [follow]: tracks a swipe. */
+private fun backAway(follow: Boolean): ExitTransition =
+    slideOutHorizontally(if (follow) Motion.follow() else Motion.change(Motion.LONG)) { it }

@@ -8,7 +8,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -17,7 +19,9 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -33,6 +37,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -45,12 +53,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.EditorRow
+import app.forkbook.ui.common.DiscardChangesDialog
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.NutritionPerServingCard
 import app.forkbook.ui.recipe.CoverImage
+import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
@@ -59,6 +70,7 @@ data class EditorActions(
     val onEdit: ((EditorForm) -> EditorForm) -> Unit = {},
     val onSave: () -> Unit = {},
     val onClose: () -> Unit = {},
+    val onDelete: () -> Unit = {},
     /** A new random ID for a row the user adds. */
     val newId: () -> String = { "" },
     val onPickPhoto: () -> Unit = {},
@@ -66,7 +78,10 @@ data class EditorActions(
     val onRemovePhoto: () -> Unit = {},
 )
 
-/** Create or edit a recipe (LIB-2): one scrolling form, ingredients and steps reorderable by drag. */
+/**
+ * Create or edit a recipe (LIB-2), Forkcast's editor layout: back arrow, ⋮ for Delete, and a full-width Save at the
+ * bottom with a line saying what's missing. One scrolling form; ingredients and steps reorderable by drag.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RecipeEditorScreen(
@@ -82,6 +97,7 @@ fun RecipeEditorScreen(
     val errors = if (state.showErrors) form.errors(locale) else emptySet()
     val listState = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(listState) { from, to -> actions.onEdit { it.move(from.key as String, to.key as String) } }
+    var menu by remember { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -91,23 +107,40 @@ fun RecipeEditorScreen(
                 title = { Text(stringResource(if (state.isNew) R.string.editor_title_new else R.string.editor_title_edit)) },
                 navigationIcon = {
                     IconButton(onClick = actions.onClose) {
-                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.editor_close))
+                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
-                    TextButton(onClick = actions.onSave, enabled = state.loaded && !state.saving) { Text(stringResource(R.string.editor_save)) }
+                    if (state.loaded && !state.isNew) {
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_delete), color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onDelete()
+                                    },
+                                )
+                            }
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },
+        bottomBar = { SaveBar(state, actions.onSave) },
     ) { padding ->
         if (!state.loaded) return@Scaffold
         Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 48.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
-                modifier = Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxSize().imePadding(),
+                modifier = Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxSize(),
             ) {
                 item(key = "basics") { Basics(form, errors, state.importingCover, actions) }
 
@@ -161,14 +194,28 @@ fun RecipeEditorScreen(
         }
     }
 
-    if (askDiscard) {
-        AlertDialog(
-            onDismissRequest = onDismissDiscard,
-            title = { Text(stringResource(R.string.editor_discard_title)) },
-            text = { Text(stringResource(R.string.editor_discard_body)) },
-            confirmButton = { TextButton(onClick = onConfirmDiscard) { Text(stringResource(R.string.editor_discard_confirm)) } },
-            dismissButton = { TextButton(onClick = onDismissDiscard) { Text(stringResource(R.string.editor_keep_editing)) } },
-        )
+    if (askDiscard) DiscardChangesDialog(onDiscard = onConfirmDiscard, onKeepEditing = onDismissDiscard)
+}
+
+/** Above the keyboard, and it pushes the form up with it: the Scaffold's padding includes this bar's height. */
+@Composable
+private fun SaveBar(state: EditorUiState, onSave: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(16.dp),
+    ) {
+        if (state.loaded && state.form.title.isBlank()) {
+            Text(
+                stringResource(R.string.editor_need_title),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            )
+        }
+        Button(onClick = onSave, enabled = state.canSave, modifier = Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(R.string.editor_save))
+        }
     }
 }
 
@@ -180,8 +227,6 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boo
             value = form.title,
             onValueChange = { v -> actions.onEdit { it.copy(title = v) } },
             label = { Text(stringResource(R.string.editor_field_title)) },
-            isError = FormError.TITLE_MISSING in errors,
-            supportingText = if (FormError.TITLE_MISSING in errors) ({ Text(stringResource(R.string.editor_error_title)) }) else null,
             singleLine = true,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth(),
@@ -423,5 +468,3 @@ private fun SectionTitle(text: String) {
         modifier = Modifier.padding(top = 12.dp).semantics { heading() },
     )
 }
-
-private val MAX_FORM_WIDTH = 720.dp

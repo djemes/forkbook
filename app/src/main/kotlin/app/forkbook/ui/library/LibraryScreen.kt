@@ -13,16 +13,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -30,7 +27,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,8 +46,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
@@ -71,9 +68,11 @@ data class LibraryActions(
     val onToggleLayout: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onCreate: () -> Unit = {},
+    val onShopping: () -> Unit = {},
+    val onSettings: () -> Unit = {},
 )
 
-/** The Library (home): search, filters, sort, then the recipes as a list or grid (LIB-4, LIB-5, NAV-2). */
+/** The Library, the one home (NAV-1): header, search, filters, sort, then the recipes as a list or grid (LIB-4, LIB-5, NAV-2). */
 @Composable
 fun LibraryScreen(
     state: LibraryUiState,
@@ -95,12 +94,13 @@ fun LibraryScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            SearchField(state.query.text, actions.onText, Modifier.padding(horizontal = 16.dp).padding(top = 12.dp))
+            Header(actions)
+            SearchField(state.query.text, actions.onText, Modifier.padding(horizontal = 16.dp))
             ControlsRow(state, actions, onShowFilters = { showFilters = true })
             when {
                 !state.loaded -> Unit
                 state.recipes.isEmpty() && state.isNarrowed -> NoMatches(actions.onClear)
-                state.recipes.isEmpty() -> EmptyLibrary(actions.onCreate)
+                state.recipes.isEmpty() -> FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
                 state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, actions.onOpen)
                 else -> RecipeList(state.recipes, actions.onOpen, selectedId)
             }
@@ -115,6 +115,28 @@ fun LibraryScreen(
             onChange = actions.onFilters,
             onDismiss = { showFilters = false },
         )
+    }
+}
+
+/** Everything else starts here, like Today's header in Forkcast: no bottom bar or rail at any size. */
+@Composable
+private fun Header(actions: LibraryActions) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+    ) {
+        Text(
+            stringResource(R.string.nav_library),
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        IconButton(onClick = actions.onShopping) {
+            Icon(painterResource(R.drawable.ic_shopping_cart), contentDescription = stringResource(R.string.nav_shopping))
+        }
+        IconButton(onClick = actions.onSettings) {
+            Icon(painterResource(R.drawable.ic_settings), contentDescription = stringResource(R.string.nav_settings))
+        }
     }
 }
 
@@ -210,19 +232,19 @@ private fun RecipeList(recipes: List<RecipeSummary>, onOpen: (String) -> Unit, s
         modifier = Modifier.fillMaxSize(),
     ) {
         items(recipes, key = { it.id }) { recipe ->
-            RecipeRow(recipe, selected = recipe.id == selectedId, onClick = { onOpen(recipe.id) })
+            RecipeRow(recipe, selected = recipe.id == selectedId, onClick = { onOpen(recipe.id) }, modifier = Modifier.animateItem())
         }
     }
 }
 
 @Composable
-private fun RecipeRow(recipe: RecipeSummary, selected: Boolean, onClick: () -> Unit) {
+private fun RecipeRow(recipe: RecipeSummary, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     // Not secondaryContainer: the origin badge uses it and would vanish on a selected row.
     val container = if (selected) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 2.dp)
             .heightIn(min = 72.dp)
@@ -247,7 +269,7 @@ private fun RecipeRow(recipe: RecipeSummary, selected: Boolean, onClick: () -> U
         }
         if (recipe.isFavorite) {
             Icon(
-                painterResource(R.drawable.ic_favorite),
+                painterResource(R.drawable.ic_star),
                 contentDescription = stringResource(R.string.recipe_favorite_on),
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(20.dp),
@@ -268,13 +290,13 @@ private fun RecipeGrid(recipes: List<RecipeSummary>, onOpen: (String) -> Unit) {
         items(recipes, key = { it.id }) { recipe ->
             Column(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.clickable(role = Role.Button) { onOpen(recipe.id) },
+                modifier = Modifier.animateItem().clickable(role = Role.Button) { onOpen(recipe.id) },
             ) {
                 Box {
                     CoverImage(recipe.coverImagePath, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
                     if (recipe.isFavorite) {
                         Icon(
-                            painterResource(R.drawable.ic_favorite),
+                            painterResource(R.drawable.ic_star),
                             contentDescription = stringResource(R.string.recipe_favorite_on),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp),
@@ -313,41 +335,6 @@ private fun TimeLabel(minutes: Int) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
         )
-    }
-}
-
-@Composable
-private fun EmptyLibrary(onCreate: () -> Unit) {
-    CenteredMessage(stringResource(R.string.library_empty_title), stringResource(R.string.library_empty_body)) {
-        OutlinedButton(onClick = onCreate) { Text(stringResource(R.string.library_new_recipe)) }
-    }
-}
-
-@Composable
-private fun NoMatches(onClear: () -> Unit) {
-    CenteredMessage(stringResource(R.string.library_no_matches_title), stringResource(R.string.library_no_matches_body)) {
-        OutlinedButton(onClick = onClear) { Text(stringResource(R.string.library_clear_search)) }
-    }
-}
-
-@Composable
-private fun CenteredMessage(title: String, body: String, action: @Composable () -> Unit) {
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.widthIn(max = 360.dp),
-        ) {
-            Icon(
-                painterResource(R.drawable.ic_recipe),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(48.dp),
-            )
-            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onBackground, textAlign = TextAlign.Center)
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            Box(Modifier.padding(top = 8.dp)) { action() }
-        }
     }
 }
 

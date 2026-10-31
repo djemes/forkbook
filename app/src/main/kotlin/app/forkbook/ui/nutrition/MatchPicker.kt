@@ -46,6 +46,8 @@ import app.forkbook.core.model.FoodSource
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.help.HelpLink
+import app.forkbook.ui.help.HelpLinks
 
 /** Why an online source failed, as the picker says it. */
 enum class OnlineProblem {
@@ -170,7 +172,11 @@ private fun OnlinePart(state: PickerState, actions: PickerActions) {
                 Text(stringResource(R.string.picker_search_online), modifier = Modifier.padding(start = 8.dp))
             }
         }
-        state.problems.forEach { (source, problem) -> Note(problemText(source, problem), color = MaterialTheme.colorScheme.error) }
+        state.problems.forEach { (source, problem) ->
+            Note(problemText(source, problem), color = MaterialTheme.colorScheme.error)
+            // The sheet closes first, so it isn't still open on the way back from Help.
+            HelpLink(HelpLinks.online(problem), onOpen = actions.onDismiss)
+        }
         if (state.foundNothingOnline) Note(stringResource(R.string.picker_no_results))
     }
 }

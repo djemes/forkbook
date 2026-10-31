@@ -8,6 +8,7 @@ import app.forkbook.core.data.settings.FoodDatabaseSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.core.network.UsdaClient
+import app.forkbook.ui.common.SecretText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,17 +19,28 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-enum class KeyTest { NONE, TESTING, OK, REJECTED, FAILED }
+/** Where the USDA key check stands: Forkcast's pattern. */
+sealed interface UsdaKeyCheck {
+    data object Checking : UsdaKeyCheck
+
+    /** Saved after a passing check. */
+    data object Saved : UsdaKeyCheck
+
+    /** The check failed; [canSaveAnyway] unless USDA refused the key itself. */
+    data class Failed(val error: FoodApiError) : UsdaKeyCheck {
+        val canSaveAnyway: Boolean get() = error !is FoodApiError.InvalidKey
+    }
+}
 
 data class FoodDatabasesUiState(
     val settings: FoodDatabaseSettings = FoodDatabaseSettings(),
-    /** The last characters of a saved key, to recognize it by. Null when there's none. The key itself never reaches the UI. */
-    val usdaKeyEnding: String? = null,
-    val youtubeKeyEnding: String? = null,
-    val usdaTest: KeyTest = KeyTest.NONE,
+    /** The saved keys, for the masked fields. They stay encrypted at rest and never print themselves. */
+    val usdaKey: SecretText? = null,
+    val youtubeKey: SecretText? = null,
+    val check: UsdaKeyCheck? = null,
 )
 
-/** Settings › Food databases (SET-4). Keys go straight to [SecretStore]; nothing here keeps one. */
+/** Settings › Food databases (SET-4). */
 @HiltViewModel
 class FoodDatabasesViewModel @Inject constructor(
     private val repository: SettingsRepository,
@@ -36,18 +48,21 @@ class FoodDatabasesViewModel @Inject constructor(
     private val usda: UsdaClient,
 ) : ViewModel() {
 
-    private val test = MutableStateFlow(KeyTest.NONE)
+    private val check = MutableStateFlow<UsdaKeyCheck?>(null)
 
-    private val endings = secrets.present.map { present ->
-        ending(SecretName.USDA_API_KEY, present) to ending(SecretName.YOUTUBE_API_KEY, present)
+    /** The key being checked, kept only in memory for "Save anyway". */
+    private var pending: String? = null
+
+    private val keys = secrets.present.map { present ->
+        saved(SecretName.USDA_API_KEY, present) to saved(SecretName.YOUTUBE_API_KEY, present)
     }
 
-    val state: StateFlow<FoodDatabasesUiState> = combine(repository.settings, endings, test) { settings, (usdaKey, youtubeKey), keyTest ->
-        FoodDatabasesUiState(settings.foodDatabases, usdaKey, youtubeKey, keyTest)
+    val state: StateFlow<FoodDatabasesUiState> = combine(repository.settings, keys, check) { settings, (usdaKey, youtubeKey), keyCheck ->
+        FoodDatabasesUiState(settings.foodDatabases, usdaKey, youtubeKey, keyCheck)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), FoodDatabasesUiState())
 
-    private suspend fun ending(name: SecretName, present: Set<SecretName>): String? =
-        if (name in present) secrets.get(name)?.takeLast(ENDING_LENGTH) else null
+    private suspend fun saved(name: SecretName, present: Set<SecretName>): SecretText? =
+        if (name in present) secrets.get(name)?.let(::SecretText) else null
 
     fun setUsdaOnline(on: Boolean) = viewModelScope.launch {
         repository.update { it.copy(foodDatabases = it.foodDatabases.copy(usdaOnline = on)) }
@@ -57,30 +72,44 @@ class FoodDatabasesViewModel @Inject constructor(
         repository.update { it.copy(foodDatabases = it.foodDatabases.copy(openFoodFacts = on)) }
     }
 
-    /** A null or blank [key] removes it. */
-    fun setUsdaKey(key: String?) = viewModelScope.launch {
-        test.value = KeyTest.NONE
-        secrets.set(SecretName.USDA_API_KEY, key)
-    }
-
-    fun setYoutubeKey(key: String?) = viewModelScope.launch { secrets.set(SecretName.YOUTUBE_API_KEY, key) }
-
-    /** Asks FoodData Central about the saved key, only when the user taps Test. */
-    fun testUsdaKey() = viewModelScope.launch {
-        val key = secrets.get(SecretName.USDA_API_KEY) ?: return@launch
-        test.value = KeyTest.TESTING
-        test.value = try {
+    /** Checks the key with FoodData Central first, then saves it. A busy server still means the key works. */
+    fun saveUsdaKey(raw: String) = viewModelScope.launch {
+        val key = raw.trim()
+        if (key.isEmpty()) return@launch
+        pending = key
+        check.value = UsdaKeyCheck.Checking
+        try {
             usda.testKey(key)
-            KeyTest.OK
-        } catch (ignored: FoodApiError.InvalidKey) {
-            KeyTest.REJECTED
-        } catch (ignored: FoodApiError) {
-            KeyTest.FAILED
+            save(key)
+        } catch (ignored: FoodApiError.RateLimited) {
+            save(key)
+        } catch (e: FoodApiError) {
+            check.value = UsdaKeyCheck.Failed(e)
         }
     }
 
+    fun saveAnyway() = viewModelScope.launch { pending?.let { save(it) } }
+
+    fun dismissCheck() {
+        pending = null
+        check.value = null
+    }
+
+    private suspend fun save(key: String) {
+        secrets.set(SecretName.USDA_API_KEY, key)
+        pending = null
+        check.value = UsdaKeyCheck.Saved
+    }
+
+    fun removeUsdaKey() = viewModelScope.launch {
+        secrets.set(SecretName.USDA_API_KEY, null)
+        check.value = null
+    }
+
+    /** A null or blank [key] removes it. Nothing here can check a YouTube key. */
+    fun setYoutubeKey(key: String?) = viewModelScope.launch { secrets.set(SecretName.YOUTUBE_API_KEY, key) }
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-        const val ENDING_LENGTH = 4
     }
 }

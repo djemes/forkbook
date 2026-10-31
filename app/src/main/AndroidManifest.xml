@@ -5,6 +5,8 @@
     <!-- Online USDA and Open Food Facts searches (Phase 2), later imports and AI services. HTTPS only, enforced in
          code (planning/ARCHITECTURE.md §12). No servers of ours, no telemetry (CLAUDE.md rule 5). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- The unlock prompt before a saved API key is shown or copied. Nothing is decrypted with it. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
 
     <application
         android:name=".ForkbookApplication"
@@ -14,6 +16,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Forkbook.Splash"

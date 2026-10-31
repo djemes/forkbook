@@ -2,9 +2,18 @@ package app.forkbook.navigation
 
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ActivityScenario
+import app.forkbook.ui.library.LibraryActions
+import app.forkbook.ui.library.LibraryScreen
+import app.forkbook.ui.library.LibraryUiState
+import app.forkbook.ui.settings.SettingsActions
+import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.shopping.ShoppingScreen
 import app.forkbook.ui.theme.ForkbookTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -16,8 +25,8 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * The navigation shell on every size CLAUDE.md rule 10 names, light and dark, so cloud sessions can
- * check UI with no emulator. Record with `recordRoborazziDebug`, on purpose.
+ * The one home and the two pages its header opens, on every size CLAUDE.md rule 10 names, light and dark, so UI can
+ * be checked with no emulator. Record with `recordRoborazziDebug`, on purpose.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -34,15 +43,21 @@ class ShellScreenshotTest(private val size: ScreenSize, private val night: Boole
 
     @get:Rule val compose = createEmptyComposeRule()
 
-    // Each destination opens directly: a tap leaves a fading ripple, different in every run.
-    @Test fun everyDestination() {
+    private val pages = mapOf<String, @Composable () -> Unit>(
+        "library" to { LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() }) },
+        "shopping" to { ShoppingScreen(onBack = {}) },
+        "settings" to { SettingsScreen(onBack = {}, actions = SettingsActions()) },
+    )
+
+    // Each page opens directly: a tap leaves a fading ripple, different in every run.
+    @Test fun everyPage() {
         RuntimeEnvironment.setQualifiers("${size.window}-${if (night) "night" else "notnight"}-${size.density}")
         val theme = if (night) "dark" else "light"
-        TopDestination.entries.forEach { destination ->
+        pages.forEach { (name, page) ->
             ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
-                scenario.onActivity { it.setContent { ForkbookTheme { ForkbookNavShell(destination) } } }
+                scenario.onActivity { it.setContent { ForkbookTheme { page() } } }
                 compose.waitForIdle()
-                compose.onRoot().captureRoboImage("src/test/screenshots/${size.name.lowercase()}_${theme}_${destination.route}.png")
+                compose.onRoot().captureRoboImage("src/test/screenshots/${size.name.lowercase()}_${theme}_$name.png")
             }
         }
     }
