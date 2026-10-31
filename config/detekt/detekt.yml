@@ -15,6 +15,9 @@ complexity:
     ignoreAnnotated: ['Composable']
   LongMethod:
     ignoreAnnotated: ['Composable']
+  TooManyFunctions:
+    # A Room DAO is a list of queries, one function each; splitting it only scatters the SQL.
+    ignoreAnnotated: ['Dao']
   CyclomaticComplexMethod:
     # A screen's branches are its states; ViewModels and logic are still checked.
     ignoreAnnotated: ['Composable']

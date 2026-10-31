@@ -1,0 +1,177 @@
+package app.forkbook.core.data.db
+
+import androidx.room.Embedded
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Fts4
+import androidx.room.FtsOptions
+import androidx.room.Index
+import androidx.room.Junction
+import androidx.room.PrimaryKey
+import androidx.room.Relation
+import app.forkbook.core.model.GramsSource
+import app.forkbook.core.model.MatchStatus
+import app.forkbook.core.model.Origin
+import app.forkbook.core.model.SourcePlatform
+import app.forkbook.core.model.TagKind
+
+// Tables of the user database (planning/ARCHITECTURE.md §3.1). Enums are stored by name.
+
+@Entity(
+    tableName = "recipe",
+    indices = [Index("createdAt"), Index("lastCookedAt"), Index("isFavorite")],
+)
+data class RecipeEntity(
+    @PrimaryKey val id: String,
+    val title: String,
+    val description: String?,
+    val coverImagePath: String?,
+    val servings: Double,
+    val yieldText: String?,
+    val prepMin: Int?,
+    val cookMin: Int?,
+    val totalMin: Int?,
+    val totalMinIsManual: Boolean,
+    val cookedWeightG: Double?,
+    val cuisine: String?,
+    val notes: String?,
+    val language: String?,
+    val origin: Origin,
+    val sourcePlatform: SourcePlatform?,
+    val sourceUrl: String?,
+    val sourceName: String?,
+    val sourceAuthor: String?,
+    val cookbookTitle: String?,
+    val cookbookPage: String?,
+    val parentRecipeId: String?,
+    val personalOnly: Boolean,
+    val statedNutritionJson: String?,
+    val isFavorite: Boolean,
+    val isDraft: Boolean,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val lastCookedAt: Long?,
+    val timesCooked: Int,
+)
+
+@Entity(
+    tableName = "recipe_ingredient",
+    foreignKeys = [ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("recipeId")],
+)
+data class IngredientEntity(
+    @PrimaryKey val id: String,
+    val recipeId: String,
+    val position: Int,
+    val groupLabel: String?,
+    val originalText: String,
+    val quantity: Double?,
+    val quantityMax: Double?,
+    val unit: String?,
+    val unitRaw: String?,
+    val name: String,
+    val preparation: String?,
+    val isOptional: Boolean,
+    val notCounted: Boolean,
+    val grams: Double?,
+    val gramsSource: GramsSource?,
+    val foodId: String?,
+    val matchStatus: MatchStatus?,
+    val matchConfidence: Double?,
+)
+
+@Entity(
+    tableName = "recipe_step",
+    foreignKeys = [ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE)],
+    indices = [Index("recipeId")],
+)
+data class StepEntity(
+    @PrimaryKey val id: String,
+    val recipeId: String,
+    val position: Int,
+    val sectionLabel: String?,
+    val text: String,
+)
+
+@Entity(tableName = "tag", indices = [Index(value = ["name", "kind"], unique = true)])
+data class TagEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val kind: TagKind,
+)
+
+@Entity(
+    tableName = "recipe_tag",
+    primaryKeys = ["recipeId", "tagId"],
+    foreignKeys = [
+        ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE),
+        ForeignKey(entity = TagEntity::class, parentColumns = ["id"], childColumns = ["tagId"], onDelete = ForeignKey.CASCADE),
+    ],
+    indices = [Index("tagId")],
+)
+data class RecipeTagEntity(
+    val recipeId: String,
+    val tagId: String,
+)
+
+/**
+ * Foods used by recipes, snapshotted so nutrition doesn't change under the user. Filled from Phase 2;
+ * the table exists now so that phase starts from a stable schema.
+ */
+@Entity(tableName = "food_cache", indices = [Index(value = ["source", "sourceId"], unique = true)])
+data class FoodCacheEntity(
+    @PrimaryKey val id: String,
+    val source: String,
+    val sourceId: String,
+    val name: String,
+    val brand: String?,
+    val nutrientsPer100gJson: String,
+    val portionsJson: String,
+    val fetchedAt: Long,
+)
+
+/**
+ * Full-text index of a recipe (LIB-4). Several tables feed one row, so the repository rewrites it in the
+ * same transaction as every recipe write, instead of triggers. unicode61 folds case and diacritics.
+ */
+@Fts4(tokenizer = FtsOptions.TOKENIZER_UNICODE61, notIndexed = ["recipeId"])
+@Entity(tableName = "recipe_fts")
+data class RecipeFtsEntity(
+    val recipeId: String,
+    val title: String,
+    val description: String,
+    val ingredients: String,
+    val tags: String,
+    val cuisine: String,
+    val notes: String,
+)
+
+/** Library row: just the columns a list or grid item shows. */
+data class RecipeSummaryRow(
+    val id: String,
+    val title: String,
+    val coverImagePath: String?,
+    val origin: Origin,
+    val sourcePlatform: SourcePlatform?,
+    val isFavorite: Boolean,
+    val personalOnly: Boolean,
+    val totalMin: Int?,
+    val servings: Double,
+    val cuisine: String?,
+    val createdAt: Long,
+    val lastCookedAt: Long?,
+)
+
+data class RecipeWithRows(
+    @Embedded val recipe: RecipeEntity,
+    @Relation(parentColumn = "id", entityColumn = "recipeId")
+    val ingredients: List<IngredientEntity>,
+    @Relation(parentColumn = "id", entityColumn = "recipeId")
+    val steps: List<StepEntity>,
+    @Relation(
+        parentColumn = "id",
+        entityColumn = "id",
+        associateBy = Junction(RecipeTagEntity::class, parentColumn = "recipeId", entityColumn = "tagId"),
+    )
+    val tags: List<TagEntity>,
+)

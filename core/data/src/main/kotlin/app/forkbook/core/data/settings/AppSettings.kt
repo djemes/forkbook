@@ -1,0 +1,65 @@
+package app.forkbook.core.data.settings
+
+import androidx.datastore.core.CorruptionException
+import androidx.datastore.core.DataStore
+import androidx.datastore.core.Serializer
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.io.InputStream
+import java.io.OutputStream
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Settings, stored as JSON in DataStore like Forkcast's `AppSettings` (planning/ARCHITECTURE.md §3.3).
+ * Unknown keys are ignored and missing keys take their defaults, so any older or newer file still reads.
+ * Secrets never go here.
+ */
+@Serializable
+data class AppSettings(
+    val appearance: Appearance = Appearance(),
+)
+
+@Serializable
+data class Appearance(
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = false,
+)
+
+@Serializable
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+object AppSettingsSerializer : Serializer<AppSettings> {
+    internal val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        coerceInputValues = true
+    }
+
+    override val defaultValue = AppSettings()
+
+    override suspend fun readFrom(input: InputStream): AppSettings = try {
+        json.decodeFromString(AppSettings.serializer(), input.readBytes().decodeToString())
+    } catch (e: SerializationException) {
+        throw CorruptionException("Settings file can't be read", e)
+    } catch (e: IllegalArgumentException) {
+        throw CorruptionException("Settings file can't be read", e)
+    }
+
+    override suspend fun writeTo(t: AppSettings, output: OutputStream) {
+        output.write(json.encodeToString(AppSettings.serializer(), t).encodeToByteArray())
+    }
+}
+
+@Singleton
+class SettingsRepository @Inject constructor(
+    private val store: DataStore<AppSettings>,
+) {
+    val settings: Flow<AppSettings> = store.data
+
+    suspend fun update(transform: (AppSettings) -> AppSettings) {
+        store.updateData(transform)
+    }
+}
