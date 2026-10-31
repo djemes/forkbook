@@ -52,7 +52,7 @@ jobs:
             ${{ github.workspace }}/**/build/outputs/roborazzi/
           retention-days: 7
 
-  # The modules cloud sessions rely on must build with no Android SDK at all.
+  # Pure logic stays pure: these modules must build and test with no Android SDK at all.
   no-android-sdk:
     runs-on: ubuntu-latest
     timeout-minutes: 15

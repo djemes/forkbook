@@ -33,7 +33,7 @@ subprojects {
         // pure-Kotlin modules' tests never run in CI.
         tasks.register("testDebugUnitTest") { dependsOn("test") }
 
-        // A target rather than a toolchain, so any JDK 17 or newer builds these (cloud sessions).
+        // A target rather than a toolchain, so any JDK 17 or newer builds these.
         extensions.configure<JavaPluginExtension> {
             sourceCompatibility = JavaVersion.VERSION_17
             targetCompatibility = JavaVersion.VERSION_17
