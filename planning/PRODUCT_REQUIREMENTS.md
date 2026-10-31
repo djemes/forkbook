@@ -1,7 +1,7 @@
 # Forkbook: product requirements
 
 Priority labels: **MVP** = needed for 1.0. **Later** = planned, not in 1.0. **Future** = possibility, design shouldn't block it.
-IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
+IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`. How it looks and reads is in `DESIGN.md`. Where this file doesn't say, do what Forkcast does.
 
 ---
 
@@ -12,17 +12,13 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
 4. "Make this lasagna lighter." AI adapts it, shows what changed and the before/after nutrition, and saves it as a new version linked to the original.
 5. "I'm cooking now." One step at a time, tap "25 minutes" to start a timer, check off ingredients, switch to grams because I only have a scale.
 6. "What's in this?" Calories, macros and micronutrients per serving, with clear completeness.
-7. (Later) "I ate this." Send it to Forkcast as servings or as ingredients.
+7. (Later) "I ate this." Send it to Forkcast as servings.
 
 ## 2. Navigation and home
-- **NAV-1 (MVP)** Destinations:
-  - **Library** (home)
-  - **Shopping list**
-  - **Settings**
-
-  Bottom bar on phones, navigation rail on tablets and in landscape. Imports are reached from the Library (an "Imports" chip with a badge when something is waiting for review).
+- **NAV-1 (MVP)** One home, the same model as Forkcast (owner, 2026-10-31): **Library** is the only top-level screen, with no bottom bar or rail at any window size. Its header has icons for **Shopping list** and **Settings**, which open as full pages with a back arrow. Imports are reached from the Library (an "Imports" chip with a count when something is waiting) and from the Add sheet.
 - **NAV-2 (MVP)** At the top of the Library, an **Ask bar**: "Ask for a recipe…". See §5. Until Ask exists (Phase 6), the same place is a plain library search field ("Search recipes").
 - **NAV-3 (MVP)** Adaptive layouts. Phone: list, then detail. Wide windows (840 dp and up, e.g. a tablet in landscape): list and detail side by side. A portrait tablet shows the list, then the detail full-width in two columns. Cooking mode: steps on one side, ingredients and timers on the other.
+- **NAV-4 (MVP)** **Add button** (Phase 4): an extended floating button, like Today's Log, opens the Add sheet (`DESIGN.md` §6): Link, PDF, Photo, Write, Paste text, Imports. Until then it's "New recipe" and opens the editor.
 
 ## 3. Recipe library (LIB)
 - **LIB-1 (MVP)** Each recipe has:
@@ -121,16 +117,16 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
 - **DSC-7 (Later)** **"Eaten today" from Health Connect:**
   - With permission, read today's nutrition records (any app, Forkcast included). "Remaining" = daily budget − eaten.
   - Read-only. Never write.
-- **DSC-8 (Later, needs Forkcast)** **Forkcast provides "remaining today"** directly.
+- **DSC-8 (Dropped, owner 2026-10-31)** No "remaining today" from Forkcast: integration is one-way (INT-1).
 - **DSC-9 (Later)** **Cooking assistant:**
   - Ask a question about the recipe you're cooking ("no buttermilk, what now?"), answered in context.
   - Substitution suggestions are only advice; any change to the recipe goes through Adapt.
 - **DSC-10 (Future)** Optional live web search through the provider's search tools, if costs allow.
 - **DSC-11 (MVP)** **AI cost transparency** (from Forkcast):
   - which service answered, tokens used and estimated cost per call;
-  - a monthly total in Settings › AI;
+  - a monthly total in Settings › AI services;
   - a "Using free tier" note;
-  - quota-exhausted shows when it resets, and queued jobs wait.
+  - reaching a limit shows when it resets, and queued jobs wait.
 
 ## 6. Cooking mode (CK)
 - **CK-1 (MVP)**
@@ -165,7 +161,7 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
 - **CK-10 (MVP)** State survives rotation, process death and switching apps: current step, checked ingredients, servings, units.
 - **CK-11 (MVP)** **Finish:** "Done cooking" records the date (times cooked, last cooked) and offers a quick note ("used less salt").
 - **CK-12 (Later)** Optional volume keys for next/previous step. Hands-free voice ("next") (Future).
-- **CK-13 (Later)** "Send to Forkcast" from the finish screen.
+- **CK-13 (Later)** "Send to Forkcast" from the finish screen (INT-1).
 
 ## 7. Nutrition (NUT)
 - **NUT-1 (MVP)** Calculated per ingredient from:
@@ -200,17 +196,27 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
 - **SHOP-3 (Later)** Merge the same ingredient across recipes; group by aisle. Pantry and inventory (Future).
 
 ## 9. Settings (SET)
-Same structure and style as Forkcast.
-- **SET-1 (MVP)** Appearance: theme (system, light, dark), dynamic color.
-- **SET-2 (MVP)** Units default (Metric / US); "Use my Clock app for timers"; keep screen on while cooking.
-- **SET-3 (MVP)** **AI services:**
-  - Forkcast's "Use in this order" chain, key entry and test, consent, usage and cost.
-  - Keys entered separately; Forkbook doesn't read Forkcast's keys.
-- **SET-4 (MVP)** **Food databases:** USDA key (optional), Open Food Facts on/off, YouTube Data API key (optional).
-- **SET-5 (MVP)** Daily budget (optional), default meal targets.
-- **SET-6 (MVP)** Backup and data: Forkcast's encrypted backup (password, back up now, automatic to a folder), JSON export.
-- **SET-7 (MVP)** Updates (GitHub build), About, Licenses, Privacy, Terms.
-- **SET-8 (Later)** Health Connect (read nutrition only), language.
+Same structure and style as Forkcast (`DESIGN.md` §11, Forkcast SPEC §4.12).
+- **SET-0 (MVP)** **Structure:** a full page from the Library's gear, with a back arrow. Standard rows with a one-line summary, each opening its own screen through `SettingsScaffold`; nothing is set inline on this page. Entries appear with the phase that builds them.
+  - **Your cooking:** Units · Cooking · Meal targets
+  - **Data and connections:** AI services · Food databases · Backup & data
+  - **App:** Notifications · Updates · Appearance · Language · Help · About
+
+  Expert options on any screen sit behind one collapsed Advanced.
+- **SET-1 (MVP)** Appearance: theme (System default, Light, Dark), "Use wallpaper colors" (off by default).
+- **SET-2 (MVP)** Units: default Metric or US, from the device locale until changed. Cooking: "Use my Clock app for timers"; keep screen on while cooking.
+- **SET-3 (MVP)** **AI services:** match Forkcast (`DESIGN.md` §10):
+  - the five-step setup guide, "Set up AI (optional)", consent per recipient;
+  - service cards with Test, Edit, Delete and ↑ ↓ for "use in this order", Add backup model, usage and cost;
+  - keys entered separately; Forkbook doesn't read Forkcast's keys.
+- **SET-4 (MVP)** **Food databases:** USDA key (optional, with numbered steps and "Check and save"), Open Food Facts on/off, YouTube Data API key (optional). Saved keys are masked; showing or copying one asks for the phone's unlock.
+- **SET-5 (MVP)** Meal targets: daily budget (optional), default meal targets.
+- **SET-6 (MVP)** Backup & data: match Forkcast's screen control for control (`ARCHITECTURE.md` §10).
+- **SET-7 (MVP)** Updates (github build; the GitHub token sits under Advanced while the repository is private), About in Forkcast's order (`DESIGN.md` §11), Licenses, Privacy, Terms.
+- **SET-8 (MVP)** Language: English or Português (Brasil), the same setting as Android's per-app language.
+- **SET-9 (MVP)** Notifications: one Android channel per kind (timer alarms, timer countdown, imports, backup problems, updates) with an in-app toggle where it makes sense, and "Remind me to back up". Permission asked in context.
+- **SET-10 (MVP)** Ko-fi card and Support Forkbook (github build; `DESIGN.md` §12).
+- **SET-11 (Later)** Health Connect (read nutrition only).
 
 ## 10. Non-functional requirements (NFR)
 - **NFR-1 Platform:** Android 10+ (minSdk 29), target the latest SDK like Forkcast. Phone and tablet, portrait and landscape.
@@ -224,7 +230,7 @@ Same structure and style as Forkcast.
 - **NFR-5 Battery:** no constant background work. No foreground service for timers unless it's proven necessary.
 - **NFR-6 Privacy and security:** Forkcast's rules (CLAUDE.md non-negotiables). No telemetry.
 - **NFR-7 Accessibility:** TalkBack labels, 48 dp targets, font scale up to 200 % without clipping, contrast ≥ 4.5:1 for text.
-- **NFR-8 Localization:** English first; all text in resources; pseudo-locales in debug; locale-aware formatting. pt-BR comes later.
+- **NFR-8 Localization:** English and pt-BR; every string in resources, in both languages; pseudo-locales in debug; locale-aware formatting. Legal texts stay English only, like Forkcast's.
 - **NFR-9 Data safety:** migrations tested; backups encrypted; never lose a recipe on update.
 - **NFR-10 AI cost:**
   - typical web import: **0 AI calls**;
@@ -239,3 +245,24 @@ Same structure and style as Forkcast.
 5. Temporary states look temporary (the units chip, a paused timer).
 6. Kitchen ergonomics: big targets, high contrast, forgiving gestures, nothing important behind a small icon.
 7. Review before saving anything AI touched.
+
+## 12. First run (FIRST)
+Match Forkcast (`ui/legal/`, `ui/onboarding/`, Forkcast SPEC §4.1).
+- **FIRST-1 (MVP)** **Agreement before anything else:** the terms in full with a summary on top, two required confirmations ("I am 18 or older", "I have read and agree"), Decline closes the app. Acceptance stays on this phone. Bumping `Agreement.VERSION` asks again, with a "What changed" note.
+- **FIRST-2 (MVP)** **Welcome, Units, Extras:** two lines on what Forkbook does and "Everything stays on your phone. No account, no ads."; "Get started"; a smaller "Moving from another phone? Restore a backup" (Phase 7); one question, Units; then cards for AI, automatic backup and notifications, each saying what it gives, what it needs and "Later: Settings › …". No body or health questions.
+- **FIRST-3 (MVP)** An empty Library shows "Start your library" with "Add a recipe" and a Help link.
+
+## 13. Help (HELP)
+Match Forkcast (`ui/help/`).
+- **HELP-1 (MVP)** Settings › Help: a searchable FAQ (case- and accent-insensitive) grouped by topic: getting started, adding recipes, nutrition and its statuses, cooking and timers, AI, backups and a new phone, updates, privacy.
+- **HELP-2 (MVP)** Every error the app shows has a Help link to its entry; `HelpLinksTest` fails when one has none.
+- **HELP-3 (MVP)** A glossary for words that must appear: kcal, macros, serving, %DV.
+
+## 14. Legal (LEGAL)
+Match Forkcast (`TERMS.md`, `PRIVACY.md`, `ui/legal/`).
+- **LEGAL-1 (MVP)** `TERMS.md` and `PRIVACY.md` at the repo root are the live texts, shown in the app from string resources, offline, English only; `LegalDocsTest` keeps them in step. On top of Forkcast's terms: recipes and nutrition can be wrong; **check allergens and ingredients yourself**; **follow safe cooking temperatures and handling**, especially for AI-written or adapted recipes; imported recipes are for personal use and the user is responsible for what they import; not medical or dietary advice.
+- **LEGAL-2 (MVP)** `PRIVACY.md` lists every connection and permission, and is updated in each phase that adds one. A test keeps its permissions list in step with the manifest.
+- **LEGAL-3 (MVP)** About shows attributions (USDA, Open Food Facts) and "Not affiliated with or endorsed by" Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi or any recipe site.
+
+## 15. Forkcast integration (INT)
+- **INT-1 (Later, Phase 9)** **Send to Forkcast:** one-way, per serving (owner, 2026-10-31). From a recipe or the finish screen, Forkbook passes the recipe's name and per-serving nutrition; Forkcast chooses how many servings to log. No ingredients, and nothing comes back. Forkcast needs a change to receive it, in a separate session.

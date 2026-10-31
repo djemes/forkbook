@@ -8,9 +8,9 @@ Same as Forkcast. Start from Forkcast's `gradle/libs.versions.toml` and re-check
 | Concern | Choice |
 |---|---|
 | Language | Kotlin (Forkcast's version), JVM 17 target, built with JDK 21 in CI |
-| UI | Jetpack Compose, Material 3, `material3-adaptive` (NavigationSuiteScaffold, ListDetailPaneScaffold) [R][V] |
+| UI | Jetpack Compose, Material 3, `material3-adaptive` (ListDetailPaneScaffold) [R][V] |
 | DI | Hilt |
-| Navigation | Navigation Compose, same approach as Forkcast [R] |
+| Navigation | Navigation Compose with type-safe `@Serializable` destinations, as Forkcast; one home, no bar or rail [C] |
 | Persistence | Room (user DB plus a read-only bundled food DB), DataStore holding a JSON `AppSettings` |
 | Network | Ktor client (OkHttp engine), kotlinx.serialization |
 | Background | WorkManager (imports, AI queue, backups, update check), AlarmManager (timers) |
@@ -38,9 +38,8 @@ Same as Forkcast. Start from Forkcast's `gradle/libs.versions.toml` and re-check
 :lint-checks         Copied from Forkcast
 :baselineprofile     Added in Phase 8
 tools/fooddb/        Script that builds the bundled USDA database from FDC downloads (not an app module)
-tools/cloud/         Cloud-session setup script
 ```
-**Why `:core:importer` is separate:** it's the largest body of tricky logic, it's pure JVM, and it can be developed and tested in cloud sessions **without the Android SDK**. Same for `:core:domain` and `:core:model`. Keep Android types out of these three.
+**Why `:core:importer` is separate:** it's the largest body of tricky logic, it's pure JVM, and it builds and tests **without the Android SDK**, which keeps its tests fast. Same for `:core:domain` and `:core:model`. Keep Android types out of these three.
 
 ## 3. Data model [R]
 IDs are UUID strings (like Forkcast), which keeps future sync and sharing possible. Times are epoch ms. All user text stays as entered.
@@ -104,6 +103,8 @@ Full-text search: an FTS4 table over title, description, ingredient names, tags,
 ### 3.3 Settings (DataStore JSON, like Forkcast's `AppSettings`)
 `appearance`, `units` (default system), `cooking` (keepScreenOn, useClockApp, volumeKeys), `targets` (dailyBudgetKcal?, defaultMealKcal?, defaultProteinG?), `ai` (as in Forkcast), `foodDatabases`, `backup`, `updates`. Secrets never go here.
 
+Per-phone state lives in `DevicePrefs`, as in Forkcast: agreement acceptance, AI consent, the backup folder and its access, dismissed prompts, the Ko-fi card's hidden state. It's excluded from backups and Android backup, so a restored or new phone asks again.
+
 ## 4. Ingredient and nutrition pipeline [R]
 ```
 "2 cups (250 g) all-purpose flour, sifted"
@@ -155,6 +156,8 @@ Adapted from Forkcast's `MealEstimator` / `AiChain` / `AiDefaults` / consent / u
 - **Defaults (`ai_defaults.json`):** a cheap model (e.g. Gemini Flash-Lite) for `parse`, `normalize`, `find_source`, `segment`; a stronger free model (e.g. Gemini Flash) for `ideas`, `write`, `adapt`. Model IDs and prices live in data, as in Forkcast [V current IDs and free-tier limits at setup].
 - **Quota pacing:** one AI queue for background jobs (cookbook batches) with a per-minute pace and a "waiting for quota until HH:MM" state. The chain's cooldowns drive it.
 - **Caching:** cache AI results by (task, prompt version, normalized input hash) so re-importing the same page or re-running costs nothing.
+- **Retries:** each run schedules its own next try with a visible time, like Forkcast's `EstimatePolicy` (30 s, 2 min, 5 min; 3 tries in 15 min; limit and offline waits up to 25 h). Never WorkManager's hidden backoff: a timed-out request is still counted by the provider.
+- **User-facing AI:** the setup guide, "Set up AI (optional)", service cards and the status card match Forkcast (`DESIGN.md` §9–10). Guide URLs live in one links file. Consent is per recipient and enforced in the repository, not the UI.
 
 ## 7. Search and Ask [R]
 - `AskParser` (domain, rules, no AI) extracts:
@@ -179,7 +182,10 @@ Goal: Clock-app reliability without a foreground service.
 - Test matrix (local, emulator plus S25): app in background, app swiped away, Doze (`adb shell dumpsys deviceidle force-idle`), reboot, DND with alarms allowed, two timers ending together, locale 12/24 h.
 
 ## 9. UI architecture [R]
+Visual rules, screens and wording are in `DESIGN.md`.
 - One activity. Compose screens with a ViewModel each (`StateFlow<UiState>`, one-off events as a channel, the same pattern as Forkcast).
+- **Navigation:** one `NavHost` with `@Serializable` destinations and Forkcast's transitions, including predictive back. Library is the start destination; there's no bar or rail. `MainActivity` shows the agreement before the `NavHost`, inside `ForkbookTheme` and `LinkOpener`, as Forkcast's does.
+- **Shared parts** live in `ui/common`, copied from Forkcast and listed in `FORKCAST_SYNC.md`. Settings screens use `SettingsScaffold`. `LocalHelp` opens a Help entry from any error.
 - Theme module copied from Forkcast (`Color.kt`, `Type.kt`, `Theme.kt`, `Motion.kt`), renamed `ForkbookColors` and `ForkbookTheme`. Manrope bundled.
 - **Accent:** tomato replaces pine as primary, everywhere Forkcast is green (buttons, selected states, the logo). Pine stays as a **secondary** color (the family link), alongside the same ink, porcelain and surface neutrals, macro colors and forecast grey. Values, checked by `ContrastTest`:
   - light primary `#B93622` (5.81:1 on white, 5.34 on porcelain), deep `#8F2415`;
@@ -194,10 +200,21 @@ Goal: Clock-app reliability without a foreground service.
 - **Screenshot tests** (Roborazzi) for key screens at: phone 411×891 dp (S25-class), tablet 800×1280 dp portrait and 1280×800 dp landscape; light and dark; font scale 1.0 and 2.0 for the most important screens.
 
 ## 10. Backups and export [C reuse]
-Copy Forkcast's encrypted backup system (Argon2id password, Tink, single file, automatic folder backups with retention) and the JSON export with a published schema (`forkbook-export-v1.json`). Images are included in backups. Keys follow Forkcast's rule (owner, 2026-10-31): a backup carries them in `secrets.json`, encrypted with the backup password, or readable only in the user-initiated unencrypted copy behind a warning and the phone's unlock. They're never in the JSON export or Android backup, and the backup password is never in a file.
+Copy Forkcast's backup system and match its Backup & data screen control for control (`ui/backup/`, `core/data/.../backup/`, Forkcast SPEC §4.11).
+- **File:** `2026-10-29_0300_forkbook-backup.forkbook`, a zip of `manifest.json` (format, app version, schema version, created time, counts), `forkbook.json` (the full export, with a published `forkbook-export-v1.json` schema file and a round-trip test), `secrets.json` and `images/`. Unencrypted copies are named `…_forkbook-backup_unencrypted.forkbook`. There's no separate JSON export button, as in Forkcast 2.0.
+- **Password:** one backup password, at least 10 characters, with a strength meter and "Generate a strong password". Saved with Tink, excluded from Android backup; showing, copying, changing or removing it asks for the phone's unlock. Changing it re-encrypts the backups in the folder; removing it turns automatic backup off. A forgotten password can't be recovered.
+- **Encryption:** Argon2id (64 MiB, 3 passes, 1 lane) then AES-256-GCM in 1 MiB segments, with parameters in the header.
+- **Buttons:** Back up now and Back up and share, both encrypted and disabled without a password; a red "Back up without encryption" behind a warning and the phone's unlock.
+- **Automatic backup:** needs the password; a chosen folder; days as circles and a time (default Monday, about 3:00); first backup at once; retention Simple (last 5), Balanced (last 7 + newest of 6 months, default), Long-term (last 14 + 12 months + yearly) or Custom, run only after the new file reads back cleanly and touching only Forkbook backup files. Failures notify on the second in a row; a lost folder notifies at once.
+- **Delete old backups:** the phone's unlock first; the newest must open and parse before anything goes.
+- **Restore:** pick a file, password, validate, preview, then Merge or Replace (Replace saves a safety backup first). Damaged, oversized or wrong-format files are refused and nothing changes. Custom AI servers named in a file arrive turned off.
+- **Status:** the last backup on the screen; "Time for a backup" on the Library after 14 days.
+- **Keys** (owner, 2026-10-31): a backup carries them in `secrets.json`, encrypted with the backup password, or readable only in the user-initiated unencrypted copy. They're never in `forkbook.json` or Android backup, and the backup password and GitHub token are never in a file.
+- **Android backup** stays on, excluding secrets, per-phone state and images. After a device restore, the Library asks for the keys again.
 
-## 11. Forkcast compatibility [R], implemented later (Phase 9)
-- **Shared vocabulary, not shared code:** identical `NutrientKey` names and units, per-100 g plus grams, `ServingSize(label, grams)`, source enums mappable to Forkcast's `FoodSource` (USDA, OFF, CUSTOM, plus a new `RECIPE_IMPORT` on Forkcast's side, its decision).
+## 11. Forkcast compatibility [C], implemented later (Phase 9)
+One-way, per serving (owner, 2026-10-31). Nothing comes back from Forkcast, and Forkbook never reads Forkcast's data.
+- **Shared vocabulary, not shared code:** identical `NutrientKey` names and units, per-100 g plus grams, `ServingSize(label, grams)`. Keeping this costs nothing and needs no Forkcast change.
 - **Share format v1** (`application/vnd.forkbook.recipe+json`, a file named `*.forkbook.json`):
 ```json
 {
@@ -207,37 +224,31 @@ Copy Forkcast's encrypted backup system (Argon2id password, Tink, single file, a
   "app": { "id": "app.forkbook", "version": "1.0.0" },
   "recipe": {
     "id": "uuid", "title": "Chicken teriyaki rice bowl",
-    "servings": 4.0, "servingLabel": "serving",
-    "totalGrams": 1480.0, "servingGrams": 370.0,
-    "origin": "IMPORTED_WEB",
-    "source": { "name": "Example Kitchen", "url": "https://…" },
+    "servings": 4.0, "servingLabel": "serving", "servingGrams": 370.0,
     "nutritionPerServing": { "ENERGY_KCAL": 548.0, "PROTEIN_G": 42.1, "CARBS_G": 61.0, "FAT_G": 13.2 },
-    "nutritionStatus": "CALCULATED",
-    "notCounted": ["salt to taste"],
-    "ingredients": [
-      { "text": "800 g chicken thighs", "name": "Chicken, thigh, meat only, raw", "grams": 800.0,
-        "food": { "source": "USDA", "id": "2646171" },
-        "nutrientsPer100g": { "ENERGY_KCAL": 121.0, "PROTEIN_G": 19.7 },
-        "status": "MATCHED" }
-    ]
+    "nutritionStatus": "CALCULATED"
   }
 }
 ```
-  This covers **Option A** (Forkcast logs N servings × `nutritionPerServing`) and **Option B** (Forkcast logs the ingredients with editable grams). Forkcast chooses which.
 - **Transport, local first:**
   1. An explicit `ACTION_SEND` to `app.forkcast` with the file as a `content://` URI (FileProvider, read grant), when Forkcast is installed (a `<queries>` entry).
   2. Otherwise the normal share sheet with the same file.
 
-  No shared signing key is needed and no exported ContentProvider. Later, remote sync can carry the same JSON.
-- **Reverse direction (later):** Forkcast answers "remaining today" through an explicit activity-result intent that the user approves, or through Health Connect math (eaten) plus a typed budget. Decided in Phase 9.
+  No shared signing key is needed and no exported ContentProvider.
+- **Forkcast's side doesn't exist yet:** its manifest has no share target. Building it is a separate Forkcast session with the owner's OK; Forkbook's roadmap never edits Forkcast.
 - **Double counting:** Forkbook never writes nutrition to Health Connect.
 
 ## 12. Security and privacy [C]
 Forkcast's model:
 - private storage; SecretStore (Tink and Keystore) for keys; `FLAG_SECURE` on key screens; clipboard clearing;
+- the phone's unlock (`DeviceAuth`) before showing or copying a saved secret, for the backup password, an unencrypted backup and deleting backups. It gates screens only, so background work uses keys with no prompt. No app-wide lock, as in Forkcast;
 - HTTPS only, enforced in code by the `httpsOnly` Ktor plugin (only a user's own OpenAI-compatible server may opt out, per request), because `network_security_config` can't scope cleartext to an address typed at run time; no telemetry (strip ML Kit's datatransport backend like Forkcast);
 - consent per AI provider; a PRIVACY.md listing every outbound destination (USDA, OFF, TikTok/YouTube oEmbed, YouTube Data API, the pages you import, AI providers, GitHub);
-- size caps and timeouts on all downloads; images re-encoded (EXIF stripped) before storage.
+- size caps and timeouts on all downloads; images re-encoded (EXIF stripped) before storage;
+- imported files are untrusted: size limits, zip-slip protection, schema validation before anything changes;
+- crash reports hold class names and frames only, in `noBackupFilesDir`; the Library offers Save report…, and nothing is sent.
+
+`SECURITY.md` is written in Phase 8 from Forkcast's current one, with every claim checked against Forkbook's code.
 
 ## 13. Build and release [C reuse]
 Copied from Forkcast:
@@ -247,4 +258,4 @@ Copied from Forkcast:
 - build output outside OneDrive on Windows;
 - CI: build, test, lint and detekt on push and PR, gitleaks, a release workflow on tags, the in-app updater from GitHub releases.
 
-The repo is private at first. Forkcast's updater works without a token only for public repos. For a private repo, either defer the updater until public, or install releases manually (adb or file). Decide in Phase 8 [open].
+**The repository is private for now** (owner, 2026-10-31), and Forkcast's current updater needs a public one. So Phase 8 ports the updater as Forkcast had it while private (tag `v1.8.9`, Forkcast SPEC §4.12): a fine-grained token, Contents read-only on this repository, under Settings › Updates › Advanced, stored in SecretStore through `SavedKey`. It's never in a backup, and it doesn't follow redirects to the storage host. The first install on the phone is the APK from the private release page. Going public swaps this for the tokenless version (`ROADMAP.md`, "Going public").

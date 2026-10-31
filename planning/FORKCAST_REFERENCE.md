@@ -2,7 +2,7 @@
 
 Forkcast (`djemes/forkcast`, Kotlin/Compose calorie tracker, v2.0) is the model for how Forkbook is built and how it looks. **Never modify it.** Read it, copy code out of it, and adapt.
 
-This file was written from Forkcast's **committed** code at commit `27bf4dd` (2026-10-31). Forkcast's richest context lives in git-ignored local files (`CLAUDE.md`, `docs/`: SPEC, DESIGN.md, AI_PROVIDERS.md, DECISIONS.md, roadmap, reviews). The Phase 0 local session adds a summary of those at the end of this file.
+This file was written from Forkcast's **committed** code at commit `27bf4dd` (2026-10-31). Forkcast's richest context lives in git-ignored local files, on this disk at `../forkcast/` (`CLAUDE.md`, `docs/`: SPEC, DESIGN.md, AI_PROVIDERS.md, DECISIONS.md, `docs/archive/` for the roadmap and phases). Read those directly; the summary at the end of this file is a shortcut. Log every copy in `FORKCAST_SYNC.md`.
 
 ## Copy, then rename (`app.forkcast` → `app.forkbook`, `Forkcast` → `Forkbook`)
 | What | Path in Forkcast | Notes |
@@ -12,7 +12,12 @@ This file was written from Forkcast's **committed** code at commit `27bf4dd` (20
 | detekt config | `config/detekt/detekt.yml` | Start without a baseline (fresh code) |
 | CI | `.github/workflows/ci.yml`, `secret-scan.yml`, `release.yml` (later) | Rename artifacts; keep concurrency and retention choices |
 | Theme | `app/src/main/kotlin/app/forkcast/ui/theme/` (`Color.kt`, `Type.kt`, `Theme.kt`, `Motion.kt`), `res/font/manrope.ttf` | New primary (tomato) and error (wine); keep neutrals, macro colors, text shades, tabular numbers |
-| Common UI | `ui/common/` (`ToggleRow`, `AdvancedSection`, `PortionSlider`, `Discard`, `Entrance`, `Keyboard`, `LinkOpener` (Custom Tabs), `SavedKey`, `SecureWindow`, `DeviceAuth`) | Copy as needed, not all at once |
+| Common UI | `ui/common/` (`ToggleRow`, `AdvancedSection`, `Discard`, `Entrance`, `Keyboard`, `LinkOpener` (Custom Tabs), `SavedKey`, `SecureWindow`, `DeviceAuth`) | Phase 2.5. Not `PortionSlider`, `EntryActions` or `MealTimeField` |
+| Navigation | `navigation/ForkcastNavHost.kt` | Typed destinations, transitions, predictive back, `LocalHelp` |
+| Settings | `ui/settings/` (`SettingsScreen`, `SettingsScaffold`, `AppearanceScreen`, `AboutScreen`, `LanguageScreen`, `NotificationsScreen`) | Keep the term list at the top of `SettingsScreen.kt` |
+| First run and legal | `ui/legal/`, `ui/onboarding/` (welcome, extras cards), `MainActivity` gate, `TERMS.md`, `PRIVACY.md` | Phase 2.5; no body questions |
+| Help | `ui/help/` | Phase 2.5 |
+| Language | `AppLanguage.kt`, `res/xml/locales_config.xml`, `LOCALIZATION.md` | Phase 2.5 |
 | Nutrient model | `core/model/.../NutrientKey.kt`, `Food.kt` (`Nutrients`, `forGrams`, `plus`, `sumNutrients`, `ServingSize`) | **Keep `NutrientKey` names identical** (integration contract) |
 | Recipe math | `core/domain/.../RecipeMath.kt`, `PortionScale.kt`, `UnitConversions.kt` | Starting point for scaling and units |
 | Food clients | `core/network/.../UsdaClient.kt`, `OffClient.kt`, `NutrientMaps.kt`, `Http.kt`, `HttpsOnly.kt`, `NetworkWaiter.kt` | USDA data types and the nutrient-ID mapping are already solved |
@@ -22,10 +27,10 @@ This file was written from Forkcast's **committed** code at commit `27bf4dd` (20
 | Settings | `core/model/.../AppSettings.kt`, `core/data/.../settings/` | DataStore JSON pattern |
 | Backups | `core/data/.../backup/` (`BackupCrypto`, `BackupFile`, `BackupRepository`, `BackupSecrets`, `PhotoArchive`, `folder/`), `core/domain/.../BackupPassword.kt`, `BackupRetention.kt`, `ui/backup/` | Argon2id + Tink; automatic folder backups |
 | Notifications | `core/data/.../notify/` (`Channels`, `Notifier`, `NotificationEngine`) | Channel and permission patterns for timers |
-| Updater | `core/data/.../update/`, `core/network/.../update/GitHubReleases.kt`, `app/.../update/` | Phase 8 (O5) |
+| Updater | `core/data/.../update/`, `core/network/.../update/GitHubReleases.kt`, `app/.../update/`, `ui/settings/UpdatesScreen.kt` | Phase 8, **from tag `v1.8.9`**, the last version with the token, because this repo is private |
 | Manifest privacy | `app/src/main/AndroidManifest.xml` | Remove ML Kit's datatransport backend; FileProvider; `enableOnBackInvokedCallback`; locale config |
 | Text recognition | `ui/scan/LabelScan.kt`, `Camera.kt` | ML Kit text recognition setup (for cookbook OCR) |
-| Docs style | `README.md`, `PRIVACY.md`, `TERMS.md`, `SECURITY.md`, `INSTALL.md` | Tone and structure for Phase 8 |
+| Docs style | `PRIVACY.md`, `TERMS.md`, `SECURITY.md` for Phase 8; `README.md`, `INSTALL.md`, `SUPPORT.md`, `CONTRIBUTING.md` if the repo goes public | Check every claim against Forkbook's code |
 | Screenshot tooling | `tools/screenshots/` (`capture.py`, `fake_ai.py`) and `tools/seed/` | Emulator capture with demo data; fake AI server for repeatable captures |
 
 ## Adapt the idea, don't copy
@@ -35,7 +40,7 @@ This file was written from Forkcast's **committed** code at commit `27bf4dd` (20
 - Review screens (`ui/photo/ReviewScreen.kt`): reference for "review before saving" UX with provenance.
 
 ## Don't bring over
-Health Connect *write*, water, weight, budget/TDEE logic, Glance widget, QS tiles, barcode-first logging flows, Ko-fi card (at least for now), `tools/hcseed`.
+Health Connect *write*, water, weight, budget/TDEE logic, Glance widget, QS tiles, barcode-first logging flows, meal report, `tools/hcseed`.
 
 ## Forkcast conventions worth keeping
 - Short "why" comments with dated owner decisions (`(owner, 2026-10-23)`). Spec references in KDoc.
@@ -49,10 +54,10 @@ Health Connect *write*, water, weight, budget/TDEE logic, Glance widget, QS tile
 ---
 
 ## Notes from Forkcast's local docs
-Summarized on 2026-10-31 from Forkcast's git-ignored `CLAUDE.md`, `docs/` (DESIGN, AI_PROVIDERS, DECISIONS, DEVELOPMENT, RELEASING, MAINTENANCE) and the Claude memory notes for that project, at commit `27bf4dd`. Cloud sessions can't see those files; this is their copy of what applies. Section numbers point at the Forkcast originals.
+Summarized on 2026-10-31 from Forkcast's git-ignored `CLAUDE.md`, `docs/` (DESIGN, AI_PROVIDERS, DECISIONS, DEVELOPMENT, RELEASING, MAINTENANCE) and the Claude memory notes for that project, at commit `27bf4dd`. It's a shortcut; the originals are at `../forkcast/`. Section numbers point at them.
 
 ### Non-negotiables that carry over (Forkcast `CLAUDE.md`)
-Most are already in Forkbook's `CLAUDE.md`. These aren't, and still apply:
+All of these are now in Forkbook's `CLAUDE.md` too:
 - **Offline first:** everything local works with no network; network features degrade and queue.
 - **Snapshots:** "Log entries snapshot their nutrients. Editing a food later must never change past days." In Forkbook, this is why `food_cache` exists.
 - **Units:** store grams, kcal and mg; convert only at the UI edge.
@@ -143,14 +148,14 @@ Forkbook keeps these and replaces pine as primary (`ARCHITECTURE.md` §9).
 - **CI signing:** repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`, mapped to env vars `FORKCAST_KEYSTORE_FILE`, `FORKCAST_KEYSTORE_PASSWORD`, `FORKCAST_KEY_ALIAS`, `FORKCAST_KEY_PASSWORD` in `release.yml`. The prefix is on the env vars, not on the secrets.
 - **Versioning:** `versionCode` = commit count, so CI needs `fetch-depth: 0`; `versionName` from the tag. Tag a commit on `main`, never an older one. **A history clean-up must keep the commit count rising** (Forkcast kept empty commits for this). Relevant to O6.
 - **Releases:** CI green; emulator test of a fresh install and an update with realistic data; notes in `.github/release-notes/vX.Y.Z.md`; push the tag; the workflow builds, signs, verifies and publishes `<App>-vX.Y.Z.apk`, `SHA256SUMS` and the R8 mapping. A tag with a dash is a pre-release. Remind the owner to back up first.
-- **Updater:** the APK must match both `SHA256SUMS` and GitHub's asset `digest`. The signing-certificate check is what actually stops a tampered release. Installed through PackageInstaller. Daily WorkManager check, notifies once per tag, silent failures. Ask for assets with exactly one `Accept` header, or GitHub answers with JSON (a real bug in 1.2). Pre-2.0, while private, it used a user-supplied token; the tokenless version needs a public repo.
+- **Updater:** the APK must match both `SHA256SUMS` and GitHub's asset `digest`. The signing-certificate check is what actually stops a tampered release. Installed through PackageInstaller. Daily WorkManager check, notifies once per tag, silent failures. Ask for assets with exactly one `Accept` header, or GitHub answers with JSON (a real bug in 1.2). Pre-2.0, while private, it used a user-supplied token; the tokenless version needs a public repo. Forkbook starts with the token version.
 - **Flavors:** `play` variants exist only with `-Pforkcast.play`, so each build type has one variant. `testDebugUnitTest`, `lintDebug`, `installDebug` and `connectedDebugAndroidTest` are aliases of the `github` tasks; without them the CI command quietly skips `:app`. `testDebugUnitTest` also needs registering on JVM modules, or CI never runs their tests (found 2026-10-24). Aliases reject `--tests`; filtered runs need the real task, such as `:app:testGithubDebugUnitTest --tests "*Name*"`.
 - **Lint:** `lint` version = AGP + 23. Take each pair together.
 - **Library choices:** Room 2.8 over Room 3. Settings as DataStore JSON, with unknown keys ignored and missing keys defaulted. detekt 2.0 alpha, because 1.23 can't handle Kotlin 2.4 (a CI tool, never shipped). `room-ktx` isn't needed since Room 2.7.
 - **HTTPS is enforced in code (a Ktor plugin), not in `network_security_config`,** because Android can't scope cleartext to a user's own server. Requests opt in per call (`allowCleartext()`), so new clients are https-only by default. The refusal isn't an `IOException`, so it's never retried or shown as "No connection".
 - **HTTP retries** never honor `Retry-After` (USDA sent ~4 h and Ktor waited it out). Retries stay short; long waits belong to the chain and the worker. Retries wait up to 10 s for a validated network, because the owner's phone moves between Wi-Fi and mobile data.
 - **Keys in backups (Forkcast, owner 2026-10-29):** a backup's `secrets.json` holds the keys, readable only in the user-initiated unencrypted copy; the backup password itself is never in a file. Forkbook follows the same rule (`CLAUDE.md` rule 6).
-- **Backups:** a zip with a manifest, streamed in 1 MiB encrypted segments (Android's GCM buffers the whole message on decrypt). Argon2id password. Automatic backups use a weekly schedule and keep the newest 8; failures notify on the second in a row.
+- **Backups:** a zip with a manifest, streamed in 1 MiB encrypted segments (Android's GCM buffers the whole message on decrypt). Argon2id password. Automatic backups need the password and use day circles, a time and retention presets (Simple, Balanced, Long-term, Custom), the current design in SPEC §4.11; failures notify on the second in a row.
 - **Compatibility:** each version updates from the previous release and restores its own format and the one before it. Ask before removing compatibility code.
 - **Crash reports** hold class names and frames only, in `noBackupFilesDir`; messages can carry food names or keys.
 - **ML Kit telemetry:** its datatransport queues events for `firebaselogging.googleapis.com`. The manifest removes `TransportBackendDiscovery` and `ManifestPrivacyTest` guards it. The scheduler service stays.

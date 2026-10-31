@@ -14,7 +14,7 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 | C2 | License: **GPL-3.0 plus Forkcast's additional permission** (ML Kit / Play services). Copying Forkcast code is allowed | Same owner; ML Kit is used for OCR |
 | C3 | Same stack, module style and conventions as Forkcast | Proven; same person maintains both |
 | C4 | Same design family; **distinct accent** (tomato red, where Forkcast is green: primary color, logo); family link must stay obvious | Owner request (changed from terracotta, 2026-10-31) |
-| C5 | Forkbook owns recipes; Forkcast stays the food log; the share format carries per-serving totals **and** ingredients | Covers both import options; one source of truth |
+| C5 | Forkbook owns recipes; Forkcast stays the food log; the share format is one-way and per serving (changed 2026-10-31) | One source of truth; least to maintain |
 | C6 | Nutrition only from food databases; AI never produces nutrient numbers; statuses Calculated / Partial / Stated by source / Unavailable | Accuracy and trust |
 | C7 | AI may receive the request and the **meal-level** targets; never body or health data; consent per provider | Owner agreed; Forkcast's privacy rule |
 | C8 | Minimize AI cost; Gemini free tier as default; **no live web search** in the app; "find it on the web" hand-off to a Custom Tab | Owner uses free tier |
@@ -22,20 +22,20 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 | C10 | Cookbook import from PDF or pasted text with a **checklist** of detected recipes | Owner request |
 | C11 | Budget: typed in by hand for everyone; Health Connect "eaten today" and Forkcast "remaining" later and optional | Works for people without Forkcast |
 | C12 | Timers in-app (multiple, notifications) plus a "Use my Clock app" option | Owner wants tap-to-start like the Claude app |
-| C13 | Home = Library with an Ask bar; phone portrait first, landscape and **tablet** supported; emulator checks on an S25-class phone and a tablet | Owner request |
+| C13 | Home = Library with an Ask bar, no bottom bar or rail (2026-10-31); phone portrait first, landscape and **tablet** supported; emulator checks on an S25-class phone and a tablet | Owner request |
 | C14 | Cover images: own photos and source images only; no AI images | Cost |
 | C15 | MVP shopping list = "add this recipe's ingredients" plus a simple list; pantry and meal planning later | Avoid overbuilding |
 | C16 | Backups: reuse Forkcast's encrypted backup system | Proven |
-| C17 | Distribution like Forkcast: GitHub releases plus updater; Play flavor prepared, unused | Same model |
-| C18 | English first; built for many languages; pt-BR later | Owner request |
+| C17 | Distribution like Forkcast: GitHub releases plus updater; Play flavor prepared, unused. Repository private for now (2026-10-31) | Same model |
+| C18 | English and pt-BR, every new string in both from Phase 2.5; built for more languages (changed 2026-10-31) | Owner request; Forkcast's rule |
 | C19 | Units default in Settings; a **temporary** per-recipe toggle (As written · Metric · US), clearly styled as temporary | Owner request |
-| C20 | Planning docs committed in `planning/` until Phase 8, then removed | Cloud sessions can only read GitHub |
-| C21 | Heavy development in cloud sessions; setup and device testing locally | Cloud credit expires in a few days |
+| C20 | ~~Planning docs committed until Phase 8~~ Superseded 2026-10-31: `CLAUDE.md` and `planning/` are local only, kept for good | Forkcast's rule; no more cloud sessions |
+| C21 | ~~Heavy development in cloud sessions~~ Superseded 2026-10-31: all work is local | The owner no longer uses cloud sessions |
 
 ## Recommended
 | # | Recommendation | Alternative rejected | Needs approval? |
 |---|---|---|---|
-| R1 | Modules `:app`, `:core:model`, `:core:domain`, `:core:importer`, `:core:data`, `:core:network`, `:lint-checks` (+ `:baselineprofile` later) | One `:app` module; slower tests, and nothing builds without the SDK in the cloud | Yes (Phase 0) |
+| R1 | Modules `:app`, `:core:model`, `:core:domain`, `:core:importer`, `:core:data`, `:core:network`, `:lint-checks` (+ `:baselineprofile` later) | One `:app` module: slower tests | Yes (Phase 0) |
 | R2 | **Bundle an offline USDA database** (Foundation + SR Legacy + FNDDS) built by a script; online FDC for Branded; OFF for packaged products | Online FDC only: needs a key, rate-limited, no offline nutrition | Yes (Phase 2), with a size check |
 | R3 | Deterministic ingredient parser first; AI normalization as a batched fallback | AI for every line: cost, latency, inconsistency | — |
 | R4 | Jsoup for HTML; schema.org Recipe JSON-LD as the primary web path | AI parsing of every page: cost | — |
@@ -43,7 +43,7 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 | R6 | Timers: AlarmManager exact alarm + chronometer countdown notification, **no foreground service**; `SCHEDULE_EXACT_ALARM` requested in context; Clock-app fallback; Live Updates on Android 16+ | A foreground service: Android 14+ type rules and battery; `USE_EXACT_ALARM`: Play policy | Yes (Phase 3) |
 | R7 | Accent palette: tomato `#B93622` / `#FF8A73` primary, Forkcast pine as secondary, plum as tertiary, wine `#9B1B4B` / `#FFB0CC` as error. **Approved 2026-10-31** | All-new palette: loses the family link | Done |
 | R8 | AI generalized into typed tasks over Forkcast's provider chain; a cheap model for parsing, a stronger free model for writing | Two separate AI stacks | — |
-| R9 | Roborazzi screenshot tests (phone + tablet, light + dark) so cloud sessions can check UI without an emulator | Emulator only: not available in the cloud | Yes (Phase 0) |
+| R9 | Roborazzi screenshot tests (phone + tablet, light + dark) so CI checks UI without an emulator | Emulator only: slow, and not in CI | Yes (Phase 0) |
 | R10 | Share format v1 as JSON over explicit `ACTION_SEND` with a FileProvider URI; no shared library, no shared signing key | Shared Gradle library: couples releases. Signature permission: needs the same key | — (Phase 9 decides details) |
 | R11 | New signing key for Forkbook (not Forkcast's) | Reusing Forkcast's key: only useful for signature permissions, which aren't needed | Yes (Phase 0) |
 | R12 | Separate `ShareActivity` for the share target; content copied into app storage at once | Handling shares in MainActivity: pulls the user out of the app they were in | — |
@@ -78,6 +78,23 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 - 2026-10-31 · **The nutrition panel's basis chooser is chips, not segments** (owner, Phase 2): three equal segments cut off "Whole recipe" on a phone, and worse at 200 % text.
 - 2026-10-31 · **The cooked weight field is in the editor,** under the live nutrition card (owner, Phase 2), for NUT-6's per-100 g values.
 - 2026-10-31 · **Focus is cleared when the app window opens** (owner, Phase 2). A new window focused the Library's search field by itself, so the app opened with the keyboard over the bottom bar. Turning off `ComposeUiFlags.isInitialFocusOnFocusableAvailable`, a focusable holder view and a focusable content frame didn't stop it; `ForkbookApp` clearing focus does. Seen on the Android 37 emulators. VERIFY on the real phone.
+- 2026-10-31 · **Forkbook follows Forkcast's patterns** (owner): same look, organization, navigation, interaction, settings structure and wording, so a Forkcast user feels at home at once. Differences need a reason in `DESIGN.md` §1. `DESIGN.md`, `PROGRESS.md`, `OWNER_TASKS.md`, `BACKLOG.md` and `FORKCAST_SYNC.md` added; `CLAUDE.md` rewritten on Forkcast's model, keeping rule numbers 1–10 because code comments cite them.
+- 2026-10-31 · **One home, no bottom bar or rail** (owner), replacing NAV-1's tabs: Library with header icons for Shopping list and Settings, and an Add button that opens a Log-style sheet. Forkcast has no tab bar. Retrofit in Phase 2.5.
+- 2026-10-31 · **Phase 2.5, Family alignment** added before Phase 3: UI layer only, no schema change, so cooking and import aren't built on the old shell.
+- 2026-10-31 · **Same family identity, kept:** one design system, tomato accent, fork-on-open-book icon, pine secondary, wine errors (owner).
+- 2026-10-31 · **Copy Forkcast's code, no shared library** (owner). The shared systems are about 9,000 lines tied to each app's strings, theme and formats; a library would mean changing finished Forkcast and maintaining a third thing every year. `FORKCAST_SYNC.md` records each copy and its commit for the yearly check. Revisit with a third app, or if one fix is ported three or more times in a year.
+- 2026-10-31 · **Forkcast integration is one-way, per serving, after 1.0** (owner). Dropped: ingredients in the share format, Forkcast's "remaining today" (DSC-8), the reverse channel. Kept at no cost: identical `NutrientKey` names. Forkcast has no way to receive this yet, and its side is a separate session.
+- 2026-10-31 · **The repository stays private for now** (owner; O5 answered). Phase 8 ports Forkcast's updater from when it was private (tag `v1.8.9`), with a read-only token under Settings › Updates › Advanced. README product page, INSTALL, SUPPORT, CONTRIBUTING, Pages and the rest wait under "Going public" in `ROADMAP.md`. `PRIVACY.md`, `TERMS.md` and `SECURITY.md` are still written: the app shows the first two, and they're cheap to keep true.
+- 2026-10-31 · **About hides Source and releases and Report a problem while private** (Claude's call): they'd open a page only the owner can see.
+- 2026-10-31 · **The phone gets Forkbook only from a signed release** (Claude's call), resolving a conflict: `CLAUDE.md` forbade installing on it, while Phases 3 and 8 needed S25 checks. The first install is an APK from the private release page; device checks use `v1.0.0-beta.N`. Never adb.
+- 2026-10-31 · **Ko-fi card and Support Forkbook, same page as Forkcast, github build only** (owner), reversing "don't bring over". Phase 8.
+- 2026-10-31 · **pt-BR now** (owner, replaces "later" in C18): every new string in both languages from Phase 2.5, shipping at 1.0. The app is translated; the ingredient parser and bundled food names stay English (`BACKLOG.md`).
+- 2026-10-31 · **First run asks only for Units,** after the agreement and Welcome, then Extras cards: no body data, so nothing else is needed. 18+ stays, because Gemini's API terms require it. Claude's call, following Forkcast.
+- 2026-10-31 · **Terms add recipe risks** (Claude's call): allergens, food safety, AI-written recipes, imported content. They haven't had a lawyer's review.
+- 2026-10-31 · **No separate JSON export,** as in Forkcast 2.0: the export is `forkbook.json` inside the backup. This replaces "JSON export" in SET-6 and Phase 7.
+- 2026-10-31 · **Backup details corrected:** `FORKCAST_REFERENCE.md` described Forkcast's 1.5 design (weekly, keep 8). `ARCHITECTURE.md` §10 now follows SPEC §4.11. Forkcast's own `SECURITY.md` was out of date too, so Forkbook's is written from the corrected version and checked claim by claim.
+- 2026-10-31 · **Editor, star, words:** the editor moves to Forkcast's layout (back arrow, ⋮, full-width Save at the bottom), favorites use the star instead of a heart, and shared phrases use Forkcast's exact words.
+- 2026-10-31 · **Docs stay in `planning/` under their current names** (Claude's call): code comments and `.gitignore` point there, and phases stay in `ROADMAP.md` rather than separate phase files. `CLOUD_SESSIONS.md` is removed; `.ai-files-backup/` is a frozen copy, not updated.
 
 ## Open
 | # | Question | When |
@@ -85,9 +102,8 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 | O2 | Whether Live Updates (Android 16 `ProgressStyle`, promoted notifications) work well for countdowns on the S25 / One UI | Phase 3 (local) |
 | O3 | Instagram: how often preview metadata gives the caption without login; whether "paste caption" is the main path | Phase 4 (test with real posts) |
 | O4 | Gemini free-tier quotas for the chosen models (Google doesn't publish fixed numbers; see AI Studio) and the pacing values | Phase 5 |
-| O5 | Updater while the repo is private (Forkcast's updater is tokenless and needs a public repo) | Phase 8 |
-| O6 | When to remove `planning/`, and whether to clean history before going public (Forkcast did a 2.0 clean-up) | Phase 8 |
-| O7 | Forkcast integration details: Forkcast's import UI, reverse "remaining today" channel | Phase 9 |
+| O6 | Old commits hold `CLAUDE.md` and `planning/`: whether to clean history before going public (Forkcast did) | Before going public |
+| O7 | Forkcast's side of "Send to Forkcast": how it receives and logs a recipe | Phase 9 |
 | O8 | Final trademark and Play name check for "Forkbook" | Before any public release |
 
 ## Research findings (2026-10-31) with sources
