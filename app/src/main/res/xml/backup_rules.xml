@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 10–11 backup rules (same exclusions as data_extraction_rules.xml). -->
+<full-backup-content>
+    <exclude domain="file" path="secrets/" />
+    <exclude domain="sharedpref" path="secrets.xml" />
+    <exclude domain="sharedpref" path="device.xml" />
+</full-backup-content>
