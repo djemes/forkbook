@@ -26,8 +26,6 @@ Screenshot tests compare against `app/src/test/screenshots/`:
 ./gradlew verifyRoborazziDebug
 ```
 
-Project rules are in [CLAUDE.md](CLAUDE.md); plans are in [planning/](planning/).
-
 ## License
 
 GPL-3.0 with an additional permission for ML Kit and Play services: see [LICENSE](LICENSE) and [LICENSE-ADDITIONAL-PERMISSION.md](LICENSE-ADDITIONAL-PERMISSION.md).

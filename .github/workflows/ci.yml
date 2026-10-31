@@ -3,9 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'planning/**', 'assets/**']
+    paths-ignore: ['**.md', 'assets/**']
   pull_request:
-    paths-ignore: ['**.md', 'planning/**', 'assets/**']
+    paths-ignore: ['**.md', 'assets/**']
   workflow_dispatch:
 
 # A newer push to the same branch cancels the older run (saves Actions minutes).
