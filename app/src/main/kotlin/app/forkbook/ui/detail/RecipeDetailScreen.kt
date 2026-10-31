@@ -1,0 +1,307 @@
+package app.forkbook.ui.detail
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.forkbook.R
+import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.Step
+import app.forkbook.ui.format.Formats
+import app.forkbook.ui.recipe.CoverImage
+import app.forkbook.ui.recipe.OriginBadge
+import app.forkbook.ui.recipe.PersonalMarker
+
+data class DetailActions(
+    val onBack: (() -> Unit)? = null,
+    val onEdit: () -> Unit = {},
+    val onToggleFavorite: () -> Unit = {},
+    val onDuplicate: () -> Unit = {},
+    val onDelete: () -> Unit = {},
+)
+
+/**
+ * One recipe (LIB-1). On wide panes, ingredients and steps sit side by side (NAV-3); otherwise they stack.
+ * [DetailActions.onBack] is null when the list is shown next to it.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions) {
+    val recipe = state.recipe
+    var menu by remember { mutableStateOf(false) }
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            TopAppBar(
+                title = {},
+                navigationIcon = {
+                    actions.onBack?.let { back ->
+                        IconButton(onClick = back) {
+                            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
+                        }
+                    }
+                },
+                actions = {
+                    if (recipe != null) {
+                        IconButton(onClick = actions.onToggleFavorite) {
+                            Icon(
+                                painterResource(if (recipe.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
+                                contentDescription = stringResource(if (recipe.isFavorite) R.string.recipe_favorite_remove else R.string.recipe_favorite_add),
+                                tint = if (recipe.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = actions.onEdit) {
+                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.recipe_edit))
+                        }
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
+                            }
+                            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_duplicate)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_content_copy), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onDuplicate()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_delete)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onDelete()
+                                    },
+                                )
+                            }
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            )
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize()) {
+            when {
+                recipe != null -> RecipeContent(recipe, state.parentTitle)
+                state.loaded -> Text(
+                    stringResource(R.string.recipe_not_found),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun RecipeContent(recipe: Recipe, parentTitle: String?) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val twoColumns = maxWidth >= TWO_COLUMN_WIDTH
+        Column(
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 32.dp)
+                .widthIn(max = MAX_CONTENT_WIDTH)
+                .align(Alignment.TopCenter),
+        ) {
+            recipe.coverImagePath?.let {
+                CoverImage(it, Modifier.fillMaxWidth().aspectRatio(if (twoColumns) 21f / 9f else 16f / 10f), corner = 16.dp)
+            }
+            Header(recipe, parentTitle)
+            if (twoColumns) {
+                Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
+                    Column(Modifier.weight(2f)) { Ingredients(recipe.ingredients) }
+                    Column(Modifier.weight(3f)) { Steps(recipe.steps) }
+                }
+            } else {
+                Ingredients(recipe.ingredients)
+                Steps(recipe.steps)
+            }
+            recipe.notes?.let { notes ->
+                SectionTitle(stringResource(R.string.recipe_notes))
+                Text(notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+            Source(recipe)
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Header(recipe: Recipe, parentTitle: String?) {
+    val locale = LocalConfiguration.current.locales[0]
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            recipe.title,
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.semantics { heading() },
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            OriginBadge(recipe.origin, recipe.source.platform, parentTitle = parentTitle, modifier = Modifier.align(Alignment.CenterVertically))
+            if (recipe.personalOnly) PersonalMarker(Modifier.align(Alignment.CenterVertically))
+        }
+        recipe.description?.let {
+            Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            recipe.totalMin?.let { total ->
+                val parts = buildList {
+                    recipe.prepMin?.let { add(stringResource(R.string.recipe_time_prep, Formats.duration(it, locale))) }
+                    recipe.cookMin?.let { add(stringResource(R.string.recipe_time_cook, Formats.duration(it, locale))) }
+                }
+                Fact(R.drawable.ic_schedule, Formats.duration(total, locale), parts.joinToString(stringResource(R.string.list_separator)))
+            }
+            val servings = pluralStringResource(R.plurals.recipe_servings, Formats.pluralCount(recipe.servings), Formats.number(recipe.servings, locale))
+            Fact(R.drawable.ic_restaurant, recipe.yieldText ?: servings, if (recipe.yieldText != null) servings else null)
+            recipe.cuisine?.let { Fact(null, it, null) }
+        }
+        if (recipe.tags.isNotEmpty()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                recipe.tags.forEach { tag -> AssistChip(onClick = {}, enabled = false, label = { Text(tag.name) }) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Fact(icon: Int?, main: String, secondary: String?) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        icon?.let { Icon(painterResource(it), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
+        Text(main, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+        if (!secondary.isNullOrEmpty()) {
+            Text(secondary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun Ingredients(ingredients: List<Ingredient>) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionTitle(stringResource(R.string.recipe_ingredients))
+        if (ingredients.isEmpty()) Placeholder(stringResource(R.string.recipe_no_ingredients))
+        var group: String? = null
+        ingredients.forEach { ingredient ->
+            if (ingredient.groupLabel != group) {
+                group = ingredient.groupLabel
+                group?.let { GroupTitle(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(R.string.ingredient_bullet), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                Text(ingredient.originalText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Steps(steps: List<Step>) {
+    val locale = LocalConfiguration.current.locales[0]
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SectionTitle(stringResource(R.string.recipe_steps))
+        if (steps.isEmpty()) Placeholder(stringResource(R.string.recipe_no_steps))
+        var section: String? = null
+        steps.forEachIndexed { index, step ->
+            if (step.sectionLabel != section) {
+                section = step.sectionLabel
+                section?.let { GroupTitle(it) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    Formats.number((index + 1).toDouble(), locale),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.widthIn(min = 24.dp),
+                )
+                Text(step.text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Source(recipe: Recipe) {
+    val s = recipe.source
+    val lines = listOfNotNull(
+        s.cookbookTitle?.let { title -> s.cookbookPage?.let { stringResource(R.string.recipe_source_cookbook_page, title, it) } ?: title },
+        s.name,
+        s.author?.let { stringResource(R.string.recipe_source_author, it) },
+        s.url,
+    )
+    if (lines.isEmpty()) return
+    HorizontalDivider()
+    SectionTitle(stringResource(R.string.recipe_source))
+    lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        color = MaterialTheme.colorScheme.onBackground,
+        modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun GroupTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.secondary,
+        modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+    )
+}
+
+@Composable
+private fun Placeholder(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+private val TWO_COLUMN_WIDTH = 600.dp
+private val MAX_CONTENT_WIDTH = 1040.dp

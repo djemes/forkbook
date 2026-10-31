@@ -31,7 +31,7 @@ object GroupedRows {
      * Rows → items, each taking the label of the nearest header above it. A blank header ends a group,
      * so the items after it have no label.
      */
-    fun <T> fromRows(rows: List<EditorRow<T>>, withLabel: (T, String?) -> T): List<T> {
+    fun <T, R> fromRows(rows: List<EditorRow<T>>, withLabel: (T, String?) -> R): List<R> {
         var current: String? = null
         return rows.mapNotNull { row ->
             when (row) {
