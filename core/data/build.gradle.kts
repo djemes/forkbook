@@ -49,6 +49,7 @@ dependencies {
     implementation(project(":core:domain"))
     api(project(":core:network"))
 
+    implementation(libs.androidx.core.ktx)
     implementation(libs.room.runtime)
     ksp(libs.room.compiler)
     implementation(libs.datastore)
