@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 // Forkbook's own lint checks, run by `lintDebug` in :app and :core:data.
@@ -21,4 +22,12 @@ dependencies {
     testImplementation(libs.lint.checks)
     testImplementation(libs.lint.tests)
     testImplementation(libs.junit4)
+}
+
+// Lint's test runner needs an SDK and reads only ANDROID_HOME; cloud sessions have local.properties.
+val sdkDir: String? = rootProject.file("local.properties").takeIf { it.isFile }
+    ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("sdk.dir") }
+
+tasks.test {
+    if (sdkDir != null) environment("ANDROID_HOME", sdkDir)
 }

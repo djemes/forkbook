@@ -18,7 +18,7 @@ Open the cloud environment menu in a session's title bar → **Edit** (steps: [c
 4. **No secrets** in the cloud environment: no signing key, no AI keys. Debug builds use the standard debug key; AI code is tested against a fake server (like Forkcast's `tools/screenshots/fake_ai.py`) or recorded fixtures.
 
 ### `tools/cloud/setup.sh`
-The script is in the repo. It installs command-line tools build 16111833 (SHA-1 checked), `platform-tools`, `platforms;android-37.0` and `build-tools;37.0.0`, then writes `local.properties`.
+The script is in the repo. It installs command-line tools build 15859902 (SHA-1 checked; newer builds add an Android CLI that collects usage data), `platform-tools`, `platforms;android-37.0` and `build-tools;37.0.0`, then writes `local.properties`.
 - It always exits 0. If the SDK download fails, the session still starts, and the pure Kotlin modules still work with `-PjvmOnly`.
 - `.github/workflows/cloud-setup-check.yml` proves it on a clean Linux machine. Run that workflow by hand after changing the script.
 - VERIFY in the first cloud session: `sdkmanager` works through the container's network proxy, and the script's search finds the checkout.

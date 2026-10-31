@@ -7,8 +7,9 @@
 # Kotlin modules still build and test with -PjvmOnly, and CI checks the rest.
 #
 # Checked 2026-10-31 on repository2-3.xml. Keep in step with app/build.gradle.kts (compileSdk 37).
-CMDLINE_TOOLS_BUILD=16111833
-CMDLINE_TOOLS_SHA1=e025545c62a8e64c7559119566a569fb1dec5f60
+# Not the newest build: 16111833's sdkmanager also downloads an Android CLI that collects usage data.
+CMDLINE_TOOLS_BUILD=15859902
+CMDLINE_TOOLS_SHA1=040d3996a65543d22ec4bf73e4c37aa37a8d4af4
 SDK_PACKAGES=("platform-tools" "platforms;android-37.0" "build-tools;37.0.0")
 
 ANDROID_HOME="$HOME/android-sdk"
