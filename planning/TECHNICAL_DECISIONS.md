@@ -68,11 +68,20 @@ Date of planning: 2026-10-31. Add new entries at the end, dated.
 - 2026-10-31 · **Search index is maintained by the repository,** not SQL triggers: one FTS4 row is built from four tables (recipe, ingredients, tags), so it's rewritten in the same transaction as each recipe write. unicode61 folds case and accents ("creme" finds "Crème").
 - 2026-10-31 · **detekt skips `TooManyFunctions` for `@Dao` interfaces** (`config/detekt/detekt.yml`): a DAO is one function per query. Not a baseline entry; other classes are still checked.
 - 2026-10-31 · **List and detail sit side by side from 840 dp wide** (Material's list-detail default; owner left it to the session, Phase 1). Landscape tablets show both panes. Portrait tablets (≈800 dp) show the list, then the recipe full-width with ingredients and steps in two columns: two panes there would leave the recipe about 400 dp, narrower than a phone. NAV-3 updated.
+- 2026-10-31 · **O1 answered, Phase 2:** the bundled `fooddb.db` holds Foundation 2026-04-30 (the 2026-10-29 CSV zip is missing files), SR Legacy 2018-04 and FNDDS 2024-10-31: 13,275 foods, 677 synonyms, 4.78 MB, about 1.5 MB compressed. All three datasets fit.
+- 2026-10-31 · **SR Legacy ranks before Foundation** when matching foods (owner, Phase 2).
+- 2026-10-31 · **The food database opens as one file per release** (`noBackupFiles/fooddb/fooddb-<release>.db`) instead of `createFromAsset` plus a migration (owner, Phase 2). A new `FoodDatabase.RELEASE` is a new file name, so an update needs no migration or destructive fallback; older files are deleted. `ARCHITECTURE.md` §3.2 updated.
+- 2026-10-31 · **Partial recipes pass minimum filters but never maximum filters** (owner, Phase 2): their numbers are lower bounds, so a minimum met stays met, and a maximum can't be promised. Recipes with no calculated nutrition pass neither. `PRODUCT_REQUIREMENTS.md` LIB-5 updated.
+- 2026-10-31 · **Optional ingredients aren't counted, and a quantity range uses its midpoint** (owner, Phase 2). `PRODUCT_REQUIREMENTS.md` NUT-4 updated.
+- 2026-10-31 · **Online food search runs only from the match picker,** when the user taps Search online (owner, Phase 2). Saving and the editor's live card stay offline. "Search online" sits above the local results, because a full page of foods would bury it. `ARCHITECTURE.md` §4 and `PRODUCT_REQUIREMENTS.md` NUT-3 updated.
+- 2026-10-31 · **Phase 2 strings live in `strings_nutrition.xml`,** apart from `strings.xml`, so phases working in parallel don't edit the same file (owner, Phase 2).
+- 2026-10-31 · **The nutrition panel's basis chooser is chips, not segments** (owner, Phase 2): three equal segments cut off "Whole recipe" on a phone, and worse at 200 % text.
+- 2026-10-31 · **The cooked weight field is in the editor,** under the live nutrition card (owner, Phase 2), for NUT-6's per-100 g values.
+- 2026-10-31 · **Focus is cleared when the app window opens** (owner, Phase 2). A new window focused the Library's search field by itself, so the app opened with the keyboard over the bottom bar. Turning off `ComposeUiFlags.isInitialFocusOnFocusableAvailable`, a focusable holder view and a focusable content frame didn't stop it; `ForkbookApp` clearing focus does. Seen on the Android 37 emulators. VERIFY on the real phone.
 
 ## Open
 | # | Question | When |
 |---|---|---|
-| O1 | Exact bundled food DB size and which FDC datasets fit | Phase 2 |
 | O2 | Whether Live Updates (Android 16 `ProgressStyle`, promoted notifications) work well for countdowns on the S25 / One UI | Phase 3 (local) |
 | O3 | Instagram: how often preview metadata gives the caption without login; whether "paste caption" is the main path | Phase 4 (test with real posts) |
 | O4 | Gemini free-tier quotas for the chosen models (Google doesn't publish fixed numbers; see AI Studio) and the pacing values | Phase 5 |

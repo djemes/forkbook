@@ -50,7 +50,7 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
   - favorites, cuisine, category or tag, total time (≤ 15/30/60 min);
   - calories per serving range, protein per serving minimum;
   - origin;
-  - "has complete nutrition";
+  - "has complete nutrition"; recipes with partial nutrition can meet a minimum but not a maximum;
   - recently added, recently cooked, never cooked.
 - **LIB-6 (MVP)** Cover images: take a photo, pick from the gallery, or use the source's image (downloaded and stored locally, size-capped). No AI-generated images.
 - **LIB-7 (MVP)** **Personal-only flag**: cookbook imports are marked personal (they can't be sent anywhere public in the future). Shown subtly in the detail view.
@@ -177,10 +177,12 @@ IDs (e.g. `LIB-3`) are referenced from `ROADMAP.md`.
 - **NUT-3 (MVP)** **Ingredient matching:**
   - Each ingredient line maps to a database food, matched locally first, with AI name normalization as a fallback (batched, one call per recipe).
   - The user can change the match. Choices are remembered for next time.
+  - Online USDA and Open Food Facts are searched only from the match picker, when the user asks.
 - **NUT-4 (MVP)** **Amounts in grams:**
   - from the stated weight, or the volume × the food's USDA portion weight, or the count × the USDA portion ("1 medium onion");
   - otherwise an AI estimate flagged "≈ estimate", editable.
-  - "To taste" and "a pinch" aren't counted, shown as "not counted".
+  - "To taste", "a pinch" and optional ingredients aren't counted, shown as "not counted".
+  - A quantity range uses its midpoint.
 - **NUT-5 (MVP)** **Statuses**, shown everywhere a number appears:
   - **Calculated**: every counted ingredient matched.
   - **Partial**: some ingredients unmatched. Values are shown as "at least", with "1 of 10 ingredients not counted — fix".

@@ -98,7 +98,7 @@ Full-text search: an FTS4 table over title, description, ingredient names, tags,
   - `portion` (`fdcId`, `label` like "1 cup, chopped", `grams`);
   - an FTS table on names;
   - `synonym` (a curated alias → `fdcId` list, e.g. "scallion" → green onions; extended per language later).
-- Opened with Room `createFromAsset`, or as a separate read-only database. A newer food DB replaces the whole file on app update with no migration of user data, because user recipes snapshot their foods in `food_cache`.
+- Opened as a separate read-only database, one file per release: `noBackupFiles/fooddb/fooddb-<release>.db`, copied from the APK on first open. A new `FoodDatabase.RELEASE` is a new file name and older files are deleted, so an app update needs no migration, and user data isn't touched because recipes snapshot their foods in `food_cache`.
 - Target size: under ~15 MB compressed in the APK [V].
 
 ### 3.3 Settings (DataStore JSON, like Forkcast's `AppSettings`)
@@ -109,7 +109,8 @@ Full-text search: an FTS4 table over title, description, ingredient names, tags,
 "2 cups (250 g) all-purpose flour, sifted"
   → IngredientLineParser (domain, deterministic): qty 2, unit CUP, weight hint 250 g, name "all-purpose flour", prep "sifted"
   → grams: stated weight (250 g) > USDA portion (cup → g for that food) > density table > AI estimate (flagged) > unknown
-  → match: match-memory > synonym table > local FTS ranking (bundled DB) > [optional online USDA/OFF search]
+  → match: match-memory > synonym table > local FTS ranking (bundled DB; SR Legacy before Foundation)
+           (online USDA/OFF search runs only from the match picker, when the user asks)
            > AI normalization fallback: one batched call per recipe returns {line → canonical English name, usda_query, gram estimate for count/volume units}
   → nutrients = food.per100g × grams / 100   (Forkcast's `forGrams`)
   → RecipeNutrition = sum over counted ingredients; per serving = ÷ servings; per 100 g = ÷ cooked weight (Forkcast's RecipeMath)
