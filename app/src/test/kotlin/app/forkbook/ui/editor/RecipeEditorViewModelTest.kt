@@ -134,4 +134,18 @@ class RecipeEditorViewModelTest {
         }
         assertThat(repos.recipes.get("r")).isEqualTo(chosen)
     }
+
+    @Test fun `Save needs a title`() {
+        assertThat(EditorUiState(loaded = true).canSave).isFalse()
+        assertThat(EditorUiState(loaded = true, form = EditorForm(title = "Soup")).canSave).isTrue()
+        assertThat(EditorUiState(loaded = true, saving = true, form = EditorForm(title = "Soup")).canSave).isFalse()
+    }
+
+    @Test fun `Delete hands the recipe to the Library, which offers Undo`() = runTest {
+        val vm = viewModel("r1")
+        vm.events.test {
+            vm.delete()
+            assertThat(awaitItem()).isEqualTo(EditorEvent.Deleted("r1"))
+        }
+    }
 }

@@ -10,6 +10,7 @@ import app.forkbook.core.data.secrets.SecretName
 import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.network.FoodApiError
 import app.forkbook.core.network.UsdaClient
 import com.google.common.truth.Truth.assertThat
 import com.google.crypto.tink.Aead
@@ -29,6 +30,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import java.io.File
+import java.io.IOException
 import java.util.UUID
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -46,12 +48,14 @@ class FoodDatabasesViewModelTest {
     private val secrets = SecretStore(File(context.cacheDir, "secrets-${UUID.randomUUID()}.bin"), { PlainAead }, Dispatchers.Unconfined)
     private val settings = SettingsRepository(DataStoreFactory.create(AppSettingsSerializer) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") })
     private var usdaStatus = HttpStatusCode.OK
+    private var offline = false
     private var keysSent = emptyList<String?>()
 
     private fun viewModel(): FoodDatabasesViewModel {
         val http = HttpClient(
             MockEngine { request ->
                 keysSent = keysSent + request.headers["X-Api-Key"]
+                if (offline) throw IOException("no route")
                 respond("[]", usdaStatus)
             },
         )
@@ -69,16 +73,60 @@ class FoodDatabasesViewModelTest {
         }
     }
 
-    @Test fun `a saved key shows only its last characters, and Remove takes it away`() = runTest {
+    @Test fun `a key USDA accepts is saved, masked, and Remove takes it away`() = runTest {
         val vm = viewModel()
         vm.state.test {
-            vm.setUsdaKey("  abcdefgh1234  ").join()
-            assertThat(await { it.usdaKeyEnding != null }.usdaKeyEnding).isEqualTo("1234")
-            assertThat(secrets.get(SecretName.USDA_API_KEY)).isEqualTo("abcdefgh1234")
+            vm.saveUsdaKey("  abcdefghijkl1234  ").join()
+            val state = await { it.usdaKey != null && it.check == UsdaKeyCheck.Saved(checked = true) }
+            assertThat(state.usdaKey?.masked).endsWith("1234")
+            assertThat(state.usdaKey.toString()).doesNotContain("1234")
+            assertThat(keysSent).containsExactly("abcdefghijkl1234")
+            assertThat(secrets.get(SecretName.USDA_API_KEY)).isEqualTo("abcdefghijkl1234")
 
-            vm.setUsdaKey(null).join()
-            await { it.usdaKeyEnding == null }
+            vm.removeUsdaKey().join()
+            await { it.usdaKey == null }
             assertThat(secrets.get(SecretName.USDA_API_KEY)).isNull()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun `a rejected key isn't saved and offers no Save anyway`() = runTest {
+        usdaStatus = HttpStatusCode.Forbidden
+        val vm = viewModel()
+        vm.state.test {
+            vm.saveUsdaKey("rejectedkey").join()
+            val failed = await { it.check is UsdaKeyCheck.Failed }.check as UsdaKeyCheck.Failed
+            assertThat(failed.error).isInstanceOf(FoodApiError.InvalidKey::class.java)
+            assertThat(failed.canSaveAnyway).isFalse()
+            assertThat(secrets.get(SecretName.USDA_API_KEY)).isNull()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun `with no connection the key can be saved anyway`() = runTest {
+        offline = true
+        val vm = viewModel()
+        vm.state.test {
+            vm.saveUsdaKey("unchecked-key").join()
+            val failed = await { it.check is UsdaKeyCheck.Failed }.check as UsdaKeyCheck.Failed
+            assertThat(failed.canSaveAnyway).isTrue()
+            assertThat(secrets.get(SecretName.USDA_API_KEY)).isNull()
+
+            vm.saveAnyway().join()
+            // Saved, but nobody can say the key works.
+            assertThat(await { it.usdaKey != null }.check).isEqualTo(UsdaKeyCheck.Saved(checked = false))
+            assertThat(secrets.get(SecretName.USDA_API_KEY)).isEqualTo("unchecked-key")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun `a busy server still means the key works`() = runTest {
+        usdaStatus = HttpStatusCode.TooManyRequests
+        val vm = viewModel()
+        vm.state.test {
+            vm.saveUsdaKey("goodkey").join()
+            await { it.check == UsdaKeyCheck.Saved(checked = true) }
+            assertThat(secrets.get(SecretName.USDA_API_KEY)).isEqualTo("goodkey")
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -87,9 +135,9 @@ class FoodDatabasesViewModelTest {
         val vm = viewModel()
         vm.state.test {
             vm.setYoutubeKey("youtubekey").join()
-            val state = await { it.youtubeKeyEnding != null }
-            assertThat(state.youtubeKeyEnding).isEqualTo("ekey")
-            assertThat(state.usdaKeyEnding).isNull()
+            val state = await { it.youtubeKey != null }
+            assertThat(state.youtubeKey?.reveal()).isEqualTo("youtubekey")
+            assertThat(state.usdaKey).isNull()
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -103,28 +151,5 @@ class FoodDatabasesViewModelTest {
             await { !it.settings.openFoodFacts }
             cancelAndIgnoreRemainingEvents()
         }
-    }
-
-    @Test fun `Test sends the saved key and reports what USDA said`() = runTest {
-        val vm = viewModel()
-        vm.state.test {
-            vm.setUsdaKey("savedkey").join()
-            vm.testUsdaKey().join()
-            await { it.usdaTest == KeyTest.OK }
-            assertThat(keysSent).containsExactly("savedkey")
-
-            usdaStatus = HttpStatusCode.Forbidden
-            vm.testUsdaKey().join()
-            await { it.usdaTest == KeyTest.REJECTED }
-
-            vm.setUsdaKey("newkey").join()
-            await { it.usdaTest == KeyTest.NONE }
-            cancelAndIgnoreRemainingEvents()
-        }
-    }
-
-    @Test fun `Test without a saved key asks nobody`() = runTest {
-        viewModel().testUsdaKey().join()
-        assertThat(keysSent).isEmpty()
     }
 }

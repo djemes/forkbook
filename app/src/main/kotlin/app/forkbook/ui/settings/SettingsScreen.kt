@@ -1,161 +1,86 @@
 package app.forkbook.ui.settings
 
-import android.os.Build
+// One term per concept, in every screen and both languages (planning/DESIGN.md §16; WritingRulesTest checks them):
+// - "recipe", "ingredient", "step" (receita, ingrediente, passo). Not "dish" or "instruction".
+// - "Library" (Biblioteca): the app's list. "Cookbook" only for a printed book.
+// - "import" (importar), "Imports" (Importações). Not "queue" or "inbox".
+// - "review" (revisar). Not "verify" or "approve".
+// - "serving" (porção). Not "portion" in English.
+// - "meal target" (meta da refeição), "daily budget" (orçamento diário). Not "goal".
+// - "estimate" (estimativa): anything AI guessed. Not "result" or "analysis".
+// - "AI service" (serviço de IA); the screen is "AI services". Not "profile" or "provider".
+// - "key" or "API key" (chave, chave de API); "token" only for GitHub's.
+// - "limit" (limite). Not "quota".
+// - "backup" (backup): a .forkbook file. Not "export".
+// - Calculated, Partial, Stated by source, Unavailable (Calculado, Parcial, Informado pela fonte, Indisponível).
+// - Paths: "Settings › Food databases" (Configurações › Bancos de alimentos), with › and the screen's title.
+
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
-import app.forkbook.core.data.settings.AppSettings
-import app.forkbook.core.data.settings.ThemeMode
 
+/** Where each settings entry leads. */
 data class SettingsActions(
-    val onTheme: (ThemeMode) -> Unit = {},
-    val onDynamicColor: (Boolean) -> Unit = {},
-    val onFoodDatabases: () -> Unit = {},
-    val onLicenses: () -> Unit = {},
+    val units: () -> Unit = {},
+    val foodDatabases: () -> Unit = {},
+    val appearance: () -> Unit = {},
+    val language: () -> Unit = {},
+    val help: () -> Unit = {},
+    val about: () -> Unit = {},
 )
 
-/** Settings (SET-1, SET-4, part of SET-7). AI and backups join in their phases. */
+/**
+ * Settings (SET-0), Forkcast's structure: a full page from the Library's gear, with rows that each open their
+ * own screen and say what's inside. Nothing is set here. Entries join with the phase that builds them.
+ */
 @Composable
-fun SettingsScreen(
-    settings: AppSettings,
-    versionName: String,
-    actions: SettingsActions,
-    dynamicColorAvailable: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
-            Text(
-                stringResource(R.string.nav_settings),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.padding(16.dp).semantics { heading() },
-            )
+fun SettingsScreen(onBack: () -> Unit, actions: SettingsActions) {
+    SettingsScaffold(title = stringResource(R.string.nav_settings), onBack = onBack) {
+        Group(R.string.settings_group_cooking, divider = false)
+        Item(R.string.settings_units, R.string.settings_units_summary, actions.units)
 
-            Group(stringResource(R.string.settings_appearance))
-            Column(Modifier.selectableGroup()) {
-                ThemeMode.entries.forEach { mode ->
-                    val selected = settings.appearance.theme == mode
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 56.dp)
-                            .selectable(selected = selected, role = Role.RadioButton) { actions.onTheme(mode) }
-                            .padding(horizontal = 16.dp),
-                    ) {
-                        RadioButton(selected = selected, onClick = null)
-                        Text(themeLabel(mode), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(start = 16.dp))
-                    }
-                }
-            }
-            if (dynamicColorAvailable) {
-                SwitchItem(
-                    stringResource(R.string.settings_dynamic_color),
-                    stringResource(R.string.settings_dynamic_color_body),
-                    settings.appearance.dynamicColor,
-                    actions.onDynamicColor,
-                )
-            }
+        Group(R.string.settings_group_connections)
+        Item(R.string.settings_food_databases, R.string.settings_food_databases_summary, actions.foodDatabases)
 
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Group(stringResource(R.string.nutrition_title))
-            Item(stringResource(R.string.settings_food_databases), stringResource(R.string.settings_food_databases_body), onClick = actions.onFoodDatabases)
-
-            HorizontalDivider(Modifier.padding(vertical = 8.dp))
-            Group(stringResource(R.string.settings_about))
-            Item(stringResource(R.string.settings_version), versionName)
-            Item(stringResource(R.string.settings_licenses), stringResource(R.string.settings_licenses_body), onClick = actions.onLicenses)
-        }
+        Group(R.string.settings_group_app)
+        Item(R.string.settings_appearance, R.string.settings_appearance_summary, actions.appearance)
+        Item(R.string.settings_language, R.string.settings_language_summary, actions.language)
+        Item(R.string.settings_help, R.string.settings_help_summary, actions.help)
+        Item(R.string.settings_about, R.string.settings_about_summary, actions.about)
     }
 }
 
 @Composable
-private fun themeLabel(mode: ThemeMode) = stringResource(
-    when (mode) {
-        ThemeMode.SYSTEM -> R.string.settings_theme_system
-        ThemeMode.LIGHT -> R.string.settings_theme_light
-        ThemeMode.DARK -> R.string.settings_theme_dark
-    },
-)
-
-@Composable
-internal fun Group(title: String) {
+private fun Group(@StringRes title: Int, divider: Boolean = true) {
+    if (divider) HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
     Text(
-        title,
+        stringResource(title),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() },
+        modifier = Modifier
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
+            .semantics { heading() },
     )
 }
 
 @Composable
-internal fun SwitchItem(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 16.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-internal fun Item(title: String, body: String, onClick: (() -> Unit)? = null) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (onClick != null) {
-            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
+private fun Item(@StringRes title: Int, @StringRes summary: Int, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(stringResource(title)) },
+        supportingContent = { Text(stringResource(summary)) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
 }

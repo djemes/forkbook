@@ -4,51 +4,67 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forkbook.GuideLinks
 import app.forkbook.R
+import app.forkbook.core.network.FoodApiError
+import app.forkbook.ui.common.AdvancedSection
+import app.forkbook.ui.common.KeyGate
+import app.forkbook.ui.common.LocalKeyGate
+import app.forkbook.ui.common.SavedKeyField
+import app.forkbook.ui.common.SecretText
+import app.forkbook.ui.common.SecureWhile
+import app.forkbook.ui.common.ToggleRow
+import app.forkbook.ui.help.HelpLink
+import app.forkbook.ui.help.HelpLinks
+import kotlinx.coroutines.launch
 
 data class FoodDatabasesActions(
     val onBack: () -> Unit = {},
     val onUsdaOnline: (Boolean) -> Unit = {},
     val onOpenFoodFacts: (Boolean) -> Unit = {},
-    val onUsdaKey: (String?) -> Unit = {},
+    val onSaveUsdaKey: (String) -> Unit = {},
+    val onSaveAnyway: () -> Unit = {},
+    val onDismissCheck: () -> Unit = {},
+    val onRemoveUsdaKey: () -> Unit = {},
     val onYoutubeKey: (String?) -> Unit = {},
-    val onTestUsdaKey: () -> Unit = {},
 )
 
 @Composable
@@ -60,163 +76,220 @@ fun FoodDatabasesRoute(onBack: () -> Unit, viewModel: FoodDatabasesViewModel = h
             onBack = onBack,
             onUsdaOnline = { viewModel.setUsdaOnline(it) },
             onOpenFoodFacts = { viewModel.setOpenFoodFacts(it) },
-            onUsdaKey = { viewModel.setUsdaKey(it) },
+            onSaveUsdaKey = { viewModel.saveUsdaKey(it) },
+            onSaveAnyway = { viewModel.saveAnyway() },
+            onDismissCheck = viewModel::dismissCheck,
+            onRemoveUsdaKey = { viewModel.removeUsdaKey() },
             onYoutubeKey = { viewModel.setYoutubeKey(it) },
-            onTestUsdaKey = { viewModel.testUsdaKey() },
         ),
     )
 }
 
-/** Settings › Food databases (SET-4). The bundled foods need nothing; everything here is optional. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Settings › Food databases (SET-4), Forkcast's screen. The bundled foods need nothing; everything here is optional. */
 @Composable
 fun FoodDatabasesScreen(state: FoodDatabasesUiState, actions: FoodDatabasesActions) {
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.settings_food_databases)) },
-                navigationIcon = {
-                    IconButton(onClick = actions.onBack) {
-                        Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-            )
-        },
-    ) { padding ->
-        Column(
-            modifier = Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Column(Modifier.widthIn(max = MAX_WIDTH).fillMaxWidth().padding(bottom = 24.dp)) {
-                Item(stringResource(R.string.settings_food_offline), stringResource(R.string.settings_food_offline_body))
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                SwitchItem(
+    // One unlock shows every key on this screen.
+    CompositionLocalProvider(LocalKeyGate provides remember { KeyGate() }) {
+        SettingsScaffold(title = stringResource(R.string.settings_food_databases), onBack = actions.onBack) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = 16.dp)) {
+                Heading(R.string.settings_food_offline)
+                Text(stringResource(R.string.settings_food_offline_body), style = MaterialTheme.typography.bodyMedium)
+
+                Heading(R.string.fdb_usda_title, Modifier.padding(top = 16.dp))
+                Text(stringResource(R.string.fdb_usda_body), style = MaterialTheme.typography.bodyMedium)
+                ToggleRow(
                     stringResource(R.string.settings_usda_online),
                     stringResource(R.string.settings_usda_online_body),
                     state.settings.usdaOnline,
                     actions.onUsdaOnline,
                 )
-                KeyItem(
-                    title = stringResource(R.string.settings_usda_key),
-                    body = stringResource(R.string.settings_usda_key_body),
-                    ending = state.usdaKeyEnding,
-                    onKey = actions.onUsdaKey,
-                    test = state.usdaTest,
-                    onTest = actions.onTestUsdaKey,
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                SwitchItem(
-                    stringResource(R.string.settings_off),
-                    stringResource(R.string.settings_off_body),
-                    state.settings.openFoodFacts,
-                    actions.onOpenFoodFacts,
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
-                KeyItem(
-                    title = stringResource(R.string.settings_youtube_key),
-                    body = stringResource(R.string.settings_youtube_key_body),
-                    ending = state.youtubeKeyEnding,
-                    onKey = actions.onYoutubeKey,
-                )
-                HorizontalDivider(Modifier.padding(vertical = 8.dp))
                 Text(
-                    stringResource(R.string.settings_key_privacy),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                    stringResource(if (state.usdaKey != null) R.string.fdb_status_own else R.string.fdb_status_demo),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
                 )
-            }
-        }
-    }
-}
+                UsdaKey(state.usdaKey, state.check, actions)
 
-/** A saved key shows only its last characters. [onTest] is for services that can check one. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun KeyItem(
-    title: String,
-    body: String,
-    ending: String?,
-    onKey: (String?) -> Unit,
-    test: KeyTest = KeyTest.NONE,
-    onTest: (() -> Unit)? = null,
-) {
-    var entering by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            if (ending != null) stringResource(R.string.settings_key_saved, ending) else stringResource(R.string.settings_key_none),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            OutlinedButton(onClick = { entering = true }) {
-                Text(stringResource(if (ending != null) R.string.settings_key_replace else R.string.settings_key_add))
+                Heading(R.string.fdb_off_title, Modifier.padding(top = 16.dp))
+                Text(stringResource(R.string.fdb_off_body), style = MaterialTheme.typography.bodyMedium)
+                ToggleRow(stringResource(R.string.settings_off), stringResource(R.string.settings_off_body), state.settings.openFoodFacts, actions.onOpenFoodFacts)
             }
-            if (ending != null) {
-                if (onTest != null) {
-                    TextButton(onClick = onTest, enabled = test != KeyTest.TESTING) { Text(stringResource(R.string.settings_key_test)) }
-                }
-                TextButton(onClick = { onKey(null) }) { Text(stringResource(R.string.settings_key_remove)) }
+            AdvancedSection(Modifier.padding(top = 8.dp)) {
+                YoutubeKey(state.youtubeKey, actions.onYoutubeKey, Modifier.padding(horizontal = 16.dp))
             }
-        }
-        testMessage(test)?.let { (text, isProblem) ->
             Text(
-                text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = if (isProblem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                stringResource(R.string.settings_key_privacy),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(16.dp),
             )
         }
     }
-    if (entering) {
-        KeyDialog(
-            title = title,
-            onSave = {
-                entering = false
-                onKey(it)
-            },
-            onDismiss = { entering = false },
-        )
-    }
 }
 
 @Composable
-private fun testMessage(test: KeyTest): Pair<String, Boolean>? = when (test) {
-    KeyTest.NONE -> null
-    KeyTest.TESTING -> stringResource(R.string.settings_key_testing) to false
-    KeyTest.OK -> stringResource(R.string.settings_key_ok) to false
-    KeyTest.REJECTED -> stringResource(R.string.settings_key_rejected) to true
-    KeyTest.FAILED -> stringResource(R.string.settings_key_test_failed) to true
+private fun Heading(title: Int, modifier: Modifier = Modifier) {
+    Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = modifier.semantics { heading() })
+}
+
+/** A saved key shows read-only until "Replace key"; with no key the steps and the entry field show right away. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UsdaKey(savedKey: SecretText?, check: UsdaKeyCheck?, actions: FoodDatabasesActions) {
+    val uri = LocalUriHandler.current
+    var replacing by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(check) { if (check is UsdaKeyCheck.Saved) replacing = false }
+    if (check == UsdaKeyCheck.Saved(checked = true) && savedKey != null) {
+        Text(
+            stringResource(R.string.fdb_key_works),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    if (savedKey != null && !replacing) {
+        SavedKeyField(stringResource(R.string.fdb_usda_key), savedKey)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { replacing = true }) { Text(stringResource(R.string.key_replace)) }
+            TextButton(onClick = actions.onRemoveUsdaKey) { Text(stringResource(R.string.fdb_remove_key)) }
+        }
+        return
+    }
+    if (savedKey == null) {
+        Text(stringResource(R.string.fdb_steps_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+        listOf(R.string.fdb_step_1, R.string.fdb_step_2, R.string.fdb_step_3).forEachIndexed { i, step ->
+            Row {
+                Text("${i + 1}.", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.widthIn(min = 24.dp))
+                Column {
+                    Text(stringResource(step), style = MaterialTheme.typography.bodyMedium)
+                    if (i == 0) {
+                        OutlinedButton(
+                            onClick = { uri.openUri(GuideLinks.USDA_SIGNUP) },
+                            modifier = Modifier.padding(top = 4.dp).heightIn(min = 48.dp),
+                        ) { Text(stringResource(R.string.fdb_open_signup)) }
+                    }
+                }
+            }
+        }
+    }
+    KeyEntry(
+        label = stringResource(if (savedKey != null) R.string.key_new else R.string.fdb_usda_key),
+        onSave = actions.onSaveUsdaKey,
+        onCancel = if (savedKey != null) (
+            {
+                replacing = false
+                actions.onDismissCheck()
+            }
+            ) else null,
+        saveLabel = stringResource(R.string.fdb_save_check),
+        enabled = check != UsdaKeyCheck.Checking,
+    )
+    when (check) {
+        UsdaKeyCheck.Checking -> Text(
+            stringResource(R.string.fdb_checking),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        is UsdaKeyCheck.Failed -> UsdaCheckFailed(check, actions.onSaveAnyway)
+        else -> Unit
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun UsdaCheckFailed(check: UsdaKeyCheck.Failed, onSaveAnyway: () -> Unit) {
+    val message = when (check.error) {
+        is FoodApiError.InvalidKey -> R.string.fdb_err_key
+        is FoodApiError.Offline -> R.string.fdb_err_offline
+        else -> R.string.fdb_err_server
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(message),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
+        )
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (check.canSaveAnyway) {
+                OutlinedButton(onClick = onSaveAnyway, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.key_save_anyway)) }
+            }
+            HelpLink(HelpLinks.food(check.error))
+        }
+    }
+}
+
+/** Optional, and for one feature (a video's description, Phase 4), so it waits under Advanced. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun YoutubeKey(savedKey: SecretText?, onKey: (String?) -> Unit, modifier: Modifier = Modifier) {
+    var replacing by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = modifier) {
+        Heading(R.string.settings_youtube_key)
+        Text(stringResource(R.string.settings_youtube_key_body), style = MaterialTheme.typography.bodyMedium)
+        if (savedKey != null && !replacing) {
+            SavedKeyField(stringResource(R.string.fdb_usda_key), savedKey)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { replacing = true }) { Text(stringResource(R.string.key_replace)) }
+                TextButton(onClick = { onKey(null) }) { Text(stringResource(R.string.fdb_remove_key)) }
+            }
+        } else {
+            KeyEntry(
+                label = stringResource(if (savedKey != null) R.string.key_new else R.string.fdb_usda_key),
+                onSave = {
+                    onKey(it)
+                    replacing = false
+                },
+                onCancel = if (savedKey != null) ({ replacing = false }) else null,
+            )
+        }
+    }
 }
 
 /**
- * Key entry: masked, and FLAG_SECURE on the dialog's own window, so it can't be screenshotted or recorded.
- * The text is in plain `remember`, never saved state, so it stays out of the activity's saved bundle.
+ * Masked key entry with show/hide and Paste. [onCancel] null hides the Cancel button. The text is in plain `remember`,
+ * never saved state, so a key being typed stays out of the activity's saved bundle.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeyDialog(title: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+private fun KeyEntry(label: String, onSave: (String) -> Unit, onCancel: (() -> Unit)?, saveLabel: String? = null, enabled: Boolean = true) {
     var key by remember { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text(title) },
-        text = {
-            OutlinedTextField(
-                value = key,
-                onValueChange = { key = it },
-                label = { Text(stringResource(R.string.settings_key_field)) },
-                singleLine = true,
-                visualTransformation = PasswordVisualTransformation(),
-                keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password),
-                modifier = Modifier.fillMaxWidth(),
-            )
+    var visible by remember { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    SecureWhile(visible && key.isNotEmpty())
+    OutlinedTextField(
+        value = key,
+        onValueChange = { key = it.trim() },
+        label = { Text(label) },
+        singleLine = true,
+        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+        trailingIcon = {
+            IconButton(onClick = { visible = !visible }) {
+                Icon(
+                    painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
+                    stringResource(if (visible) R.string.fdb_hide_key else R.string.fdb_show_key),
+                )
+            }
         },
-        confirmButton = { TextButton(onClick = { onSave(key) }, enabled = key.isNotBlank()) { Text(stringResource(R.string.settings_key_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_key_cancel)) } },
+        modifier = Modifier.fillMaxWidth(),
     )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+            scope.launch {
+                clipboard.getClipEntry()?.clipData?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.let { key = it.toString().trim() }
+            }
+        }) { Text(stringResource(R.string.fdb_paste)) }
+        Button(
+            onClick = {
+                onSave(key)
+                key = ""
+            },
+            enabled = enabled && key.length >= MIN_KEY_LENGTH,
+        ) { Text(saveLabel ?: stringResource(R.string.editor_save)) }
+        if (onCancel != null) TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
+    }
 }
 
-private val MAX_WIDTH = 720.dp
+/** Shorter than any real key: a half-pasted one. */
+private const val MIN_KEY_LENGTH = 20

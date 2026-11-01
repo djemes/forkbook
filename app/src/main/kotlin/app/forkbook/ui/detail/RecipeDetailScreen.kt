@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -37,15 +39,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
+import app.forkbook.ui.common.ScreenEntrance
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.MatchPickerSheet
 import app.forkbook.ui.nutrition.NutritionBasis
@@ -93,19 +98,24 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions) {
                     if (recipe != null) {
                         IconButton(onClick = actions.onToggleFavorite) {
                             Icon(
-                                painterResource(if (recipe.isFavorite) R.drawable.ic_favorite else R.drawable.ic_favorite_border),
+                                painterResource(if (recipe.isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),
                                 contentDescription = stringResource(if (recipe.isFavorite) R.string.recipe_favorite_remove else R.string.recipe_favorite_add),
                                 tint = if (recipe.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                        }
-                        IconButton(onClick = actions.onEdit) {
-                            Icon(painterResource(R.drawable.ic_edit), contentDescription = stringResource(R.string.recipe_edit))
                         }
                         Box {
                             IconButton(onClick = { menu = true }) {
                                 Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_edit)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_edit), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onEdit()
+                                    },
+                                )
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.recipe_duplicate)) },
                                     leadingIcon = { Icon(painterResource(R.drawable.ic_content_copy), contentDescription = null) },
@@ -115,8 +125,8 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions) {
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.recipe_delete)) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null) },
+                                    text = { Text(stringResource(R.string.recipe_delete), color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         menu = false
                                         actions.onDelete()
@@ -132,7 +142,7 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions) {
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {
-                recipe != null -> RecipeContent(recipe, state, actions)
+                recipe != null -> ScreenEntrance { RecipeContent(recipe, state, actions) }
                 state.loaded -> Text(
                     stringResource(R.string.recipe_not_found),
                     style = MaterialTheme.typography.bodyLarge,
@@ -288,16 +298,22 @@ private fun Steps(steps: List<Step>) {
 @Composable
 private fun Source(recipe: Recipe) {
     val s = recipe.source
+    val uri = LocalUriHandler.current
     val lines = listOfNotNull(
         s.cookbookTitle?.let { title -> s.cookbookPage?.let { stringResource(R.string.recipe_source_cookbook_page, title, it) } ?: title },
         s.name,
         s.author?.let { stringResource(R.string.recipe_source_author, it) },
-        s.url,
     )
-    if (lines.isEmpty()) return
+    if (lines.isEmpty() && s.url == null) return
     HorizontalDivider()
     SectionTitle(stringResource(R.string.recipe_source))
     lines.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    // Through LinkOpener: a Custom Tab, like every outside link (IMP-11).
+    s.url?.let { url ->
+        TextButton(onClick = { uri.openUri(url) }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(url, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }
 
 @Composable

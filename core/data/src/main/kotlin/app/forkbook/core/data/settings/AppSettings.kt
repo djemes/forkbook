@@ -3,6 +3,7 @@ package app.forkbook.core.data.settings
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import app.forkbook.core.model.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
@@ -21,6 +22,8 @@ import javax.inject.Singleton
 data class AppSettings(
     val appearance: Appearance = Appearance(),
     val foodDatabases: FoodDatabaseSettings = FoodDatabaseSettings(),
+    /** Null until first run asks (FIRST-2). That question is the last step, so null also means first run isn't finished. */
+    val units: UnitSystem? = null,
 )
 
 /**

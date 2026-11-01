@@ -16,12 +16,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
+import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.LocalHelp
+import app.forkbook.ui.help.showError
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -30,23 +34,35 @@ import java.io.File
  * photo, so Forkbook needs no storage or camera permission (LIB-6).
  */
 @Composable
-fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel: RecipeEditorViewModel = hiltViewModel()) {
+fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, onDelete: (String) -> Unit, viewModel: RecipeEditorViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
+    val openHelp = LocalHelp.current
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var captureFile by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val focus = LocalFocusManager.current
+
+    // A focused field that disappears hands focus to the first one left, and on the Library that opens the keyboard.
+    fun leaving(navigate: () -> Unit) {
+        focus.clearFocus(force = true)
+        navigate()
+    }
 
     LaunchedEffect(Unit) { viewModel.load(locale) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is EditorEvent.Saved -> onSaved(event.id)
-                EditorEvent.Closed -> onClose()
-                EditorEvent.CoverFailed -> snackbar.showSnackbar(resources.getString(R.string.editor_photo_failed))
+                is EditorEvent.Saved -> leaving { onSaved(event.id) }
+                EditorEvent.Closed -> leaving(onClose)
+                is EditorEvent.Deleted -> leaving { onDelete(event.id) }
+                EditorEvent.CoverFailed -> snackbar.showError(resources.getString(R.string.editor_photo_failed), resources.getString(R.string.help_link)) {
+                    openHelp(HelpEntry.RECIPE_PHOTO)
+                }
             }
         }
     }
@@ -71,6 +87,7 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel:
             onEdit = viewModel::edit,
             onSave = { viewModel.save(locale) },
             onClose = ::close,
+            onDelete = viewModel::delete,
             newId = ::newRecipeId,
             onPickPhoto = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
             onTakePhoto = {
@@ -81,7 +98,11 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, viewModel:
                     take.launch(FileProvider.getUriForFile(context, "${context.packageName}.files", file))
                 } catch (ignored: ActivityNotFoundException) {
                     captureFile = null
-                    scope.launch { snackbar.showSnackbar(resources.getString(R.string.editor_photo_no_camera)) }
+                    scope.launch {
+                        snackbar.showError(resources.getString(R.string.editor_photo_no_camera), resources.getString(R.string.help_link)) {
+                            openHelp(HelpEntry.RECIPE_PHOTO)
+                        }
+                    }
                 }
             },
             onRemovePhoto = viewModel::removeCover,

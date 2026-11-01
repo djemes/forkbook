@@ -27,18 +27,25 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.nutrition.NutritionCalculator
+import app.forkbook.core.model.FoodSource
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.NutritionStatus
+import app.forkbook.ui.common.rememberFill
 import app.forkbook.ui.theme.ForkbookTheme
 
 /**
@@ -91,6 +98,10 @@ fun NutritionPanel(
             }
             if (view.stated.isNotEmpty()) Stated(view.stated)
             Text(stringResource(R.string.nutrition_source_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Where the data came from, as Forkcast credits a food (LEGAL-3).
+            if (view.lines.values.any { it.source == FoodSource.OFF }) {
+                Text(stringResource(R.string.food_odbl), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
     }
 }
@@ -185,17 +196,29 @@ private fun MacroBars(values: Map<NutrientKey, NutrientValue>) {
                     Text(nutrientName(key), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                     Text(nutrientText(key, value, short = true), style = MaterialTheme.typography.labelLarge, color = textColor)
                 }
-                Bar(fraction = (energies[i] / total).toFloat(), color = bar)
+                Bar(fraction = (energies[i] / total).toFloat(), color = bar, key = key.name)
             }
         }
     }
 }
 
+/** Fills the first time it's on screen and eases to new values; only drawing updates per frame (planning/DESIGN.md §15). */
 @Composable
-private fun Bar(fraction: Float, color: Color) {
-    Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(8.dp).clip(RoundedCornerShape(4.dp)).background(color))
-    }
+private fun Bar(fraction: Float, color: Color, key: String) {
+    val fill = rememberFill(fraction.coerceIn(0f, 1f), key)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(8.dp)
+            .clip(RoundedCornerShape(4.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+            .then(fill.modifier)
+            .drawBehind {
+                val width = size.width * fill.fraction
+                val left = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+                drawRoundRect(color, Offset(left, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+            },
+    )
 }
 
 @Composable

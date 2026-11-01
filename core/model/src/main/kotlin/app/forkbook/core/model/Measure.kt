@@ -56,4 +56,16 @@ enum class MeasureUnit(val dimension: Dimension, val factor: Double = 0.0) {
 }
 
 /** How amounts are shown (CK-8). Applied at display time only; stored amounts never change. */
-enum class UnitSystem { AS_WRITTEN, METRIC, US }
+enum class UnitSystem {
+    AS_WRITTEN,
+    METRIC,
+    US,
+    ;
+
+    companion object {
+        private val US_CUSTOMARY_COUNTRIES = setOf("US", "LR", "MM")
+
+        /** First run's suggestion, from the phone's region: never [AS_WRITTEN], which is cooking mode's chip. */
+        fun forCountry(country: String): UnitSystem = if (country.uppercase() in US_CUSTOMARY_COUNTRIES) US else METRIC
+    }
+}

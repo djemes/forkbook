@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_library">Biblioteca</string>
+    <string name="nav_shopping">Lista de compras</string>
+    <string name="nav_settings">Configurações</string>
+
+    <string name="shopping_empty_title">Sua lista está vazia</string>
+    <string name="shopping_empty_body">Os ingredientes que você adicionar de uma receita aparecem aqui.</string>
+    <!-- Common actions -->
+    <string name="action_back">Voltar</string>
+    <string name="action_more">Mais opções</string>
+    <string name="action_undo">Desfazer</string>
+    <string name="action_continue">Continuar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="list_separator">" · "</string>
+
+    <!-- Library -->
+    <string name="library_search_hint">Buscar receitas</string>
+    <string name="library_search_clear">Limpar busca</string>
+    <string name="library_filters">Filtros</string>
+    <string name="library_filters_count">Filtros (%1$d)</string>
+    <string name="library_show_grid">Mostrar em grade</string>
+    <string name="library_show_list">Mostrar em lista</string>
+    <string name="library_new_recipe">Nova receita</string>
+    <string name="library_first_title">Comece a sua biblioteca</string>
+    <string name="library_first_body">Ainda não há receitas. Adicione uma que você faz sempre, e o Forkbook calcula a nutrição com dados reais de alimentos.</string>
+    <string name="library_first_add">Adicionar uma receita</string>
+    <string name="library_no_matches_title">Nada encontrado</string>
+    <string name="library_no_matches_body">Tente outras palavras, ou limpe a busca e os filtros.</string>
+    <string name="library_clear_search">Limpar busca e filtros</string>
+    <string name="library_pick_recipe">Escolha uma receita para vê-la aqui.</string>
+    <string name="library_deleted">“%1$s” excluída</string>
+
+    <string name="sort_recently_added">Adicionadas há pouco</string>
+    <string name="sort_recently_cooked">Feitas há pouco</string>
+    <string name="sort_title">A a Z</string>
+
+    <string name="filter_reset">Redefinir</string>
+    <string name="filter_section_show">Mostrar</string>
+    <string name="filter_favorites">Favoritas</string>
+    <string name="filter_never_cooked">Nunca feitas</string>
+    <string name="filter_section_time">Tempo total</string>
+    <string name="filter_time_at_most">Até %1$s</string>
+    <string name="filter_section_origin">Origem</string>
+    <string name="filter_section_cuisine">Culinária</string>
+    <string name="filter_section_tags">Etiquetas</string>
+
+    <!-- Origin badges (LIB-3) -->
+    <string name="origin_mine">Minha</string>
+    <string name="origin_web">Importada · site</string>
+    <string name="origin_social">Importada · rede social</string>
+    <string name="origin_social_named">Importada · %1$s</string>
+    <string name="origin_cookbook">Importada · livro</string>
+    <string name="origin_ai">Gerada por IA</string>
+    <string name="origin_ai_adapted">Adaptada por IA</string>
+    <string name="origin_ai_adapted_from">Adaptada por IA de “%1$s”</string>
+
+    <!-- Recipe detail -->
+    <string name="recipe_edit">Editar</string>
+    <string name="recipe_duplicate">Duplicar</string>
+    <string name="recipe_delete">Excluir</string>
+    <string name="recipe_favorite_add">Adicionar às favoritas</string>
+    <string name="recipe_favorite_remove">Remover das favoritas</string>
+    <string name="recipe_favorite_on">Favorita</string>
+    <string name="recipe_personal_only">Pessoal</string>
+    <string name="recipe_ingredients">Ingredientes</string>
+    <string name="recipe_steps">Passos</string>
+    <string name="recipe_notes">Notas</string>
+    <string name="recipe_source">Fonte</string>
+    <string name="recipe_no_ingredients">Ainda não há ingredientes.</string>
+    <string name="recipe_no_steps">Ainda não há passos.</string>
+    <string name="recipe_not_found">Esta receita não está mais aqui.</string>
+    <string name="recipe_time_prep">Preparo %1$s</string>
+    <string name="recipe_time_cook">Cozimento %1$s</string>
+    <string name="recipe_source_cookbook_page">%1$s, página %2$s</string>
+    <string name="recipe_source_author">Por %1$s</string>
+    <string name="recipe_copy_title">%1$s (cópia)</string>
+    <plurals name="recipe_servings">
+        <item quantity="one">%1$s porção</item>
+        <item quantity="many">%1$s porções</item>
+        <item quantity="other">%1$s porções</item>
+    </plurals>
+
+    <!-- Recipe editor -->
+    <string name="editor_title_new">Nova receita</string>
+    <string name="editor_title_edit">Editar receita</string>
+    <string name="editor_save">Salvar</string>
+    <string name="editor_need_title">Dê um título</string>
+    <string name="editor_field_title">Título</string>
+    <string name="editor_field_description">Descrição</string>
+    <string name="editor_field_servings">Porções</string>
+    <string name="editor_field_yield">Rende</string>
+    <string name="editor_field_yield_hint">ex.: 1 pão</string>
+    <string name="editor_field_prep">Preparo</string>
+    <string name="editor_field_cook">Cozimento</string>
+    <string name="editor_field_total">Total</string>
+    <string name="editor_minutes_hint">Os tempos são em minutos. Deixe Total vazio para somar preparo e cozimento.</string>
+    <string name="editor_total_auto">Automático: %1$s</string>
+    <string name="editor_field_cuisine">Culinária</string>
+    <string name="editor_field_tags">Etiquetas</string>
+    <string name="editor_field_tags_hint">Separe as etiquetas com vírgulas.</string>
+    <string name="editor_error_servings">Digite um número maior que 0.</string>
+    <string name="editor_error_minutes">Só minutos inteiros.</string>
+    <string name="editor_photo_pick">Escolher foto</string>
+    <string name="editor_photo_take">Tirar foto</string>
+    <string name="editor_photo_remove">Remover foto</string>
+    <string name="editor_photo_failed">Não foi possível abrir essa foto. Tente outra.</string>
+    <string name="editor_photo_no_camera">Nenhum app de câmera encontrado neste celular.</string>
+    <string name="editor_ingredient">Ingrediente</string>
+    <string name="editor_group_name">Nome do grupo, ex.: Para o molho</string>
+    <string name="editor_section_name">Nome da seção, ex.: Faça a massa</string>
+    <string name="editor_step_number">Passo %1$s</string>
+    <string name="editor_add_ingredient">Ingrediente</string>
+    <string name="editor_add_group">Adicionar grupo</string>
+    <string name="editor_add_step">Passo</string>
+    <string name="editor_add_section">Adicionar seção</string>
+    <string name="editor_remove_row">Remover</string>
+    <string name="editor_reorder">Arraste para reordenar</string>
+    <string name="editor_move_up">Mover para cima</string>
+    <string name="editor_move_down">Mover para baixo</string>
+
+    <!-- Shared with Forkcast: the same words in both apps. -->
+    <string name="discard_title">Descartar alterações?</string>
+    <string name="discard_body">Suas alterações não foram salvas.</string>
+    <string name="discard_confirm">Descartar</string>
+    <string name="discard_keep">Continuar editando</string>
+    <string name="advanced">Avançado</string>
+    <string name="advanced_state_open">À mostra</string>
+    <string name="advanced_state_closed">Escondido</string>
+    <string name="link_no_browser">Nenhum navegador neste celular consegue abrir o link.</string>
+
+    <!-- Saved keys -->
+    <string name="key_saved_encrypted">Guardada com criptografia neste celular.</string>
+    <string name="key_copy">Copiar chave</string>
+    <string name="key_copied">Copiada. A área de transferência é limpa em um minuto.</string>
+    <string name="key_clear_clipboard">Limpar área de transferência agora</string>
+    <string name="key_locked">Guardada com criptografia. Desbloqueie com a digital, o rosto ou o bloqueio de tela para mostrar ou copiar.</string>
+    <string name="key_unlock_title">Desbloqueie para ver a chave</string>
+    <string name="key_unlock_subtitle">%1$s</string>
+    <string name="key_no_lock_title">Configure um bloqueio de tela primeiro</string>
+    <string name="key_no_lock_body">Mostrar ou copiar uma chave salva exige o bloqueio de tela do celular (PIN, padrão, senha, digital ou rosto), para que ninguém com seu celular na mão consiga lê-la. Você ainda pode colar uma chave nova sem ele.</string>
+    <string name="key_open_security">Abrir configurações de segurança</string>
+    <string name="key_state_shown">Chave visível</string>
+    <string name="key_state_hidden">Chave oculta</string>
+    <string name="key_replace">Trocar chave</string>
+    <string name="key_new">Nova chave</string>
+    <string name="key_save_anyway">Salvar mesmo assim</string>
+
+    <!-- Settings -->
+    <string name="settings_group_cooking">Sua cozinha</string>
+    <string name="settings_group_connections">Dados e conexões</string>
+    <string name="settings_group_app">App</string>
+    <string name="settings_units">Unidades</string>
+    <string name="settings_units_summary">Quantidades métricas ou americanas</string>
+    <string name="settings_appearance">Aparência</string>
+    <string name="settings_appearance_summary">Claro, escuro e cores</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_summary">Inglês, português ou o idioma do celular</string>
+    <string name="settings_help">Ajuda</string>
+    <string name="settings_help_summary">Respostas para dúvidas comuns e o que as palavras querem dizer</string>
+    <string name="settings_about">Sobre</string>
+    <string name="settings_about_summary">Versão, privacidade e licenças</string>
+    <string name="settings_licenses">Licenças</string>
+    <string name="language_device">O idioma do celular</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="theme_system">Padrão do sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="appearance_wallpaper_colors">Usar as cores do papel de parede</string>
+    <string name="appearance_wallpaper_colors_summary">Combina com as cores do seu celular em vez da paleta do Forkbook.</string>
+    <string name="units_body">Como as quantidades aparecem enquanto você cozinha. O texto da receita nunca muda.</string>
+    <string name="units_metric">Métricas</string>
+    <string name="units_metric_summary">Gramas, mililitros, °C</string>
+    <string name="units_us">Americanas</string>
+    <string name="units_us_summary">Xícaras, onças, °F</string>
+
+    <!-- About -->
+    <string name="about_version">Versão %1$s (%2$d)</string>
+    <string name="about_legal_title">Termos, privacidade e licenças</string>
+    <string name="about_terms">Termos de uso e aviso legal</string>
+    <string name="about_privacy_policy">Política de privacidade</string>
+    <string name="about_privacy_title">Privacidade</string>
+    <string name="about_privacy_body">O Forkbook não tem contas, análises, anúncios nem servidor próprio. Suas receitas ficam neste celular. Ele só se conecta a bancos de alimentos (USDA, Open Food Facts), e só quando você faz uma busca neles.</string>
+    <string name="about_medical_title">Não é orientação médica</string>
+    <string name="about_medical_body">O Forkbook faz estimativas. Pese a comida quando a precisão importar, confira os alérgenos você mesmo, e converse com um médico ou nutricionista antes de grandes mudanças.</string>
+    <string name="about_attributions_title">Créditos</string>
+    <string name="about_attribution_off">Dados de alimentos do Open Food Facts (openfoodfacts.org), disponíveis sob a Open Database License (ODbL).</string>
+    <string name="about_attribution_usda">Dados de alimentos do USDA FoodData Central (fdc.nal.usda.gov), Departamento de Agricultura dos EUA.</string>
+    <string name="about_not_affiliated">O Forkbook não é afiliado nem endossado por Google, Anthropic, OpenAI, USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi ou qualquer site de receitas. Os nomes de produtos pertencem aos seus donos.</string>
+    <string name="licenses_forkbook">Forkbook</string>
+    <string name="licenses_libraries">Bibliotecas</string>
+
+    <!-- The agreement (FIRST-1). The terms themselves stay in English. -->
+    <string name="agreement_title">Antes de começar</string>
+    <string name="agreement_intro">Leia os termos do Forkbook. Você pode lê-los de novo quando quiser em Configurações › Sobre.</string>
+    <string name="agreement_changed_title">O que mudou</string>
+    <string name="agreement_confirm_age">Tenho 18 anos ou mais</string>
+    <string name="agreement_confirm_terms">Li e aceito os Termos de Uso e o Aviso Legal</string>
+    <string name="agreement_accept">Aceito</string>
+    <string name="agreement_accept_hint">Marque as duas opções para continuar.</string>
+    <string name="agreement_decline">Recusar</string>
+    <string name="agreement_decline_title">Fechar o Forkbook?</string>
+    <string name="agreement_decline_body">O Forkbook só pode ser usado depois que você aceitar os termos. Você pode abri-lo de novo quando quiser.</string>
+    <string name="agreement_decline_close">Fechar o Forkbook</string>
+    <string name="agreement_decline_back">Voltar aos termos</string>
+    <string name="agreement_legal_language">Os termos estão em inglês.</string>
+    <string name="terms_accepted">Você aceitou a versão %1$d em %2$s.</string>
+    <string name="terms_not_accepted">Ainda não aceitos neste celular.</string>
+
+    <!-- First run (FIRST-2) -->
+    <string name="onboarding_step_of">Passo %1$d de %2$d</string>
+    <string name="onb_welcome_title">Boas-vindas ao Forkbook</string>
+    <string name="onb_welcome_body">Guarde suas receitas em um só lugar, veja o que tem nelas e cozinhe com elas.</string>
+    <string name="onb_welcome_private">Tudo fica no seu celular. Sem conta, sem anúncios.</string>
+    <string name="onb_welcome_start">Começar</string>
+    <string name="onb_units_title">Suas unidades</string>
+    <string name="onb_units_body">As unidades em que você cozinha. Dá para mudar depois em Configurações › Unidades.</string>
+    <string name="not_medical_advice">O Forkbook faz estimativas, não dá orientação médica.</string>
+</resources>

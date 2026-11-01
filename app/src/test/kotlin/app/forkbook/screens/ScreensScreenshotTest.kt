@@ -22,12 +22,14 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
-import app.forkbook.core.data.settings.AppSettings
+import app.forkbook.core.data.settings.Appearance
+import app.forkbook.core.model.AgreementAcceptance
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Tag
-import app.forkbook.navigation.ForkbookNavShell
-import app.forkbook.navigation.TopDestination
+import app.forkbook.core.model.UnitSystem
+import app.forkbook.core.network.FoodApiError
+import app.forkbook.ui.common.SecretText
 import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
 import app.forkbook.ui.detail.RecipeDetailScreen
@@ -35,6 +37,12 @@ import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorUiState
 import app.forkbook.ui.editor.RecipeEditorScreen
+import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.HelpScreen
+import app.forkbook.ui.help.HelpUiState
+import app.forkbook.ui.legal.AgreementScreen
+import app.forkbook.ui.legal.PrivacyPolicyScreen
+import app.forkbook.ui.legal.TermsScreen
 import app.forkbook.ui.library.LibraryActions
 import app.forkbook.ui.library.LibraryFilters
 import app.forkbook.ui.library.LibraryScreen
@@ -44,12 +52,19 @@ import app.forkbook.ui.nutrition.NutritionBasis
 import app.forkbook.ui.nutrition.NutritionPanel
 import app.forkbook.ui.nutrition.NutritionPerServingCard
 import app.forkbook.ui.nutrition.PickerActions
+import app.forkbook.ui.onboarding.OnboardingScreen
+import app.forkbook.ui.onboarding.OnboardingStep
+import app.forkbook.ui.onboarding.OnboardingUiState
+import app.forkbook.ui.settings.AboutScreen
+import app.forkbook.ui.settings.AppearanceScreen
 import app.forkbook.ui.settings.FoodDatabasesActions
 import app.forkbook.ui.settings.FoodDatabasesScreen
 import app.forkbook.ui.settings.FoodDatabasesUiState
-import app.forkbook.ui.settings.KeyTest
+import app.forkbook.ui.settings.LanguageScreen
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.settings.UnitsScreen
+import app.forkbook.ui.settings.UsdaKeyCheck
 import app.forkbook.ui.theme.ForkbookTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -95,17 +110,13 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     private val libraryState = LibraryUiState(recipes = SampleRecipes.library, loaded = true, cuisines = listOf("Greek", "Indian"))
 
-    /** The Library tab, with the curry open where the window shows list and detail together. */
+    /** The Library, with the curry open where the window shows list and detail together. */
     @Test fun library() = capture("${name}_library") {
-        ForkbookNavShell(TopDestination.LIBRARY) {
-            LibraryWithDetail(libraryState, DetailUiState(loaded = true, recipe = SampleRecipes.curry))
-        }
+        LibraryWithDetail(libraryState, DetailUiState(loaded = true, recipe = SampleRecipes.curry))
     }
 
     @Test fun libraryEmpty() = capture("${name}_library_empty") {
-        ForkbookNavShell(TopDestination.LIBRARY) {
-            LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
-        }
+        LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
     }
 
     @Test fun recipeDetail() = capture("${name}_detail") {
@@ -118,17 +129,39 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         RecipeEditorScreen(EditorUiState(loaded = true, isNew = false, form = form), EditorActions(), remember { SnackbarHostState() })
     }
 
-    @Test fun settings() = capture("${name}_settings") {
-        ForkbookNavShell(TopDestination.SETTINGS) {
-            SettingsScreen(AppSettings(), versionName = "1.0.0", actions = SettingsActions(), dynamicColorAvailable = true)
-        }
+    @Test fun settings() = capture("${name}_settings") { SettingsScreen(onBack = {}, actions = SettingsActions()) }
+
+    @Test fun appearance() = capture("${name}_appearance") {
+        AppearanceScreen(Appearance(), wallpaperColorsAvailable = true, onThemeMode = {}, onUseWallpaperColors = {}, onBack = {})
     }
+
+    @Test fun units() = capture("${name}_units") { UnitsScreen(UnitSystem.METRIC, {}, {}) }
+
+    @Test fun language() = capture("${name}_language") { LanguageScreen(listOf("en", "pt-BR"), current = null, onBack = {}, onPick = {}) }
+
+    @Test fun about() = capture("${name}_about") { AboutScreen(versionName = "1.0.0", versionCode = 1, onBack = {}) }
+
+    @Test fun help() = capture("${name}_help") {
+        HelpScreen(HelpUiState(expanded = setOf(HelpEntry.NUTRITION_STATUS)), {}, {})
+    }
+
+    @Test fun agreement() = capture("${name}_agreement") { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = {}) }
+
+    @Test fun terms() = capture("${name}_terms") { TermsScreen(AgreementAcceptance(1, ACCEPTED_AT, "1.0.0"), {}) }
+
+    @Test fun privacy() = capture("${name}_privacy") { PrivacyPolicyScreen({}) }
+
+    @Test fun firstRunWelcome() = capture("${name}_first_run_welcome") { FirstRun(OnboardingStep.WELCOME) }
+
+    @Test fun firstRunUnits() = capture("${name}_first_run_units") { FirstRun(OnboardingStep.UNITS) }
 
     private val detailWithNutrition = DetailUiState(loaded = true, recipe = SampleRecipes.curryMatched, nutrition = SampleRecipes.curryNutrition)
 
     private val filtersWithNutrition = LibraryFilters(nutrition = NutritionFilters(maxKcalPerServing = 650.0, minProteinGPerServing = 40.0, completeNutritionOnly = true))
 
-    private val foodDatabases = FoodDatabasesUiState(usdaKeyEnding = "a1b2", usdaTest = KeyTest.REJECTED)
+    private val foodDatabases = FoodDatabasesUiState(usdaKey = SecretText("not-a-real-key-a1b2"))
+
+    private val foodDatabasesNoKey = FoodDatabasesUiState(check = UsdaKeyCheck.Failed(FoodApiError.Offline()))
 
     /** Header summary, match lines, and the panel beside the steps where there's room. */
     @Test fun recipeDetailNutrition() = capture("${name}_detail_nutrition") {
@@ -156,6 +189,9 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Test fun foodDatabases() = capture("${name}_food_databases") { FoodDatabasesScreen(foodDatabases, FoodDatabasesActions()) }
 
+    /** The numbered steps, and a failed check with Save anyway. */
+    @Test fun foodDatabasesNoKey() = capture("${name}_food_databases_no_key") { FoodDatabasesScreen(foodDatabasesNoKey, FoodDatabasesActions()) }
+
     /** NFR-7: the most-read screen at 200 % text. Phone only; the layout question is width. */
     @Test fun recipeDetailLargeText() {
         if (size != ScreenSize.PHONE) return
@@ -176,6 +212,24 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
             Surface(color = MaterialTheme.colorScheme.surface) { LibraryFilters(filtersWithNutrition, emptyList(), emptyList(), {}) }
         }
         capture("${name}_food_databases_font200", fontScale = 2f) { FoodDatabasesScreen(foodDatabases, FoodDatabasesActions()) }
+    }
+
+    /** The screens every install passes through, and the new settings pages, at 200 % text. */
+    @Test fun familyLargeText() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_agreement_font200", fontScale = 2f) { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = {}) }
+        capture("${name}_first_run_welcome_font200", fontScale = 2f) { FirstRun(OnboardingStep.WELCOME) }
+        capture("${name}_first_run_units_font200", fontScale = 2f) { FirstRun(OnboardingStep.UNITS) }
+        capture("${name}_settings_font200", fontScale = 2f) { SettingsScreen(onBack = {}, actions = SettingsActions()) }
+        capture("${name}_about_font200", fontScale = 2f) { AboutScreen(versionName = "1.0.0", versionCode = 1, onBack = {}) }
+        capture("${name}_library_empty_font200", fontScale = 2f) {
+            LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
+        }
+    }
+
+    @Composable
+    private fun FirstRun(step: OnboardingStep) {
+        OnboardingScreen(OnboardingUiState(step, UnitSystem.METRIC), onNext = {}, onBack = {}, onUnits = {}, onFinish = {})
     }
 
     @Composable
@@ -208,6 +262,9 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     }
 
     companion object {
+        /** Noon UTC, so the date reads the same in any time zone. */
+        private const val ACCEPTED_AT = 1793448000000L
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}, night={1}")
         fun params(): List<Array<Any>> =

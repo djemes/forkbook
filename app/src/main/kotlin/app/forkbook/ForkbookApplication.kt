@@ -1,6 +1,7 @@
 package app.forkbook
 
 import android.app.Application
+import android.content.Context
 import app.forkbook.core.data.nutrition.NutritionUpkeep
 import app.forkbook.core.data.secrets.SecretStore
 import dagger.Lazy
@@ -20,6 +21,9 @@ class ForkbookApplication : Application() {
 
     /** Lives as long as the process. Lazy injection keeps the database work off the main thread. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    // The app's own language on Android 10–12 (AppLanguage).
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onCreate() {
         super.onCreate()

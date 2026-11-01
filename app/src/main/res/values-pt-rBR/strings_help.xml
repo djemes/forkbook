@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="help_title">Ajuda</string>
+    <string name="help_search">Buscar na ajuda</string>
+    <string name="help_no_match">Nenhuma resposta para “%1$s”. Tente menos palavras ou outras.</string>
+    <string name="help_state_open">Resposta à mostra</string>
+    <string name="help_state_closed">Resposta escondida</string>
+    <string name="help_link">Ajuda</string>
+    <string name="help_link_description">Ajuda: %1$s</string>
+
+    <string name="help_topic_start">Primeiros passos</string>
+    <string name="help_topic_recipes">Adicionar receitas</string>
+    <string name="help_topic_nutrition">Nutrição</string>
+    <string name="help_topic_privacy">Privacidade</string>
+    <string name="help_topic_glossary">O que as palavras querem dizer</string>
+
+    <string name="help_q_start">Como eu começo?</string>
+    <string name="help_a_start">Toque em Nova receita na Biblioteca e escreva uma: um título, os ingredientes, um por linha, e os passos. Salve e abra a receita para ver a nutrição. O Forkbook liga cada ingrediente a um alimento sozinho. Quando não consegue, a receita mostra qual ingrediente precisa de um alimento.</string>
+    <string name="help_q_offline">O Forkbook funciona sem conexão?</string>
+    <string name="help_a_offline">Sim. A Biblioteca, a busca e a nutrição funcionam off-line, porque cerca de 13.000 alimentos ficam guardados no seu celular. Só o Buscar on-line, na escolha de alimentos, precisa de conexão.</string>
+
+    <string name="help_q_recipe_add">Como adiciono uma receita?</string>
+    <string name="help_a_recipe_add">Toque em Nova receita na Biblioteca. Só o título é obrigatório. Escreva cada ingrediente em uma linha, do jeito que você falaria (“2 xícaras de leite integral”), e o Forkbook calcula a quantidade. Use Adicionar grupo ou Adicionar seção para partes como “Para o molho”, e arraste a alça para mudar a ordem. Por enquanto, os ingredientes são entendidos em inglês.</string>
+    <string name="help_q_recipe_find">Como encontro uma receita de novo?</string>
+    <string name="help_a_recipe_find">Busque na Biblioteca pelo título ou por um ingrediente. Os filtros limitam por favoritas, tempo, origem, culinária, etiquetas e nutrição. Toque na estrela de uma receita para torná-la favorita.</string>
+    <string name="help_q_recipe_deleted">Dá para recuperar uma receita excluída?</string>
+    <string name="help_a_recipe_deleted">Sim, por alguns segundos: toque em Desfazer na mensagem que aparece depois de excluir. Quando a mensagem some, a receita se foi.</string>
+    <string name="help_q_recipe_photo">Por que minha foto não foi adicionada?</string>
+    <string name="help_a_recipe_photo">A foto pode estar danificada ou em um formato que este celular não lê: tente outra. “Nenhum app de câmera encontrado” quer dizer que nada no celular consegue tirar uma foto para o Forkbook, então use Escolher foto.</string>
+
+    <string name="help_q_nutrition_where">De onde vêm os números de nutrição?</string>
+    <string name="help_a_nutrition_where">De bancos de alimentos: dados do USDA guardados no seu celular e, quando você busca on-line, o USDA FoodData Central e o Open Food Facts. O Forkbook soma o alimento e a quantidade de cada ingrediente. A IA nunca inventa um número de nutrição.</string>
+    <string name="help_q_nutrition_status">O que querem dizer Calculado, Parcial, Informado pela fonte e Indisponível?</string>
+    <string name="help_a_nutrition_status">Calculado: todo ingrediente contado tem alimento e peso. Parcial: alguns não têm, então os números são mínimos e aparecem como “pelo menos”. Informado pela fonte: os números vieram com a receita, e o Forkbook não os conferiu. Indisponível: nada pôde ser contado ainda; aparece como “—”, nunca como 0.</string>
+    <string name="help_q_nutrition_fix">Um ingrediente diz “Escolha um alimento” ou “Adicione um peso”. O que eu faço?</string>
+    <string name="help_a_nutrition_fix">Toque no ingrediente na página da receita. “Escolha um alimento” quer dizer que o Forkbook não achou um bom par: escolha um da lista ou busque. “Adicione um peso” quer dizer que ele não sabe quanto pesa essa quantidade: digite os gramas. O Forkbook lembra da sua escolha para esse ingrediente.</string>
+    <string name="help_q_nutrition_accuracy">A nutrição é precisa?</string>
+    <string name="help_a_nutrition_accuracy">É uma boa estimativa, não um exame de laboratório. Os alimentos variam em relação ao banco de dados, e o cozimento muda os pesos. Pesar os ingredientes é o que mais ajuda. Não confie nela para alergias ou uma condição médica.</string>
+    <string name="help_q_search_failed">A busca on-line de alimentos não funcionou</string>
+    <string name="help_a_search_failed">Os alimentos no seu celular sempre funcionam. A busca on-line precisa de conexão, e a chave compartilhada gratuita tem um limite baixo, então pode parar por um tempo. Tente mais tarde, ou adicione sua própria chave gratuita em Configurações › Bancos de alimentos.</string>
+    <string name="help_q_usda_key">Preciso de uma chave do USDA?</string>
+    <string name="help_a_usda_key">Não. Ela só dá mais buscas on-line. Se o USDA recusou sua chave, provavelmente ela foi copiada pela metade: copie a chave inteira do e-mail de novo e cole em Configurações › Bancos de alimentos.</string>
+
+    <string name="help_q_privacy_data">O que o Forkbook sabe sobre mim?</string>
+    <string name="help_a_privacy_data">Só o que está no seu celular. O Forkbook não tem conta nem servidor, e não coleta nada. Suas receitas ficam aqui. As buscas que você faz on-line vão direto para o banco de alimentos buscado.</string>
+    <string name="help_q_privacy_keys">Minhas chaves de API estão seguras?</string>
+    <string name="help_a_privacy_keys">Elas ficam guardadas com criptografia, e mostrar ou copiar uma pede o desbloqueio do celular. Uma chave copiada sai da área de transferência depois de um minuto. Uma chave só é enviada para o serviço a que pertence.</string>
+
+    <string name="help_term_kcal">kcal</string>
+    <string name="help_def_kcal">Quilocaloria, a unidade de energia dos alimentos. É o que os rótulos costumam chamar de caloria.</string>
+    <string name="help_term_macros">Macros</string>
+    <string name="help_def_macros">Proteína, carboidratos e gordura: os três nutrientes que dão a maior parte da energia dos alimentos.</string>
+    <string name="help_term_serving">Porção</string>
+    <string name="help_def_serving">Uma parte da receita. A nutrição por porção é a receita inteira dividida pelo número de porções.</string>
+    <string name="help_term_dv">%VD</string>
+    <string name="help_def_dv">Percentual do Valor Diário: quanto da quantidade de um dia típico um alimento dá, como nos rótulos.</string>
+</resources>

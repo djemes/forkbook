@@ -1,0 +1,56 @@
+package app.forkbook.ui.legal
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLocale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forkbook.R
+import app.forkbook.core.model.AgreementAcceptance
+import app.forkbook.ui.settings.SettingsScaffold
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+@Composable
+fun TermsRoute(onBack: () -> Unit, viewModel: TermsViewModel = hiltViewModel()) {
+    val accepted by viewModel.accepted.collectAsStateWithLifecycle()
+    TermsScreen(accepted, onBack)
+}
+
+/** Settings › About › Terms: the current text, and which version was accepted on this phone and when. */
+@Composable
+fun TermsScreen(accepted: AgreementAcceptance?, onBack: () -> Unit) {
+    val locale = LocalLocale.current.platformLocale
+    val dateFormat = remember(locale) { DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale) }
+    SettingsScaffold(title = stringResource(R.string.about_terms), onBack = onBack) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Text(
+                accepted?.let {
+                    stringResource(R.string.terms_accepted, it.version, dateFormat.format(Instant.ofEpochMilli(it.acceptedAt).atZone(ZoneId.systemDefault())))
+                } ?: stringResource(R.string.terms_not_accepted),
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 16.dp),
+            )
+            LegalDocumentView(LegalTexts.terms, Modifier.padding(bottom = 24.dp))
+        }
+    }
+}
+
+/** Settings › About › Privacy policy, from resources so it opens offline. */
+@Composable
+fun PrivacyPolicyScreen(onBack: () -> Unit) {
+    SettingsScaffold(title = stringResource(R.string.about_privacy_policy), onBack = onBack) {
+        LegalDocumentView(LegalTexts.privacy, Modifier.padding(horizontal = 16.dp, vertical = 8.dp).padding(bottom = 24.dp))
+    }
+}
