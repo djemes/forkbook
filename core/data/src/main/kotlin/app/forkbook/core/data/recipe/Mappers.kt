@@ -48,6 +48,8 @@ internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     kcalPerServing = summary?.kcalPerServing,
     proteinGPerServing = summary?.proteinGPerServing,
     nutritionStatus = summary?.status,
+    servingsEstimated = servingsEstimated,
+    preferredServings = preferredServings,
 )
 
 internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: List<StepEntity>, tags: List<TagEntity>) = Recipe(
@@ -56,6 +58,8 @@ internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: Li
     description = description,
     coverImagePath = coverImagePath,
     servings = servings,
+    servingsEstimated = servingsEstimated,
+    preferredServings = preferredServings,
     yieldText = yieldText,
     prepMin = prepMin,
     cookMin = cookMin,

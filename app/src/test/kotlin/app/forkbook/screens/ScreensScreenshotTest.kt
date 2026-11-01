@@ -25,6 +25,7 @@ import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.settings.Appearance
 import app.forkbook.core.data.settings.CookingSettings
 import app.forkbook.core.data.settings.NotificationSettings
+import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.model.AgreementAcceptance
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
@@ -36,6 +37,7 @@ import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.NutritionFilters
+import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Tag
@@ -233,6 +235,24 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     @Test fun foodDatabasesNoKey() = capture("${name}_food_databases_no_key") { FoodDatabasesScreen(foodDatabasesNoKey, FoodDatabasesActions()) }
 
     /** NFR-7: the most-read screen at 200 % text. Phone only; the layout question is width. */
+    /** The servings slider at 8 on a recipe for 4 (Phase 4.6): changed lines keep their original, and a default can be saved. */
+    private fun scaledDetail(recipe: Recipe = SampleRecipes.curry) = DetailUiState(
+        loaded = true,
+        recipe = recipe,
+        chosenServings = 8.0,
+        lines = recipe.ingredients.associate { it.id to CookingLines.line(it, 2.0, UnitSystem.AS_WRITTEN) },
+    )
+
+    @Test fun recipeDetailScaled() = capture("${name}_detail_scaled") { RecipeDetailScreen(scaledDetail(), DetailActions(onBack = {})) }
+
+    /** Scaled, with servings the source didn't give, at 200 % text: the slider's headline wraps beside Custom…. */
+    @Test fun recipeDetailScaledLargeText() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_detail_scaled_font200", fontScale = 2f) {
+            RecipeDetailScreen(scaledDetail(SampleRecipes.curry.copy(servingsEstimated = true)), DetailActions(onBack = {}))
+        }
+    }
+
     @Test fun recipeDetailLargeText() {
         if (size != ScreenSize.PHONE) return
         capture("${name}_detail_font200", fontScale = 2f) {

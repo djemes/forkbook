@@ -43,7 +43,8 @@ data class NutritionView(
     }
 
     companion object {
-        fun build(recipe: Recipe, foods: Map<String, Food>, result: NutritionCalculator.Result): NutritionView {
+        /** [scale] is how much of the recipe is shown (Phase 4.6): each line's weight follows it, as the line's text does. */
+        fun build(recipe: Recipe, foods: Map<String, Food>, result: NutritionCalculator.Result, scale: Double = 1.0): NutritionView {
             val lines = recipe.ingredients.associate { ing ->
                 val food = ing.foodId?.let { foods[it] }
                 val state = when {
@@ -52,7 +53,7 @@ data class NutritionView(
                     ing.grams == null -> LineState.NEEDS_AMOUNT
                     else -> LineState.MATCHED
                 }
-                ing.id to LineNutrition(state, food?.name, food?.source, ing.grams, ing.gramsSource)
+                ing.id to LineNutrition(state, food?.name, food?.source, ing.grams?.times(scale), ing.gramsSource)
             }
             val missing = recipe.ingredients.firstOrNull { lines[it.id]?.state in setOf(LineState.NEEDS_FOOD, LineState.NEEDS_AMOUNT) }?.id
             return NutritionView(result, lines, missing, stated(recipe.statedNutritionJson))

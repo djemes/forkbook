@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,10 +20,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.model.GramsSource
-import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientUnit
 import app.forkbook.core.model.NutritionStatus
+import app.forkbook.ui.common.ServingsSlider
+import app.forkbook.ui.cooking.cookingLineText
 import app.forkbook.ui.nutrition.LineNutrition
 import app.forkbook.ui.nutrition.LineState
 import app.forkbook.ui.nutrition.NutrientText
@@ -48,10 +50,19 @@ internal fun NutritionSummary(view: NutritionView) {
     }
 }
 
+/**
+ * The ingredients at the servings the slider shows (Phase 4.6). A line the slider changed shows the recipe's own words
+ * under it, as cooking mode does (CK-8); the stored text never changes (rule 13).
+ */
 @Composable
-internal fun Ingredients(ingredients: List<Ingredient>, lines: Map<String, LineNutrition>?, onChooseFood: (String) -> Unit) {
+internal fun Ingredients(state: DetailUiState, actions: DetailActions) {
+    val recipe = state.recipe ?: return
+    val ingredients = recipe.ingredients
+    val lines = state.nutrition?.lines
+    val onChooseFood = actions.onChooseFood
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         SectionTitle(stringResource(R.string.recipe_ingredients))
+        if (ingredients.isNotEmpty()) ServingsControls(state, actions)
         if (ingredients.isEmpty()) Placeholder(stringResource(R.string.recipe_no_ingredients))
         var group: String? = null
         ingredients.forEach { ingredient ->
@@ -78,11 +89,36 @@ internal fun Ingredients(ingredients: List<Ingredient>, lines: Map<String, LineN
             ) {
                 Text(stringResource(R.string.ingredient_bullet), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                 Column {
-                    Text(ingredient.originalText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    val shown = state.lines[ingredient.id]?.takeIf { it.changed }
+                    if (shown != null) {
+                        Text(cookingLineText(shown), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            stringResource(R.string.cooking_as_written, shown.original),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(ingredient.originalText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    }
                     line?.let { MatchLine(it) }
                 }
             }
         }
+    }
+}
+
+/** The slider, "Save as default servings" when it applies, and the note a scaled recipe needs. */
+@Composable
+private fun ServingsControls(state: DetailUiState, actions: DetailActions) {
+    val recipe = state.recipe ?: return
+    ServingsSlider(state.servings, recipe.servings, actions.onServings)
+    if (state.canSaveDefault) {
+        TextButton(onClick = actions.onSaveDefaultServings, modifier = Modifier.heightIn(min = MIN_TOUCH_HEIGHT)) {
+            Text(stringResource(R.string.servings_save_default))
+        }
+    }
+    if (state.scaled) {
+        Text(stringResource(R.string.cooking_scaled_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

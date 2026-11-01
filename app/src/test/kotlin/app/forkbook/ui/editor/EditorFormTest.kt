@@ -71,6 +71,18 @@ class EditorFormTest {
         assertThat(form.copy(servings = "1.5").toRecipe(recipe, ptBr, newId).servings).isEqualTo(1.5)
     }
 
+    @Test fun blankServingsAreFourAsAnEstimateUntilTyped() {
+        val blank = EditorForm(title = "Soup", servings = "").toRecipe(recipe, en, newId)
+        assertThat(blank.servings).isEqualTo(Recipe.ESTIMATED_SERVINGS)
+        assertThat(blank.servingsEstimated).isTrue()
+        // An estimated recipe opens with the field empty, so saving again keeps the mark.
+        assertThat(EditorForm.from(blank, en, newId).servings).isEmpty()
+        val typed = EditorForm.from(blank, en, newId).copy(servings = "4").toRecipe(blank, en, newId)
+        assertThat(typed.servingsEstimated).isFalse()
+        // The saved default is a preference, not the recipe: the editor keeps it.
+        assertThat(EditorForm.from(recipe.copy(preferredServings = 2.0), en, newId).toRecipe(recipe.copy(preferredServings = 2.0), en, newId).preferredServings).isEqualTo(2.0)
+    }
+
     @Test fun errorsNameEachBadField() {
         val bad = EditorForm(title = " ", servings = "0", prep = "ten", cook = "-5", total = "1.5")
         assertThat(bad.errors(en)).containsExactly(

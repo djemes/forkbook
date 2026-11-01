@@ -10,8 +10,6 @@
     <string name="cooking_next">Próximo</string>
     <string name="cooking_start_steps">Começar</string>
     <string name="cooking_to_finish">Finalizar</string>
-    <string name="cooking_servings_less">Menos porções</string>
-    <string name="cooking_servings_more">Mais porções</string>
     <string name="cooking_scaled_note">Os tempos de cozimento e o tamanho das panelas podem precisar de ajuste.</string>
     <string name="cooking_needed">Você vai precisar de: %1$s</string>
     <string name="cooking_needed_item">%1$s: %2$s</string>
@@ -123,4 +121,18 @@
 
     <string name="nset_open_system">Abrir configurações do Android</string>
     <string name="timer_cancelled">“%1$s” cancelado</string>
+
+    <string name="servings_slider_label">Porções</string>
+    <string name="servings_custom">Outro…</string>
+    <string name="servings_custom_label">Outro número de porções</string>
+    <string name="servings_headline_scaled">%1$s · %2$s</string>
+    <string name="servings_reset">Voltar às porções da receita</string>
+    <string name="servings_jump">Mudar para %1$s</string>
+    <string name="servings_custom_title">Outro número de porções</string>
+    <string name="servings_custom_hint">Por exemplo 2 ou 2,5</string>
+    <string name="servings_custom_range">De %1$s a %2$s</string>
+    <string name="servings_custom_ok">OK</string>
+    <string name="servings_save_default">Salvar como porções padrão</string>
+    <string name="servings_default_saved">Esta receita agora abre com %1$s</string>
+    <string name="servings_estimate">≈ estimativa</string>
 </resources>

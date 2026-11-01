@@ -10,6 +10,10 @@ data class Recipe(
     val description: String? = null,
     val coverImagePath: String? = null,
     val servings: Double = 1.0,
+    /** [servings] is a guess ([ESTIMATED_SERVINGS]) because the source didn't say. Only the editor clears it. */
+    val servingsEstimated: Boolean = false,
+    /** "Save as default servings": the recipe page and cooking mode open at this. Null is [servings]. The text stays as written. */
+    val preferredServings: Double? = null,
     val yieldText: String? = null,
     val prepMin: Int? = null,
     val cookMin: Int? = null,
@@ -39,7 +43,15 @@ data class Recipe(
     val ingredients: List<Ingredient> = emptyList(),
     val steps: List<Step> = emptyList(),
     val tags: List<Tag> = emptyList(),
-)
+) {
+    /** Where the recipe page and cooking mode open. */
+    val openingServings: Double get() = preferredServings ?: servings
+
+    companion object {
+        /** What a recipe makes when nobody says: a family meal, marked as an estimate (owner, 2026-11-01). */
+        const val ESTIMATED_SERVINGS = 4.0
+    }
+}
 
 /** Where a recipe was taken from. All fields are optional. */
 data class RecipeSource(

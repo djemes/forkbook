@@ -23,7 +23,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 4,
+    version = 5,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -96,8 +96,19 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v5 (Phase 4.6, servings on the recipe page): whether a recipe's servings are a guess, and the user's own number
+     * from "Save as default servings". Existing recipes keep their servings as stated and have no preferred number.
+     */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `servingsEstimated` INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `preferredServings` REAL DEFAULT NULL")
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */

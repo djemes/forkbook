@@ -59,7 +59,7 @@
     <string name="review_from_unknown">Do que você colou</string>
     <string name="review_found_from">Encontrada a partir de %1$s</string>
     <string name="review_gap_title">Título não encontrado. Dê um título para salvar.</string>
-    <string name="review_gap_servings">Porções não encontradas. Defina para calcular a nutrição por porção.</string>
+    <string name="review_gap_servings">Porções não encontradas, então ficou 4 como estimativa. Mude se souber.</string>
     <string name="review_gap_ingredients">Ingredientes não encontrados.</string>
     <string name="review_gap_steps">Passos não encontrados.</string>
     <string name="review_gap_time">Tempo de preparo não encontrado.</string>

@@ -11,8 +11,6 @@
     <string name="cooking_next">Next</string>
     <string name="cooking_start_steps">Start</string>
     <string name="cooking_to_finish">Finish</string>
-    <string name="cooking_servings_less">Fewer servings</string>
-    <string name="cooking_servings_more">More servings</string>
     <string name="cooking_scaled_note">Cook times and pan sizes may need adjusting.</string>
     <string name="cooking_needed">You\'ll need: %1$s</string>
     <string name="cooking_needed_item">%1$s %2$s</string>
@@ -118,4 +116,24 @@
 
     <string name="nset_open_system">Open Android settings</string>
     <string name="timer_cancelled">Cancelled “%1$s”</string>
+
+    <!-- Servings slider on the recipe page and in cooking mode (Phase 4.6), in Forkcast's portion-slider style. -->
+    <string name="servings_slider_label">Servings</string>
+    <string name="servings_custom">Custom…</string>
+    <string name="servings_custom_label">Custom number of servings</string>
+    <!-- %1$s is e.g. "6 servings", %2$s how much of the recipe that is, e.g. "1½×". -->
+    <string name="servings_headline_scaled">%1$s · %2$s</string>
+    <string name="servings_reset">Back to the recipe’s servings</string>
+    <!-- %1$s is e.g. "6 servings". -->
+    <string name="servings_jump">Set to %1$s</string>
+    <string name="servings_custom_title">Custom servings</string>
+    <string name="servings_custom_hint">For example 2 or 2.5</string>
+    <!-- %1$s and %2$s are the smallest and largest numbers allowed. -->
+    <string name="servings_custom_range">From %1$s to %2$s</string>
+    <string name="servings_custom_ok">OK</string>
+    <string name="servings_save_default">Save as default servings</string>
+    <!-- Snackbar after Save as default servings; %1$s is e.g. "2 servings". -->
+    <string name="servings_default_saved">This recipe opens at %1$s now</string>
+    <!-- Next to servings the source didn't give, set to 4 for now. -->
+    <string name="servings_estimate">≈ estimate</string>
 </resources>

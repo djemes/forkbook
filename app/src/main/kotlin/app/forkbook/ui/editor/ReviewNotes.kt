@@ -64,7 +64,6 @@ data class ReviewState(
 /** Between what an import found and a recipe. Provenance goes with it: the origin, the source, the source's own nutrition. */
 object DraftRecipes {
 
-    private const val DEFAULT_SERVINGS = 1.0
 
     /** [foundFromLine] turns the post that led here into a line for the notes. */
     fun toRecipe(draft: RecipeDraft, foundFromLine: (String) -> String): Recipe {
@@ -74,7 +73,8 @@ object DraftRecipes {
             title = draft.title.orEmpty(),
             description = draft.description,
             coverImagePath = draft.coverPath,
-            servings = draft.servings ?: DEFAULT_SERVINGS,
+            servings = draft.servings ?: Recipe.ESTIMATED_SERVINGS,
+            servingsEstimated = draft.servings == null,
             yieldText = draft.yieldText,
             prepMin = draft.prepMin,
             cookMin = draft.cookMin,
@@ -96,7 +96,7 @@ object DraftRecipes {
         title = recipe.title.ifBlank { null },
         description = recipe.description,
         coverPath = recipe.coverImagePath,
-        servings = recipe.servings,
+        servings = recipe.servings.takeUnless { recipe.servingsEstimated },
         yieldText = recipe.yieldText,
         prepMin = recipe.prepMin,
         cookMin = recipe.cookMin,

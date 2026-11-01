@@ -120,7 +120,8 @@ class RecipeEditorViewModel @Inject constructor(
     /** The review screen is this form, filled from the import. Nothing is a recipe until Save. */
     private suspend fun loadDraft(job: String, draft: RecipeDraft, locale: Locale, foundFromLine: (String) -> String) {
         base = DraftRecipes.toRecipe(draft, foundFromLine)
-        val form = EditorForm.from(base, locale, ::newRecipeId).let { if (draft.servings == null) it.copy(servings = "") else it }
+        // Servings the import didn't find are an estimate, so the field starts empty with 4 as its hint.
+        val form = EditorForm.from(base, locale, ::newRecipeId)
         _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = ReviewState.of(job, draft, duplicates.find(draft)))
     }
 
