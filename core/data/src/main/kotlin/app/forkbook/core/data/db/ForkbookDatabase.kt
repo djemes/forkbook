@@ -12,6 +12,7 @@ import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TimerState
 
 /**
  * The user database, `forkbook.db`. The bundled food database is a separate file (CLAUDE.md rule 8).
@@ -19,7 +20,7 @@ import app.forkbook.core.model.TagKind
  * destructive fallback.
  */
 @Database(
-    version = 2,
+    version = 3,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -30,13 +31,16 @@ import app.forkbook.core.model.TagKind
         FoodCacheEntity::class,
         RecipeFtsEntity::class,
         MatchMemoryEntity::class,
+        KitchenTimerEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class, NutritionConverters::class)
+@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
 
     abstract fun nutritionDao(): NutritionDao
+
+    abstract fun timerDao(): TimerDao
 
     companion object {
         const val FILE_NAME = "forkbook.db"
@@ -61,8 +65,20 @@ object ForkbookMigrations {
         }
     }
 
+    /** v3 (Phase 3, timers): `kitchen_timer`, so timers survive the app being killed and the phone restarting. */
+    val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `kitchen_timer` (`id` TEXT NOT NULL, `label` TEXT NOT NULL, `recipeId` TEXT, " +
+                    "`stepIndex` INTEGER, `durationMs` INTEGER NOT NULL, `endsAt` INTEGER, `remainingMs` INTEGER, " +
+                    "`state` TEXT NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_kitchen_timer_state` ON `kitchen_timer` (`state`)")
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */
@@ -93,4 +109,11 @@ class NutritionConverters {
     @TypeConverter fun fromNutritionStatus(value: NutritionStatus?): String? = value?.name
 
     @TypeConverter fun toNutritionStatus(value: String?): NutritionStatus? = NutritionStatus.entries.firstOrNull { it.name == value }
+}
+
+/** Timer states (v3), stored by name like the rest. An unknown name reads as finished, which rings nothing. */
+class TimerConverters {
+    @TypeConverter fun fromTimerState(value: TimerState): String = value.name
+
+    @TypeConverter fun toTimerState(value: String): TimerState = TimerState.entries.firstOrNull { it.name == value } ?: TimerState.DONE
 }

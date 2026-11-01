@@ -2,6 +2,7 @@ package app.forkbook
 
 import android.app.Application
 import android.content.Context
+import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.nutrition.NutritionUpkeep
 import app.forkbook.core.data.secrets.SecretStore
 import dagger.Lazy
@@ -27,6 +28,7 @@ class ForkbookApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        Channel.createAll(this)
         appScope.launch { secrets.get().refresh() }
         appScope.launch { nutritionUpkeep.get().calculateMissing() }
     }

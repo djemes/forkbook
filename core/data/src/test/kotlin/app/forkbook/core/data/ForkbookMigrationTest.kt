@@ -81,6 +81,28 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v2 → v3 adds an empty `kitchen_timer` and keeps every row. */
+    @Test fun migrate2To3() {
+        helper.createDatabase(DB, 2).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt, timesCooked)
+                VALUES ('r1', 'Old soup', 2.0, 0, 'MANUAL', 0, 0, 0, 10, 10, 3)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 3, true, ForkbookMigrations.MIGRATION_2_3).use { db ->
+            db.query("SELECT timesCooked FROM recipe WHERE id = 'r1'").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getInt(0)).isEqualTo(3)
+            }
+            db.query("SELECT COUNT(*) FROM kitchen_timer").use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()

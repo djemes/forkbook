@@ -22,7 +22,9 @@ class ManifestPrivacyTest {
 
     /** The merged manifest asks for exactly what the policy's permissions list names. */
     @Test fun privacyPolicyExplainsEveryPermission() {
-        assertThat(LegalTexts.permissions.values.flatten()).containsExactlyElementsIn(requested())
+        // SCHEDULE_EXACT_ALARM is declared for Android 12 only, so at this test's Android level it isn't requested.
+        val named = LegalTexts.permissions.values.flatten() - "android.permission.SCHEDULE_EXACT_ALARM"
+        assertThat(named).containsExactlyElementsIn(requested())
     }
 
     /** CLAUDE.md rule 9: Forkcast writes nutrition, so Forkbook never does. */
