@@ -30,7 +30,17 @@ class ShareActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val text = intent?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        take(intent)
+    }
+
+    // A second share arriving before the first has finished comes here, not to onCreate.
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        take(intent)
+    }
+
+    private fun take(shared: Intent?) {
+        val text = shared?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
         lifecycleScope.launch {
             val needsAgreement = Agreement.needsAcceptance(consent.agreement.first()?.version)
             when {

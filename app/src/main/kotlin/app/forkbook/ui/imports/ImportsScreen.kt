@@ -6,6 +6,8 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -16,6 +18,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
@@ -120,6 +123,7 @@ fun ImportsScreen(jobs: List<ImportJob>?, onBack: () -> Unit, actions: ImportAct
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ImportCard(job: ImportJob, actions: ImportActions) {
     val stage = ImportStage.of(job)
@@ -141,19 +145,23 @@ private fun ImportCard(job: ImportJob, actions: ImportActions) {
             }
             Text(words.body, style = MaterialTheme.typography.bodyMedium)
             if (stage == ImportStage.Working) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Details(job)
-            when (stage) {
-                ImportStage.Ready -> Wide(R.string.imports_review, primary = true) { actions.onReview(job.id) }
-                is ImportStage.Failed, is ImportStage.NeedsText -> {
-                    val problem = (stage as? ImportStage.Failed)?.problem ?: (stage as ImportStage.NeedsText).problem
-                    Fixes(job, problem, actions, onPaste = { paste = true }, onOpen = { uri.openUri(job.input) }, onSearch = { uri.openUri(fullRecipeSearch(job)) })
-                    HelpLink(problem.help(), color = content)
+            val problem = (stage as? ImportStage.Failed)?.problem ?: (stage as? ImportStage.NeedsText)?.problem
+            if (stage == ImportStage.Ready) Wide(R.string.imports_review, primary = true) { actions.onReview(job.id) }
+            problem?.let {
+                Fixes(job, it, actions, onPaste = { paste = true }, onOpen = { uri.openUri(job.input) }, onSearch = { uri.openUri(fullRecipeSearch(job)) })
+            }
+            var details by rememberSaveable { mutableStateOf(false) }
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = { details = !details }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.imports_details), color = content)
                 }
-                else -> Unit
+                problem?.let { HelpLink(it.help(), color = content) }
+                TextButton(onClick = { actions.onDiscard(job.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.imports_discard), color = content)
+                }
             }
-            TextButton(onClick = { actions.onDiscard(job.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(stringResource(R.string.imports_discard), color = content)
-            }
+            // The link or the start of the text, for troubleshooting.
+            if (details) Text(job.input, style = MaterialTheme.typography.bodySmall, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         }
     }
     if (paste) {
@@ -178,11 +186,15 @@ private fun Fixes(job: ImportJob, problem: ImportProblem, actions: ImportActions
             Wide(R.string.imports_open_post, onClick = onOpen)
         }
         ImportProblem.POST_HAS_NO_RECIPE -> {
-            Wide(R.string.imports_find_full_recipe, primary = true) {
-                onSearch()
-                actions.onFindFullRecipe(job.id)
+            // A post with no words of its own gives a search nothing to go on.
+            val searchable = job.draft?.title != null || job.draft?.author != null
+            if (searchable) {
+                Wide(R.string.imports_find_full_recipe, primary = true) {
+                    onSearch()
+                    actions.onFindFullRecipe(job.id)
+                }
             }
-            Wide(R.string.imports_paste_recipe, onClick = onPaste)
+            Wide(R.string.imports_paste_recipe, primary = !searchable, onClick = onPaste)
             Wide(R.string.imports_use_whats_there) { actions.onUseWhatsThere(job.id) }
         }
         ImportProblem.UNREACHABLE, ImportProblem.REFUSED -> {
@@ -203,19 +215,10 @@ private fun Wide(@StringRes label: Int, primary: Boolean = false, onClick: () ->
     if (primary) {
         Button(onClick = onClick, modifier = modifier) { Text(stringResource(label)) }
     } else {
-        OutlinedButton(onClick = onClick, modifier = modifier) { Text(stringResource(label)) }
-    }
-}
-
-/** The link or the start of the text, under a "Details" that opens, for troubleshooting. */
-@Composable
-private fun Details(job: ImportJob) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) {
-        Text(stringResource(R.string.imports_details), color = LocalContentColor.current)
-    }
-    if (open) {
-        Text(job.input, style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis)
+        // The card's text color: the outline's default is too faint on the error container.
+        OutlinedButton(onClick = onClick, colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current), modifier = modifier) {
+            Text(stringResource(label))
+        }
     }
 }
 
@@ -256,6 +259,7 @@ internal fun fullRecipeSearch(job: ImportJob): String {
 }
 
 private const val RECIPE_WORD = "recipe"
+private const val DETAIL_LINES = 6
 private val CORNER = 20.dp
 
 /** One place for outside addresses (CLAUDE.md, "the same goes for guide URLs"). */
