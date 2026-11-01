@@ -1,7 +1,6 @@
 package app.forkbook.ui.detail
 
 import android.content.Context
-import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -56,8 +55,7 @@ class RecipeDetailViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) =
-        RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, record, saved)
+    private fun viewModel() = RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, record)
 
     private val record by lazy { CookingRecord(db) { 0L } }
 
@@ -211,12 +209,13 @@ class RecipeDetailViewModelTest {
         }
     }
 
-    @Test fun `the chosen servings survive in saved state`() = runTest {
+    @Test fun `the slider stays in range`() = runTest {
         repos.recipes.save(recipe)
-        val saved = SavedStateHandle()
-        viewModel(saved).servings.set(3.0)
-        viewModel(saved).state.test {
-            assertThat(await { it.recipe != null }.servings).isEqualTo(3.0)
+        val vm = viewModel()
+        vm.state.test {
+            await { it.recipe != null }
+            vm.servings.set(10_000.0)
+            assertThat(await { it.chosenServings != null }.servings).isEqualTo(500.0)
             cancelAndIgnoreRemainingEvents()
         }
     }

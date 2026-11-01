@@ -1,6 +1,5 @@
 package app.forkbook.ui.detail
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.nutrition.FoodRepository
@@ -83,7 +82,6 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val foods: FoodRepository,
     private val settings: SettingsRepository,
     record: CookingRecord,
-    savedState: SavedStateHandle,
 ) : ViewModel() {
 
     private val basis = MutableStateFlow(NutritionBasis.SERVING)
@@ -101,7 +99,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
     }
 
     /** The slider and "Save as default servings" (Phase 4.6). */
-    val servings = PageServings(savedState, viewModelScope, record, { state.value.recipe to state.value.servings }) {
+    val servings = PageServings(viewModelScope, record, { state.value.recipe to state.value.servings }) {
         eventChannel.send(DetailEvent.DefaultServingsSaved(it))
     }
 

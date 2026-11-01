@@ -6,6 +6,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -20,6 +23,9 @@ import kotlinx.coroutines.launch
 fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: (String) -> Unit, onStartCooking: (Double) -> Unit) {
     val viewModel = hiltViewModel<RecipeDetailViewModel, RecipeDetailViewModel.Factory>(key = id) { it.create(id) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The slider's number goes with the page, so it survives process death too (PageServings says why it's kept here).
+    var savedServings by rememberSaveable(id) { mutableStateOf<Double?>(null) }
+    LaunchedEffect(viewModel) { savedServings?.let(viewModel.servings::set) }
     val resources = LocalResources.current
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
@@ -56,7 +62,10 @@ fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onD
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onDelete = onDelete,
             onBasis = viewModel::setBasis,
-            onServings = viewModel.servings::set,
+            onServings = {
+                viewModel.servings.set(it)
+                savedServings = it
+            },
             onSaveDefaultServings = { viewModel.servings.saveDefault() },
             onChooseFood = { viewModel.openPicker(it) },
             picker = PickerActions(
