@@ -11,7 +11,9 @@ import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.imports.DuplicateFinder
 import app.forkbook.core.data.imports.ImportIntake
+import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
+import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.domain.EditorRow
@@ -54,7 +56,7 @@ class RecipeEditorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private val imports by lazy { ImportRepository(db, {}, { true }, CoverImageStore(context)) { 1_000L } }
+    private val imports by lazy { ImportRepository(db, {}, { true }, ImportNotifications(context, Notifier(context), repos.settings)) { 1_000L } }
 
     private fun viewModel(recipeId: String? = null, importJob: String? = null) = RecipeEditorViewModel(
         SavedStateHandle(
@@ -197,14 +199,21 @@ class RecipeEditorViewModelTest {
         assertThat(imports.job(job)!!.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
     }
 
-    @Test fun `Discard empties the entry`() = runTest {
+    @Test fun `Discard leaves the entry for Imports to discard, with Undo there`() = runTest {
         val job = importedJob()
         val vm = viewModel(importJob = job)
         vm.load(Locale.US)
         vm.state.first { it.loaded }
         vm.endReview(Locale.US, keep = false)
-        vm.events.first()
-        assertThat(imports.job(job)!!.status).isEqualTo(ImportStatus.DISCARDED)
+        assertThat(vm.events.first()).isEqualTo(EditorEvent.ImportDiscarded(job))
+    }
+
+    @Test fun `an old notification for an import already saved closes review`() = runTest {
+        val job = importedJob()
+        imports.markSaved(job, "r")
+        val vm = viewModel(importJob = job)
+        vm.load(Locale.US)
+        assertThat(vm.events.first()).isEqualTo(EditorEvent.Closed)
     }
 
     @Test fun `a recipe already in the Library is pointed out until the user imports anyway`() = runTest {

@@ -16,6 +16,7 @@ import app.forkbook.R
 import app.forkbook.ui.library.LibraryActions
 import app.forkbook.ui.library.LibraryScreen
 import app.forkbook.ui.library.LibraryUiState
+import app.forkbook.ui.settings.SettingsScreen
 import app.forkbook.ui.theme.ForkbookTheme
 import org.junit.Rule
 import org.junit.Test
@@ -35,13 +36,17 @@ class ShellNavigationTest {
 
     private fun openApp() = compose.setContent {
         ForkbookTheme {
-            ForkbookNavHost(startWithOnboarding = false) { nav ->
-                LibraryScreen(
-                    LibraryUiState(loaded = true),
-                    LibraryActions(onShopping = nav.shopping, onSettings = nav.settings),
-                    remember { SnackbarHostState() },
-                )
-            }
+            ForkbookNavHost(
+                startWithOnboarding = false,
+                settings = { actions, onBack -> SettingsScreen(onBack = onBack, actions = actions) },
+                home = { nav ->
+                    LibraryScreen(
+                        LibraryUiState(loaded = true),
+                        LibraryActions(onShopping = nav.shopping, onSettings = nav.settings),
+                        remember { SnackbarHostState() },
+                    )
+                },
+            )
         }
     }
 

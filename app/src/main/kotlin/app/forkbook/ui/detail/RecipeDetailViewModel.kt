@@ -50,6 +50,8 @@ data class DetailUiState(
 
 sealed interface DetailEvent {
     data class Duplicated(val id: String) : DetailEvent
+
+    data class Unfavorited(val title: String) : DetailEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -88,9 +90,13 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val eventChannel = Channel<DetailEvent>(Channel.BUFFERED)
     val events = eventChannel.receiveAsFlow()
 
+    /** Taking it out of the favorites offers Undo, as Forkcast does. */
     fun toggleFavorite() {
         val recipe = state.value.recipe ?: return
-        viewModelScope.launch { recipes.setFavorite(recipe.id, !recipe.isFavorite) }
+        viewModelScope.launch {
+            recipes.setFavorite(recipe.id, !recipe.isFavorite)
+            if (recipe.isFavorite) eventChannel.send(DetailEvent.Unfavorited(recipe.title))
+        }
     }
 
     /** [copyTitle] makes the copy's title from the original's, from a string resource. */

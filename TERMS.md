@@ -7,13 +7,13 @@ Effective date: October 31, 2026. Agreement version 1.
 - Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.
 - Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.
 - Your data stays on your phone. You are responsible for keeping your own copies.
-- Forkbook is free software provided “as is”, without warranty.
+- Forkbook is free, open-source software provided “as is”, without warranty.
 
 By tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don't agree, don't use Forkbook.
 
 ## 1. What Forkbook is
 
-Forkbook is a free app for keeping recipes and working out their nutrition from public food databases. It can look up foods online when you ask it to.
+Forkbook is a free, open-source app for keeping recipes and working out their nutrition from public food databases. It can look up foods online when you ask it to.
 
 ## 2. What Forkbook is not
 
@@ -44,7 +44,7 @@ Forkbook is a free app for keeping recipes and working out their nutrition from 
 
 Forkbook has no servers and no accounts, and the developer does not collect, receive, or store your data. Details are in the Privacy Policy, available in the app under Settings › About.
 
-## 7. Free software, no warranty
+## 7. Open-source software, no warranty
 
 Forkbook is provided free of charge under the GNU General Public License, version 3, with an additional permission for the Google libraries it uses. To the maximum extent permitted by law, Forkbook is provided “as is” and “as available”, without warranties of any kind, express or implied, including warranties of accuracy, fitness for a particular purpose, merchantability, and non-infringement. The developer doesn't guarantee that the app will be error-free, secure, or available, or that it will be updated or supported.
 

@@ -2,8 +2,10 @@ package app.forkbook
 
 import android.app.Application
 import android.content.Context
+import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.nutrition.NutritionUpkeep
@@ -23,6 +25,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var imports: Lazy<ImportRepository>
 
+    @Inject lateinit var discards: Lazy<ImportDiscards>
+
     @Inject lateinit var secrets: Lazy<SecretStore>
 
     @Inject lateinit var nutritionUpkeep: Lazy<NutritionUpkeep>
@@ -35,10 +39,18 @@ class ForkbookApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        if (BuildConfig.DEBUG) {
+            // Flags disk and network work on the main thread during development, as in Forkcast. Log only.
+            StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build())
+            StrictMode.setVmPolicy(StrictMode.VmPolicy.Builder().detectLeakedClosableObjects().penaltyLog().build())
+        }
         Channel.createAll(this)
         appScope.launch { secrets.get().refresh() }
         appScope.launch { nutritionUpkeep.get().calculateMissing() }
-        appScope.launch { imports.get().recover() }
+        appScope.launch {
+            discards.get().forgetDiscarded()
+            imports.get().recover()
+        }
     }
 
     override val workManagerConfiguration: Configuration

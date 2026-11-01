@@ -1,13 +1,24 @@
 package app.forkbook.core.data
 
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
+import android.content.ComponentName
+import android.content.Intent
+import android.content.IntentFilter
+import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.imports.DraftPictures
 import app.forkbook.core.data.imports.DuplicateFinder
+import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportPipeline
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.imports.ImportRunner
+import app.forkbook.core.data.notify.Channel
+import app.forkbook.core.data.notify.Notifier
+import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.core.importer.ImportPolicy
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
@@ -29,8 +40,11 @@ import io.ktor.http.headersOf
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import java.io.ByteArrayOutputStream
 
 /** The queue with the real database and pipeline, and a network the test answers for. Nothing leaves the machine. */
 @RunWith(AndroidJUnit4::class)
@@ -41,20 +55,41 @@ class ImportQueueTest {
     private val responses = mutableMapOf<String, Pair<Int, String>>()
     private val asked = mutableListOf<String>()
 
+    /** Runs while a page is being fetched. */
+    private var duringFetch: suspend () -> Unit = {}
+
     private val http = HttpClientFactory.create(
         "Test",
         MockEngine { request ->
             val url = request.url.toString().substringBefore('?')
             asked += url
+            duringFetch()
             val (status, body) = responses[url] ?: (HttpStatusCode.NotFound.value to "")
             respond(body, HttpStatusCode.fromValue(status), headersOf(HttpHeaders.ContentType, ContentType.Text.Html.toString()))
         },
     )
     private val pages = PageClient(http)
-    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, t.covers) { t.now }
+    private var foreground = false
+    private val notifier = object : Notifier(t.context) {
+        override fun appInForeground() = foreground
+    }
+    private val notifications = ImportNotifications(t.context, notifier, t.settings)
+    private val manager = shadowOf(t.context.getSystemService(NotificationManager::class.java))
+    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications) { t.now }
+    private val discards = ImportDiscards(t.db, { scheduled += it }, t.covers, notifications)
     private val intake = ImportIntake(t.db, { scheduled += it }, { online }) { t.now }
     private val pipeline = ImportPipeline(pages, SocialClient(http) { null })
-    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, ImportNotifications(t.context)) { t.now }
+    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications) { t.now }
+
+    @Before fun setUp() {
+        shadowOf(t.context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        Channel.createAll(t.context)
+        // Notifications open the app through its launcher entry, and this module has no activity of its own.
+        val launcher = ComponentName(t.context, "Launcher")
+        val packages = shadowOf(t.context.packageManager)
+        packages.addActivityIfNotPresent(launcher)
+        packages.addIntentFilterForActivity(launcher, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
+    }
 
     @After fun close() = t.close()
 
@@ -235,7 +270,7 @@ class ImportQueueTest {
         val b = intake.add("Two\nIngredients\n1 a\n2 b\nMethod\nMix these two together.")
         assertThat(queue.jobs.first()).hasSize(2)
         queue.markSaved(a, "r")
-        queue.discard(b)
+        discards.discard(b)
         assertThat(queue.jobs.first()).isEmpty()
         assertThat(queue.job(a)!!.resultRecipeId).isEqualTo("r")
     }
@@ -253,6 +288,96 @@ class ImportQueueTest {
         scheduled.clear()
         queue.recover()
         assertThat(scheduled).containsExactly(0L)
+    }
+
+    @Test fun aDiscardDuringTheFetchStaysDiscarded() = runTest {
+        responses["https://a.com/soup"] = 200 to recipePage
+        val id = intake.add("https://a.com/soup")
+        duringFetch = { discards.discard(id) }
+        runner.runDue()
+        assertThat(queue.job(id)!!.status).isEqualTo(ImportStatus.DISCARDED)
+        assertThat(queue.jobs.first()).isEmpty()
+    }
+
+    @Test fun undoOnDiscardBringsItAllBack() = runTest {
+        val id = intake.add("Soup\nIngredients\n1 cup lentils\n2 carrots\nMethod\nSimmer for 25 minutes.")
+        val before = queue.job(id)!!
+        val discarded = discards.discard(id)!!
+        assertThat(queue.jobs.first()).isEmpty()
+        discards.restore(discarded)
+        assertThat(queue.job(id)).isEqualTo(before)
+    }
+
+    @Test fun undoOnADiscardedQueuedLinkPutsItBackToWork() = runTest {
+        val id = intake.add("https://a.com/soup")
+        val discarded = discards.discard(id)!!
+        scheduled.clear()
+        discards.restore(discarded)
+        assertThat(queue.job(id)!!.status).isEqualTo(ImportStatus.QUEUED)
+        assertThat(scheduled).containsExactly(0L)
+    }
+
+    @Test fun whenTheUndoEndsNothingOfTheDraftStays() = runTest {
+        val png = ByteArrayOutputStream().also { Bitmap.createBitmap(4, 4, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val cover = t.covers.importBytes(png.toByteArray())
+        val id = intake.add("Soup, ask about it")
+        queue.saveDraft(id, queue.job(id)!!.draft!!.copy(coverPath = cover))
+        discards.discard(id)
+        assertThat(t.covers.file(cover).exists()).isTrue()
+        discards.forget(id)
+        assertThat(t.covers.file(cover).exists()).isFalse()
+        assertThat(queue.job(id)!!.draft).isNull()
+    }
+
+    @Test fun aDiscardTheAppClosedOnIsClearedAtTheNextStart() = runTest {
+        val id = intake.add("Soup, ask about it")
+        discards.discard(id)
+        discards.forgetDiscarded()
+        assertThat(queue.job(id)!!.draft).isNull()
+    }
+
+    @Test fun aReadyImportNotifiesAndOpensItsReview() = runTest {
+        responses["https://a.com/soup"] = 200 to recipePage
+        val id = intake.add("https://a.com/soup")
+        runner.runDue()
+        val posted = manager.activeNotifications.single { it.tag == id }.notification
+        assertThat(posted.channelId).isEqualTo(Channel.IMPORTS.id)
+        val intent = shadowOf(posted.contentIntent).savedIntent
+        assertThat(intent.getStringExtra(OpenExtra.NAME)).isEqualTo("review:$id")
+    }
+
+    @Test fun aFailureNotifiesAndOpensImports() = runTest {
+        responses["https://a.com/soup"] = 403 to ""
+        val id = intake.add("https://a.com/soup")
+        runner.runDue()
+        val posted = manager.activeNotifications.single { it.tag == id }.notification
+        assertThat(shadowOf(posted.contentIntent).savedIntent.getStringExtra(OpenExtra.NAME)).isEqualTo("import:$id")
+    }
+
+    @Test fun theSwitchTurnsImportNotificationsOff() = runTest {
+        t.settings.update { it.copy(notifications = it.notifications.copy(importsEnabled = false)) }
+        responses["https://a.com/soup"] = 200 to recipePage
+        val id = intake.add("https://a.com/soup")
+        runner.runDue()
+        assertThat(queue.job(id)!!.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+        assertThat(manager.activeNotifications).isEmpty()
+    }
+
+    @Test fun nothingShowsWhileTheAppIsOnScreen() = runTest {
+        foreground = true
+        responses["https://a.com/soup"] = 200 to recipePage
+        intake.add("https://a.com/soup")
+        runner.runDue()
+        assertThat(manager.activeNotifications).isEmpty()
+    }
+
+    @Test fun savingOrDiscardingClearsItsNotification() = runTest {
+        responses["https://a.com/soup"] = 200 to recipePage
+        val id = intake.add("https://a.com/soup")
+        runner.runDue()
+        assertThat(manager.activeNotifications).hasLength(1)
+        queue.markSaved(id, "r")
+        assertThat(manager.activeNotifications).isEmpty()
     }
 
     @Test fun findsWhatsAlreadyInTheLibrary() = runTest {

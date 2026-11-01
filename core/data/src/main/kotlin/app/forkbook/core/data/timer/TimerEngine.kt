@@ -3,6 +3,7 @@ package app.forkbook.core.data.timer
 import app.forkbook.core.data.Clock
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.KitchenTimerEntity
+import app.forkbook.core.data.db.TimerDao
 import app.forkbook.core.domain.timer.TimerRules
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.TimerState
@@ -37,7 +38,7 @@ class TimerEngine @Inject constructor(
         val timer = TimerRules.start(UUID.randomUUID().toString(), label, recipeId, stepIndex, durationMs, clock.now())
         dao.upsert(timer.toEntity())
         alarms.set(timer)
-        notifications.countdown(timer, titleOf(timer))
+        notifications.countdown(timer, dao.titleOf(timer))
         timer
     }
 
@@ -55,6 +56,13 @@ class TimerEngine @Inject constructor(
         alertNextRinging()
     }
 
+    /** Undo for [remove] on a running or paused timer: a time that passed meanwhile fires the alarm at once. */
+    suspend fun restore(timer: KitchenTimer) = lock.withLock {
+        dao.upsert(timer.toEntity())
+        if (timer.state == TimerState.RUNNING) alarms.set(timer)
+        notifications.countdown(timer, dao.titleOf(timer))
+    }
+
     /** Android's alarm went off. Runs from a receiver, with the app possibly dead until a moment ago. */
     suspend fun alarmFired(id: String) = lock.withLock {
         val before = dao.timer(id)?.toModel() ?: return@withLock
@@ -62,7 +70,7 @@ class TimerEngine @Inject constructor(
         if (after == before) return@withLock
         dao.upsert(after.toEntity())
         alarms.setRingOut(id, clock.now() + TimerRules.RING_LIMIT_MS)
-        notifications.ringing(after, titleOf(after))
+        notifications.ringing(after, dao.titleOf(after))
     }
 
     suspend fun ringOut(id: String) = lock.withLock {
@@ -70,7 +78,7 @@ class TimerEngine @Inject constructor(
         val after = TimerRules.quiet(before)
         if (after == before) return@withLock
         dao.upsert(after.toEntity())
-        notifications.finished(after, titleOf(after))
+        notifications.finished(after, dao.titleOf(after))
         alertNextRinging()
     }
 
@@ -89,10 +97,10 @@ class TimerEngine @Inject constructor(
             when (after.state) {
                 TimerState.RUNNING -> {
                     alarms.set(after)
-                    notifications.countdown(after, titleOf(after))
+                    notifications.countdown(after, dao.titleOf(after))
                 }
-                TimerState.PAUSED -> notifications.countdown(after, titleOf(after))
-                TimerState.DONE -> if (after != timer) notifications.finished(after, titleOf(after))
+                TimerState.PAUSED -> notifications.countdown(after, dao.titleOf(after))
+                TimerState.DONE -> if (after != timer) notifications.finished(after, dao.titleOf(after))
                 TimerState.RINGING -> Unit
             }
         }
@@ -107,22 +115,22 @@ class TimerEngine @Inject constructor(
         if (after.state == TimerState.RUNNING) alarms.set(after)
         // Cancelled first when it was ringing: the sound must stop, not wait for the update.
         if (before.state == TimerState.RINGING) notifications.cancel(id)
-        notifications.countdown(after, titleOf(after))
+        notifications.countdown(after, dao.titleOf(after))
         alertNextRinging()
     }
 
     /** Android plays one notification's sound at a time, so stopping one leaves any other ringing timer silent. */
     private suspend fun alertNextRinging() {
         val next = dao.all().firstOrNull { it.state == TimerState.RINGING }?.toModel() ?: return
-        notifications.ringing(next, titleOf(next))
+        notifications.ringing(next, dao.titleOf(next))
     }
-
-    private suspend fun titleOf(timer: KitchenTimer): String? = timer.recipeId?.let { dao.recipeTitle(it) }
 
     private companion object {
         const val ALARM_GRACE_MS = 30_000L
     }
 }
+
+private suspend fun TimerDao.titleOf(timer: KitchenTimer): String? = timer.recipeId?.let { recipeTitle(it) }
 
 internal fun KitchenTimerEntity.toModel() = KitchenTimer(id, label, recipeId, stepIndex, durationMs, endsAt, remainingMs, state)
 

@@ -38,6 +38,7 @@ fun RecipeEditorRoute(
     onSaved: (String) -> Unit,
     onClose: () -> Unit,
     onDelete: (String) -> Unit,
+    onDiscardImport: (String) -> Unit = {},
     onOpenRecipe: (String) -> Unit = {},
     viewModel: RecipeEditorViewModel = hiltViewModel(),
 ) {
@@ -65,6 +66,7 @@ fun RecipeEditorRoute(
             when (event) {
                 is EditorEvent.Saved -> leaving { onSaved(event.id) }
                 EditorEvent.Closed -> leaving(onClose)
+                is EditorEvent.ImportDiscarded -> leaving { onDiscardImport(event.jobId) }
                 is EditorEvent.Deleted -> leaving { onDelete(event.id) }
                 EditorEvent.CoverFailed -> snackbar.showError(resources.getString(R.string.editor_photo_failed), resources.getString(R.string.help_link)) {
                     openHelp(HelpEntry.RECIPE_PHOTO)

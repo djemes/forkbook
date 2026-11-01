@@ -3,6 +3,7 @@ package app.forkbook.ui.imports
 import android.content.ClipboardManager
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -25,17 +26,25 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -49,28 +58,55 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.forkbook.R
+import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportProblem
+import app.forkbook.ui.common.AppearIn
 import app.forkbook.ui.format.clockFormatter
 import app.forkbook.ui.format.formatEpoch
 import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.settings.SettingsScaffold
+import app.forkbook.ui.theme.Motion
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 import javax.inject.Inject
 
 @HiltViewModel
-class ImportsViewModel @Inject constructor(private val imports: ImportRepository) : ViewModel() {
+class ImportsViewModel @Inject constructor(private val imports: ImportRepository, private val discards: ImportDiscards) : ViewModel() {
     val jobs: StateFlow<List<ImportJob>?> = imports.jobs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    private val undo = MutableStateFlow<ImportJob?>(null)
+
+    /** An entry just discarded, while its Undo is offered. */
+    val pendingUndo: StateFlow<ImportJob?> = undo.asStateFlow()
 
     fun retry(id: String) = viewModelScope.launch { imports.retry(id) }
 
-    fun discard(id: String) = viewModelScope.launch { imports.discard(id) }
+    /** Off the page now, with Undo. A second discard ends the first one's Undo. */
+    fun discard(id: String) = viewModelScope.launch {
+        undo.value?.let { discards.forget(it.id) }
+        undo.value = discards.discard(id)
+    }
+
+    fun undoDiscard() = viewModelScope.launch {
+        val job = undo.value ?: return@launch
+        undo.value = null
+        discards.restore(job)
+    }
+
+    /** The Undo snackbar went away without Undo. */
+    fun undoExpired() = viewModelScope.launch {
+        val job = undo.value ?: return@launch
+        undo.value = null
+        discards.forget(job.id)
+    }
 
     fun provideText(id: String, text: String) = viewModelScope.launch { imports.provideText(id, text) }
 
@@ -93,12 +129,47 @@ data class ImportActions(
     val onFindFullRecipe: (String) -> Unit = {},
 )
 
+/** What review left for this page to say or do: "Saved to your Library", or a discard to offer Undo for. */
+data class ReviewResult(
+    val saved: Boolean = false,
+    val onSavedShown: () -> Unit = {},
+    val discard: String? = null,
+    val onDiscardHandled: () -> Unit = {},
+)
+
 @Composable
-fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, viewModel: ImportsViewModel = hiltViewModel()) {
+fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewResult = ReviewResult(), viewModel: ImportsViewModel = hiltViewModel()) {
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
+    val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(result.saved) {
+        if (!result.saved) return@LaunchedEffect
+        result.onSavedShown()
+        // Not in this effect: clearing the flag ends it, and the snackbar with it.
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.review_saved)) }
+    }
+    LaunchedEffect(result.discard) {
+        result.discard?.let {
+            viewModel.discard(it)
+            result.onDiscardHandled()
+        }
+    }
+    // Same as a Library delete: the snackbar stays a few seconds, then the discard is final.
+    LaunchedEffect(undo?.id) {
+        if (undo == null) return@LaunchedEffect
+        val shown = snackbar.showSnackbar(
+            message = resources.getString(R.string.imports_discarded),
+            actionLabel = resources.getString(R.string.action_undo),
+            duration = SnackbarDuration.Long,
+        )
+        if (shown == SnackbarResult.ActionPerformed) viewModel.undoDiscard() else viewModel.undoExpired()
+    }
     ImportsScreen(
         jobs = jobs,
         onBack = onBack,
+        snackbar = snackbar,
         actions = ImportActions(
             onReview = onReview,
             onRetry = { viewModel.retry(it) },
@@ -112,13 +183,18 @@ fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, viewModel: Impo
 
 /** The Imports queue (IMP-1): one status card per entry, Forkcast's way (planning/DESIGN.md §9). */
 @Composable
-fun ImportsScreen(jobs: List<ImportJob>?, onBack: () -> Unit, actions: ImportActions) {
-    SettingsScaffold(title = stringResource(R.string.imports_title), onBack = onBack) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+fun ImportsScreen(jobs: List<ImportJob>?, onBack: () -> Unit, actions: ImportActions, snackbar: SnackbarHostState? = null) {
+    SettingsScaffold(title = stringResource(R.string.imports_title), onBack = onBack, snackbarHostState = snackbar) {
+        Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(Motion.change()),
+        ) {
             if (jobs?.isEmpty() == true) {
                 Text(stringResource(R.string.imports_empty), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            jobs?.forEach { ImportCard(it, actions) }
+            // Cards here when the page opened just show; one added later, or brought back by Undo, fades and rises in.
+            val shownAtStart = remember(jobs == null) { jobs?.mapTo(HashSet()) { it.id }.orEmpty() }
+            jobs?.forEach { job -> key(job.id) { AppearIn(job.id !in shownAtStart) { ImportCard(job, actions) } } }
         }
     }
 }

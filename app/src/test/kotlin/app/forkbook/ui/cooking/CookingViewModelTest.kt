@@ -9,6 +9,7 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.recipe.CookingRecord
+import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.timer.TimerAlarms
 import app.forkbook.core.data.timer.TimerEngine
 import app.forkbook.core.data.timer.TimerNotifications
@@ -55,7 +56,7 @@ class CookingViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
         repos = TestRepositories(context, db)
-        timers = TimerEngine(db, TimerAlarms(context), TimerNotifications(context)) { now }
+        timers = TimerEngine(db, TimerAlarms(context), TimerNotifications(context, Notifier(context), repos.settings)) { now }
     }
 
     @After fun tearDown() {

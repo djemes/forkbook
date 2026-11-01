@@ -13,6 +13,7 @@ import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.domain.nutrition.NutritionCalculator
 import app.forkbook.core.model.Food
+import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -66,6 +67,9 @@ sealed interface EditorEvent {
 
     /** ⋮ Delete: the Library deletes the recipe, so its Undo shows there. */
     data class Deleted(val id: String) : EditorEvent
+
+    /** ⋮ Discard in review: Imports discards it, so its Undo shows there. */
+    data class ImportDiscarded(val jobId: String) : EditorEvent
 }
 
 /** Create or edit a recipe (LIB-2). The `recipeId` navigation argument is absent for a new one. */
@@ -95,9 +99,14 @@ class RecipeEditorViewModel @Inject constructor(
     fun load(locale: Locale, foundFromLine: (String) -> String = { it }) {
         if (_state.value.loaded) return
         viewModelScope.launch {
-            val draft = importJob?.let { imports.job(it) }?.draft
+            val job = importJob?.let { imports.job(it) }
+            val draft = job?.takeIf { it.status == ImportStatus.READY_FOR_REVIEW }?.draft
             if (draft != null) {
-                loadDraft(importJob, draft, locale, foundFromLine)
+                loadDraft(job.id, draft, locale, foundFromLine)
+            } else if (importJob != null) {
+                // An old notification: this import was already saved or discarded. Imports is underneath.
+                eventChannel.send(EditorEvent.Closed)
+                return@launch
             } else {
                 val existing = recipeId?.let { recipes.get(it) }
                 if (existing != null) base = existing
@@ -187,7 +196,7 @@ class RecipeEditorViewModel @Inject constructor(
 
     /**
      * ⋮ Save as draft ([keep]): the edits stay with the import, in the queue, and the Library doesn't change (IMP-9).
-     * ⋮ Discard: the import is gone.
+     * ⋮ Discard: Imports, underneath, discards it and offers Undo.
      */
     fun endReview(locale: Locale, keep: Boolean) {
         val current = _state.value
@@ -196,11 +205,11 @@ class RecipeEditorViewModel @Inject constructor(
             if (keep) {
                 imports.saveDraft(review.jobId, DraftRecipes.toDraft(current.form.toRecipe(base, locale, ::newRecipeId), review.draft))
                 _state.update { it.copy(dirty = false) }
+                eventChannel.send(EditorEvent.Closed)
             } else {
-                imports.discard(review.jobId)
                 discardCoversExcept(null)
+                eventChannel.send(EditorEvent.ImportDiscarded(review.jobId))
             }
-            eventChannel.send(EditorEvent.Closed)
         }
     }
 

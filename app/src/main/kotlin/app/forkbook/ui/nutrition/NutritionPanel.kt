@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.domain.nutrition.DailyValues
 import app.forkbook.core.domain.nutrition.NutritionCalculator
 import app.forkbook.core.model.FoodSource
 import app.forkbook.core.model.NutrientKey
@@ -237,20 +238,37 @@ private fun Missing(result: NutritionCalculator.Result, firstMissing: String?, o
 @Composable
 private fun NutrientTable(values: Map<NutrientKey, NutrientValue>) {
     Column {
+        val hasDailyValues = values.any { (key, value) -> key in DailyValues.reference && value.amount != null }
         NutrientKey.entries.filter { it != NutrientKey.WATER_G }.forEach { key ->
             val value = values[key] ?: NutrientValue.Unavailable
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Text(nutrientName(key), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                 val incomplete = NutritionCalculator.isIncomplete(key, value)
                 Text(
-                    if (incomplete) stringResource(R.string.nutrition_incomplete) else nutrientText(key, value, short = true),
+                    if (incomplete) stringResource(R.string.nutrition_incomplete) else nutrientWithDailyValue(key, value),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (incomplete || value.amount == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         }
+        if (hasDailyValues) {
+            Text(
+                stringResource(R.string.nutrient_dv_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
     }
+}
+
+/** "Vitamin C 45 mg · 50%" (NUT-8). Other nutrients have no Daily Value here. */
+@Composable
+private fun nutrientWithDailyValue(key: NutrientKey, value: NutrientValue): String {
+    val text = nutrientText(key, value, short = true)
+    val percent = value.amount?.let { DailyValues.percent(key, it) } ?: return text
+    return stringResource(R.string.nutrient_with_dv, text, percent)
 }
 
 /** The page's own numbers, beside Forkbook's and never mixed in (NUT-5). */

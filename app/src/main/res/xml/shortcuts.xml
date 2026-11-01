@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press the app icon (NAV-5). The values are OpenExtra's. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="link"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_link"
+        android:shortcutShortLabel="@string/shortcut_link"
+        android:shortcutLongLabel="@string/shortcut_link_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.forkbook"
+            android:targetClass="app.forkbook.MainActivity">
+            <extra android:name="app.forkbook.OPEN" android:value="link" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="search"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_search"
+        android:shortcutShortLabel="@string/shortcut_search"
+        android:shortcutLongLabel="@string/shortcut_search_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.forkbook"
+            android:targetClass="app.forkbook.MainActivity">
+            <extra android:name="app.forkbook.OPEN" android:value="search" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="imports"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_imports"
+        android:shortcutShortLabel="@string/shortcut_imports"
+        android:shortcutLongLabel="@string/shortcut_imports_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.forkbook"
+            android:targetClass="app.forkbook.MainActivity">
+            <extra android:name="app.forkbook.OPEN" android:value="imports" />
+        </intent>
+    </shortcut>
+</shortcuts>

@@ -4,4 +4,7 @@ package app.forkbook
 object GuideLinks {
     // USDA FoodData Central
     const val USDA_SIGNUP = "https://fdc.nal.usda.gov/api-key-signup"
+
+    // The same Ko-fi page as Forkcast.
+    const val DONATION = "https://ko-fi.com/gabemomp"
 }

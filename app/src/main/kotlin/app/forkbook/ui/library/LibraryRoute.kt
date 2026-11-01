@@ -1,5 +1,6 @@
 package app.forkbook.ui.library
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -17,6 +18,7 @@ import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaf
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.imports.AddActions
 import app.forkbook.ui.imports.AddSheet
@@ -49,6 +52,9 @@ data class HomeNav(
     /** A recipe deleted on its own page: deleted here, so Undo shows on the Library. */
     val deleteRequest: String? = null,
     val onDeleteHandled: () -> Unit = {},
+    /** A launcher shortcut, once it has reached the Library (NAV-5). */
+    val shortcut: String? = null,
+    val onShortcutHandled: () -> Unit = {},
 )
 
 /** Where the Add button has got to. */
@@ -74,6 +80,9 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
     val resources = LocalResources.current
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<AddStep?>(null) }
+    var focusSearch by remember { mutableIntStateOf(0) }
+
+    BackHandler(enabled = state.isSelecting) { viewModel.clearSelection() }
 
     when (adding) {
         AddStep.SHEET -> AddSheet(
@@ -109,6 +118,13 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
         null -> Unit
     }
 
+    LaunchedEffect(nav.shortcut) {
+        when (nav.shortcut) {
+            OpenExtra.ADD_LINK -> adding = AddStep.LINK
+            OpenExtra.SEARCH -> focusSearch++
+        }
+        if (nav.shortcut != null) nav.onShortcutHandled()
+    }
     LaunchedEffect(nav.openRequest) {
         nav.openRequest?.let {
             selected = it
@@ -133,15 +149,27 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
 
     // Undo for a delete (LIB-2): the snackbar stays a few seconds, then the delete is final.
     val pending = state.pendingUndo
-    LaunchedEffect(pending?.id) {
-        if (pending == null) return@LaunchedEffect
+    LaunchedEffect(pending.map { it.id }) {
+        if (pending.isEmpty()) return@LaunchedEffect
         val result = snackbar.showSnackbar(
-            message = resources.getString(R.string.library_deleted, pending.title),
+            message = pending.singleOrNull()?.let { resources.getString(R.string.library_deleted, it.title) }
+                ?: resources.getQuantityString(R.plurals.library_deleted_many, pending.size, pending.size),
             actionLabel = resources.getString(R.string.action_undo),
-            withDismissAction = true,
             duration = SnackbarDuration.Long,
         )
-        if (result == SnackbarResult.ActionPerformed) viewModel.undoDelete() else viewModel.undoExpired()
+        if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoDelete() else viewModel.undo.undoExpired()
+    }
+
+    val unfavorited = state.pendingUnfavorite
+    LaunchedEffect(unfavorited.map { it.id }) {
+        if (unfavorited.isEmpty()) return@LaunchedEffect
+        val result = snackbar.showSnackbar(
+            message = unfavorited.singleOrNull()?.let { resources.getString(R.string.favorite_removed, it.title) }
+                ?: resources.getQuantityString(R.plurals.favorite_removed_many, unfavorited.size, unfavorited.size),
+            actionLabel = resources.getString(R.string.action_undo),
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoUnfavorite() else viewModel.undo.unfavoriteExpired()
     }
 
     val actions = LibraryActions(
@@ -151,19 +179,30 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
         onSort = viewModel::setSort,
         onToggleLayout = viewModel::toggleLayout,
         onOpen = { if (twoPanes) selected = it else nav.openRecipe(it) },
+        onToggleSelected = viewModel::toggleSelected,
+        onClearSelection = viewModel::clearSelection,
+        onFavoriteSelected = { viewModel.favoriteSelected() },
+        onDeleteSelected = {
+            if (selected in state.selection) selected = null
+            viewModel.deleteSelected()
+        },
+        onDelete = {
+            if (selected == it) selected = null
+            viewModel.delete(it)
+        },
         onCreate = { adding = AddStep.SHEET },
         onImports = nav.imports,
         onShopping = nav.shopping,
         onSettings = nav.settings,
     )
     if (!twoPanes) {
-        LibraryScreen(state = state, actions = actions, snackbar = snackbar)
+        LibraryScreen(state = state, actions = actions, snackbar = snackbar, focusSearch = focusSearch)
         return
     }
     ListDetailPaneScaffold(
         directive = navigator.scaffoldDirective,
         value = navigator.scaffoldValue,
-        listPane = { AnimatedPane { LibraryScreen(state = state, actions = actions, snackbar = snackbar, selectedId = selected) } },
+        listPane = { AnimatedPane { LibraryScreen(state = state, actions = actions, snackbar = snackbar, selectedId = selected, focusSearch = focusSearch) } },
         detailPane = {
             AnimatedPane {
                 val id = selected

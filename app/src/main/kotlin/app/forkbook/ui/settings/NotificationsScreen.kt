@@ -1,6 +1,7 @@
 package app.forkbook.ui.settings
 
 import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,84 +9,160 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
 import app.forkbook.R
 import app.forkbook.core.data.notify.Channel
+import app.forkbook.core.data.settings.NotificationSettings
+import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.data.timer.TimerEngine
 import app.forkbook.ui.common.notificationsAllowed
 import app.forkbook.ui.common.openNotificationSettings
 import app.forkbook.ui.cooking.openChannelSettings
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class NotificationsViewModel @Inject constructor(
+    private val settings: SettingsRepository,
+    private val timers: TimerEngine,
+) : ViewModel() {
+    val state: StateFlow<NotificationSettings?> = settings.settings.map { it.notifications }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
+
+    fun update(change: (NotificationSettings) -> NotificationSettings) = viewModelScope.launch {
+        settings.update { it.copy(notifications = change(it.notifications)) }
+    }
+
+    /** A running timer's countdown follows the switch at once. */
+    fun setTimerCountdown(on: Boolean) = viewModelScope.launch {
+        settings.update { it.copy(notifications = it.notifications.copy(timerCountdownEnabled = on)) }
+        timers.recover(restarted = false)
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
+}
 
 @Composable
-fun NotificationsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
-    val settings by viewModel.settings.collectAsStateWithLifecycle()
-    val asked = settings?.notifications?.permissionAsked ?: return
+fun NotificationsRoute(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val s = state ?: return
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
+    // Back from Android's settings, the line goes as soon as they're on. Forkcast's stays until the page reopens.
     LifecycleResumeEffect(Unit) {
         allowed = notificationsAllowed(context)
         onPauseOrDispose { }
     }
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         allowed = notificationsAllowed(context)
-        viewModel.notificationsAsked()
+        viewModel.update { it.copy(permissionAsked = true) }
+    }
+
+    /** Turning a notification on asks for the permission in context, once. */
+    fun enabled() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !s.permissionAsked &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
     }
     NotificationsScreen(
+        settings = s,
         allowed = allowed,
-        onTurnOn = {
-            // Android asks once; after that the answer can only change in its settings (Forkcast's pattern).
-            if (!asked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS) else openNotificationSettings(context)
-        },
+        onOpenSystem = { openNotificationSettings(context) },
         onChannel = { openChannelSettings(context, it) },
+        onTimerCountdown = { on ->
+            viewModel.setTimerCountdown(on)
+            if (on) enabled()
+        },
+        onImports = { on ->
+            viewModel.update { it.copy(importsEnabled = on) }
+            if (on) enabled()
+        },
         onBack = onBack,
     )
 }
 
-/** Settings › Notifications (SET-9): one Android channel per kind. Kinds join with their phases. */
+/** Settings › Notifications (SET-9), Forkcast's page. Timer alarms has no switch (planning/DESIGN.md §1), and kinds join with their phases. */
 @Composable
-fun NotificationsScreen(allowed: Boolean, onTurnOn: () -> Unit, onChannel: (Channel) -> Unit, onBack: () -> Unit) {
+fun NotificationsScreen(
+    settings: NotificationSettings,
+    allowed: Boolean,
+    onOpenSystem: () -> Unit,
+    onChannel: (Channel) -> Unit,
+    onTimerCountdown: (Boolean) -> Unit,
+    onImports: (Boolean) -> Unit,
+    onBack: () -> Unit,
+) {
     SettingsScaffold(title = stringResource(R.string.settings_notifications), onBack = onBack) {
-        if (!allowed) {
+        if (!allowed && settings.permissionAsked) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.nset_permission_off), color = MaterialTheme.colorScheme.error)
-                OutlinedButton(onClick = onTurnOn, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.nset_turn_on)) }
+                OutlinedButton(onClick = onOpenSystem, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.nset_open_system)) }
             }
         }
-        Text(
-            stringResource(R.string.nset_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        ListItem(
+            headlineContent = { Text(stringResource(Channel.TIMER_ALARMS.title)) },
+            supportingContent = { Text(stringResource(R.string.nset_timer_alarms_body)) },
+            colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+            modifier = Modifier.clickable { onChannel(Channel.TIMER_ALARMS) },
         )
-        ChannelRow(Channel.TIMER_ALARMS, R.string.nset_timer_alarms_body, onChannel)
-        ChannelRow(Channel.TIMER_COUNTDOWN, R.string.nset_timer_countdown_body, onChannel)
-        ChannelRow(Channel.IMPORTS, R.string.nset_imports_body, onChannel)
+        NotificationRow(Channel.TIMER_COUNTDOWN, R.string.nset_timer_countdown_body, settings.timerCountdownEnabled, onTimerCountdown)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        NotificationRow(Channel.IMPORTS, R.string.nset_imports_body, settings.importsEnabled, onImports)
     }
 }
 
+/** A notification with its switch: title, one line, and the whole row toggles. */
 @Composable
-private fun ChannelRow(channel: Channel, @StringRes summary: Int, onChannel: (Channel) -> Unit) {
-    ListItem(
-        headlineContent = { Text(stringResource(channel.title)) },
-        supportingContent = { Text(stringResource(summary)) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
-        modifier = Modifier.clickable { onChannel(channel) },
-    )
+private fun NotificationRow(channel: Channel, @StringRes body: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(channel.title), style = MaterialTheme.typography.bodyLarge)
+            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Switch(checked = checked, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
+    }
 }

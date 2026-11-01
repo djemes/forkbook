@@ -15,6 +15,9 @@ enum class Distribution(val id: String) {
     /** The in-app updater (Phase 8). */
     val hasUpdater: Boolean get() = this == GITHUB
 
+    /** The Ko-fi card and About's Support Forkbook (SET-10). */
+    val hasDonationLink: Boolean get() = this == GITHUB
+
     companion object {
         val current: Distribution = fromId(BuildConfig.DISTRIBUTION)
 

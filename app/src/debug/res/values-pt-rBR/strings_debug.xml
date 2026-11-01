@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Debug builds only (src/debug): developer tools under Settings › Advanced -->
+    <string name="debug_demo_data">Carregar dados de demonstração</string>
+    <string name="debug_demo_data_summary">Algumas receitas, adicionadas neste celular (só em builds de debug)</string>
+    <string name="debug_demo_data_done">Dados de demonstração adicionados</string>
+</resources>

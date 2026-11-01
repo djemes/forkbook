@@ -13,7 +13,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -125,7 +127,22 @@ fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel
                 onPause = { viewModel.onTimer(it, TimerEngine::pause) },
                 onResume = { viewModel.onTimer(it, TimerEngine::resume) },
                 onAddMinute = { viewModel.onTimer(it, TimerEngine::addMinute) },
-                onRemove = { viewModel.onTimer(it, TimerEngine::remove) },
+                onRemove = { id ->
+                    val timer = state.timers.firstOrNull { it.id == id }
+                    viewModel.onTimer(id, TimerEngine::remove)
+                    // Stop on a ringing timer and clearing a finished one have nothing to bring back.
+                    if (timer != null && timer.state in setOf(TimerState.RUNNING, TimerState.PAUSED)) {
+                        scope.launch {
+                            snackbar.currentSnackbarData?.dismiss()
+                            val result = snackbar.showSnackbar(
+                                message = resources.getString(R.string.timer_cancelled, timer.label),
+                                actionLabel = resources.getString(R.string.action_undo),
+                                duration = SnackbarDuration.Long,
+                            )
+                            if (result == SnackbarResult.ActionPerformed) viewModel.restoreTimer(timer)
+                        }
+                    }
+                },
             ),
             onFixRingProblem = {
                 if (problem == RingProblem.NOTIFICATIONS_OFF) openNotificationSettings(context) else openExactAlarmSettings(context)

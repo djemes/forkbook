@@ -19,6 +19,9 @@ import javax.inject.Singleton
 data class DeviceState(
     /** The Terms of Use and Disclaimer accepted on this phone, null = not yet. */
     val agreement: AgreementAcceptance? = null,
+    /** The Ko-fi card was hidden (SET-10): the app's major version then, and when. */
+    val supportCardHiddenAtMajor: Int? = null,
+    val supportCardHiddenAt: Long? = null,
 )
 
 @Singleton
@@ -34,6 +37,8 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putOrRemove(AGREEMENT_VERSION, next.agreement?.version?.toLong())
             putOrRemove(AGREEMENT_AT, next.agreement?.acceptedAt)
             putOrRemove(AGREEMENT_APP, next.agreement?.appVersion)
+            putOrRemove(SUPPORT_HIDDEN_MAJOR, next.supportCardHiddenAtMajor?.toLong())
+            putOrRemove(SUPPORT_HIDDEN_AT, next.supportCardHiddenAt)
         }
         _state.value = next
     }
@@ -52,6 +57,8 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         agreement = long(AGREEMENT_VERSION)?.let { v ->
             AgreementAcceptance(v.toInt(), long(AGREEMENT_AT) ?: 0, prefs.getString(AGREEMENT_APP, null).orEmpty())
         },
+        supportCardHiddenAtMajor = long(SUPPORT_HIDDEN_MAJOR)?.toInt(),
+        supportCardHiddenAt = long(SUPPORT_HIDDEN_AT),
     )
 
     companion object {
@@ -60,5 +67,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val AGREEMENT_VERSION = "agreementVersion"
         private const val AGREEMENT_AT = "agreementAt"
         private const val AGREEMENT_APP = "agreementApp"
+        private const val SUPPORT_HIDDEN_MAJOR = "supportCardHiddenAtMajor"
+        private const val SUPPORT_HIDDEN_AT = "supportCardHiddenAt"
     }
 }

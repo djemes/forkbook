@@ -103,11 +103,9 @@
     <string name="cooking_use_clock">Use my Clock app for timers</string>
     <string name="cooking_use_clock_body">Tapping a time starts it in your phone\'s Clock app, not in Forkbook.</string>
     <string name="cooking_timer_options_note">Press and hold a time in a step to choose for one timer.</string>
-    <string name="nset_body">Each kind can be tuned in Android\'s settings. Tap one to open them.</string>
     <string name="nset_permission_off">Notifications are off for Forkbook in Android settings.</string>
-    <string name="nset_turn_on">Turn on</string>
-    <string name="nset_timer_alarms_body">Sound and vibration when a timer ends</string>
-    <string name="nset_timer_countdown_body">The time left, while a timer runs</string>
+    <string name="nset_timer_alarms_body">Sound and vibration when a timer ends.</string>
+    <string name="nset_timer_countdown_body">The time left, while a timer runs.</string>
 
     <string name="onb_extras_title">Extras, if you want them</string>
     <string name="onb_extras_body">Each one is optional. Set it up now or any time later.</string>
@@ -117,4 +115,7 @@
     <string name="onb_extra_later">Later: Settings › %1$s</string>
     <string name="onb_extra_turn_on">Turn on</string>
     <string name="onb_extra_ready">Ready</string>
+
+    <string name="nset_open_system">Open Android settings</string>
+    <string name="timer_cancelled">Cancelled “%1$s”</string>
 </resources>

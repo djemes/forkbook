@@ -53,4 +53,11 @@ object OpenExtra {
     fun cooking(recipeId: String, step: Int) = "cook:$recipeId:$step"
 
     fun imports(jobId: String) = "import:$jobId"
+
+    fun review(jobId: String) = "review:$jobId"
+
+    /** Long-press shortcuts (res/xml/shortcuts.xml names these values). */
+    const val ADD_LINK = "link"
+    const val SEARCH = "search"
+    const val IMPORTS = "imports"
 }

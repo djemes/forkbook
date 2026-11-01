@@ -1,19 +1,28 @@
 package app.forkbook.ui.settings
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.BuildConfig
+import app.forkbook.Distribution
+import app.forkbook.GuideLinks
 import app.forkbook.R
 
 @Composable
@@ -21,6 +30,7 @@ fun AboutRoute(onBack: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: () ->
     AboutScreen(
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
+        donationUrl = GuideLinks.DONATION.takeIf { Distribution.current.hasDonationLink },
         onBack = onBack,
         onOpenTerms = onOpenTerms,
         onOpenPrivacy = onOpenPrivacy,
@@ -29,14 +39,16 @@ fun AboutRoute(onBack: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: () ->
 }
 
 /**
- * Settings › About, in Forkcast's order: version, the legal texts and licenses, the privacy summary and attributions.
- * Check for updates and Support Forkbook join in Phase 8. Source and releases and Report a problem aren't shown while
- * the repository is private, because they'd open a page only the owner can see (planning/DESIGN.md §11).
+ * Settings › About, in Forkcast's order: version, Support Forkbook (github build; always there, even with the Settings
+ * card hidden), the legal texts and licenses, the privacy summary and attributions. Check for updates joins in Phase 8.
+ * Source and releases and Report a problem aren't shown while the repository is private, because they'd open a page
+ * only the owner can see (planning/DESIGN.md §11). [donationUrl] is null in a build without the donation link.
  */
 @Composable
 fun AboutScreen(
     versionName: String,
     versionCode: Int,
+    donationUrl: String? = null,
     onBack: () -> Unit,
     onOpenTerms: () -> Unit = {},
     onOpenPrivacy: () -> Unit = {},
@@ -50,6 +62,18 @@ fun AboutScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // Voluntary tips: here and the Settings card, never a reminder or pop-up anywhere else (SET-10).
+            if (donationUrl != null) {
+                val uri = LocalUriHandler.current
+                AboutHeading(R.string.about_support_title)
+                Text(stringResource(R.string.about_support_body), style = MaterialTheme.typography.bodyLarge)
+                OutlinedButton(onClick = { uri.openUri(donationUrl) }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                    Image(painterResource(R.drawable.kofi_cup), contentDescription = null, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.support_kofi))
+                }
+            }
 
             AboutHeading(R.string.about_legal_title)
             TextButton(onClick = onOpenTerms, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.about_terms)) }

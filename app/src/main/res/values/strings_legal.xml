@@ -15,10 +15,10 @@
     <string name="terms_effective" translatable="false">Effective date: October 31, 2026. Agreement version 1.</string>
 
     <string name="terms_short_heading" translatable="false">In short</string>
-    <string name="terms_short_body" translatable="false">• Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.\n• Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.\n• Your data stays on your phone. You are responsible for keeping your own copies.\n• Forkbook is free software provided “as is”, without warranty.\nBy tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don\'t agree, don\'t use Forkbook.</string>
+    <string name="terms_short_body" translatable="false">• Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.\n• Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.\n• Your data stays on your phone. You are responsible for keeping your own copies.\n• Forkbook is free, open-source software provided “as is”, without warranty.\nBy tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don\'t agree, don\'t use Forkbook.</string>
 
     <string name="terms_what_heading" translatable="false">1. What Forkbook is</string>
-    <string name="terms_what_body" translatable="false">Forkbook is a free app for keeping recipes and working out their nutrition from public food databases. It can look up foods online when you ask it to.</string>
+    <string name="terms_what_body" translatable="false">Forkbook is a free, open-source app for keeping recipes and working out their nutrition from public food databases. It can look up foods online when you ask it to.</string>
 
     <string name="terms_not_heading" translatable="false">2. What Forkbook is not</string>
     <string name="terms_not_body" translatable="false">• Not medical, nutritional, or dietary advice. Forkbook doesn\'t diagnose, treat, cure, or prevent any condition, and it isn\'t a substitute for a doctor, registered dietitian, or other qualified professional.\n• Not suitable for everyone. Don\'t rely on Forkbook without professional guidance if you have a medical condition, a food allergy, or take medication affected by what you eat.\n• Not exact. Nutrition values come from public databases, your entries, and the amounts in a recipe. All of these can be incomplete or wrong. Check anything important, for example by weighing food or reading the label.\n• Not an emergency service. If you feel unwell, contact a medical professional or emergency services.</string>
@@ -35,7 +35,7 @@
     <string name="terms_data_heading" translatable="false">6. Your data and privacy</string>
     <string name="terms_data_body" translatable="false">Forkbook has no servers and no accounts, and the developer does not collect, receive, or store your data. Details are in the Privacy Policy, available in the app under Settings › About.</string>
 
-    <string name="terms_warranty_heading" translatable="false">7. Free software, no warranty</string>
+    <string name="terms_warranty_heading" translatable="false">7. Open-source software, no warranty</string>
     <string name="terms_warranty_body" translatable="false">Forkbook is provided free of charge under the GNU General Public License, version 3, with an additional permission for the Google libraries it uses. To the maximum extent permitted by law, Forkbook is provided “as is” and “as available”, without warranties of any kind, express or implied, including warranties of accuracy, fitness for a particular purpose, merchantability, and non-infringement. The developer doesn\'t guarantee that the app will be error-free, secure, or available, or that it will be updated or supported.</string>
 
     <string name="terms_liability_heading" translatable="false">8. Limitation of liability</string>
@@ -66,7 +66,7 @@
     <string name="privacy_permissions_heading" translatable="false">Android permissions</string>
     <string name="privacy_permission_internet" translatable="false">• Internet and network status: the online food searches you ask for; waiting for a connection before sending.</string>
     <string name="privacy_permission_biometric" translatable="false">• Biometric: unlocking saved API keys before showing or copying them.</string>
-    <string name="privacy_permission_notifications" translatable="false">• Notifications: a timer\'s countdown, and its alarm when it ends.</string>
+    <string name="privacy_permission_notifications" translatable="false">• Notifications: a timer\'s countdown, its alarm when it ends, and word when an import is ready or needs a hand.</string>
     <string name="privacy_permission_alarms" translatable="false">• Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.</string>
     <string name="privacy_permission_background" translatable="false">• Background work: reading what you import while the app is closed.</string>
     <string name="privacy_permission_clock" translatable="false">• Set an alarm: handing a timer to your phone\'s Clock app, if you choose that.</string>
