@@ -11,6 +11,9 @@ import androidx.room.Junction
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 import app.forkbook.core.model.GramsSource
+import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportProblem
+import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.MatchStatus
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
@@ -209,4 +212,23 @@ data class KitchenTimerEntity(
     val endsAt: Long?,
     val remainingMs: Long?,
     val state: TimerState,
+)
+
+/** One entry in the Imports queue (planning/ARCHITECTURE.md §3.1). `candidatesJson` joins with cookbooks in Phase 5. */
+@Entity(tableName = "import_job", indices = [Index("status")])
+data class ImportJobEntity(
+    @PrimaryKey val id: String,
+    val createdAt: Long,
+    val kind: ImportKind,
+    val input: String,
+    val platform: SourcePlatform? = null,
+    val status: ImportStatus,
+    val draftJson: String? = null,
+    val problem: ImportProblem? = null,
+    val tries: Int = 0,
+    val nextTryAt: Long? = null,
+    /** "Find the full recipe" was opened at this time: the next shared link belongs to this post. */
+    val findingSince: Long? = null,
+    val linkedJobId: String? = null,
+    val resultRecipeId: String? = null,
 )

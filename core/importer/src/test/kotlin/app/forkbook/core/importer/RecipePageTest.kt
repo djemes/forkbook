@@ -46,7 +46,10 @@ class RecipePageTest {
     }
 
     @Test fun findsARecipeInsideAGraph() {
-        val d = draft("""{"@graph":[{"@type":"WebPage","name":"Page"},{"@type":["Recipe","NewsArticle"],"name":"Stew","recipeIngredient":["1 a","2 b"],"recipeInstructions":"Cook."}]}""")
+        val d = draft(
+            """{"@graph":[{"@type":"WebPage","name":"Page"},
+            {"@type":["Recipe","NewsArticle"],"name":"Stew","recipeIngredient":["1 a","2 b"],"recipeInstructions":"Cook."}]}""",
+        )
         assertThat(d.title).isEqualTo("Stew")
     }
 
@@ -158,7 +161,8 @@ class TextRecipeTest {
     }
 
     @Test fun readsACaptionWithNoHeadings() {
-        val d = TextRecipe.read("Easy pasta 🍝\n200 g spaghetti\n2 cloves garlic\n50 g butter\n1. Boil the pasta.\n2. Melt the butter with the garlic.\n#pasta #dinner", "Easy pasta")!!
+        val caption = "Easy pasta 🍝\n200 g spaghetti\n2 cloves garlic\n50 g butter\n1. Boil the pasta.\n2. Melt the butter with the garlic.\n#pasta #dinner"
+        val d = TextRecipe.read(caption, "Easy pasta")!!
         assertThat(d.ingredients).hasSize(3)
         assertThat(d.steps).hasSize(2)
     }

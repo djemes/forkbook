@@ -35,6 +35,8 @@ data class RecipeDraft(
     val siteName: String? = null,
     val sourceUrl: String? = null,
     val platform: SourcePlatform? = null,
+    /** The post that led to this page (IMP-7). */
+    val foundFrom: String? = null,
     /** The source's own numbers per serving, by [NutrientKey] name. */
     val statedNutritionJson: String? = null,
 ) {

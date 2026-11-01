@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="add_title">Adicionar uma receita</string>
+    <string name="add_link">Link</string>
+    <string name="add_write">Escrever</string>
+    <string name="add_paste_text">Colar texto</string>
+    <string name="add_link_label">O link de uma receita</string>
+    <string name="add_text_label">O texto da receita</string>
+    <plurals name="add_imports_count">
+        <item quantity="one">Importações · %1$d</item>
+        <item quantity="many">Importações · %1$d</item>
+        <item quantity="other">Importações · %1$d</item>
+    </plurals>
+    <string name="library_imports_count">Importações · %1$d</string>
+    <string name="share_saved">Salvo em Importações</string>
+    <string name="share_nothing">Não havia nada para importar</string>
+
+    <string name="imports_title">Importações</string>
+    <string name="imports_empty">Nada por aqui. Compartilhe um link de qualquer app ou toque em Adicionar na Biblioteca.</string>
+    <string name="imports_working">Lendo a página</string>
+    <string name="imports_working_body">Leva alguns segundos. Você pode sair do app.</string>
+    <string name="imports_offline">Aguardando conexão</string>
+    <string name="imports_offline_body">Está salvo aqui e começa quando você voltar a ficar online.</string>
+    <string name="imports_trying_again">Tentando de novo em breve</string>
+    <string name="imports_trying_again_body">A tentativa %1$d de %2$d não alcançou o site. Próxima às %3$s.</string>
+    <string name="imports_ready_untitled">Uma receita sem título</string>
+    <string name="imports_ready_body">Pronta para revisar. Nada entra na sua Biblioteca até você salvar.</string>
+    <string name="imports_unreachable">Não foi possível acessar o site</string>
+    <string name="imports_unreachable_body">Ele não respondeu depois de três tentativas.</string>
+    <string name="imports_refused">O site não deixou o Forkbook entrar</string>
+    <string name="imports_refused_body">Alguns sites recusam apps, ou a página mudou de lugar. Você pode colar o texto da receita.</string>
+    <string name="imports_not_a_page">Este link não é uma página da web</string>
+    <string name="imports_not_a_page_body">O Forkbook lê páginas da web. Para o resto, cole o texto da receita.</string>
+    <string name="imports_no_recipe">Nenhuma receita encontrada nesta página</string>
+    <string name="imports_no_recipe_body">A página não marca uma receita, e o texto dela não parece ser uma. Você pode colar o texto da receita.</string>
+    <string name="imports_caption_hidden">O Instagram escondeu a legenda</string>
+    <string name="imports_caption_hidden_body">O Instagram costuma mostrar legendas só para quem está conectado. Copie a legenda no Instagram e cole aqui.</string>
+    <string name="imports_post_no_recipe">Esta publicação não tem a receita completa</string>
+    <string name="imports_post_no_recipe_body">O texto dela não tem ingredientes e passos, nem um link para uma receita. Procure a receita e compartilhe a página encontrada com o Forkbook.</string>
+    <string name="imports_review">Revisar</string>
+    <string name="imports_retry">Tentar agora</string>
+    <string name="imports_paste_caption">Colar a legenda</string>
+    <string name="imports_paste_recipe">Colar a receita</string>
+    <string name="imports_open_post">Abrir a publicação</string>
+    <string name="imports_open_page">Abrir a página</string>
+    <string name="imports_find_full_recipe">Encontrar a receita completa</string>
+    <string name="imports_use_whats_there">Usar o que tem</string>
+    <string name="imports_discard">Descartar</string>
+    <string name="imports_details">Detalhes</string>
+    <string name="imports_paste_title">Colar o texto</string>
+    <string name="imports_paste_label">Texto</string>
+    <string name="imports_paste">Colar</string>
+    <string name="imports_import">Importar</string>
+
+    <string name="review_title">Revisar</string>
+    <string name="review_save_draft">Salvar como rascunho</string>
+    <string name="review_discard">Descartar</string>
+    <string name="review_from">De %1$s</string>
+    <string name="review_from_unknown">Do que você colou</string>
+    <string name="review_found_from">Encontrada a partir de %1$s</string>
+    <string name="review_gap_title">Título não encontrado. Dê um título para salvar.</string>
+    <string name="review_gap_servings">Porções não encontradas. Defina para calcular a nutrição por porção.</string>
+    <string name="review_gap_ingredients">Ingredientes não encontrados.</string>
+    <string name="review_gap_steps">Passos não encontrados.</string>
+    <string name="review_gap_time">Tempo de preparo não encontrado.</string>
+    <string name="review_duplicate">Você já tem esta receita.</string>
+    <string name="review_duplicate_open">Abrir</string>
+    <string name="review_duplicate_anyway">Importar mesmo assim</string>
+
+    <string name="nset_imports_body">Quando uma importação fica pronta ou precisa de ajuda</string>
+</resources>

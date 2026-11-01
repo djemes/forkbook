@@ -103,6 +103,23 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v3 → v4 adds an empty `import_job` and keeps every row. */
+    @Test fun migrate3To4() {
+        helper.createDatabase(DB, 3).use { db ->
+            db.execSQL("INSERT INTO kitchen_timer (id, label, durationMs, state) VALUES ('t1', 'Bake', 60000, 'PAUSED')")
+        }
+        helper.runMigrationsAndValidate(DB, 4, true, ForkbookMigrations.MIGRATION_3_4).use { db ->
+            db.query("SELECT label FROM kitchen_timer").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Bake")
+            }
+            db.query("SELECT COUNT(*) FROM import_job").use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()

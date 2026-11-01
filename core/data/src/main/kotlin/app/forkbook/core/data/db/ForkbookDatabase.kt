@@ -7,6 +7,9 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.forkbook.core.model.GramsSource
+import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportProblem
+import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.MatchStatus
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
@@ -20,7 +23,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 3,
+    version = 4,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -32,15 +35,18 @@ import app.forkbook.core.model.TimerState
         RecipeFtsEntity::class,
         MatchMemoryEntity::class,
         KitchenTimerEntity::class,
+        ImportJobEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class)
+@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
 
     abstract fun nutritionDao(): NutritionDao
 
     abstract fun timerDao(): TimerDao
+
+    abstract fun importDao(): ImportDao
 
     companion object {
         const val FILE_NAME = "forkbook.db"
@@ -77,8 +83,21 @@ object ForkbookMigrations {
         }
     }
 
+    /** v4 (Phase 4, imports): `import_job`, the queue every shared link and pasted text goes through first. */
+    val MIGRATION_3_4 = object : Migration(3, 4) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `import_job` (`id` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `kind` TEXT NOT NULL, " +
+                    "`input` TEXT NOT NULL, `platform` TEXT, `status` TEXT NOT NULL, `draftJson` TEXT, `problem` TEXT, " +
+                    "`tries` INTEGER NOT NULL, `nextTryAt` INTEGER, `findingSince` INTEGER, `linkedJobId` TEXT, `resultRecipeId` TEXT, " +
+                    "PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_import_job_status` ON `import_job` (`status`)")
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */
@@ -116,4 +135,19 @@ class TimerConverters {
     @TypeConverter fun fromTimerState(value: TimerState): String = value.name
 
     @TypeConverter fun toTimerState(value: String): TimerState = TimerState.entries.firstOrNull { it.name == value } ?: TimerState.DONE
+}
+
+/** Import enums (v4), stored by name like the rest. An unknown status reads as failed, so nothing runs by surprise. */
+class ImportConverters {
+    @TypeConverter fun fromKind(value: ImportKind): String = value.name
+
+    @TypeConverter fun toKind(value: String): ImportKind = ImportKind.entries.firstOrNull { it.name == value } ?: ImportKind.TEXT
+
+    @TypeConverter fun fromStatus(value: ImportStatus): String = value.name
+
+    @TypeConverter fun toStatus(value: String): ImportStatus = ImportStatus.entries.firstOrNull { it.name == value } ?: ImportStatus.FAILED
+
+    @TypeConverter fun fromProblem(value: ImportProblem?): String? = value?.name
+
+    @TypeConverter fun toProblem(value: String?): ImportProblem? = ImportProblem.entries.firstOrNull { it.name == value }
 }

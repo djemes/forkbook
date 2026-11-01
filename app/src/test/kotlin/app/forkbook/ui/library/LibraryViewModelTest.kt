@@ -8,6 +8,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.imports.ImportIntake
+import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.model.LibraryFilters
@@ -39,7 +42,8 @@ class LibraryViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
         recipes = TestRepositories(context, db).recipes
-        viewModel = LibraryViewModel(LibraryRepository(db), recipes, SavedStateHandle())
+        val imports = ImportRepository(db, {}, { true }, CoverImageStore(context)) { 1_000L }
+        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }) { 1_000L }, SavedStateHandle())
     }
 
     @After fun tearDown() {

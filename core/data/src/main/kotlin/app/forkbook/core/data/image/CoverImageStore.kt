@@ -9,6 +9,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.ByteBuffer
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -29,8 +30,12 @@ class CoverImageStore @Inject constructor(
     fun file(path: String): File = File(context.filesDir, path)
 
     /** Copies the picture at [uri] into app storage and returns its stored path. Throws if it can't be read. */
-    suspend fun import(uri: Uri): String = withContext(Dispatchers.IO) {
-        val source = ImageDecoder.createSource(context.contentResolver, uri)
+    suspend fun import(uri: Uri): String = store(ImageDecoder.createSource(context.contentResolver, uri))
+
+    /** A picture from a page (IMP-3), treated like any other: scaled, re-encoded, no metadata kept. */
+    suspend fun importBytes(bytes: ByteArray): String = store(ImageDecoder.createSource(ByteBuffer.wrap(bytes)))
+
+    private suspend fun store(source: ImageDecoder.Source): String = withContext(Dispatchers.IO) {
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val (w, h) = ImageSizing.fit(info.size.width, info.size.height)
             decoder.setTargetSize(w, h)

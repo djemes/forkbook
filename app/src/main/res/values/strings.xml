@@ -24,7 +24,7 @@
     <string name="library_filters_count">Filters (%1$d)</string>
     <string name="library_show_grid">Show as grid</string>
     <string name="library_show_list">Show as list</string>
-    <string name="library_new_recipe">New recipe</string>
+    <string name="library_add">Add</string>
     <string name="library_first_title">Start your library</string>
     <string name="library_first_body">No recipes yet. Add one you cook often, and Forkbook works out its nutrition from real food data.</string>
     <string name="library_first_add">Add a recipe</string>

@@ -15,8 +15,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.core.data.settings.ThemeMode
-import app.forkbook.core.data.timer.TimerNotifications
 import app.forkbook.navigation.ForkbookNavHost
 import app.forkbook.ui.common.ProvideLinkOpener
 import app.forkbook.ui.legal.Agreement
@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.start.value == null }
         enableEdgeToEdge()
-        if (savedInstanceState == null) openRequest.value = intent?.getStringExtra(TimerNotifications.EXTRA_OPEN)
+        if (savedInstanceState == null) openRequest.value = intent?.getStringExtra(OpenExtra.NAME)
         setContent {
             val start by viewModel.start.collectAsStateWithLifecycle()
             val current = start ?: return@setContent
@@ -87,6 +87,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        openRequest.value = intent.getStringExtra(TimerNotifications.EXTRA_OPEN)
+        openRequest.value = intent.getStringExtra(OpenExtra.NAME)
     }
 }

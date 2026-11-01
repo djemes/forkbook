@@ -5,6 +5,7 @@ import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRequestRetry
 import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
@@ -32,8 +33,10 @@ object HttpClientFactory {
         userAgent: String,
         engine: HttpClientEngine = OkHttp.create(),
         network: NetworkWaiter = NetworkWaiter.None,
+        maxRedirects: Int? = null,
     ): HttpClient = HttpClient(engine) {
         expectSuccess = false
+        maxRedirects?.let { max -> install(HttpSend) { maxSendCount = max + 1 } }
         install(httpsOnly())
         install(ContentNegotiation) { json(NetworkJson) }
         install(HttpTimeout) {

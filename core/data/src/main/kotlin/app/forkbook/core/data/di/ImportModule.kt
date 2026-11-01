@@ -1,0 +1,48 @@
+package app.forkbook.core.data.di
+
+import android.content.Context
+import app.forkbook.core.data.imports.ImportPipeline
+import app.forkbook.core.data.imports.ImportScheduler
+import app.forkbook.core.data.imports.OnlineCheck
+import app.forkbook.core.data.imports.WorkManagerImportScheduler
+import app.forkbook.core.data.net.ConnectivityNetworkWaiter
+import app.forkbook.core.data.secrets.SecretName
+import app.forkbook.core.data.secrets.SecretStore
+import app.forkbook.core.network.HttpClientFactory
+import app.forkbook.core.network.PageClient
+import app.forkbook.core.network.SocialClient
+import dagger.Module
+import dagger.Provides
+import dagger.hilt.InstallIn
+import dagger.hilt.android.qualifiers.ApplicationContext
+import dagger.hilt.components.SingletonComponent
+import io.ktor.client.HttpClient
+import javax.inject.Singleton
+
+@Module
+@InstallIn(SingletonComponent::class)
+object ImportModule {
+
+    @Provides
+    @Singleton
+    fun pageClient(@ApplicationContext context: Context): PageClient =
+        PageClient(HttpClientFactory.create(PAGE_USER_AGENT, network = ConnectivityNetworkWaiter(context), maxRedirects = MAX_REDIRECTS))
+
+    @Provides
+    @Singleton
+    fun socialClient(client: HttpClient, secrets: SecretStore): SocialClient =
+        SocialClient(client) { secrets.get(SecretName.YOUTUBE_API_KEY) }
+
+    @Provides
+    fun importPipeline(pages: PageClient, social: SocialClient) = ImportPipeline(pages, social)
+
+    @Provides
+    fun importScheduler(scheduler: WorkManagerImportScheduler): ImportScheduler = scheduler
+
+    @Provides
+    fun onlineCheck(@ApplicationContext context: Context): OnlineCheck = OnlineCheck { ConnectivityNetworkWaiter(context).isOnline() }
+
+    /** Recipe sites turn away anything that doesn't read as a phone's browser. The last word says who's asking. */
+    private const val PAGE_USER_AGENT = "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36 Forkbook/1"
+    private const val MAX_REDIRECTS = 5
+}

@@ -15,10 +15,14 @@ import org.jsoup.nodes.Element
 
 /**
  * Reads schema.org `Recipe` data (IMP-3): JSON-LD first, then microdata. This is the path that covers most recipe sites
- * with no AI. Sites write it loosely, so every field takes the shapes seen in the wild: a value, a list, or an object
- * around either. Page text is untrusted: nothing here follows a link or runs anything (planning/ARCHITECTURE.md §5).
+ * with no AI. Page text is untrusted: nothing here follows a link or runs anything (planning/ARCHITECTURE.md §5).
  */
 internal object SchemaRecipe {
+    fun read(document: Document): RecipeDraft? = JsonLdRecipe.read(document) ?: MicrodataRecipe.read(document)
+}
+
+/** Sites write JSON-LD loosely, so every field takes the shapes seen in the wild: a value, a list, or an object around either. */
+private object JsonLdRecipe {
 
     private val json = Json {
         isLenient = true
@@ -27,12 +31,7 @@ internal object SchemaRecipe {
     }
 
     /** The recipe a page is about: with several, the one with the most ingredients. */
-    fun read(document: Document): RecipeDraft? =
-        fromJsonLd(document) ?: fromMicrodata(document)
-
-    // ---- JSON-LD
-
-    private fun fromJsonLd(document: Document): RecipeDraft? {
+    fun read(document: Document): RecipeDraft? {
         val nodes = document.select("script[type*=ld+json]").flatMap { script ->
             val text = script.data().trim().removePrefix("<!--").removeSuffix("-->").trim().removeSuffix(";")
             val root = runCatching { json.parseToJsonElement(text) }.getOrNull() ?: return@flatMap emptyList()
@@ -116,9 +115,13 @@ internal object SchemaRecipe {
         else -> null
     }
 
-    // ---- Microdata
+    private val NESTED = listOf("@graph", "mainEntity", "mainEntityOfPage", "itemReviewed", "about")
+    private const val MAX_KEYWORDS = 8
+}
 
-    private fun fromMicrodata(document: Document): RecipeDraft? {
+private object MicrodataRecipe {
+
+    fun read(document: Document): RecipeDraft? {
         val scopes = document.select("[itemscope][itemtype~=(?i)schema\\.org/Recipe/?$]")
         val root = scopes.maxByOrNull { it.select("[itemprop=recipeIngredient], [itemprop=ingredients]").size } ?: return null
         fun value(name: String) = root.selectFirst("[itemprop=$name]")?.let(::itemValue)
@@ -156,7 +159,4 @@ internal object SchemaRecipe {
         val raw = element.attr("content").ifEmpty { element.attr("datetime") }.ifEmpty { element.text() }
         return TextCleaner.line(raw).takeIf { it.isNotEmpty() }
     }
-
-    private val NESTED = listOf("@graph", "mainEntity", "mainEntityOfPage", "itemReviewed", "about")
-    private const val MAX_KEYWORDS = 8
 }

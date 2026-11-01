@@ -76,6 +76,7 @@ fun NotificationsScreen(allowed: Boolean, onTurnOn: () -> Unit, onChannel: (Chan
         )
         ChannelRow(Channel.TIMER_ALARMS, R.string.nset_timer_alarms_body, onChannel)
         ChannelRow(Channel.TIMER_COUNTDOWN, R.string.nset_timer_countdown_body, onChannel)
+        ChannelRow(Channel.IMPORTS, R.string.nset_imports_body, onChannel)
     }
 }
 

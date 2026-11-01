@@ -11,12 +11,14 @@ Effective date: October 31, 2026.
 
 ## What Forkbook stores on your phone
 
-Your recipes, their cover photos, the foods you choose for them, the timers you start, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+Your recipes, their cover photos, the foods you choose for them, the timers you start, the links and text you import, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
 
 ## When data leaves your phone
 
 - Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply.
 - Checking a USDA key sends that key to USDA FoodData Central.
+- Importing a link asks that website for the page and its picture, directly from your phone. For TikTok and YouTube links, Forkbook asks their public preview service, and for a YouTube video with your key added, the YouTube Data API. Those sites' privacy policies apply.
+- Find the full recipe opens a Google search for the post's title in your browser.
 - Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply.
 - Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
 
@@ -26,6 +28,7 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - Biometric: unlocking saved API keys before showing or copying them.
 - Notifications: a timer's countdown, and its alarm when it ends.
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
+- Background work: reading what you import while the app is closed.
 - Set an alarm: handing a timer to your phone's Clock app, if you choose that.
 
 ## Children

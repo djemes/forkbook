@@ -66,4 +66,18 @@
     <string name="help_a_timer_ring">Os timers tocam por meio de uma notificação, então veja se as notificações estão ativas em Configurações › Notificações. O som usa o volume de alarme do celular, então confira esse também. No modo Não perturbe, um timer só toca se o celular permitir alarmes. Um timer que terminou com o celular desligado aparece como terminado, sem tocar, quando o celular volta a ligar. Se o Forkbook avisar que os timers podem tocar com atraso, ele precisa do acesso a Alarmes e lembretes do Android: toque em Permitir ou use seu app Relógio.</string>
     <string name="help_q_timer_clock">Posso usar o app Relógio do celular?</string>
     <string name="help_a_timer_clock">Sim. Para usar em todos os timers, ative Usar meu app Relógio para os timers em Configurações › Cozinhar. Para um timer só, toque e segure o tempo em um passo. O app Relógio passa a marcar e tocar esse timer, então ele não aparece na bandeja do Forkbook.</string>
+
+    <string name="help_topic_imports">Importações</string>
+    <string name="help_q_import_how">Como importo uma receita?</string>
+    <string name="help_a_import_how">Compartilhe um link com o Forkbook de qualquer app, ou toque em Adicionar na Biblioteca e cole um link ou o texto da receita. Ela é salva em Importações na hora e lida em segundo plano, mesmo com o app fechado. Sem conexão, ela espera. Quando estiver pronta, revise e salve: nada entra na sua Biblioteca antes disso.</string>
+    <string name="help_q_import_refused">Por que um site recusou a importação?</string>
+    <string name="help_a_import_refused">Alguns sites recusam o que não é um navegador, e as páginas mudam de lugar. Abra a página, copie a receita e use Colar a receita no cartão de Importações.</string>
+    <string name="help_q_import_unreachable">Por que o Forkbook não acessou um site?</string>
+    <string name="help_a_import_unreachable">O site não respondeu depois de três tentativas, então pode estar fora do ar ou lento. Toque em Tentar agora ou tente mais tarde. O link fica em Importações até você descartar.</string>
+    <string name="help_q_import_no_recipe">Por que nenhuma receita foi encontrada na página?</string>
+    <string name="help_a_import_no_recipe">O Forkbook lê os dados de receita que a maioria dos sites inclui e, se não houver, procura os títulos Ingredientes e Modo de preparo. Uma página sem nenhum dos dois não pode ser lida assim. Cole o texto da receita.</string>
+    <string name="help_q_import_instagram">Por que o Forkbook não vê a legenda do Instagram?</string>
+    <string name="help_a_import_instagram">O Instagram costuma mostrar legendas só para quem está conectado, e o Forkbook não entra em nenhuma conta. Copie a legenda no Instagram e use Colar a legenda no cartão de Importações.</string>
+    <string name="help_q_import_full">O que fazer quando a publicação não tem a receita completa?</string>
+    <string name="help_a_import_full">Se o texto tiver um link para a receita, o Forkbook segue sozinho. Se não, Encontrar a receita completa abre uma busca na web. Compartilhe a página encontrada com o Forkbook em até meia hora e ela substitui a publicação em Importações, mantendo o link da publicação nas notas. Ou cole a receita, ou use o que tem e complete o resto. As descrições do YouTube só são lidas se você adicionar uma chave em Configurações › Bancos de alimentos.</string>
 </resources>

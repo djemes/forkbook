@@ -3,6 +3,8 @@ package app.forkbook.ui.library
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.forkbook.core.data.imports.ImportIntake
+import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.model.LibraryFilters
@@ -34,6 +36,8 @@ data class LibraryUiState(
     val tags: List<Tag> = emptyList(),
     /** A recipe just deleted, while its Undo is offered. */
     val pendingUndo: Recipe? = null,
+    /** Entries in Imports: the header's chip shows while there are any. */
+    val importCount: Int = 0,
 ) {
     val isNarrowed: Boolean get() = query.text.isNotBlank() || query.filters.activeCount > 0
 }
@@ -43,6 +47,8 @@ data class LibraryUiState(
 class LibraryViewModel @Inject constructor(
     library: LibraryRepository,
     private val recipes: RecipeRepository,
+    imports: ImportRepository,
+    private val intake: ImportIntake,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -53,11 +59,16 @@ class LibraryViewModel @Inject constructor(
     private val results = query.flatMapLatest { library.observeLibrary(it) }
     private val choices = combine(library.observeCuisines(), library.observeTags()) { cuisines, tags -> cuisines to tags }
 
-    val state: StateFlow<LibraryUiState> = combine(query, results, choices, layout, undo) { q, list, (cuisines, tags), layout, undo ->
+    private val page = combine(query, results, choices, layout, undo) { q, list, (cuisines, tags), layout, undo ->
         LibraryUiState(q, list, loaded = true, layout = layout, cuisines = cuisines, tags = tags, pendingUndo = undo)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
+    }
+
+    val state: StateFlow<LibraryUiState> = combine(page, imports.jobs) { state, jobs -> state.copy(importCount = jobs.size) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     fun setText(text: String) = query.update { it.copy(text = text) }
+
+    fun addImport(text: String) = viewModelScope.launch { intake.add(text) }
 
     fun setFilters(filters: LibraryFilters) = query.update { it.copy(filters = filters) }
 

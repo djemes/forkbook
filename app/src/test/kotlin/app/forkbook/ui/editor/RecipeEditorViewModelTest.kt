@@ -9,6 +9,11 @@ import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.imports.DuplicateFinder
+import app.forkbook.core.data.imports.ImportIntake
+import app.forkbook.core.data.imports.ImportRepository
+import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.Origin
 import app.forkbook.core.domain.EditorRow
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutrientKey
@@ -20,6 +25,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
@@ -48,11 +54,20 @@ class RecipeEditorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel(recipeId: String? = null) = RecipeEditorViewModel(
-        SavedStateHandle(if (recipeId != null) mapOf(RecipeEditorViewModel.ARG_RECIPE_ID to recipeId) else emptyMap()),
+    private val imports by lazy { ImportRepository(db, {}, { true }, CoverImageStore(context)) { 1_000L } }
+
+    private fun viewModel(recipeId: String? = null, importJob: String? = null) = RecipeEditorViewModel(
+        SavedStateHandle(
+            buildMap {
+                recipeId?.let { put(RecipeEditorViewModel.ARG_RECIPE_ID, it) }
+                importJob?.let { put(RecipeEditorViewModel.ARG_IMPORT_JOB, it) }
+            },
+        ),
         repos.recipes,
         CoverImageStore(context),
         repos.nutrition,
+        imports,
+        DuplicateFinder(db),
     )
 
     private suspend fun ReceiveTurbine<EditorUiState>.await(predicate: (EditorUiState) -> Boolean): EditorUiState {
@@ -147,5 +162,58 @@ class RecipeEditorViewModelTest {
             vm.delete()
             assertThat(awaitItem()).isEqualTo(EditorEvent.Deleted("r1"))
         }
+    }
+
+    private suspend fun importedJob(text: String = "Soup\nIngredients\n1 cup lentils\n2 carrots\nMethod\nSimmer until the lentils are soft."): String =
+        ImportIntake(db, {}, { true }) { 1_000L }.add(text)
+
+    @Test fun `review opens on what the import found, and Save makes it a recipe and clears the queue`() = runTest {
+        val job = importedJob()
+        val vm = viewModel(importJob = job)
+        vm.load(Locale.US)
+        vm.state.first { it.loaded }
+        val state = vm.state.value
+        assertThat(state.form.title).isEqualTo("Soup")
+        assertThat(state.review!!.gaps).contains(ReviewGap.SERVINGS)
+        assertThat(state.form.servings).isEmpty()
+
+        vm.save(Locale.US)
+        val saved = (vm.events.first() as EditorEvent.Saved).id
+        assertThat(repos.recipes.get(saved)!!.ingredients).hasSize(2)
+        assertThat(repos.recipes.get(saved)!!.origin).isEqualTo(Origin.MANUAL)
+        assertThat(imports.job(job)!!.status).isEqualTo(ImportStatus.SAVED)
+        assertThat(imports.job(job)!!.resultRecipeId).isEqualTo(saved)
+    }
+
+    @Test fun `Save as draft keeps the edits in the queue and adds nothing to the Library`() = runTest {
+        val job = importedJob()
+        val vm = viewModel(importJob = job)
+        vm.load(Locale.US)
+        vm.state.first { it.loaded }
+        vm.edit { it.copy(title = "Better soup") }
+        vm.endReview(Locale.US, keep = true)
+        assertThat(vm.events.first()).isEqualTo(EditorEvent.Closed)
+        assertThat(imports.job(job)!!.draft!!.title).isEqualTo("Better soup")
+        assertThat(imports.job(job)!!.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+    }
+
+    @Test fun `Discard empties the entry`() = runTest {
+        val job = importedJob()
+        val vm = viewModel(importJob = job)
+        vm.load(Locale.US)
+        vm.state.first { it.loaded }
+        vm.endReview(Locale.US, keep = false)
+        vm.events.first()
+        assertThat(imports.job(job)!!.status).isEqualTo(ImportStatus.DISCARDED)
+    }
+
+    @Test fun `a recipe already in the Library is pointed out until the user imports anyway`() = runTest {
+        repos.recipes.save(Recipe(id = "r", title = "Soup", ingredients = listOf(Ingredient("i", "1 cup lentils"), Ingredient("j", "3 carrots"))))
+        val vm = viewModel(importJob = importedJob())
+        vm.load(Locale.US)
+        vm.state.first { it.loaded }
+        assertThat(vm.state.value.review!!.duplicateId).isEqualTo("r")
+        vm.importAnyway()
+        assertThat(vm.state.value.review!!.duplicateId).isNull()
     }
 }

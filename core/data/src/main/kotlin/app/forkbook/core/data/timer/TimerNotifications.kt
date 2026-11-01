@@ -13,6 +13,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import app.forkbook.core.data.R
 import app.forkbook.core.data.notify.Channel
+import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.TimerState
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -111,15 +112,13 @@ class TimerNotifications @Inject constructor(@ApplicationContext private val con
     }
 
     companion object {
-        /** Intent extra naming what to open: "cook:<recipeId>:<stepIndex>", read by MainActivity. */
-        const val EXTRA_OPEN = "app.forkbook.OPEN"
         private const val ID = 1
 
         /** Opens cooking mode at the timer's step, or just the app when the timer has no recipe. */
         fun openIntent(context: Context, timer: KitchenTimer): PendingIntent? {
             val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                timer.recipeId?.let { putExtra(EXTRA_OPEN, "cook:$it:${timer.stepIndex ?: 0}") }
+                timer.recipeId?.let { putExtra(OpenExtra.NAME, OpenExtra.cooking(it, timer.stepIndex ?: 0)) }
             } ?: return null
             return PendingIntent.getActivity(context, timer.id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }

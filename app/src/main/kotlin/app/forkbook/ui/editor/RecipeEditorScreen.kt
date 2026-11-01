@@ -76,6 +76,10 @@ data class EditorActions(
     val onPickPhoto: () -> Unit = {},
     val onTakePhoto: () -> Unit = {},
     val onRemovePhoto: () -> Unit = {},
+    val onSaveDraft: () -> Unit = {},
+    val onDiscardImport: () -> Unit = {},
+    val onOpenDuplicate: (String) -> Unit = {},
+    val onImportAnyway: () -> Unit = {},
 )
 
 /**
@@ -104,25 +108,42 @@ fun RecipeEditorScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(if (state.isNew) R.string.editor_title_new else R.string.editor_title_edit)) },
+                title = {
+                    val title = when {
+                        state.review != null -> R.string.review_title
+                        state.isNew -> R.string.editor_title_new
+                        else -> R.string.editor_title_edit
+                    }
+                    Text(stringResource(title))
+                },
                 navigationIcon = {
                     IconButton(onClick = actions.onClose) {
                         Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back))
                     }
                 },
                 actions = {
-                    if (state.loaded && !state.isNew) {
+                    if (state.loaded && (!state.isNew || state.review != null)) {
                         Box {
                             IconButton(onClick = { menu = true }) {
                                 Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
                             }
                             DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                                if (state.review != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.review_save_draft)) },
+                                        onClick = {
+                                            menu = false
+                                            actions.onSaveDraft()
+                                        },
+                                    )
+                                }
+                                val removal = if (state.review != null) R.string.review_discard else R.string.recipe_delete
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.recipe_delete), color = MaterialTheme.colorScheme.error) },
+                                    text = { Text(stringResource(removal), color = MaterialTheme.colorScheme.error) },
                                     leadingIcon = { Icon(painterResource(R.drawable.ic_delete), contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         menu = false
-                                        actions.onDelete()
+                                        if (state.review != null) actions.onDiscardImport() else actions.onDelete()
                                     },
                                 )
                             }
@@ -142,10 +163,13 @@ fun RecipeEditorScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxSize(),
             ) {
+                state.review?.let { review ->
+                    item(key = "review") { ReviewNotes(review, actions.onOpenDuplicate, actions.onImportAnyway) }
+                }
                 item(key = "basics") { Basics(form, errors, state.importingCover, actions) }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
-                rows(form.ingredients, reorder, isStep = false, actions = actions)
+                rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches)
                 item(key = "ingredients-add") {
                     AddButtons(
                         R.string.editor_add_ingredient,
@@ -379,19 +403,38 @@ private fun <T> LazyListScope.rows(
     reorder: ReorderableLazyListState,
     isStep: Boolean,
     actions: EditorActions,
+    matches: Map<String, LineMatch?> = emptyMap(),
 ) {
     var number = 0
     val numbers = rows.map { if (it is EditorRow.Item) ++number else 0 }
     items(rows.size, key = { rows[it].key }) { index ->
         val row = rows[index]
         ReorderableItem(reorder, key = row.key) {
-            EditorRowField(row, numbers[index], isStep, actions, Modifier.draggableHandle())
+            val ingredient = ((row as? EditorRow.Item)?.value as? IngredientDraft)?.id
+            val note: (@Composable () -> Unit)? = if (ingredient != null && matches.containsKey(ingredient)) {
+                { MatchNote(matches[ingredient]) }
+            } else {
+                null
+            }
+            EditorRowField(row, numbers[index], isStep, actions, Modifier.draggableHandle(), note)
         }
     }
 }
 
+/** While reviewing an import: the food a line matched, or that it needs one (IMP-9). */
 @Composable
-private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, actions: EditorActions, handle: Modifier) {
+private fun MatchNote(match: LineMatch?) {
+    val locale = LocalConfiguration.current.locales[0]
+    if (match == null) {
+        Text(stringResource(R.string.ingredient_needs_food))
+    } else {
+        val weight = match.grams?.let { stringResource(R.string.unit_g, Formats.number(Math.round(it).toDouble(), locale)) } ?: stringResource(R.string.ingredient_needs_amount)
+        Text(stringResource(R.string.ingredient_match, match.food, weight))
+    }
+}
+
+@Composable
+private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, actions: EditorActions, handle: Modifier, note: (@Composable () -> Unit)? = null) {
     val locale = LocalConfiguration.current.locales[0]
     val moveUp = stringResource(R.string.editor_move_up)
     val moveDown = stringResource(R.string.editor_move_down)
@@ -437,6 +480,7 @@ private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, 
                 onValueChange = { text -> actions.onEdit { it.setRowText(row.key, text) } },
                 label = { Text(label) },
                 singleLine = header,
+                supportingText = note,
                 textStyle = if (header) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.weight(1f),

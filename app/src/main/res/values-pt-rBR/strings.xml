@@ -21,7 +21,7 @@
     <string name="library_filters_count">Filtros (%1$d)</string>
     <string name="library_show_grid">Mostrar em grade</string>
     <string name="library_show_list">Mostrar em lista</string>
-    <string name="library_new_recipe">Nova receita</string>
+    <string name="library_add">Adicionar</string>
     <string name="library_first_title">Comece a sua biblioteca</string>
     <string name="library_first_body">Ainda não há receitas. Adicione uma que você faz sempre, e o Forkbook calcula a nutrição com dados reais de alimentos.</string>
     <string name="library_first_add">Adicionar uma receita</string>

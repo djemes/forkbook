@@ -20,7 +20,7 @@ object TextRecipe {
     private val NUMBERED = Regex("""^\s*\d{1,2}[.)]\s+""")
     private val HASHTAGS = Regex("""(?:^|\s)#[\p{L}\p{N}_]+""")
     private val LINK = Regex("""https?://\S+""")
-    private val MIN_INGREDIENTS = 2
+    private const val MIN_INGREDIENTS = 2
 
     fun read(text: String, title: String? = null): RecipeDraft? {
         val lines = text.lines().map { HASHTAGS.replace(LINK.replace(it, ""), "").trim() }.filter { it.isNotEmpty() }

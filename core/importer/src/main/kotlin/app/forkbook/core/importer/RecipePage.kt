@@ -21,7 +21,7 @@ data class PageContent(
 /** Reads a fetched page (IMP-3). Pure, so the fixture sites run with no network. */
 object RecipePage {
 
-    private val NOISE = "script, style, noscript, svg, nav, header, footer, aside, form, iframe, [role=navigation], [aria-hidden=true]"
+    private const val NOISE = "script, style, noscript, svg, nav, header, footer, aside, form, iframe, [role=navigation], [aria-hidden=true]"
     private const val MAX_TEXT = 12_000
 
     fun read(html: String, url: String): PageContent {

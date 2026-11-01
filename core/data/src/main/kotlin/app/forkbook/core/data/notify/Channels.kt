@@ -15,6 +15,9 @@ enum class Channel(val id: String, @StringRes val title: Int, val importance: In
 
     /** The countdown: quiet, the system draws it. */
     TIMER_COUNTDOWN("timer_countdown", R.string.channel_timer_countdown, NotificationManager.IMPORTANCE_LOW),
+
+    /** An import is ready, or needs a hand. */
+    IMPORTS("imports", R.string.channel_imports, NotificationManager.IMPORTANCE_DEFAULT),
     ;
 
     companion object {
@@ -41,4 +44,13 @@ enum class Channel(val id: String, @StringRes val title: Int, val importance: In
             vibrationPattern = BUZZ
         }
     }
+}
+
+/** The intent extra naming what a notification opens, read by MainActivity. */
+object OpenExtra {
+    const val NAME = "app.forkbook.OPEN"
+
+    fun cooking(recipeId: String, step: Int) = "cook:$recipeId:$step"
+
+    fun imports(jobId: String) = "import:$jobId"
 }

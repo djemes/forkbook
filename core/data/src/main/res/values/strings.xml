@@ -9,4 +9,7 @@
     <string name="timer_add_minute">+1 min</string>
     <string name="timer_cancel">Cancel</string>
     <string name="timer_stop">Stop</string>
+    <string name="channel_imports">Imports</string>
+    <string name="import_ready">Ready to review</string>
+    <string name="import_needs_hand">An import needs a hand</string>
 </resources>

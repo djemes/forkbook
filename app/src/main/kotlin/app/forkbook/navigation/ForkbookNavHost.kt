@@ -31,6 +31,7 @@ import app.forkbook.ui.editor.RecipeEditorRoute
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpRoute
 import app.forkbook.ui.help.LocalHelp
+import app.forkbook.ui.imports.ImportsRoute
 import app.forkbook.ui.legal.PrivacyPolicyScreen
 import app.forkbook.ui.legal.TermsRoute
 import app.forkbook.ui.library.HomeNav
@@ -58,8 +59,9 @@ import kotlinx.serialization.Serializable
 /** One recipe as a page of its own, on phones. From 840 dp wide it opens beside the list instead. */
 @Serializable data class RecipeDestination(val id: String)
 
-/** Edit [recipeId], or write a new recipe (null). */
-@Serializable data class RecipeEditDestination(val recipeId: String? = null)
+/** Edit [recipeId], write a new recipe (both null), or review the import [importJob] (IMP-9). */
+@Serializable data class RecipeEditDestination(val recipeId: String? = null, val importJob: String? = null)
+@Serializable data object ImportsDestination
 
 /** Cooking mode, opened at [step] when a timer's notification leads back to it. */
 @Serializable data class CookingDestination(val recipeId: String, val step: Int? = null)
@@ -79,13 +81,20 @@ import kotlinx.serialization.Serializable
 /** Settings › Help, opened at [entry] (a [HelpEntry] name) when an error links to it. */
 @Serializable data class HelpDestination(val entry: String? = null)
 
-/** What a timer's notification asks to open: "cook:<recipeId>:<stepIndex>" (`TimerNotifications.EXTRA_OPEN`). */
-internal data class OpenRequest(val recipeId: String, val step: Int?) {
+/** What a notification asks to open (`OpenExtra`): a timer's step, or the Imports page. */
+internal sealed interface OpenRequest {
+    data class Cooking(val recipeId: String, val step: Int?) : OpenRequest
+
+    data object Imports : OpenRequest
+
     companion object {
         fun parse(open: String?): OpenRequest? {
             val parts = open?.split(':') ?: return null
-            if (parts.size != 3 || parts[0] != "cook") return null
-            return OpenRequest(parts[1], parts[2].toIntOrNull())
+            return when {
+                parts.size == 3 && parts[0] == "cook" -> Cooking(parts[1], parts[2].toIntOrNull())
+                parts.size == 2 && parts[0] == "import" -> Imports
+                else -> null
+            }
         }
     }
 }
@@ -111,13 +120,18 @@ fun ForkbookNavHost(
     val back: () -> Unit = { navController.popBackStack() }
     val twoPanes = showsTwoPanes()
 
-    // A timer's notification: back to that recipe's cooking mode, unless it's already open.
+    // A notification: back to that recipe's cooking mode, unless it's already open, or to Imports.
     LaunchedEffect(openRequest) {
         val open = OpenRequest.parse(openRequest) ?: return@LaunchedEffect
         onOpenHandled()
         val current = navController.currentBackStackEntry
-        val cooking = current?.takeIf { it.destination.hasRoute<CookingDestination>() }?.toRoute<CookingDestination>()
-        if (cooking?.recipeId != open.recipeId) navController.navigate(CookingDestination(open.recipeId, open.step))
+        when (open) {
+            is OpenRequest.Cooking -> {
+                val cooking = current?.takeIf { it.destination.hasRoute<CookingDestination>() }?.toRoute<CookingDestination>()
+                if (cooking?.recipeId != open.recipeId) navController.navigate(CookingDestination(open.recipeId, open.step))
+            }
+            OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
+        }
     }
 
     // Forward: Material shared axis X (planning/DESIGN.md §15), the new screen slides 30 dp in from the right
@@ -173,6 +187,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             HomeNav(
                 openRecipe = { navController.navigate(RecipeDestination(it)) },
                 newRecipe = { navController.navigate(RecipeEditDestination()) },
+                imports = { navController.navigate(ImportsDestination) { launchSingleTop = true } },
                 editRecipe = { navController.navigate(RecipeEditDestination(it)) },
                 startCooking = { navController.navigate(CookingDestination(it)) },
                 shopping = { navController.navigate(ShoppingDestination) },
@@ -203,6 +218,9 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
+    composable<ImportsDestination> {
+        ImportsRoute(onBack = { navController.popBackStack() }, onReview = { navController.navigate(RecipeEditDestination(importJob = it)) })
+    }
     composable<RecipeEditDestination> {
         RecipeEditorRoute(
             onSaved = { id ->
@@ -216,6 +234,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             },
             onClose = { navController.popBackStack() },
             onDelete = ::deleteRecipe,
+            onOpenRecipe = { navController.navigate(RecipeDestination(it)) },
         )
     }
 }

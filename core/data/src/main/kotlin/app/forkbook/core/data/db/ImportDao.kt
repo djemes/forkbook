@@ -1,0 +1,39 @@
+package app.forkbook.core.data.db
+
+import androidx.room.Dao
+import androidx.room.Query
+import androidx.room.Upsert
+import kotlinx.coroutines.flow.Flow
+
+/** A recipe's link, for "You already have this". */
+data class RecipeLink(val id: String, val sourceUrl: String)
+
+data class RecipeTitle(val id: String, val title: String)
+
+@Dao
+interface ImportDao {
+    @Query("SELECT * FROM import_job WHERE status NOT IN ('SAVED', 'DISCARDED') ORDER BY createdAt DESC")
+    fun observeActive(): Flow<List<ImportJobEntity>>
+
+    @Query("SELECT * FROM import_job WHERE id = :id")
+    suspend fun job(id: String): ImportJobEntity?
+
+    /** Waiting for the worker, oldest first. FETCHING is here for a run the system ended. */
+    @Query("SELECT * FROM import_job WHERE status IN ('QUEUED', 'WAITING_NETWORK', 'FETCHING') ORDER BY createdAt")
+    suspend fun unfinished(): List<ImportJobEntity>
+
+    @Query("SELECT * FROM import_job WHERE findingSince >= :since ORDER BY findingSince DESC LIMIT 1")
+    suspend fun findingSince(since: Long): ImportJobEntity?
+
+    @Upsert
+    suspend fun upsert(job: ImportJobEntity)
+
+    @Query("SELECT id, sourceUrl FROM recipe WHERE sourceUrl IS NOT NULL")
+    suspend fun recipesWithLinks(): List<RecipeLink>
+
+    @Query("SELECT id, title FROM recipe")
+    suspend fun recipeTitles(): List<RecipeTitle>
+
+    @Query("SELECT originalText FROM recipe_ingredient WHERE recipeId = :id")
+    suspend fun ingredientLines(id: String): List<String>
+}

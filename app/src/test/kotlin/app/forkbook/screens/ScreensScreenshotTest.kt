@@ -25,9 +25,17 @@ import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.settings.Appearance
 import app.forkbook.core.data.settings.CookingSettings
 import app.forkbook.core.model.AgreementAcceptance
+import app.forkbook.core.model.DraftIngredient
+import app.forkbook.core.model.DraftStep
+import app.forkbook.core.model.ImportJob
+import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportProblem
+import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.NutritionFilters
+import app.forkbook.core.model.RecipeDraft
+import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
@@ -41,13 +49,19 @@ import app.forkbook.ui.cooking.RingProblem
 import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
 import app.forkbook.ui.detail.RecipeDetailScreen
+import app.forkbook.ui.editor.DraftRecipes
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorUiState
 import app.forkbook.ui.editor.RecipeEditorScreen
+import app.forkbook.ui.editor.ReviewState
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpScreen
 import app.forkbook.ui.help.HelpUiState
+import app.forkbook.ui.imports.AddActions
+import app.forkbook.ui.imports.AddSheetContent
+import app.forkbook.ui.imports.ImportActions
+import app.forkbook.ui.imports.ImportsScreen
 import app.forkbook.ui.legal.AgreementScreen
 import app.forkbook.ui.legal.PrivacyPolicyScreen
 import app.forkbook.ui.legal.TermsScreen
@@ -286,6 +300,61 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_settings_cooking_font200", fontScale = 2f) { CookingSettingsScreen(CookingSettings(), {}, {}) }
         capture("${name}_settings_notifications_font200", fontScale = 2f) { NotificationsScreen(allowed = false, onTurnOn = {}, onChannel = {}, onBack = {}) }
         capture("${name}_first_run_extras_font200", fontScale = 2f) { FirstRun(OnboardingStep.EXTRAS) }
+    }
+
+    private fun importJob(id: String, status: ImportStatus, problem: ImportProblem? = null, draft: RecipeDraft? = null, nextTryAt: Long? = null) =
+        ImportJob(id, 0L, ImportKind.URL, "https://example.com/chicken-curry", status = status, problem = problem, draft = draft, tries = 1, nextTryAt = nextTryAt)
+
+    private val sampleDraft = RecipeDraft(
+        title = "Weeknight chicken curry",
+        servings = 4.0,
+        ingredients = SampleRecipes.curry.ingredients.map { DraftIngredient(it.originalText, it.groupLabel) },
+        steps = SampleRecipes.curry.steps.map { DraftStep(it.text) },
+        siteName = "Example Kitchen",
+        sourceUrl = "https://example.com/chicken-curry",
+        platform = SourcePlatform.WEB,
+    )
+
+    private val queue = listOf(
+        importJob("a", ImportStatus.READY_FOR_REVIEW, draft = sampleDraft),
+        importJob("b", ImportStatus.FETCHING),
+        importJob("c", ImportStatus.WAITING_NETWORK),
+        importJob("d", ImportStatus.NEEDS_INPUT, ImportProblem.CAPTION_HIDDEN),
+    )
+
+    @Test fun imports() = capture("${name}_imports") { ImportsScreen(queue, {}, ImportActions()) }
+
+    /** What the user can do when an import stops. */
+    @Test fun importsProblems() = capture("${name}_imports_problems") {
+        ImportsScreen(
+            listOf(importJob("a", ImportStatus.FAILED, ImportProblem.REFUSED), importJob("b", ImportStatus.NEEDS_INPUT, ImportProblem.POST_HAS_NO_RECIPE)),
+            {},
+            ImportActions(),
+        )
+    }
+
+    @Test fun addSheet() = capture("${name}_add_sheet") {
+        Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) { AddSheetContent(3, AddActions()) }
+    }
+
+    @Test fun review() = capture("${name}_review") {
+        var n = 0
+        val draft = sampleDraft.copy(servings = null)
+        val recipe = DraftRecipes.toRecipe(draft) { it }
+        val form = EditorForm.from(recipe, Locale.US) { "row${n++}" }.copy(servings = "")
+        RecipeEditorScreen(
+            EditorUiState(loaded = true, isNew = true, form = form, review = ReviewState.of("j", draft, duplicateId = "r")),
+            EditorActions(),
+            remember { SnackbarHostState() },
+        )
+    }
+
+    @Test fun importsLargeText() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_imports_font200", fontScale = 2f) { ImportsScreen(queue, {}, ImportActions()) }
+        capture("${name}_add_sheet_font200", fontScale = 2f) {
+            Surface(color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxSize()) { AddSheetContent(3, AddActions()) }
+        }
     }
 
     @Composable

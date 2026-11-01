@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -71,6 +72,7 @@ data class LibraryActions(
     val onToggleLayout: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onCreate: () -> Unit = {},
+    val onImports: () -> Unit = {},
     val onShopping: () -> Unit = {},
     val onSettings: () -> Unit = {},
 )
@@ -89,7 +91,7 @@ fun LibraryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
-            val label = stringResource(R.string.library_new_recipe)
+            val label = stringResource(R.string.library_add)
             ExtendedFloatingActionButton(
                 onClick = actions.onCreate,
                 icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
@@ -186,8 +188,15 @@ private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFi
             .fillMaxWidth()
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        // Imports chip (NAV-1): appears first, with a badge, once imports can wait for review (Phase 4).
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+            // Shows only when there's something in it (planning/DESIGN.md §5).
+            if (state.importCount > 0) {
+                AssistChip(
+                    onClick = actions.onImports,
+                    label = { Text(stringResource(R.string.library_imports_count, state.importCount)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_inbox), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
+            }
             FilterChip(
                 selected = active > 0,
                 onClick = onShowFilters,
