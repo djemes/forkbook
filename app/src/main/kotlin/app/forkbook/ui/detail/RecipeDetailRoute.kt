@@ -56,8 +56,8 @@ fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onD
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onDelete = onDelete,
             onBasis = viewModel::setBasis,
-            onServings = viewModel::setServings,
-            onSaveDefaultServings = { viewModel.saveDefaultServings() },
+            onServings = viewModel.servings::set,
+            onSaveDefaultServings = { viewModel.servings.saveDefault() },
             onChooseFood = { viewModel.openPicker(it) },
             picker = PickerActions(
                 onQuery = viewModel::setQuery,

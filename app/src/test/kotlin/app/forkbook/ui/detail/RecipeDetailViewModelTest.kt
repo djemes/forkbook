@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutrientKey
@@ -56,7 +57,9 @@ class RecipeDetailViewModelTest {
     }
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) =
-        RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, saved)
+        RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, record, saved)
+
+    private val record by lazy { CookingRecord(db) { 0L } }
 
     private suspend fun ReceiveTurbine<DetailUiState>.await(predicate: (DetailUiState) -> Boolean): DetailUiState {
         while (true) {
@@ -166,7 +169,7 @@ class RecipeDetailViewModelTest {
             val total = before.nutrition!!.result.total.getValue(NutrientKey.ENERGY_KCAL).amount!!
             val serving = before.nutrition!!.result[NutrientKey.ENERGY_KCAL].amount!!
 
-            vm.setServings(4.0)
+            vm.servings.set(4.0)
             val after = await { it.servings == 4.0 && it.nutrition != null }
             assertThat(after.scaled).isTrue()
             assertThat(after.canSaveDefault).isTrue()
@@ -185,9 +188,9 @@ class RecipeDetailViewModelTest {
         val vm = viewModel()
         vm.state.test {
             await { it.nutrition != null }
-            vm.setServings(6.0)
+            vm.servings.set(6.0)
             await { it.servings == 6.0 }
-            vm.saveDefaultServings().join()
+            vm.servings.saveDefault().join()
             val saved = await { it.recipe?.preferredServings == 6.0 }
             assertThat(saved.canSaveDefault).isFalse()
             assertThat(saved.recipe!!.servings).isEqualTo(2.0)
@@ -200,9 +203,9 @@ class RecipeDetailViewModelTest {
         val back = viewModel()
         back.state.test {
             await { it.recipe != null }
-            back.setServings(2.0)
+            back.servings.set(2.0)
             assertThat(await { it.servings == 2.0 }.canSaveDefault).isTrue()
-            back.saveDefaultServings().join()
+            back.servings.saveDefault().join()
             assertThat(await { it.recipe?.preferredServings == null }.canSaveDefault).isFalse()
             cancelAndIgnoreRemainingEvents()
         }
@@ -211,7 +214,7 @@ class RecipeDetailViewModelTest {
     @Test fun `the chosen servings survive in saved state`() = runTest {
         repos.recipes.save(recipe)
         val saved = SavedStateHandle()
-        viewModel(saved).setServings(3.0)
+        viewModel(saved).servings.set(3.0)
         viewModel(saved).state.test {
             assertThat(await { it.recipe != null }.servings).isEqualTo(3.0)
             cancelAndIgnoreRemainingEvents()

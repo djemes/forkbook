@@ -90,9 +90,6 @@ class RecipeRepository @Inject constructor(
 
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
 
-    /** "Save as default servings" (Phase 4.6). Null goes back to the recipe's own number. Nothing else changes. */
-    suspend fun setPreferredServings(id: String, servings: Double?) = dao.setPreferredServings(id, servings)
-
     /** Writes the recipe and all its rows as given. Call inside a transaction. */
     private suspend fun write(recipe: Recipe): Recipe {
         val stored = recipe.copy(tags = recipe.tags.distinctBy { it.kind to it.name.lowercase() }.map { resolveTag(it) })

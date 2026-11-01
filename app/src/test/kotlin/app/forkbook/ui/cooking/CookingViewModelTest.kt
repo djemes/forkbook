@@ -117,7 +117,7 @@ class CookingViewModelTest {
             assertThat(loaded().servings).isEqualTo(4.0)
             cancelAndIgnoreRemainingEvents()
         }
-        repos.recipes.setPreferredServings("r", 6.0)
+        CookingRecord(db) { now }.setPreferredServings("r", 6.0)
         viewModel().state.test {
             assertThat(until { it.recipe?.preferredServings == 6.0 }.servings).isEqualTo(6.0)
             cancelAndIgnoreRemainingEvents()

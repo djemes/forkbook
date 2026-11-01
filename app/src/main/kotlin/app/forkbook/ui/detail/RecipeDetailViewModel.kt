@@ -5,13 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.nutrition.FoodRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
+import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.domain.cooking.CookingLine
 import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.domain.ingredient.IngredientLineParser
 import app.forkbook.core.domain.units.Scaler
-import app.forkbook.core.domain.units.ServingScale
 import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.Origin
@@ -82,7 +82,8 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val nutrition: NutritionRepository,
     private val foods: FoodRepository,
     private val settings: SettingsRepository,
-    private val savedState: SavedStateHandle,
+    record: CookingRecord,
+    savedState: SavedStateHandle,
 ) : ViewModel() {
 
     private val basis = MutableStateFlow(NutritionBasis.SERVING)
@@ -99,11 +100,13 @@ class RecipeDetailViewModel @AssistedInject constructor(
         parentTitle.map { title -> Content(recipe, title, foods) }
     }
 
-    /** What the slider says, in saved state so it survives rotation; null until it's moved. Leaving the page forgets it. */
-    private val chosen = savedState.getStateFlow<Double?>(KEY_SERVINGS, null)
+    /** The slider and "Save as default servings" (Phase 4.6). */
+    val servings = PageServings(savedState, viewModelScope, record, { state.value.recipe to state.value.servings }) {
+        eventChannel.send(DetailEvent.DefaultServingsSaved(it))
+    }
 
     /** The page at the chosen servings: lines and nutrition worked out again only when the recipe or the number changes. */
-    private val scaled = combine(content, chosen) { c, picked ->
+    private val scaled = combine(content, servings.chosen) { c, picked ->
         val recipe = c.recipe ?: return@combine Scaled(c, 1.0, null, emptyMap())
         val servings = picked ?: recipe.openingServings
         val factor = Scaler.factor(recipe.servings, servings)
@@ -145,21 +148,6 @@ class RecipeDetailViewModel @AssistedInject constructor(
 
     fun setBasis(b: NutritionBasis) {
         basis.value = b
-    }
-
-    fun setServings(value: Double) {
-        savedState[KEY_SERVINGS] = value.coerceIn(ServingScale.MIN, ServingScale.MAX)
-    }
-
-    /**
-     * "Save as default servings" (Phase 4.6): the page and cooking mode open here from now on. The recipe's own number
-     * clears it. Only the preference is written: the recipe's text and servings stay as they are (rule 13).
-     */
-    fun saveDefaultServings() = viewModelScope.launch {
-        val recipe = state.value.recipe ?: return@launch
-        val servings = state.value.servings
-        recipes.setPreferredServings(recipe.id, servings.takeIf { it != recipe.servings })
-        eventChannel.send(DetailEvent.DefaultServingsSaved(servings))
     }
 
     // ---- Match picker (NUT-3)
@@ -244,7 +232,6 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private data class Scaled(val content: Content, val servings: Double, val nutrition: NutritionView?, val lines: Map<String, CookingLine>)
 
     private companion object {
-        const val KEY_SERVINGS = "servings"
         const val STOP_TIMEOUT_MS = 5_000L
         const val SEARCH_DEBOUNCE_MS = 250L
     }
