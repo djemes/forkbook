@@ -53,6 +53,7 @@ import app.forkbook.core.domain.cooking.StepPart
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
+import app.forkbook.ui.common.ServingsSlider
 import app.forkbook.ui.detail.GroupTitle
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.theme.CookingIngredient
@@ -70,7 +71,7 @@ internal fun BeforeYouStart(state: CookingUiState, actions: CookingActions, show
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.semantics { heading() },
         )
-        ServingsRow(state.servings, actions.onServings)
+        state.recipe?.let { ServingsSlider(state.servings, it.servings, actions.onServings) }
         if (state.scaled) {
             Text(stringResource(R.string.cooking_scaled_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -95,25 +96,6 @@ private fun NeededTimers(state: CookingUiState) {
         stringResource(R.string.cooking_needed, items.joinToString(stringResource(R.string.list_separator))),
         style = MaterialTheme.typography.bodyLarge,
     )
-}
-
-@Composable
-private fun ServingsRow(servings: Double, onServings: (Double) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = { onServings(if (servings <= 1.0) MIN_SERVINGS else servings - 1.0) }, enabled = servings > MIN_SERVINGS) {
-            Icon(painterResource(R.drawable.ic_remove), stringResource(R.string.cooking_servings_less))
-        }
-        Text(
-            pluralStringResource(R.plurals.recipe_servings, Formats.pluralCount(servings), Formats.number(servings, locale)),
-            style = MaterialTheme.typography.titleMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.weight(1f),
-        )
-        IconButton(onClick = { onServings(if (servings < 1.0) 1.0 else servings + 1.0) }) {
-            Icon(painterResource(R.drawable.ic_add), stringResource(R.string.cooking_servings_more))
-        }
-    }
 }
 
 /** As written · Metric · US (CK-8). A choice that isn't the Settings default looks temporary, and a tap on it goes back. */
@@ -352,6 +334,5 @@ internal fun Finish(state: CookingUiState, actions: CookingActions) {
     }
 }
 
-private const val MIN_SERVINGS = 0.5
 private const val MS_PER_MINUTE = 60_000.0
 private const val MAX_TIMER_MINUTES = 5_999.0

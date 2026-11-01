@@ -120,6 +120,26 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v4 → v5 adds the servings estimate (off) and the saved default (none), and keeps every recipe's servings. */
+    @Test fun migrate4To5() {
+        helper.createDatabase(DB, 4).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt, timesCooked)
+                VALUES ('r1', 'Old soup', 6.0, 0, 'MANUAL', 0, 0, 0, 10, 10, 0)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 5, true, ForkbookMigrations.MIGRATION_4_5).use { db ->
+            db.query("SELECT servings, servingsEstimated, preferredServings FROM recipe WHERE id = 'r1'").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getDouble(0)).isEqualTo(6.0)
+                assertThat(c.getInt(1)).isEqualTo(0)
+                assertThat(c.isNull(2)).isTrue()
+            }
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()

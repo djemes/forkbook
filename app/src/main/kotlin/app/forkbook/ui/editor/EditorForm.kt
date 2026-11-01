@@ -64,6 +64,8 @@ data class EditorForm(
             title = title,
             description = description.ifBlank { null },
             servings = Formats.parseNumber(servings, locale) ?: DEFAULT_SERVINGS,
+            // Left blank, it's a guess; typing a number is the only thing that clears the mark (owner, 2026-11-01).
+            servingsEstimated = Formats.parseNumber(servings, locale) == null,
             yieldText = yieldText.ifBlank { null },
             prepMin = Formats.parseMinutes(prep),
             cookMin = Formats.parseMinutes(cook),
@@ -119,7 +121,7 @@ data class EditorForm(
     }
 
     companion object {
-        const val DEFAULT_SERVINGS = 1.0
+        const val DEFAULT_SERVINGS = Recipe.ESTIMATED_SERVINGS
         const val INGREDIENT_PREFIX = "ing:"
         const val STEP_PREFIX = "step:"
         const val INGREDIENT_HEADER_PREFIX = "ing-group:"
@@ -128,7 +130,7 @@ data class EditorForm(
         fun from(recipe: Recipe, locale: Locale, newId: () -> String) = EditorForm(
             title = recipe.title,
             description = recipe.description.orEmpty(),
-            servings = Formats.number(recipe.servings, locale),
+            servings = if (recipe.servingsEstimated) "" else Formats.number(recipe.servings, locale),
             yieldText = recipe.yieldText.orEmpty(),
             prep = recipe.prepMin?.toString().orEmpty(),
             cook = recipe.cookMin?.toString().orEmpty(),

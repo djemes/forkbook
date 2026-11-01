@@ -93,6 +93,9 @@ interface RecipeDao {
     @Query("UPDATE recipe SET isFavorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean)
 
+    @Query("UPDATE recipe SET preferredServings = :servings WHERE id = :id")
+    suspend fun setPreferredServings(id: String, servings: Double?)
+
     @Insert
     suspend fun insertFts(row: RecipeFtsEntity)
 

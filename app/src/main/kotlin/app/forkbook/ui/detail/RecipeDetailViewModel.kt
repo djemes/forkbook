@@ -1,16 +1,22 @@
 package app.forkbook.ui.detail
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.nutrition.FoodRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.domain.cooking.CookingLine
+import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.domain.ingredient.IngredientLineParser
+import app.forkbook.core.domain.units.Scaler
+import app.forkbook.core.domain.units.ServingScale
 import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.nutrition.NutritionBasis
 import app.forkbook.ui.nutrition.NutritionView
 import app.forkbook.ui.nutrition.OnlineProblem
@@ -46,12 +52,26 @@ data class DetailUiState(
     val basis: NutritionBasis = NutritionBasis.SERVING,
     /** The match picker, when open. */
     val picker: PickerState? = null,
-)
+    /** What the slider says (Phase 4.6). Null is where the recipe opens: its saved default, or its own number. */
+    val chosenServings: Double? = null,
+    /** Each ingredient at [servings], in the recipe's own units, by id. */
+    val lines: Map<String, CookingLine> = emptyMap(),
+) {
+    /** How many servings the page shows. */
+    val servings: Double get() = chosenServings ?: recipe?.openingServings ?: 1.0
+
+    val scaled: Boolean get() = recipe != null && servings != recipe.servings
+
+    /** "Save as default servings" shows while the page isn't where the recipe opens. */
+    val canSaveDefault: Boolean get() = recipe != null && servings != recipe.openingServings
+}
 
 sealed interface DetailEvent {
     data class Duplicated(val id: String) : DetailEvent
 
     data class Unfavorited(val title: String) : DetailEvent
+
+    data class DefaultServingsSaved(val servings: Double) : DetailEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -62,6 +82,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val nutrition: NutritionRepository,
     private val foods: FoodRepository,
     private val settings: SettingsRepository,
+    private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
     private val basis = MutableStateFlow(NutritionBasis.SERVING)
@@ -74,17 +95,35 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val content = recipes.observeRecipe(recipeId).flatMapLatest { recipe ->
         val parentId = recipe?.parentRecipeId?.takeIf { recipe.origin == Origin.AI_ADAPTED }
         val parentTitle = parentId?.let { id -> recipes.observeRecipe(id).map { it?.title } } ?: flowOf(null)
-        parentTitle.map { title ->
-            val view = recipe?.let {
-                val byId = nutrition.foodsFor(it)
-                NutritionView.build(it, byId, nutrition.calculate(it, byId))
-            }
-            Content(recipe, title, view)
-        }
+        val foods = recipe?.let { nutrition.foodsFor(it) }.orEmpty()
+        parentTitle.map { title -> Content(recipe, title, foods) }
     }
 
-    val state: StateFlow<DetailUiState> = combine(content, basis, picker) { c, b, p ->
-        DetailUiState(loaded = true, recipe = c.recipe, parentTitle = c.parentTitle, nutrition = c.nutrition, basis = b, picker = p)
+    /** What the slider says, in saved state so it survives rotation; null until it's moved. Leaving the page forgets it. */
+    private val chosen = savedState.getStateFlow<Double?>(KEY_SERVINGS, null)
+
+    /** The page at the chosen servings: lines and nutrition worked out again only when the recipe or the number changes. */
+    private val scaled = combine(content, chosen) { c, picked ->
+        val recipe = c.recipe ?: return@combine Scaled(c, 1.0, null, emptyMap())
+        val servings = picked ?: recipe.openingServings
+        val factor = Scaler.factor(recipe.servings, servings)
+        val view = NutritionView.build(recipe, c.foods, nutrition.calculate(recipe, c.foods, factor), factor)
+        // As written, scaled: units are a cooking-mode choice (CK-8).
+        val lines = recipe.ingredients.associate { it.id to CookingLines.line(it, factor, UnitSystem.AS_WRITTEN) }
+        Scaled(c, servings, view, lines)
+    }
+
+    val state: StateFlow<DetailUiState> = combine(scaled, basis, picker) { s, b, p ->
+        DetailUiState(
+            loaded = true,
+            recipe = s.content.recipe,
+            parentTitle = s.content.parentTitle,
+            nutrition = s.nutrition,
+            basis = b,
+            picker = p,
+            chosenServings = s.servings,
+            lines = s.lines,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), DetailUiState())
 
     private val eventChannel = Channel<DetailEvent>(Channel.BUFFERED)
@@ -106,6 +145,21 @@ class RecipeDetailViewModel @AssistedInject constructor(
 
     fun setBasis(b: NutritionBasis) {
         basis.value = b
+    }
+
+    fun setServings(value: Double) {
+        savedState[KEY_SERVINGS] = value.coerceIn(ServingScale.MIN, ServingScale.MAX)
+    }
+
+    /**
+     * "Save as default servings" (Phase 4.6): the page and cooking mode open here from now on. The recipe's own number
+     * clears it. Only the preference is written: the recipe's text and servings stay as they are (rule 13).
+     */
+    fun saveDefaultServings() = viewModelScope.launch {
+        val recipe = state.value.recipe ?: return@launch
+        val servings = state.value.servings
+        recipes.setPreferredServings(recipe.id, servings.takeIf { it != recipe.servings })
+        eventChannel.send(DetailEvent.DefaultServingsSaved(servings))
     }
 
     // ---- Match picker (NUT-3)
@@ -185,9 +239,12 @@ class RecipeDetailViewModel @AssistedInject constructor(
         fun create(recipeId: String): RecipeDetailViewModel
     }
 
-    private data class Content(val recipe: Recipe?, val parentTitle: String?, val nutrition: NutritionView?)
+    private data class Content(val recipe: Recipe?, val parentTitle: String?, val foods: Map<String, Food>)
+
+    private data class Scaled(val content: Content, val servings: Double, val nutrition: NutritionView?, val lines: Map<String, CookingLine>)
 
     private companion object {
+        const val KEY_SERVINGS = "servings"
         const val STOP_TIMEOUT_MS = 5_000L
         const val SEARCH_DEBOUNCE_MS = 250L
     }

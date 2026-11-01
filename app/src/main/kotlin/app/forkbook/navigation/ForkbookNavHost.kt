@@ -66,8 +66,11 @@ import kotlinx.serialization.Serializable
 @Serializable data class RecipeEditDestination(val recipeId: String? = null, val importJob: String? = null)
 @Serializable data object ImportsDestination
 
-/** Cooking mode, opened at [step] when a timer's notification leads back to it. */
-@Serializable data class CookingDestination(val recipeId: String, val step: Int? = null)
+/**
+ * Cooking mode, opened at [step] when a timer's notification leads back to it. [servings] is what the recipe page
+ * showed, as text (a plain number, "2.5"), because route arguments take no Double; null opens at the recipe's default.
+ */
+@Serializable data class CookingDestination(val recipeId: String, val step: Int? = null, val servings: String? = null)
 @Serializable data object ShoppingDestination
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
@@ -223,7 +226,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 newRecipe = { navController.navigate(RecipeEditDestination()) },
                 imports = { navController.navigate(ImportsDestination) { launchSingleTop = true } },
                 editRecipe = { navController.navigate(RecipeEditDestination(it)) },
-                startCooking = { navController.navigate(CookingDestination(it)) },
+                startCooking = { id, servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
                 shopping = { navController.navigate(ShoppingDestination) },
                 settings = { navController.navigate(SettingsDestination) },
                 openRequest = openRequest,
@@ -250,7 +253,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             onEdit = { navController.navigate(RecipeEditDestination(id)) },
             onDelete = { deleteRecipe(id) },
             onOpen = { navController.navigate(RecipeDestination(it)) { popUpTo<RecipeDestination> { inclusive = true } } },
-            onStartCooking = { navController.navigate(CookingDestination(id)) },
+            onStartCooking = { servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }

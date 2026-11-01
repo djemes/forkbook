@@ -72,6 +72,9 @@ data class DetailActions(
     val onDuplicate: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onBasis: (NutritionBasis) -> Unit = {},
+    /** The servings slider moved (Phase 4.6). */
+    val onServings: (Double) -> Unit = {},
+    val onSaveDefaultServings: () -> Unit = {},
     /** Opens the match picker for one ingredient (NUT-3). */
     val onChooseFood: (String) -> Unit = {},
     val picker: PickerActions = PickerActions(),
@@ -190,13 +193,13 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
             if (twoColumns) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
                     Column(Modifier.weight(2f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Ingredients(recipe.ingredients, nutrition?.lines, actions.onChooseFood)
+                        Ingredients(state, actions)
                         panel()
                     }
                     Column(Modifier.weight(3f)) { Steps(recipe.steps) }
                 }
             } else {
-                Ingredients(recipe.ingredients, nutrition?.lines, actions.onChooseFood)
+                Ingredients(state, actions)
                 Steps(recipe.steps)
                 panel()
             }
@@ -235,8 +238,16 @@ private fun Header(recipe: Recipe, parentTitle: String?, nutrition: NutritionVie
                 }
                 Fact(R.drawable.ic_schedule, Formats.duration(total, locale), parts.joinToString(stringResource(R.string.list_separator)))
             }
+            // The recipe's own number, not the slider's: this is what the recipe says it makes.
             val servings = pluralStringResource(R.plurals.recipe_servings, Formats.pluralCount(recipe.servings), Formats.number(recipe.servings, locale))
-            Fact(R.drawable.ic_restaurant, recipe.yieldText ?: servings, if (recipe.yieldText != null) servings else null)
+            val estimate = stringResource(R.string.servings_estimate).takeIf { recipe.servingsEstimated }
+            val separator = stringResource(R.string.list_separator)
+            val yieldText = recipe.yieldText
+            if (yieldText != null) {
+                Fact(R.drawable.ic_restaurant, yieldText, listOfNotNull(servings, estimate).joinToString(separator))
+            } else {
+                Fact(R.drawable.ic_restaurant, servings, estimate)
+            }
             recipe.cuisine?.let { Fact(null, it, null) }
         }
         nutrition?.let { NutritionSummary(it) }

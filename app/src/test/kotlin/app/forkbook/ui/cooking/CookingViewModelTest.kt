@@ -105,6 +105,25 @@ class CookingViewModelTest {
         }
     }
 
+    @Test fun `opens at the recipe page's servings, else the saved default, else the recipe's own`() = runTest {
+        repos.recipes.save(recipe)
+        viewModel(SavedStateHandle(mapOf(CookingViewModel.ARG_RECIPE_ID to "r", CookingViewModel.ARG_SERVINGS to "2.0"))).state.test {
+            val state = until { it.recipe != null && it.content.lines["egg"]?.amount != null }
+            assertThat(state.servings).isEqualTo(2.0)
+            assertThat(state.content.lines["egg"]!!.amount!!.number.value).isEqualTo(1.5)
+            cancelAndIgnoreRemainingEvents()
+        }
+        viewModel().state.test {
+            assertThat(loaded().servings).isEqualTo(4.0)
+            cancelAndIgnoreRemainingEvents()
+        }
+        repos.recipes.setPreferredServings("r", 6.0)
+        viewModel().state.test {
+            assertThat(until { it.recipe?.preferredServings == 6.0 }.servings).isEqualTo(6.0)
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
     @Test fun `servings change every amount and say cook times may need adjusting`() = runTest {
         repos.recipes.save(recipe)
         val vm = viewModel()

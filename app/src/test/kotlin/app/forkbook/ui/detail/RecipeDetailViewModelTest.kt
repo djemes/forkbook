@@ -1,6 +1,7 @@
 package app.forkbook.ui.detail
 
 import android.content.Context
+import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -54,7 +55,8 @@ class RecipeDetailViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings)
+    private fun viewModel(saved: SavedStateHandle = SavedStateHandle()) =
+        RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, saved)
 
     private suspend fun ReceiveTurbine<DetailUiState>.await(predicate: (DetailUiState) -> Boolean): DetailUiState {
         while (true) {
@@ -147,6 +149,71 @@ class RecipeDetailViewModelTest {
             await { it.nutrition != null }
             vm.openPicker("rice").join()
             assertThat(await { it.picker != null }.picker!!.onlineEnabled).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    // ---- Servings on the recipe page (Phase 4.6)
+
+    @Test fun `the slider scales the lines and the whole recipe, never a serving`() = runTest {
+        repos.recipes.save(recipe)
+        val vm = viewModel()
+        vm.state.test {
+            val before = await { it.nutrition != null }
+            assertThat(before.servings).isEqualTo(2.0)
+            assertThat(before.scaled).isFalse()
+            assertThat(before.lines.getValue("rice").changed).isFalse()
+            val total = before.nutrition!!.result.total.getValue(NutrientKey.ENERGY_KCAL).amount!!
+            val serving = before.nutrition!!.result[NutrientKey.ENERGY_KCAL].amount!!
+
+            vm.setServings(4.0)
+            val after = await { it.servings == 4.0 && it.nutrition != null }
+            assertThat(after.scaled).isTrue()
+            assertThat(after.canSaveDefault).isTrue()
+            assertThat(after.lines.getValue("rice").amount!!.number.value).isEqualTo(400.0)
+            assertThat(after.nutrition!!.lines.getValue("rice").grams).isEqualTo(400.0)
+            assertThat(after.nutrition!!.result.total.getValue(NutrientKey.ENERGY_KCAL).amount).isWithin(0.01).of(total * 2)
+            assertThat(after.nutrition!!.result[NutrientKey.ENERGY_KCAL].amount).isWithin(0.01).of(serving)
+            cancelAndIgnoreRemainingEvents()
+        }
+        // The recipe itself is untouched (rule 13).
+        assertThat(repos.recipes.get("r")!!.ingredients.first { it.id == "rice" }.originalText).isEqualTo("200 g white rice")
+    }
+
+    @Test fun `saving a default makes the page open there, and the recipe's own number clears it`() = runTest {
+        repos.recipes.save(recipe)
+        val vm = viewModel()
+        vm.state.test {
+            await { it.nutrition != null }
+            vm.setServings(6.0)
+            await { it.servings == 6.0 }
+            vm.saveDefaultServings().join()
+            val saved = await { it.recipe?.preferredServings == 6.0 }
+            assertThat(saved.canSaveDefault).isFalse()
+            assertThat(saved.recipe!!.servings).isEqualTo(2.0)
+            cancelAndIgnoreRemainingEvents()
+        }
+        viewModel().state.test {
+            assertThat(await { it.recipe != null }.servings).isEqualTo(6.0)
+            cancelAndIgnoreRemainingEvents()
+        }
+        val back = viewModel()
+        back.state.test {
+            await { it.recipe != null }
+            back.setServings(2.0)
+            assertThat(await { it.servings == 2.0 }.canSaveDefault).isTrue()
+            back.saveDefaultServings().join()
+            assertThat(await { it.recipe?.preferredServings == null }.canSaveDefault).isFalse()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun `the chosen servings survive in saved state`() = runTest {
+        repos.recipes.save(recipe)
+        val saved = SavedStateHandle()
+        viewModel(saved).setServings(3.0)
+        viewModel(saved).state.test {
+            assertThat(await { it.recipe != null }.servings).isEqualTo(3.0)
             cancelAndIgnoreRemainingEvents()
         }
     }

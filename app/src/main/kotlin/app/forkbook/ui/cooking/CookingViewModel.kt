@@ -14,6 +14,7 @@ import app.forkbook.core.domain.cooking.StepIngredients
 import app.forkbook.core.domain.cooking.StepPart
 import app.forkbook.core.domain.cooking.StepParts
 import app.forkbook.core.domain.units.Scaler
+import app.forkbook.core.domain.units.ServingScale
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.UnitSystem
@@ -91,7 +92,8 @@ class CookingViewModel @Inject constructor(
     private val recipeId: String = checkNotNull(savedState[ARG_RECIPE_ID])
 
     private val page = savedState.getStateFlow(KEY_PAGE, savedState.get<Int>(ARG_STEP)?.let { it + 1 } ?: 0)
-    private val servings = savedState.getStateFlow<Double?>(KEY_SERVINGS, null)
+    /** Starts at what the recipe page showed (Phase 4.6); without it, at the recipe's saved default or its own number. */
+    private val servings = savedState.getStateFlow(KEY_SERVINGS, savedState.get<String>(ARG_SERVINGS)?.toDoubleOrNull())
     private val units = savedState.getStateFlow<UnitSystem?>(KEY_UNITS, null)
     private val checked = savedState.getStateFlow(KEY_CHECKED, ArrayList<String>())
     private val finished = savedState.getStateFlow(KEY_FINISHED, false)
@@ -102,7 +104,7 @@ class CookingViewModel @Inject constructor(
 
     /** Apart from the rest, so turning a page doesn't work out every line again. One value, so the lines on screen always belong to the recipe on screen. */
     private val content = combine(recipes.observeRecipe(recipeId), servings, units, defaultUnits) { r, s, u, default ->
-        r to if (r == null) CookingContent() else build(r, s ?: r.servings, u ?: default)
+        r to if (r == null) CookingContent() else build(r, s ?: r.openingServings, u ?: default)
     }
 
     val state: StateFlow<CookingUiState> = combine(content, choices, timers.timers, settings.settings) { (r, c), picked, running, s ->
@@ -112,7 +114,7 @@ class CookingViewModel @Inject constructor(
             recipe = r,
             content = c,
             page = picked.page,
-            servings = picked.servings ?: r?.servings ?: 1.0,
+            servings = picked.servings ?: r?.openingServings ?: 1.0,
             units = picked.units ?: default,
             defaultUnits = default,
             checked = picked.checked,
@@ -131,7 +133,7 @@ class CookingViewModel @Inject constructor(
     }
 
     fun setServings(value: Double) {
-        savedState[KEY_SERVINGS] = value.coerceIn(MIN_SERVINGS, MAX_SERVINGS)
+        savedState[KEY_SERVINGS] = value.coerceIn(ServingScale.MIN, ServingScale.MAX)
     }
 
     /** Null, or the default again, is back to the Settings default. Settings itself never changes from here. */
@@ -166,15 +168,14 @@ class CookingViewModel @Inject constructor(
         /** Route arguments of `CookingDestination`. */
         const val ARG_RECIPE_ID = "recipeId"
         const val ARG_STEP = "step"
+        const val ARG_SERVINGS = "servings"
 
         private const val KEY_PAGE = "page"
-        private const val KEY_SERVINGS = "servings"
+        private const val KEY_SERVINGS = "chosenServings"
         private const val KEY_UNITS = "units"
         private const val KEY_CHECKED = "checked"
         private const val KEY_FINISHED = "finished"
         private const val STOP_TIMEOUT_MS = 5_000L
-        private const val MIN_SERVINGS = 0.5
-        private const val MAX_SERVINGS = 500.0
 
         /** Pure, so a test can check it without a database. */
         fun build(recipe: Recipe, servings: Double, units: UnitSystem): CookingContent {

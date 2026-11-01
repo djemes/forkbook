@@ -66,6 +66,10 @@ data class RecipeEntity(
     @ColumnInfo(defaultValue = "NULL") val proteinGPerServing: Double? = null,
     /** Null until the recipe's nutrition has been calculated once (rows from v1). */
     @ColumnInfo(defaultValue = "NULL") val nutritionStatus: NutritionStatus? = null,
+    /** v5 (Phase 4.6): [servings] is a guess because the source didn't say. */
+    @ColumnInfo(defaultValue = "0") val servingsEstimated: Boolean = false,
+    /** v5 (Phase 4.6): "Save as default servings". Null is [servings]. */
+    @ColumnInfo(defaultValue = "NULL") val preferredServings: Double? = null,
 )
 
 @Entity(

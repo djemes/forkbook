@@ -59,7 +59,7 @@
     <string name="review_from_unknown">From what you pasted</string>
     <string name="review_found_from">Found from %1$s</string>
     <string name="review_gap_title">Title not found. Give it one to save.</string>
-    <string name="review_gap_servings">Servings not found. Set them to calculate nutrition per serving.</string>
+    <string name="review_gap_servings">Servings not found, so it’s set to 4 as an estimate. Change it if you know.</string>
     <string name="review_gap_ingredients">Ingredients not found.</string>
     <string name="review_gap_steps">Steps not found.</string>
     <string name="review_gap_time">Cooking time not found.</string>

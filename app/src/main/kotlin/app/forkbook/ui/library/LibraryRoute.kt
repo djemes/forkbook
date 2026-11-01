@@ -43,7 +43,8 @@ data class HomeNav(
     val newRecipe: () -> Unit = {},
     val imports: () -> Unit = {},
     val editRecipe: (String) -> Unit = {},
-    val startCooking: (String) -> Unit = {},
+    /** A recipe's cooking mode, at the servings its page showed. */
+    val startCooking: (String, Double) -> Unit = { _, _ -> },
     val shopping: () -> Unit = {},
     val settings: () -> Unit = {},
     /** A recipe to show: the editor just saved it, or the window just got wide. */
@@ -218,7 +219,7 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
                             selected = null
                         },
                         onOpen = { selected = it },
-                        onStartCooking = { nav.startCooking(id) },
+                        onStartCooking = { servings -> nav.startCooking(id, servings) },
                     )
                 }
             }
