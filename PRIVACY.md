@@ -11,7 +11,7 @@ Effective date: October 31, 2026.
 
 ## What Forkbook stores on your phone
 
-Your recipes, their cover photos, the foods you choose for them, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+Your recipes, their cover photos, the foods you choose for them, the timers you start, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
 
 ## When data leaves your phone
 
@@ -24,6 +24,9 @@ Your recipes, their cover photos, the foods you choose for them, your settings, 
 
 - Internet and network status: the online food searches you ask for; waiting for a connection before sending.
 - Biometric: unlocking saved API keys before showing or copying them.
+- Notifications: a timer's countdown, and its alarm when it ends.
+- Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
+- Set an alarm: handing a timer to your phone's Clock app, if you choose that.
 
 ## Children
 

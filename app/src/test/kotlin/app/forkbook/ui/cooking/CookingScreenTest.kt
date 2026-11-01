@@ -1,0 +1,103 @@
+package app.forkbook.ui.cooking
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.model.KitchenTimer
+import app.forkbook.core.model.TimerState
+import app.forkbook.core.model.UnitSystem
+import app.forkbook.screens.SampleRecipes
+import app.forkbook.ui.theme.ForkbookTheme
+import com.google.common.truth.Truth.assertThat
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The main path: from "Before you start" through a step, a timer, and "Done cooking". */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp")
+class CookingScreenTest {
+
+    @get:Rule val compose = createComposeRule()
+
+    private val curry = SampleRecipes.curry
+    private val base = CookingUiState(
+        loaded = true,
+        recipe = curry,
+        content = CookingViewModel.build(curry, 4.0, UnitSystem.METRIC),
+        servings = 4.0,
+    )
+
+    @Test fun throughARecipe() {
+        val requests = mutableListOf<TimerRequest>()
+        var note: String? = null
+        compose.setContent {
+            ForkbookTheme {
+                CookingScreen(base, CookingActions(onTimer = { requests += it }, onDone = { note = it }), ringProblem = null, fixedNow = 0L)
+            }
+        }
+        compose.onNodeWithText("Before you start").assertIsDisplayed()
+        compose.onNodeWithText("Start").performClick()
+        compose.waitForIdle()
+
+        compose.onNodeWithText("Step 1 of 4").assertIsDisplayed()
+        // The pages next door are composed too, so "For this step" can show up more than once.
+        compose.onAllNodesWithText("For this step").onFirst().assertIsDisplayed()
+        compose.onNodeWithText("Fry · 8 minutes").performClick()
+        assertThat(requests.single()).isEqualTo(TimerRequest("Fry", 0, 8 * 60_000L))
+
+        repeat(3) {
+            compose.onNodeWithText("Next").performClick()
+            compose.waitForIdle()
+        }
+        compose.onNodeWithText("Step 4 of 4").assertIsDisplayed()
+        compose.onNode(hasText("Finish") and hasClickAction()).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add a note (optional)").performTextInput("Used less salt")
+        compose.onNodeWithText("Done cooking").performClick()
+        assertThat(note).isEqualTo("Used less salt")
+    }
+
+    @Test fun aTemporaryUnitSaysSoAndATapGoesBack() {
+        var state by mutableStateOf(base.copy(units = UnitSystem.US))
+        compose.setContent {
+            ForkbookTheme { CookingScreen(state, CookingActions(onUnits = { state = state.copy(units = it ?: state.defaultUnits) }), ringProblem = null) }
+        }
+        compose.onNodeWithText("US · this recipe only").performClick()
+        compose.waitForIdle()
+        assertThat(state.units).isEqualTo(UnitSystem.METRIC)
+        compose.onNodeWithText("US · this recipe only").assertDoesNotExist()
+    }
+
+    @Test fun theTrayCarriesEveryControlAndARingingTimerStops() {
+        var removed: String? = null
+        var paused: String? = null
+        val timers = listOf(
+            KitchenTimer("ring", "Rest", durationMs = 60_000L, endsAt = 0L, state = TimerState.RINGING),
+            KitchenTimer("run", "Bake", durationMs = 60_000L, endsAt = 754_000L),
+        )
+        compose.setContent {
+            ForkbookTheme {
+                TimerTray(timers, TimerActions(onPause = { paused = it }, onRemove = { removed = it }), null, {}, fixedNow = 0L)
+            }
+        }
+        compose.onNodeWithText("Time's up").assertIsDisplayed()
+        compose.onNodeWithText("12:34").assertIsDisplayed()
+        compose.onNodeWithText("Stop").performClick()
+        assertThat(removed).isEqualTo("ring")
+        compose.onNodeWithContentDescription("Pause Bake").performClick()
+        assertThat(paused).isEqualTo("run")
+    }
+}

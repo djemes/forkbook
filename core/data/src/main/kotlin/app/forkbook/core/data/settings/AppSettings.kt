@@ -24,6 +24,24 @@ data class AppSettings(
     val foodDatabases: FoodDatabaseSettings = FoodDatabaseSettings(),
     /** Null until first run asks (FIRST-2). That question is the last step, so null also means first run isn't finished. */
     val units: UnitSystem? = null,
+    val cooking: CookingSettings = CookingSettings(),
+    val notifications: NotificationSettings = NotificationSettings(),
+)
+
+/** Settings › Cooking (SET-2). */
+@Serializable
+data class CookingSettings(
+    /** Only while cooking mode is open (CK-9). */
+    val keepScreenOn: Boolean = true,
+    /** Tapping a duration hands the timer to the phone's clock (CK-6). */
+    val useClockApp: Boolean = false,
+)
+
+/** Settings › Notifications (SET-9). */
+@Serializable
+data class NotificationSettings(
+    /** Android's prompt was shown once, in context; after that only Android's settings can change the answer. */
+    val permissionAsked: Boolean = false,
 )
 
 /**

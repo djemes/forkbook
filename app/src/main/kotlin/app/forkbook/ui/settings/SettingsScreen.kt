@@ -34,6 +34,8 @@ import app.forkbook.R
 /** Where each settings entry leads. */
 data class SettingsActions(
     val units: () -> Unit = {},
+    val cooking: () -> Unit = {},
+    val notifications: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
     val appearance: () -> Unit = {},
     val language: () -> Unit = {},
@@ -50,11 +52,13 @@ fun SettingsScreen(onBack: () -> Unit, actions: SettingsActions) {
     SettingsScaffold(title = stringResource(R.string.nav_settings), onBack = onBack) {
         Group(R.string.settings_group_cooking, divider = false)
         Item(R.string.settings_units, R.string.settings_units_summary, actions.units)
+        Item(R.string.settings_cooking, R.string.settings_cooking_summary, actions.cooking)
 
         Group(R.string.settings_group_connections)
         Item(R.string.settings_food_databases, R.string.settings_food_databases_summary, actions.foodDatabases)
 
         Group(R.string.settings_group_app)
+        Item(R.string.settings_notifications, R.string.settings_notifications_summary, actions.notifications)
         Item(R.string.settings_appearance, R.string.settings_appearance_summary, actions.appearance)
         Item(R.string.settings_language, R.string.settings_language_summary, actions.language)
         Item(R.string.settings_help, R.string.settings_help_summary, actions.help)

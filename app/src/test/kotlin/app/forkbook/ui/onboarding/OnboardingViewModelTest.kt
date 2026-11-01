@@ -1,6 +1,9 @@
 package app.forkbook.ui.onboarding
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -70,6 +73,10 @@ class OnboardingViewModelTest {
 
         vm.next()
         vm.chooseUnits(UnitSystem.US)
+        vm.next()
+        assertThat(vm.state.value.step).isEqualTo(OnboardingStep.EXTRAS)
+        assertThat(vm.state.value.isLast).isTrue()
+        assertThat(settings.settings.first().units).isNull()
         vm.finish().join()
 
         assertThat(settings.settings.first().units).isEqualTo(UnitSystem.US)
@@ -87,15 +94,28 @@ class OnboardingViewModelTest {
 
     @Test fun `tapping through the screens reaches finish`() {
         var units = UnitSystem.METRIC
+        var next = false
         var finished = false
+        var step by mutableStateOf(OnboardingStep.UNITS)
         compose.setContent {
             ForkbookTheme {
-                OnboardingScreen(OnboardingUiState(OnboardingStep.UNITS, units), onNext = {}, onBack = {}, onUnits = { units = it }, onFinish = { finished = true })
+                OnboardingScreen(OnboardingUiState(step, units), onNext = { next = true }, onBack = {}, onUnits = { units = it }, onFinish = { finished = true })
             }
         }
         compose.onNodeWithText("US").performClick()
         assertThat(units).isEqualTo(UnitSystem.US)
         compose.onNodeWithText("Continue").performClick()
+        assertThat(next).isTrue()
+        assertThat(finished).isFalse()
+        step = OnboardingStep.EXTRAS
+        compose.onNodeWithText("Timers that ring").assertIsDisplayed()
+        compose.onNodeWithText("Continue").performClick()
         assertThat(finished).isTrue()
+    }
+
+    @Test fun `with no Extras card, units is the last step`() {
+        assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC, extras = false).isLast).isTrue()
+        assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC, extras = false).stepCount).isEqualTo(2)
+        assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC).isLast).isFalse()
     }
 }

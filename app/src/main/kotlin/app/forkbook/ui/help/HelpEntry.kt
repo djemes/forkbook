@@ -3,11 +3,12 @@ package app.forkbook.ui.help
 import androidx.annotation.StringRes
 import app.forkbook.R
 
-/** Help's groups, in the order the page lists them (HELP-1). Cooking, AI, backups and updates join with their phases. */
+/** Help's groups, in the order the page lists them (HELP-1). AI, backups and updates join with their phases. */
 enum class HelpTopic(@StringRes val title: Int) {
     GETTING_STARTED(R.string.help_topic_start),
     RECIPES(R.string.help_topic_recipes),
     NUTRITION(R.string.help_topic_nutrition),
+    COOKING(R.string.help_topic_cooking),
     PRIVACY(R.string.help_topic_privacy),
     GLOSSARY(R.string.help_topic_glossary),
 }
@@ -32,6 +33,12 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     NUTRITION_ACCURACY(HelpTopic.NUTRITION, R.string.help_q_nutrition_accuracy, R.string.help_a_nutrition_accuracy),
     FOOD_SEARCH_FAILED(HelpTopic.NUTRITION, R.string.help_q_search_failed, R.string.help_a_search_failed),
     FOOD_USDA_KEY(HelpTopic.NUTRITION, R.string.help_q_usda_key, R.string.help_a_usda_key),
+
+    COOKING_MODE(HelpTopic.COOKING, R.string.help_q_cooking_mode, R.string.help_a_cooking_mode),
+    COOKING_AMOUNTS(HelpTopic.COOKING, R.string.help_q_cooking_amounts, R.string.help_a_cooking_amounts),
+    TIMER_START(HelpTopic.COOKING, R.string.help_q_timer_start, R.string.help_a_timer_start),
+    TIMER_RING(HelpTopic.COOKING, R.string.help_q_timer_ring, R.string.help_a_timer_ring),
+    TIMER_CLOCK(HelpTopic.COOKING, R.string.help_q_timer_clock, R.string.help_a_timer_clock),
 
     PRIVACY_DATA(HelpTopic.PRIVACY, R.string.help_q_privacy_data, R.string.help_a_privacy_data),
     PRIVACY_KEYS(HelpTopic.PRIVACY, R.string.help_q_privacy_keys, R.string.help_a_privacy_keys),

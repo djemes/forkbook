@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="channel_timer_alarms">Alarmes dos timers</string>
+    <string name="channel_timer_countdown">Contagem dos timers</string>
+    <string name="timer_up">O tempo acabou</string>
+    <string name="timer_paused">Pausado</string>
+    <string name="timer_pause">Pausar</string>
+    <string name="timer_resume">Continuar</string>
+    <string name="timer_add_minute">+1 min</string>
+    <string name="timer_cancel">Cancelar</string>
+    <string name="timer_stop">Parar</string>
+</resources>

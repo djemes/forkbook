@@ -25,6 +25,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.forkbook.ui.cooking.CookingRoute
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.editor.RecipeEditorRoute
 import app.forkbook.ui.help.HelpEntry
@@ -38,9 +39,11 @@ import app.forkbook.ui.library.showsTwoPanes
 import app.forkbook.ui.onboarding.OnboardingRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
+import app.forkbook.ui.settings.CookingSettingsRoute
 import app.forkbook.ui.settings.FoodDatabasesRoute
 import app.forkbook.ui.settings.LanguageRoute
 import app.forkbook.ui.settings.LicensesScreen
+import app.forkbook.ui.settings.NotificationsRoute
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsScreen
 import app.forkbook.ui.settings.UnitsRoute
@@ -57,9 +60,14 @@ import kotlinx.serialization.Serializable
 
 /** Edit [recipeId], or write a new recipe (null). */
 @Serializable data class RecipeEditDestination(val recipeId: String? = null)
+
+/** Cooking mode, opened at [step] when a timer's notification leads back to it. */
+@Serializable data class CookingDestination(val recipeId: String, val step: Int? = null)
 @Serializable data object ShoppingDestination
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
+@Serializable data object CookingSettingsDestination
+@Serializable data object NotificationsDestination
 @Serializable data object FoodDatabasesDestination
 @Serializable data object AppearanceDestination
 @Serializable data object LanguageDestination
@@ -70,6 +78,17 @@ import kotlinx.serialization.Serializable
 
 /** Settings › Help, opened at [entry] (a [HelpEntry] name) when an error links to it. */
 @Serializable data class HelpDestination(val entry: String? = null)
+
+/** What a timer's notification asks to open: "cook:<recipeId>:<stepIndex>" (`TimerNotifications.EXTRA_OPEN`). */
+internal data class OpenRequest(val recipeId: String, val step: Int?) {
+    companion object {
+        fun parse(open: String?): OpenRequest? {
+            val parts = open?.split(':') ?: return null
+            if (parts.size != 3 || parts[0] != "cook") return null
+            return OpenRequest(parts[1], parts[2].toIntOrNull())
+        }
+    }
+}
 
 /** Key on the Library's back-stack entry: a recipe to open (the editor just saved it, or the window just got wide). */
 private const val OPEN_RECIPE = "open_recipe"
@@ -85,10 +104,21 @@ private const val DELETE_RECIPE = "delete_recipe"
 fun ForkbookNavHost(
     startWithOnboarding: Boolean,
     navController: NavHostController = rememberNavController(),
+    openRequest: String? = null,
+    onOpenHandled: () -> Unit = {},
     home: @Composable (HomeNav) -> Unit = { LibraryRoute(it) },
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val twoPanes = showsTwoPanes()
+
+    // A timer's notification: back to that recipe's cooking mode, unless it's already open.
+    LaunchedEffect(openRequest) {
+        val open = OpenRequest.parse(openRequest) ?: return@LaunchedEffect
+        onOpenHandled()
+        val current = navController.currentBackStackEntry
+        val cooking = current?.takeIf { it.destination.hasRoute<CookingDestination>() }?.toRoute<CookingDestination>()
+        if (cooking?.recipeId != open.recipeId) navController.navigate(CookingDestination(open.recipeId, open.step))
+    }
 
     // Forward: Material shared axis X (planning/DESIGN.md §15), the new screen slides 30 dp in from the right
     // as the old one fades. Back (button, arrow or swipe): the page slides away to the right and the
@@ -144,6 +174,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 openRecipe = { navController.navigate(RecipeDestination(it)) },
                 newRecipe = { navController.navigate(RecipeEditDestination()) },
                 editRecipe = { navController.navigate(RecipeEditDestination(it)) },
+                startCooking = { navController.navigate(CookingDestination(it)) },
                 shopping = { navController.navigate(ShoppingDestination) },
                 settings = { navController.navigate(SettingsDestination) },
                 openRequest = openRequest,
@@ -168,8 +199,10 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             onEdit = { navController.navigate(RecipeEditDestination(id)) },
             onDelete = { deleteRecipe(id) },
             onOpen = { navController.navigate(RecipeDestination(it)) { popUpTo<RecipeDestination> { inclusive = true } } },
+            onStartCooking = { navController.navigate(CookingDestination(id)) },
         )
     }
+    composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
     composable<RecipeEditDestination> {
         RecipeEditorRoute(
             onSaved = { id ->
@@ -213,6 +246,8 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController) {
             onBack = back,
             actions = SettingsActions(
                 units = { navController.navigate(UnitsDestination) },
+                cooking = { navController.navigate(CookingSettingsDestination) },
+                notifications = { navController.navigate(NotificationsDestination) },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) },
                 appearance = { navController.navigate(AppearanceDestination) },
                 language = { navController.navigate(LanguageDestination) },
@@ -222,6 +257,8 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController) {
         )
     }
     composable<UnitsDestination> { UnitsRoute(onBack = back) }
+    composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back) }
+    composable<NotificationsDestination> { NotificationsRoute(onBack = back) }
     composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }
     composable<AppearanceDestination> { AppearanceRoute(onBack = back) }
     composable<LanguageDestination> { LanguageRoute(onBack = back) }

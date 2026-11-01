@@ -19,7 +19,7 @@ internal object Amounts {
     // One amount: mixed numbers first, so "1 1/2" and "1-1/2" aren't read as "1" or as a range.
     private const val DECIMAL = """\d+(?:[.,]\d+)?"""
     private const val FRACTION = """\d+\s*/\s*\d+"""
-    private val SINGLE = """(?:\d+\s+\d+\s*/\s*\d+|\d+-\d+/\d+|\d+\s*[$VULGAR_CLASS]|[$VULGAR_CLASS]|$FRACTION|$DECIMAL)"""
+    val SINGLE = """(?:\d+\s+\d+\s*/\s*\d+|\d+-\d+/\d+|\d+\s*[$VULGAR_CLASS]|[$VULGAR_CLASS]|$FRACTION|$DECIMAL)"""
     private val RANGE = Regex("""^($SINGLE)(?:\s*(?:-|–|—|to|or)\s*($SINGLE))?""")
 
     val NUMBER_WORDS = mapOf(

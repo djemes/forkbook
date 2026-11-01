@@ -16,6 +16,7 @@ import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TimerState
 
 // Tables of the user database (planning/ARCHITECTURE.md §3.1). Enums are stored by name.
 
@@ -195,4 +196,17 @@ data class RecipeWithRows(
         associateBy = Junction(RecipeTagEntity::class, parentColumn = "recipeId", entityColumn = "tagId"),
     )
     val tags: List<TagEntity>,
+)
+
+/** A running, paused, ringing or finished timer (planning/ARCHITECTURE.md §3.1, §8). Runtime state: backups leave it out. */
+@Entity(tableName = "kitchen_timer", indices = [Index("state")])
+data class KitchenTimerEntity(
+    @PrimaryKey val id: String,
+    val label: String,
+    val recipeId: String?,
+    val stepIndex: Int?,
+    val durationMs: Long,
+    val endsAt: Long?,
+    val remainingMs: Long?,
+    val state: TimerState,
 )

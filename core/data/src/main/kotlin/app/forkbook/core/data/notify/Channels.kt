@@ -1,0 +1,44 @@
+package app.forkbook.core.data.notify
+
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import androidx.annotation.StringRes
+import app.forkbook.core.data.R
+
+/** One Android channel per notification kind (SET-9), so each can be tuned in system settings. */
+enum class Channel(val id: String, @StringRes val title: Int, val importance: Int) {
+    /** Rings on the alarm stream, so it works on silent and through Do Not Disturb when the user allows alarms. */
+    TIMER_ALARMS("timer_alarms", R.string.channel_timer_alarms, NotificationManager.IMPORTANCE_HIGH),
+
+    /** The countdown: quiet, the system draws it. */
+    TIMER_COUNTDOWN("timer_countdown", R.string.channel_timer_countdown, NotificationManager.IMPORTANCE_LOW),
+    ;
+
+    companion object {
+        private val BUZZ = longArrayOf(0, 500, 300, 500, 300, 500)
+
+        fun createAll(context: Context) {
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannels(
+                entries.map { channel ->
+                    NotificationChannel(channel.id, context.getString(channel.title), channel.importance).apply {
+                        if (channel == TIMER_ALARMS) ringsAsAlarm()
+                    }
+                },
+            )
+        }
+
+        private fun NotificationChannel.ringsAsAlarm() {
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), attributes)
+            enableVibration(true)
+            vibrationPattern = BUZZ
+        }
+    }
+}

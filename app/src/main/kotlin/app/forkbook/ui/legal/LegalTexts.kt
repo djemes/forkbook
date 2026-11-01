@@ -51,6 +51,13 @@ object LegalTexts {
     val permissions: Map<Int, List<String>> = mapOf(
         R.string.privacy_permission_internet to listOf("android.permission.INTERNET", "android.permission.ACCESS_NETWORK_STATE"),
         R.string.privacy_permission_biometric to listOf("android.permission.USE_BIOMETRIC"),
+        R.string.privacy_permission_notifications to listOf("android.permission.POST_NOTIFICATIONS", "android.permission.POST_PROMOTED_NOTIFICATIONS"),
+        R.string.privacy_permission_alarms to listOf(
+            "android.permission.USE_EXACT_ALARM",
+            "android.permission.SCHEDULE_EXACT_ALARM",
+            "android.permission.RECEIVE_BOOT_COMPLETED",
+        ),
+        R.string.privacy_permission_clock to listOf("com.android.alarm.permission.SET_ALARM"),
     )
 
     val privacy = LegalDocument(

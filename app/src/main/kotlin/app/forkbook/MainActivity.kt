@@ -1,6 +1,7 @@
 package app.forkbook
 
 import android.content.Context
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -15,17 +16,22 @@ import androidx.compose.runtime.remember
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.core.data.settings.ThemeMode
+import app.forkbook.core.data.timer.TimerNotifications
 import app.forkbook.navigation.ForkbookNavHost
 import app.forkbook.ui.common.ProvideLinkOpener
 import app.forkbook.ui.legal.Agreement
 import app.forkbook.ui.legal.AgreementScreen
 import app.forkbook.ui.theme.ForkbookTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val viewModel: MainViewModel by viewModels()
+
+    /** Where a notification asks to go, until the nav host has gone there. */
+    private val openRequest = MutableStateFlow<String?>(null)
 
     // The app's own language on Android 10–12 (AppLanguage).
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -35,6 +41,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         splash.setKeepOnScreenCondition { viewModel.start.value == null }
         enableEdgeToEdge()
+        if (savedInstanceState == null) openRequest.value = intent?.getStringExtra(TimerNotifications.EXTRA_OPEN)
         setContent {
             val start by viewModel.start.collectAsStateWithLifecycle()
             val current = start ?: return@setContent
@@ -66,10 +73,20 @@ class MainActivity : ComponentActivity() {
                     } else {
                         // Decided once per launch, so finishing first run doesn't rebuild the graph mid-transition.
                         val needsOnboarding = remember { current.needsOnboarding }
-                        ForkbookNavHost(startWithOnboarding = needsOnboarding)
+                        val open by openRequest.collectAsStateWithLifecycle()
+                        ForkbookNavHost(
+                            startWithOnboarding = needsOnboarding,
+                            openRequest = open,
+                            onOpenHandled = { openRequest.value = null },
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openRequest.value = intent.getStringExtra(TimerNotifications.EXTRA_OPEN)
     }
 }

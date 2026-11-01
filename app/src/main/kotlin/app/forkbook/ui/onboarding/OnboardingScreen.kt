@@ -54,12 +54,20 @@ fun OnboardingRoute(onFinished: () -> Unit, viewModel: OnboardingViewModel = hil
         onBack = viewModel::back,
         onUnits = viewModel::chooseUnits,
         onFinish = { viewModel.finish() },
+        onNotificationsAsked = { viewModel.notificationsAsked() },
     )
 }
 
 /** First run, Forkcast's layout: a progress bar, one question at a time, and one big button. Forkbook asks only for units. */
 @Composable
-fun OnboardingScreen(state: OnboardingUiState, onNext: () -> Unit, onBack: () -> Unit, onUnits: (UnitSystem) -> Unit, onFinish: () -> Unit) {
+fun OnboardingScreen(
+    state: OnboardingUiState,
+    onNext: () -> Unit,
+    onBack: () -> Unit,
+    onUnits: (UnitSystem) -> Unit,
+    onFinish: () -> Unit,
+    onNotificationsAsked: () -> Unit = {},
+) {
     val canGoBack = state.stepIndex > 0
     BackHandler(enabled = canGoBack, onBack = onBack)
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
@@ -90,10 +98,11 @@ fun OnboardingScreen(state: OnboardingUiState, onNext: () -> Unit, onBack: () ->
                             Title(stringResource(R.string.onb_units_title), stringResource(R.string.onb_units_body))
                             UnitsChoice(state.units, onUnits)
                         }
+                        OnboardingStep.EXTRAS -> OnboardingExtras(onNotificationsAsked)
                     }
                 }
                 Button(
-                    onClick = if (state.step == OnboardingStep.WELCOME) onNext else onFinish,
+                    onClick = if (state.isLast) onFinish else onNext,
                     modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
                 ) { Text(stringResource(if (state.step == OnboardingStep.WELCOME) R.string.onb_welcome_start else R.string.action_continue)) }
             }

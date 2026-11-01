@@ -1,5 +1,6 @@
 package app.forkbook.ui.onboarding
 
+import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -16,12 +17,14 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 import javax.inject.Inject
 
-/** First run after the agreement (FIRST-2). The Extras step joins in Phase 3, with its first card. */
-enum class OnboardingStep { WELCOME, UNITS }
+/** First run after the agreement (FIRST-2). */
+enum class OnboardingStep { WELCOME, UNITS, EXTRAS }
 
-data class OnboardingUiState(val step: OnboardingStep, val units: UnitSystem) {
+/** [extras]: before Android 13 notifications need no permission, so the only card has nothing to offer. */
+data class OnboardingUiState(val step: OnboardingStep, val units: UnitSystem, val extras: Boolean = true) {
     val stepIndex: Int get() = step.ordinal
-    val stepCount: Int get() = OnboardingStep.entries.size
+    val stepCount: Int get() = if (extras) OnboardingStep.entries.size else OnboardingStep.entries.size - 1
+    val isLast: Boolean get() = stepIndex == stepCount - 1
 }
 
 @HiltViewModel
@@ -33,18 +36,24 @@ class OnboardingViewModel @Inject constructor(
     private val step = savedState.getStateFlow(KEY_STEP, OnboardingStep.WELCOME)
     private val units = savedState.getStateFlow(KEY_UNITS, UnitSystem.forCountry(Locale.getDefault().country))
 
-    val state: StateFlow<OnboardingUiState> = combine(step, units, ::OnboardingUiState)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, OnboardingUiState(step.value, units.value))
+    private val extras = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+
+    val state: StateFlow<OnboardingUiState> = combine(step, units) { s, u -> OnboardingUiState(s, u, extras) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, OnboardingUiState(step.value, units.value, extras))
 
     private val finishedChannel = Channel<Unit>(Channel.CONFLATED)
     val finished = finishedChannel.receiveAsFlow()
 
     fun next() {
-        savedState[KEY_STEP] = OnboardingStep.UNITS
+        savedState[KEY_STEP] = OnboardingStep.entries[step.value.ordinal + 1]
     }
 
     fun back() {
-        savedState[KEY_STEP] = OnboardingStep.WELCOME
+        savedState[KEY_STEP] = OnboardingStep.entries[step.value.ordinal - 1]
+    }
+
+    fun notificationsAsked() = viewModelScope.launch {
+        settings.update { it.copy(notifications = it.notifications.copy(permissionAsked = true)) }
     }
 
     fun chooseUnits(choice: UnitSystem) {

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Timers ring on time with no special-access prompt (Android 13+, granted at install). Play limits this
+         permission, so the play flavor uses SCHEDULE_EXACT_ALARM (planning/TECHNICAL_DECISIONS.md, R6). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Android 12 has no USE_EXACT_ALARM. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+</manifest>

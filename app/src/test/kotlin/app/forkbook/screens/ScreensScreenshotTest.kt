@@ -23,13 +23,21 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.settings.Appearance
+import app.forkbook.core.data.settings.CookingSettings
 import app.forkbook.core.model.AgreementAcceptance
+import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Tag
+import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.ui.common.SecretText
+import app.forkbook.ui.cooking.CookingActions
+import app.forkbook.ui.cooking.CookingScreen
+import app.forkbook.ui.cooking.CookingUiState
+import app.forkbook.ui.cooking.CookingViewModel
+import app.forkbook.ui.cooking.RingProblem
 import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
 import app.forkbook.ui.detail.RecipeDetailScreen
@@ -57,10 +65,12 @@ import app.forkbook.ui.onboarding.OnboardingStep
 import app.forkbook.ui.onboarding.OnboardingUiState
 import app.forkbook.ui.settings.AboutScreen
 import app.forkbook.ui.settings.AppearanceScreen
+import app.forkbook.ui.settings.CookingSettingsScreen
 import app.forkbook.ui.settings.FoodDatabasesActions
 import app.forkbook.ui.settings.FoodDatabasesScreen
 import app.forkbook.ui.settings.FoodDatabasesUiState
 import app.forkbook.ui.settings.LanguageScreen
+import app.forkbook.ui.settings.NotificationsScreen
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsScreen
 import app.forkbook.ui.settings.UnitsScreen
@@ -225,6 +235,57 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_library_empty_font200", fontScale = 2f) {
             LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
         }
+    }
+
+    private val cooking = CookingUiState(
+        loaded = true,
+        recipe = SampleRecipes.curry,
+        content = CookingViewModel.build(SampleRecipes.curry, 4.0, UnitSystem.METRIC),
+        servings = 4.0,
+    )
+
+    private val trayTimers = listOf(
+        KitchenTimer("t1", "Simmer", durationMs = 900_000L, endsAt = 0L, state = TimerState.RINGING),
+        KitchenTimer("t2", "Fry", durationMs = 480_000L, endsAt = 754_000L),
+        KitchenTimer("t3", "Rest", durationMs = 600_000L, remainingMs = 305_000L, state = TimerState.PAUSED),
+    )
+
+    @Composable
+    private fun Cooking(state: CookingUiState, problem: RingProblem? = null) {
+        CookingScreen(state, CookingActions(), problem, fixedNow = 0L)
+    }
+
+    @Test fun cookingBeforeYouStart() = capture("${name}_cooking_before") { Cooking(cooking) }
+
+    @Test fun cookingStep() = capture("${name}_cooking_step") { Cooking(cooking.copy(page = 3)) }
+
+    /** Three timers, one ringing, on the step with a chip. */
+    @Test fun cookingTimers() = capture("${name}_cooking_timers") { Cooking(cooking.copy(page = 1, timers = trayTimers)) }
+
+    /** Scaled and in US units for this recipe only: every changed line keeps its original. */
+    @Test fun cookingScaledUs() = capture("${name}_cooking_scaled_us") {
+        Cooking(cooking.copy(units = UnitSystem.US, servings = 6.0, content = CookingViewModel.build(SampleRecipes.curry, 6.0, UnitSystem.US)))
+    }
+
+    @Test fun cookingFinish() = capture("${name}_cooking_finish") { Cooking(cooking.copy(page = 5)) }
+
+    @Test fun cookingRingProblem() = capture("${name}_cooking_ring_problem") { Cooking(cooking.copy(page = 1, timers = trayTimers.drop(1)), RingProblem.NOTIFICATIONS_OFF) }
+
+    @Test fun settingsCooking() = capture("${name}_settings_cooking") { CookingSettingsScreen(CookingSettings(), {}, {}) }
+
+    @Test fun settingsNotifications() = capture("${name}_settings_notifications") { NotificationsScreen(allowed = false, onTurnOn = {}, onChannel = {}, onBack = {}) }
+
+    @Test fun firstRunExtras() = capture("${name}_first_run_extras") { FirstRun(OnboardingStep.EXTRAS) }
+
+    /** The bold element at 200 % text: everything scrolls, and no number is cut off. Phone only, the layout question is width. */
+    @Test fun cookingLargeText() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_cooking_before_font200", fontScale = 2f) { Cooking(cooking) }
+        capture("${name}_cooking_timers_font200", fontScale = 2f) { Cooking(cooking.copy(page = 1, timers = trayTimers)) }
+        capture("${name}_cooking_finish_font200", fontScale = 2f) { Cooking(cooking.copy(page = 5)) }
+        capture("${name}_settings_cooking_font200", fontScale = 2f) { CookingSettingsScreen(CookingSettings(), {}, {}) }
+        capture("${name}_settings_notifications_font200", fontScale = 2f) { NotificationsScreen(allowed = false, onTurnOn = {}, onChannel = {}, onBack = {}) }
+        capture("${name}_first_run_extras_font200", fontScale = 2f) { FirstRun(OnboardingStep.EXTRAS) }
     }
 
     @Composable

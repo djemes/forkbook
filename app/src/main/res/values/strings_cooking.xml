@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cooking mode, timers, Settings › Cooking and Notifications, first run's Extras (Phase 3). -->
+<resources>
+    <string name="cooking_start">Start cooking</string>
+    <string name="cooking_before_title">Before you start</string>
+    <string name="cooking_finish_title">Finish</string>
+    <string name="cooking_step_of">Step %1$d of %2$d</string>
+    <string name="cooking_step_label">Step %1$d</string>
+    <string name="cooking_show_steps">Show all steps</string>
+    <string name="cooking_previous">Previous</string>
+    <string name="cooking_next">Next</string>
+    <string name="cooking_start_steps">Start</string>
+    <string name="cooking_to_finish">Finish</string>
+    <string name="cooking_servings_less">Fewer servings</string>
+    <string name="cooking_servings_more">More servings</string>
+    <string name="cooking_scaled_note">Cook times and pan sizes may need adjusting.</string>
+    <string name="cooking_needed">You\'ll need: %1$s</string>
+    <string name="cooking_needed_item">%1$s %2$s</string>
+    <string name="cooking_for_this_step">For this step</string>
+    <string name="cooking_as_written">As written: %1$s</string>
+    <string name="cooking_timer_chip">%1$s · %2$s</string>
+    <string name="cooking_timer_start">Start timer</string>
+    <string name="cooking_timer_options">Timer options</string>
+    <string name="cooking_timer_minutes">Minutes</string>
+    <string name="cooking_timer_use_clock">Use my Clock app</string>
+    <string name="cooking_finish_body">That was the last step. Anything to remember for next time?</string>
+    <string name="cooking_note_label">Add a note (optional)</string>
+    <string name="cooking_note_hint">Used less salt</string>
+    <string name="cooking_note_line">%1$s: %2$s</string>
+    <string name="cooking_done">Done cooking</string>
+    <string name="cooking_finished">Done</string>
+    <string name="cooking_finished_body">Saved to this recipe.</string>
+    <string name="cooking_back_to_recipe">Back to the recipe</string>
+
+    <string name="cooking_temperature_c">%1$s °C</string>
+    <string name="cooking_temperature_f">%1$s °F</string>
+    <string name="cooking_amount_counted">%1$s %2$s</string>
+    <string name="cooking_amount_range">%1$s–%2$s</string>
+    <string name="cooking_amount_about">≈ %1$s</string>
+    <string name="cooking_amount_weight">(≈ %1$s)</string>
+    <string name="amount_g">%1$s g</string>
+    <string name="amount_kg">%1$s kg</string>
+    <string name="amount_mg">%1$s mg</string>
+    <string name="amount_oz">%1$s oz</string>
+    <string name="amount_lb">%1$s lb</string>
+    <string name="amount_ml">%1$s ml</string>
+    <string name="amount_cl">%1$s cl</string>
+    <string name="amount_dl">%1$s dl</string>
+    <string name="amount_l">%1$s l</string>
+    <string name="amount_fl_oz">%1$s fl oz</string>
+    <plurals name="amount_tsp">
+        <item quantity="one">%1$s tsp</item>
+        <item quantity="other">%1$s tsp</item>
+    </plurals>
+    <plurals name="amount_tbsp">
+        <item quantity="one">%1$s tbsp</item>
+        <item quantity="other">%1$s tbsp</item>
+    </plurals>
+    <plurals name="amount_cup">
+        <item quantity="one">%1$s cup</item>
+        <item quantity="other">%1$s cups</item>
+    </plurals>
+    <plurals name="amount_pint">
+        <item quantity="one">%1$s pint</item>
+        <item quantity="other">%1$s pints</item>
+    </plurals>
+    <plurals name="amount_quart">
+        <item quantity="one">%1$s quart</item>
+        <item quantity="other">%1$s quarts</item>
+    </plurals>
+    <plurals name="amount_gallon">
+        <item quantity="one">%1$s gallon</item>
+        <item quantity="other">%1$s gallons</item>
+    </plurals>
+
+    <string name="units_as_written">As written</string>
+    <string name="units_this_recipe_only">%1$s · this recipe only</string>
+    <string name="units_back_to_default">Back to your default units</string>
+
+    <string name="timer_time_up">Time\'s up</string>
+    <string name="timer_finished_at">Finished at %1$s</string>
+    <string name="timer_paused_state">Paused</string>
+    <string name="timer_add_one_minute">+1 min</string>
+    <string name="timer_stop_action">Stop</string>
+    <string name="timer_pause_named">Pause %1$s</string>
+    <string name="timer_resume_named">Resume %1$s</string>
+    <string name="timer_cancel_named">Cancel %1$s</string>
+    <string name="timer_notifications_off">Notifications are off, so timers can\'t ring.</string>
+    <string name="timer_may_ring_late">Forkbook can\'t set exact alarms, so timers may ring late.</string>
+    <string name="timer_turn_on">Turn on</string>
+    <string name="timer_allow">Allow</string>
+    <string name="timer_ring_late_ok">Ring late is fine</string>
+    <string name="timer_ask_notifications">Timers ring through notifications, so Android will ask if Forkbook may show them.</string>
+    <string name="timer_ask_exact">To ring on time, Forkbook needs Android\'s Alarms &amp; reminders access. Without it, a timer may ring late.</string>
+    <string name="timer_no_clock_app">No Clock app took it, so Forkbook is timing this one.</string>
+
+    <string name="settings_cooking">Cooking</string>
+    <string name="settings_cooking_summary">Keep the screen on, Clock app</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_summary">Timer alarms and countdown</string>
+    <string name="cooking_keep_screen_on">Keep the screen on</string>
+    <string name="cooking_keep_screen_on_body">Only while cooking mode is open.</string>
+    <string name="cooking_use_clock">Use my Clock app for timers</string>
+    <string name="cooking_use_clock_body">Tapping a time starts it in your phone\'s Clock app, not in Forkbook.</string>
+    <string name="cooking_timer_options_note">Press and hold a time in a step to choose for one timer.</string>
+    <string name="nset_body">Each kind can be tuned in Android\'s settings. Tap one to open them.</string>
+    <string name="nset_permission_off">Notifications are off for Forkbook in Android settings.</string>
+    <string name="nset_turn_on">Turn on</string>
+    <string name="nset_timer_alarms_body">Sound and vibration when a timer ends</string>
+    <string name="nset_timer_countdown_body">The time left, while a timer runs</string>
+
+    <string name="onb_extras_title">Extras, if you want them</string>
+    <string name="onb_extras_body">Each one is optional. Set it up now or any time later.</string>
+    <string name="onb_extra_notify_title">Timers that ring</string>
+    <string name="onb_extra_notify_body">A countdown while you do something else, and an alarm when a timer ends.</string>
+    <string name="onb_extra_notify_needs">Android asks for your permission.</string>
+    <string name="onb_extra_later">Later: Settings › %1$s</string>
+    <string name="onb_extra_turn_on">Turn on</string>
+    <string name="onb_extra_ready">Ready</string>
+</resources>

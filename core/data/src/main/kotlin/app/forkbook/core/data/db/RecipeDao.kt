@@ -39,6 +39,10 @@ interface RecipeDao {
     @Query("SELECT * FROM recipe WHERE id = :id")
     suspend fun recipe(id: String): RecipeEntity?
 
+    /** Done cooking. `updatedAt` stays: this isn't an edit. */
+    @Query("UPDATE recipe SET lastCookedAt = :at, timesCooked = :times, notes = :notes WHERE id = :id")
+    suspend fun setCooked(id: String, at: Long, times: Int, notes: String?)
+
     @Query("SELECT * FROM recipe_ingredient WHERE recipeId = :id ORDER BY position")
     suspend fun ingredients(id: String): List<IngredientEntity>
 

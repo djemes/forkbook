@@ -2,4 +2,22 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- ConnectivityNetworkWaiter: a retry waits for the phone to be online again (Wi-Fi ↔ mobile data). -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Timers ring and count down through notifications (CK-5), asked for in context. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A running timer's countdown as a Live Update on Android 16+. No prompt; the user can turn it off. -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+    <!-- Timers survive a restart: Android drops alarms when the phone turns off. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application>
+        <receiver android:name=".timer.TimerReceiver" android:exported="false" />
+        <receiver android:name=".timer.TimerRecoveryReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+    </application>
 </manifest>

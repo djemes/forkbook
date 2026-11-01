@@ -11,7 +11,7 @@ import app.forkbook.ui.nutrition.PickerActions
 
 /** One recipe, as a page on phones and as the detail pane on wide windows. [onBack] is null beside the list. */
 @Composable
-fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: (String) -> Unit) {
+fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: (String) -> Unit, onStartCooking: () -> Unit) {
     val viewModel = hiltViewModel<RecipeDetailViewModel, RecipeDetailViewModel.Factory>(key = id) { it.create(id) }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val resources = LocalResources.current
@@ -27,6 +27,7 @@ fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onD
         actions = DetailActions(
             onBack = onBack,
             onEdit = onEdit,
+            onStartCooking = onStartCooking,
             onToggleFavorite = viewModel::toggleFavorite,
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onDelete = onDelete,
