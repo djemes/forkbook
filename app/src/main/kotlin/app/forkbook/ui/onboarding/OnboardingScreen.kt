@@ -46,7 +46,7 @@ import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import app.forkbook.ui.settings.UnitsChoice
 
 @Composable
-fun OnboardingRoute(onFinished: () -> Unit, viewModel: OnboardingViewModel = hiltViewModel()) {
+fun OnboardingRoute(onFinished: () -> Unit, onSetUpAi: () -> Unit = {}, viewModel: OnboardingViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.finished.collect { onFinished() } }
     OnboardingScreen(
@@ -57,6 +57,7 @@ fun OnboardingRoute(onFinished: () -> Unit, viewModel: OnboardingViewModel = hil
         onEnergy = viewModel::chooseEnergy,
         onFinish = { viewModel.finish() },
         onNotificationsAsked = { viewModel.notificationsAsked() },
+        onSetUpAi = onSetUpAi,
     )
 }
 
@@ -70,6 +71,7 @@ fun OnboardingScreen(
     onFinish: () -> Unit,
     onEnergy: (EnergyUnit) -> Unit = {},
     onNotificationsAsked: () -> Unit = {},
+    onSetUpAi: () -> Unit = {},
 ) {
     val canGoBack = state.stepIndex > 0
     BackHandler(enabled = canGoBack, onBack = onBack)
@@ -101,7 +103,7 @@ fun OnboardingScreen(
                             Title(stringResource(R.string.onb_units_title), stringResource(R.string.onb_units_body))
                             UnitsChoice(state.units, state.energy, onUnits, onEnergy)
                         }
-                        OnboardingStep.EXTRAS -> OnboardingExtras(onNotificationsAsked)
+                        OnboardingStep.EXTRAS -> OnboardingExtras(state.aiReady, onSetUpAi, onNotificationsAsked)
                     }
                 }
                 Button(

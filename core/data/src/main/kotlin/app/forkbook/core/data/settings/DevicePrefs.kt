@@ -13,8 +13,8 @@ import javax.inject.Singleton
 
 /**
  * State that belongs to this phone only: never in backups or Android backup (`device.xml` is excluded in
- * the backup rules), so a restored or new phone starts clean. Later phases add AI consent, the backup
- * folder and dismissed prompts here, as in Forkcast.
+ * the backup rules), so a restored or new phone starts clean. AI consent lives here (Phase 5.1); later phases add the
+ * backup folder and dismissed prompts, as in Forkcast.
  */
 data class DeviceState(
     /** The Terms of Use and Disclaimer accepted on this phone, null = not yet. */
@@ -22,6 +22,8 @@ data class DeviceState(
     /** The Ko-fi card was hidden (SET-10): the app's major version then, and when. */
     val supportCardHiddenAtMajor: Int? = null,
     val supportCardHiddenAt: Long? = null,
+    /** AI recipient ([app.forkbook.core.model.AiRecipient]) → when the user allowed it to receive recipes (epoch ms). */
+    val aiConsents: Map<String, Long> = emptyMap(),
 )
 
 @Singleton
@@ -39,6 +41,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putOrRemove(AGREEMENT_APP, next.agreement?.appVersion)
             putOrRemove(SUPPORT_HIDDEN_MAJOR, next.supportCardHiddenAtMajor?.toLong())
             putOrRemove(SUPPORT_HIDDEN_AT, next.supportCardHiddenAt)
+            putStringSet(AI_CONSENTS, next.aiConsents.map { (recipient, at) -> "$at$SEP$recipient" }.toSet())
         }
         _state.value = next
     }
@@ -59,6 +62,10 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         },
         supportCardHiddenAtMajor = long(SUPPORT_HIDDEN_MAJOR)?.toInt(),
         supportCardHiddenAt = long(SUPPORT_HIDDEN_AT),
+        aiConsents = prefs.getStringSet(AI_CONSENTS, null).orEmpty().mapNotNull { entry ->
+            val at = entry.substringBefore(SEP).toLongOrNull() ?: return@mapNotNull null
+            entry.substringAfter(SEP) to at
+        }.toMap(),
     )
 
     companion object {
@@ -69,5 +76,9 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val AGREEMENT_APP = "agreementApp"
         private const val SUPPORT_HIDDEN_MAJOR = "supportCardHiddenAtMajor"
         private const val SUPPORT_HIDDEN_AT = "supportCardHiddenAt"
+        private const val AI_CONSENTS = "aiConsents"
+
+        /** Between the time and the recipient in [AI_CONSENTS] entries; recipients never contain it. */
+        private const val SEP = "|"
     }
 }

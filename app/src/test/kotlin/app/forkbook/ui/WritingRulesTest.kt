@@ -62,7 +62,9 @@ class WritingRulesTest {
     /** The "Never say" column of planning/DESIGN.md §16. */
     @Test fun oneTermPerConcept() {
         val never = Regex("\\b(dish|dishes|portion|portions|instructions?|inbox|queue|tokens?|prato|pratos)\\b", RegexOption.IGNORE_CASE)
-        val found = appStrings().filterValues { never.containsMatchIn(it) }
+        // AI prices are quoted per million tokens, so Usage under Advanced may say so (as Forkcast's does); never for a key.
+        val pricedInTokens = setOf("ai_usage_summary", "ai_price_input", "ai_price_output")
+        val found = appStrings().filterValues { never.containsMatchIn(it) }.filterKeys { key -> key.substringAfter(": ") !in pricedInTokens }
         assertWithMessage("strings with a word planning/DESIGN.md §16 replaces").that(found.keys).isEmpty()
     }
 

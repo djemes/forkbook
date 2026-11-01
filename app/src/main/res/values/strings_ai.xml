@@ -1,0 +1,305 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Settings › AI services, the setup guide, permission and "Set up AI (optional)" (Phase 5.1).
+  Forkcast's words where the screens are shared (its strings_ai.xml, strings_ai_setup.xml, strings_consent.xml),
+  with recipes in place of meals.
+-->
+<resources>
+    <string name="settings_ai">AI services</string>
+    <string name="settings_ai_summary">AI services and keys, their order, usage</string>
+
+    <!-- Settings › AI services -->
+    <string name="ai_enabled">AI help</string>
+    <string name="ai_enabled_body">Let AI read recipes that Forkbook\'s own rules can\'t, using your own AI key.</string>
+    <string name="ai_profiles_title">Your AI services</string>
+    <string name="ai_order_explain">A request goes to number 1 first. If it can\'t answer (at its limit, busy, an error), the next one tries. Use the arrows to change the order, or switch one off to skip it.</string>
+    <string name="ai_move_up_named">Move %1$s up</string>
+    <string name="ai_move_down_named">Move %1$s down</string>
+    <string name="ai_check_never">Not tested yet. Tap Test.</string>
+    <string name="ai_check_ok">Working: last test passed %1$s</string>
+    <string name="ai_check_failed">Last test failed %1$s: %2$s</string>
+    <string name="ai_check_why_key">the key was rejected</string>
+    <string name="ai_check_why_quota">at its limit for now</string>
+    <string name="ai_check_why_model">the model wasn\'t found</string>
+    <string name="ai_check_why_network">no connection</string>
+    <string name="ai_check_why_other">the service returned an error</string>
+    <string name="ai_no_profiles">No AI services yet. Add one to let AI help with recipes.</string>
+    <string name="ai_edit">Edit</string>
+    <string name="ai_delete">Delete</string>
+    <string name="ai_save">Save</string>
+    <string name="ai_position">Number %1$d in the order</string>
+    <string name="ai_role_first">Used first</string>
+    <string name="ai_role_backup">Backup: used when the ones above can\'t answer</string>
+    <string name="ai_role_off">Off: skipped</string>
+    <string name="ai_role_no_key">No key saved: skipped. Add one with Edit.</string>
+    <string name="ai_role_key_rejected">Key rejected on the last try: skipped. Fix it with Edit, then Test.</string>
+    <string name="ai_role_not_allowed">Not allowed to receive recipes yet: skipped.</string>
+    <string name="ai_allow">Allow</string>
+    <string name="ai_delete_title">Delete %1$s?</string>
+    <string name="ai_delete_body">Its API key is removed from this phone. You can undo this right after.</string>
+    <string name="ai_delete_body_moves_up">Its API key is removed from this phone, and %1$s moves up one place. You can undo this right after.</string>
+    <string name="ai_deleted">Deleted %1$s</string>
+    <string name="ai_used_today">Used today: %1$d</string>
+    <string name="ai_cooling_down">Paused until %1$s (limit reached)</string>
+    <string name="ai_test">Test</string>
+    <string name="ai_testing">Testing…</string>
+    <string name="ai_test_ok">Connected to %1$s in %2$d ms</string>
+    <string name="ai_profile_enabled">Use %1$s</string>
+    <string name="ai_add">Add AI</string>
+
+    <!-- Usage and prices, under Advanced. Prices are quoted per million tokens, so these few strings may say "tokens" (WritingRulesTest). -->
+    <string name="ai_usage_title">Usage this month</string>
+    <plurals name="ai_usage_summary">
+        <item quantity="one">%1$d answer · %2$s tokens in · %3$s out · about %4$s</item>
+        <item quantity="other">%1$d answers · %2$s tokens in · %3$s out · about %4$s</item>
+    </plurals>
+    <string name="ai_usage_none">No AI requests yet this month.</string>
+    <plurals name="ai_usage_model">
+        <item quantity="one">%1$s: %2$d request · %3$s</item>
+        <item quantity="other">%1$s: %2$d requests · %3$s</item>
+    </plurals>
+    <string name="ai_usage_free">free</string>
+    <string name="ai_usage_no_price">no price set</string>
+    <string name="ai_edit_price">Edit price for %1$s</string>
+    <string name="ai_price_input">Input $ per 1M tokens</string>
+    <string name="ai_price_output">Output $ per 1M tokens</string>
+
+    <!-- AI service editor -->
+    <string name="ai_profile_new">New AI service</string>
+    <string name="ai_profile_edit">Edit AI service</string>
+    <string name="ai_provider">Service</string>
+    <string name="ai_provider_claude">Claude (Anthropic)</string>
+    <string name="ai_provider_gemini">Gemini (Google)</string>
+    <string name="ai_provider_openai">OpenAI-compatible</string>
+    <string name="ai_base_url">Server URL</string>
+    <string name="ai_base_url_hint">e.g. https://openrouter.ai/api or http://192.168.1.10:11434</string>
+    <string name="ai_cleartext_warning">This address isn\'t encrypted (http). Only use it on your own network or VPN.</string>
+    <string name="ai_api_key">API key</string>
+    <string name="ai_api_key_optional">Optional for local servers</string>
+    <string name="ai_api_key_replacing">The saved key stays until you save a new one.</string>
+    <string name="ai_get_key">How to get an API key</string>
+    <string name="ai_use_key_from">Use the key from %1$s</string>
+    <string name="ai_model">Model</string>
+    <string name="ai_choose_model">Choose from list</string>
+    <string name="ai_loading_models">Loading models…</string>
+    <string name="ai_recommended">Recommended</string>
+    <string name="ai_display_name">Name in the list</string>
+    <string name="ai_delete_profile">Delete AI service</string>
+    <string name="ai_save_and_test">Save and test</string>
+    <string name="ai_test_again">Test again</string>
+
+    <!-- "How to get an API key" (links in GuideLinks.kt, checked by Forkcast 2026-10-25) -->
+    <string name="key_guide_done">Done</string>
+    <string name="key_guide_copy_paste">Copy the key, come back here, and tap Paste.</string>
+    <string name="key_guide_open_billing">Open Billing</string>
+    <string name="key_guide_open_api_keys">Open API keys</string>
+    <string name="key_guide_use_url">Use %1$s as the server URL</string>
+    <string name="key_guide_pick_model">Come back here, tap Paste, then Choose from list and pick a model.</string>
+    <string name="key_guide_gemini_title">Get a Gemini API key</string>
+    <string name="key_guide_gemini_intro">Gemini keys are free to start. A free key has daily limits, and Google may use what you send to improve its products. Turning on billing for the key\'s Google Cloud project makes it a paid key.</string>
+    <string name="key_guide_gemini_studio">Option 1: Google AI Studio (quickest)</string>
+    <string name="key_guide_gemini_studio_1">Open Google AI Studio and sign in with your Google account.</string>
+    <string name="key_guide_gemini_studio_2">Tap Create API key. Pick a project, or let AI Studio create one.</string>
+    <string name="key_guide_gemini_studio_note">If Save and test says Google didn\'t accept this type of key, use option 2.</string>
+    <string name="key_guide_gemini_cloud">Option 2: Google Cloud console</string>
+    <string name="key_guide_gemini_cloud_1">Open the Gemini API page, check the project name at the top (create one if needed), and tap Enable.</string>
+    <string name="key_guide_gemini_cloud_2">Open Credentials, then tap Create credentials › API key.</string>
+    <string name="key_guide_gemini_cloud_3">Edit the new key. Under API restrictions, choose Restrict key, tick Gemini API, and save. Google rejects keys that have no restriction.</string>
+    <string name="key_guide_gemini_billing">Free or paid: a key is free unless billing is linked to its project. If you link billing, add a budget alert there too.</string>
+    <string name="key_guide_open_ai_studio">Open AI Studio</string>
+    <string name="key_guide_open_gemini_api">Open the Gemini API page</string>
+    <string name="key_guide_open_credentials">Open Credentials</string>
+    <string name="key_guide_claude_title">Get a Claude API key</string>
+    <string name="key_guide_claude_intro">Claude has no free tier. You pay per use from prepaid credit: well under a cent per recipe with Haiku. A Claude.ai Pro or Max plan doesn\'t include API use.</string>
+    <string name="key_guide_claude_1">Sign in to the Claude Console, or create an account.</string>
+    <string name="key_guide_claude_2">Add credit under Settings › Billing. Requests fail until the account has credit.</string>
+    <string name="key_guide_claude_3">Optional: set a monthly spend limit under Settings › Limits.</string>
+    <string name="key_guide_claude_4">Open API keys and tap Create key. Name it Forkbook, choose a workspace (Default is fine) and set it to never expire.</string>
+    <string name="key_guide_claude_5">Copy the key (it starts with sk-ant-). It\'s shown only once. Come back here and tap Paste.</string>
+    <string name="key_guide_open_claude_console">Open Claude Console</string>
+    <string name="key_guide_open_limits">Open Limits</string>
+    <string name="key_guide_openai_title">Get a key for an OpenAI-compatible service</string>
+    <string name="key_guide_openai_intro">This works with OpenAI, with OpenRouter (one key for many AI models), or with an AI server you run yourself. Follow the one you use.</string>
+    <string name="key_guide_openai_openai">OpenAI</string>
+    <string name="key_guide_openai_1">Sign in to the OpenAI API platform. It\'s separate from ChatGPT, and a ChatGPT plan doesn\'t include API use.</string>
+    <string name="key_guide_openai_2">Add credit under Settings › Billing (prepaid, $5 minimum). Auto-recharge is on by default; switch it off if you don\'t want it.</string>
+    <string name="key_guide_openai_3">Open API keys and tap Create new secret key. Copy it; it\'s shown only once.</string>
+    <string name="key_guide_open_openai">Open OpenAI platform</string>
+    <string name="key_guide_openai_openrouter">OpenRouter</string>
+    <string name="key_guide_openrouter_1">Sign in to OpenRouter, open Keys, and create a key. Copy it.</string>
+    <string name="key_guide_openrouter_2">Add credit for paid models. Models whose names end in :free need no credit but have low daily limits.</string>
+    <string name="key_guide_open_openrouter">Open OpenRouter keys</string>
+    <string name="key_guide_open_credits">Open Credits</string>
+    <string name="key_guide_openai_local">Your own server (Ollama)</string>
+    <string name="key_guide_local_1">Install Ollama on a computer on your network, then download a model.</string>
+    <string name="key_guide_local_2">Let your phone reach it: set OLLAMA_HOST to 0.0.0.0:11434 on that computer and restart Ollama.</string>
+    <string name="key_guide_local_3">Server URL: http://&lt;the computer\'s IP address&gt;:11434. Leave the API key empty.</string>
+    <string name="key_guide_local_note">Works only on your home network or VPN. Small local models read recipes less reliably.</string>
+    <string name="key_guide_open_ollama">Open Ollama download</string>
+    <string name="key_guide_open_ollama_faq">How to set OLLAMA_HOST</string>
+
+    <!-- Errors (planning/DESIGN.md §16: what happened and what to do) -->
+    <string name="ai_err_invalid_key">%1$s rejected the API key. Check it in Settings › AI services.</string>
+    <string name="ai_err_no_key">No API key saved for this AI service.</string>
+    <string name="ai_err_provider_said">%1$s said: %2$s</string>
+    <string name="ai_err_key_status">%1$s rejected the API key (%2$s).</string>
+    <string name="ai_err_request_status">%1$s rejected the request (%2$s).</string>
+    <string name="ai_err_hint_token_type">Google didn\'t accept this type of key for this request. If the key is new, wait a few minutes and test again. If it keeps failing, create the key in the Google Cloud console instead (How to get an API key, option 2).</string>
+    <string name="ai_err_hint_service_disabled">The Gemini API isn\'t turned on for this key\'s Google Cloud project yet. If you just created the key, wait a few minutes and test again.</string>
+    <string name="ai_err_hint_key_invalid">The key isn\'t valid. Check that the whole key was pasted, with nothing extra.</string>
+    <string name="ai_err_hint_key_restricted">This key has API restrictions that block the Gemini API. Check the key\'s restrictions in Google Cloud Console.</string>
+    <string name="ai_err_hint_permission">This key isn\'t allowed to use this model or API.</string>
+    <string name="ai_err_hint_check_key">Check this AI service\'s key, then test again.</string>
+    <string name="ai_err_rate_limited">%1$s is busy or at its limit. Try again in a minute.</string>
+    <string name="ai_err_quota">%1$s has reached its limit. It resets later.</string>
+    <string name="ai_err_model">%1$s doesn\'t have the model %2$s. Pick another with Edit in Settings › AI services.</string>
+    <string name="ai_err_refused">%1$s declined this request.</string>
+    <string name="ai_err_bad_response">%1$s sent an answer Forkbook couldn\'t read. Try again.</string>
+    <string name="ai_err_request">%1$s rejected the request: %2$s</string>
+    <string name="ai_err_network_test">No connection. Connect to the internet, then test again.</string>
+    <string name="ai_err_network">No connection. It will run when you\'re back online.</string>
+    <string name="ai_err_timeout">%1$s took too long to answer. Try again.</string>
+    <string name="ai_err_server">%1$s had a problem (error %2$d). Try again later.</string>
+    <string name="ai_err_no_consent">%1$s isn\'t allowed to receive recipes yet. Allow it in Settings › AI services.</string>
+
+    <!-- "Set up AI (optional)": a path that needs AI, with none set up -->
+    <string name="ai_optional_title">Set up AI (optional)</string>
+    <string name="ai_optional_body">Forkbook can use AI to read a recipe its own rules can\'t, like a cookbook page or a post\'s caption. For that it uses an AI service that you connect with your own account.</string>
+    <string name="ai_optional_needs">What it takes: a free Google account (or a paid Anthropic account) and about 5 minutes.</string>
+    <string name="ai_optional_without">Everything else works without it: recipe websites, your own recipes, nutrition and cooking.</string>
+    <string name="ai_optional_set_up">Set up now</string>
+    <string name="ai_optional_not_now">Not now</string>
+    <string name="ai_off_title">AI help is off</string>
+    <string name="ai_off_body">You turned off AI help. Turn it on to let AI read recipes Forkbook\'s own rules can\'t.</string>
+    <string name="ai_off_turn_on">Turn on</string>
+
+    <!-- Short service names in sentences ("Gemini rejected the key") -->
+    <string name="ai_name_claude">Claude</string>
+    <string name="ai_name_gemini">Gemini</string>
+    <string name="ai_name_server">The AI server</string>
+    <string name="ai_name_unknown">The AI service</string>
+
+    <!-- "Add backup model" -->
+    <string name="backup_model_title">Add a backup model</string>
+    <string name="backup_model_body">%1$s on the same key as %2$s has its own free limit, so it can answer when the first is busy or at its limit. It goes second in the order.</string>
+    <string name="backup_model_add">Add backup model</string>
+    <string name="backup_model_added">Added %1$s as AI service 2</string>
+
+    <!-- The setup guide -->
+    <string name="setup_title">Add AI</string>
+    <string name="setup_step_of">Step %1$d of %2$d</string>
+    <string name="setup_continue">Continue</string>
+    <string name="setup_choose_title">Choose an AI service</string>
+    <string name="setup_choose_body">Forkbook uses it to read recipes its own rules can\'t. You can change it later.</string>
+    <string name="setup_gemini_title">Gemini, free</string>
+    <string name="setup_gemini_body">By Google. Free, with a daily limit. You need a Google account.</string>
+    <string name="setup_recommended">Recommended for most people</string>
+    <string name="setup_claude_title">Claude, paid</string>
+    <string name="setup_claude_body">By Anthropic. You pay per use, usually well under $1 a month. You need a credit or debit card.</string>
+    <string name="setup_advanced_title">Advanced: OpenAI-compatible</string>
+    <string name="setup_advanced_body">For experts: OpenAI, OpenRouter or your own server. You enter the server, model and key yourself.</string>
+    <string name="setup_advanced_open">Set up manually</string>
+    <string name="setup_about_title">What this means</string>
+    <string name="setup_about_key">An API key is like a password that lets Forkbook use your account with %1$s. You create it on their website and paste it here.</string>
+    <string name="setup_about_sent_title">What gets sent</string>
+    <string name="setup_about_sent">The words of the recipes AI helps you with, such as a web page\'s text or a post\'s caption. Never your weight, health data or anything else about you.</string>
+    <string name="setup_about_cost_title">Cost</string>
+    <string name="setup_about_privacy_title">Privacy</string>
+    <string name="setup_about_terms_title">Terms</string>
+    <string name="setup_gemini_time">You create a free Gemini API key with your Google account. It takes about 5 minutes.</string>
+    <string name="setup_gemini_cost">Free. Google limits how many requests you get each day, and normal use fits. If you add billing to the key later, Google charges per use.</string>
+    <string name="setup_gemini_privacy">With a free key, Google may use what you send to improve its products, and people may review it. Don\'t send anything private.</string>
+    <string name="setup_gemini_region">In the European Economic Area, the UK and Switzerland, Google\'s terms allow only paid keys: add billing to the key\'s project.</string>
+    <string name="setup_gemini_terms">Google\'s terms apply, and you must be 18 or older to use the Gemini API.</string>
+    <string name="setup_open_gemini_terms">Read Google\'s terms</string>
+    <string name="setup_claude_time">You create an account with Anthropic, the company behind Claude, add some credit with a card, and create an API key. It takes about 10 minutes.</string>
+    <string name="setup_claude_cost">Pay per use from credit you add first: well under a cent per recipe. This is separate from a Claude.ai subscription.</string>
+    <string name="setup_claude_privacy">By default, Anthropic doesn\'t use what you send to train its models.</string>
+    <string name="setup_claude_terms">Anthropic\'s terms apply.</string>
+    <string name="setup_open_claude_terms">Read Anthropic\'s terms</string>
+    <string name="setup_key_title">Get your key</string>
+    <string name="setup_key_body">Follow these steps on the website, then come back to Forkbook.</string>
+    <string name="setup_have_key">I have my key</string>
+    <string name="setup_gemini_step_1">Open Google AI Studio and sign in with your Google account. If it asks, accept Google\'s terms.</string>
+    <string name="setup_gemini_step_2">Tap Create API key. If it asks for a project, pick one or let it create one.</string>
+    <string name="setup_gemini_step_3">Copy the key, then come back to Forkbook.</string>
+    <string name="setup_open_ai_studio">Open Google AI Studio</string>
+    <string name="setup_claude_step_1">Open the Claude Console and sign in, or create an account.</string>
+    <string name="setup_claude_step_2">Add credit under Billing. A small amount, like $5, lasts a long time.</string>
+    <string name="setup_claude_step_3">Optional: set a monthly spending limit under Limits.</string>
+    <string name="setup_claude_step_4">Open API keys and tap Create key. Name it Forkbook, choose a workspace (Default is fine) and set it to never expire.</string>
+    <string name="setup_claude_step_5">Copy the key. It starts with sk-ant- and is shown only once. Then come back to Forkbook.</string>
+    <string name="setup_open_console">Open the Claude Console</string>
+    <string name="setup_open_billing">Open Billing</string>
+    <string name="setup_open_limits">Open Limits</string>
+    <string name="setup_open_keys">Open API keys</string>
+    <string name="setup_paste_title">Paste your key</string>
+    <string name="setup_paste_body">Tap Paste. Forkbook checks the key with %1$s right away.</string>
+    <string name="setup_key_field">API key</string>
+    <string name="setup_paste">Paste</string>
+    <string name="setup_check">Check key</string>
+    <string name="setup_checking">Checking with %1$s…</string>
+    <string name="setup_key_stored">Your key is stored encrypted on this phone.</string>
+    <string name="setup_show_key">Show key</string>
+    <string name="setup_hide_key">Hide key</string>
+    <string name="key_check_space">There\'s a space in it. Copy only the key, without other text.</string>
+    <string name="key_check_short">This looks too short. Make sure you copied the whole key.</string>
+    <string name="key_check_not_key">This is a web or email address, not a key.</string>
+    <string name="key_check_gemini">This looks like a Gemini key, and this is for %1$s.</string>
+    <string name="key_check_claude">This looks like a Claude key, and this is for %1$s.</string>
+    <string name="key_check_openai">This looks like an OpenAI key. It works only with an OpenAI-compatible server (Advanced).</string>
+    <string name="key_check_claude_prefix">Claude keys start with sk-ant-. Check that you copied the key itself, not its name.</string>
+    <string name="setup_err_title">That didn\'t work</string>
+    <string name="setup_err_key">%1$s didn\'t accept this key. Make sure you copied the whole key, then paste it again.</string>
+    <string name="setup_err_workspace">This key isn\'t tied to a workspace. In the Claude Console, create a new key and choose a workspace for it (Default is fine).</string>
+    <string name="setup_err_credit">Anthropic accepted the key, but the account has no credit yet. Add credit under Billing, then check again.</string>
+    <string name="setup_err_network">No connection. Connect to Wi-Fi or mobile data, then check again.</string>
+    <string name="setup_err_busy">%1$s didn\'t answer properly just now. Wait a minute, then check again.</string>
+    <string name="setup_err_model">%1$s accepted the key but doesn\'t offer the model Forkbook uses (%2$s). Save it anyway and pick another model in Settings › AI services.</string>
+    <string name="setup_err_other">Something on %1$s\'s side didn\'t work. Check again, or see Details.</string>
+    <string name="setup_details">Details</string>
+    <string name="setup_hide_details">Hide details</string>
+    <string name="setup_try_again">Check again</string>
+    <string name="setup_save_anyway">Save anyway</string>
+    <string name="setup_other_key">Paste a different key</string>
+    <string name="setup_done_title">%1$s is ready</string>
+    <string name="setup_done_body">Forkbook will use %1$s when its own rules can\'t read a recipe.</string>
+    <string name="setup_done_backup">Also added a backup: %1$s on the same key. It steps in when the first model reaches its daily limit.</string>
+    <string name="setup_done_busy">%1$s accepted the key but is busy right now, so the first recipe it reads may wait a little.</string>
+    <string name="setup_done_unchecked">The key is saved but wasn\'t checked. If AI help fails, check it in Settings › AI services.</string>
+    <string name="setup_done_try">Try it: share a recipe post or page to Forkbook, or tap + in the Library.</string>
+    <string name="setup_done">Done</string>
+
+    <!-- Permission, per recipient -->
+    <string name="consent_title">Allow %1$s to receive recipes?</string>
+    <string name="consent_sent_title">What\'s sent</string>
+    <string name="consent_sent">The words of the recipes you ask it to read, such as a web page\'s text or a post\'s caption.</string>
+    <string name="consent_never_title">Never sent</string>
+    <string name="consent_never">Your weight, goals, age, sex, health data, and anything else about you.</string>
+    <string name="consent_who_title">Who receives it</string>
+    <string name="consent_who_gemini">Google, through the Gemini API, straight from your phone.</string>
+    <string name="consent_who_claude">Anthropic, through the Claude API, straight from your phone.</string>
+    <string name="consent_who_server">The server at %1$s, straight from your phone.</string>
+    <string name="consent_terms_title">Their terms apply</string>
+    <string name="consent_terms">%1$s\'s terms and privacy policy cover what it receives.</string>
+    <string name="consent_terms_server">The terms and privacy policy of whoever runs that server cover what it receives.</string>
+    <string name="consent_cost_title">Cost</string>
+    <string name="consent_cost_server">Requests use your account with that server. Any charges are on that account.</string>
+    <string name="consent_revoke_note">You can take this back any time in Settings › AI services.</string>
+    <string name="consent_allow">Allow</string>
+    <string name="consent_not_now">Not now</string>
+    <string name="consent_allow_continue">Allow and continue</string>
+    <string name="consent_section">Allowed to receive recipes</string>
+    <string name="consent_none">No AI service is allowed yet. Forkbook asks the first time it would send a recipe.</string>
+    <string name="consent_since">Allowed on %1$s</string>
+    <string name="consent_take_back">Take back</string>
+    <string name="consent_take_back_title">Take back permission for %1$s?</string>
+    <string name="consent_take_back_body">Forkbook won\'t send recipes to %1$s until you allow it again. Its AI services stay saved.</string>
+    <string name="consent_take_back_confirm">Take back</string>
+
+    <!-- First run's AI card -->
+    <string name="onb_extra_ai_title">Let AI read tricky recipes</string>
+    <string name="onb_extra_ai_body">When a page, a caption or a cookbook has a recipe Forkbook can\'t read by itself, AI can read it for you.</string>
+    <string name="onb_extra_ai_needs">Needs a free Google account (or a paid Anthropic account) and about 5 minutes.</string>
+    <string name="onb_extra_set_up">Set up</string>
+</resources>

@@ -51,6 +51,7 @@ data class SettingsActions(
     val units: () -> Unit = {},
     val cooking: () -> Unit = {},
     val notifications: () -> Unit = {},
+    val ai: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
     val appearance: () -> Unit = {},
     val language: () -> Unit = {},
@@ -126,6 +127,7 @@ fun SettingsScreen(
         Item(R.string.settings_cooking, R.string.settings_cooking_summary, actions.cooking)
 
         Group(R.string.settings_group_connections)
+        Item(R.string.settings_ai, R.string.settings_ai_summary, actions.ai)
         Item(R.string.settings_food_databases, R.string.settings_food_databases_summary, actions.foodDatabases)
 
         Group(R.string.settings_group_app)

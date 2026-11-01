@@ -1,6 +1,6 @@
 # Forkbook — Privacy Policy
 
-Effective date: October 31, 2026.
+Effective date: November 1, 2026.
 
 ## Summary
 
@@ -11,20 +11,21 @@ Effective date: October 31, 2026.
 
 ## What Forkbook stores on your phone
 
-Your recipes, their cover photos, the foods you choose for them, the timers you start, the links and text you import, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+Your recipes, their cover photos, the foods you choose for them, the timers you start, the links and text you import, the AI services you set up and how much they were used, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
 
 ## When data leaves your phone
 
 - Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply.
 - Checking a USDA key sends that key to USDA FoodData Central.
 - Importing a link asks that website for the page and its picture, directly from your phone. For TikTok and YouTube links, Forkbook asks their public preview service, and for a YouTube video with your key added, the YouTube Data API. Those sites' privacy policies apply.
+- AI help is optional. Once you set up an AI service and allow it to receive recipes, Forkbook sends it the words of the recipe it is asked to read, such as a page's text or a post's caption, directly from your phone with your key, to the service you chose: Google Gemini, Anthropic Claude, or a server you set up. Testing a service sends it a short test message. Forkbook never sends your weight, goals, age, sex, or health data to an AI service. That service's privacy policy and terms apply. Some free AI plans let the service use what you send to improve its products, and people may review it.
 - Find the full recipe opens a Google search for the post's title in your browser.
 - Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply.
 - Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
 
 ## Android permissions
 
-- Internet and network status: the online food searches you ask for; waiting for a connection before sending.
+- Internet and network status: the online food searches and imports you ask for, and the AI services you set up; waiting for a connection before sending.
 - Biometric: unlocking saved API keys before showing or copying them.
 - Notifications: a timer's countdown, its alarm when it ends, and word when an import is ready or needs a hand.
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
@@ -41,7 +42,7 @@ Data is stored in the app's private storage on your device. API keys are encrypt
 
 ## Your choices
 
-You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
+You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, take back an AI service's permission or turn AI help off in Settings › AI services, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
 
 ## Changes
 

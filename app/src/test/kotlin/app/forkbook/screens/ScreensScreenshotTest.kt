@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
@@ -127,12 +128,14 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     private val theme get() = if (night) "dark" else "light"
     private val name get() = "${size.name.lowercase()}_$theme"
 
-    private fun capture(file: String, fontScale: Float = 1f, content: @Composable () -> Unit) {
+    /** [waitFor]: text that loads in the background (the licenses), which waitForIdle doesn't wait for. */
+    private fun capture(file: String, fontScale: Float = 1f, waitFor: String? = null, content: @Composable () -> Unit) {
         RuntimeEnvironment.setQualifiers("${size.window}-${if (night) "night" else "notnight"}-${size.density}")
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent { ForkbookTheme(darkTheme = night) { content() } } }
             compose.waitForIdle()
+            if (waitFor != null) compose.waitUntil(LOAD_MS) { compose.onAllNodesWithText(waitFor, substring = true).fetchSemanticsNodes().isNotEmpty() }
             compose.onRoot().captureRoboImage("src/test/screenshots/screens/${file}.png")
         }
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(1f)
@@ -283,7 +286,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_settings_font200", fontScale = 2f) { SettingsScreen(onBack = {}, actions = SettingsActions()) }
         capture("${name}_about_font200", fontScale = 2f) { AboutScreen(versionName = "1.0.0", versionCode = 1, onBack = {}) }
         // The tabs scroll sideways at large text instead of breaking words.
-        capture("${name}_licenses_font200", fontScale = 2f) { LicensesScreen(onBack = {}) }
+        capture("${name}_licenses_font200", fontScale = 2f, waitFor = "Forkbook license") { LicensesScreen(onBack = {}) }
         capture("${name}_library_empty_font200", fontScale = 2f) {
             LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
         }
@@ -443,6 +446,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     companion object {
         /** Noon UTC, so the date reads the same in any time zone. */
         private const val ACCEPTED_AT = 1793448000000L
+        private const val LOAD_MS = 5_000L
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}, night={1}")

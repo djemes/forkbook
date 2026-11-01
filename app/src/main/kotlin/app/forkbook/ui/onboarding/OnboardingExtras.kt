@@ -37,12 +37,12 @@ import app.forkbook.R
 import app.forkbook.ui.common.notificationsAllowed
 
 /**
- * The optional extras at the end of first run: each card says what it gives, what it needs, and where it lives
- * in Settings. Notifications ask Android's permission here, after the card's sentence. AI (Phase 5) and automatic
- * backup (Phase 7) join with their phases.
+ * The optional extras at the end of first run, in Forkcast's order: each card says what it gives, what it needs, and
+ * where it lives in Settings. AI opens the setup guide; notifications ask Android's permission here, after the card's
+ * sentence, and only from Android 13, where there is a permission to ask. Automatic backup joins in Phase 7.
  */
 @Composable
-fun OnboardingExtras(onNotificationsAsked: () -> Unit) {
+fun OnboardingExtras(aiReady: Boolean, onSetUpAi: () -> Unit, onNotificationsAsked: () -> Unit) {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(notificationsAllowed(context)) }
     LifecycleResumeEffect(Unit) {
@@ -57,6 +57,17 @@ fun OnboardingExtras(onNotificationsAsked: () -> Unit) {
     Text(stringResource(R.string.onb_extras_title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
     Text(stringResource(R.string.onb_extras_body), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     ExtraCard(
+        icon = R.drawable.ic_auto_awesome,
+        title = R.string.onb_extra_ai_title,
+        body = R.string.onb_extra_ai_body,
+        needs = R.string.onb_extra_ai_needs,
+        settingsName = R.string.settings_ai,
+        action = R.string.onb_extra_set_up,
+        ready = aiReady,
+        onAction = onSetUpAi,
+    )
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    ExtraCard(
         icon = R.drawable.ic_notifications,
         title = R.string.onb_extra_notify_title,
         body = R.string.onb_extra_notify_body,
@@ -64,7 +75,7 @@ fun OnboardingExtras(onNotificationsAsked: () -> Unit) {
         settingsName = R.string.settings_notifications,
         action = R.string.onb_extra_turn_on,
         ready = notifications,
-        onAction = { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
+        onAction = { permission.launch(Manifest.permission.POST_NOTIFICATIONS) },
     )
 }
 

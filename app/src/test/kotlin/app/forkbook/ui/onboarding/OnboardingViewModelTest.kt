@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.core.DataStoreFactory
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.core.app.ApplicationProvider
@@ -53,7 +54,7 @@ class OnboardingViewModelTest {
         Locale.setDefault(locale)
     }
 
-    private fun viewModel() = OnboardingViewModel(settings, SavedStateHandle())
+    private fun viewModel() = OnboardingViewModel(settings, SavedStateHandle(), app.forkbook.testAiRepository(context, settings))
 
     @Test fun `units start from the phone's region`() {
         Locale.setDefault(Locale.US)
@@ -108,14 +109,32 @@ class OnboardingViewModelTest {
         assertThat(next).isTrue()
         assertThat(finished).isFalse()
         step = OnboardingStep.EXTRAS
-        compose.onNodeWithText("Timers that ring").assertIsDisplayed()
+        compose.onNodeWithText("Timers that ring").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Continue").performClick()
         assertThat(finished).isTrue()
     }
 
-    @Test fun `with no Extras card, units is the last step`() {
-        assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC, extras = false).isLast).isTrue()
-        assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC, extras = false).stepCount).isEqualTo(2)
+    /** The AI card is there on every Android version, so the extras step always comes after units. */
+    @Test fun `extras is always the last step`() {
         assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC).isLast).isFalse()
+        assertThat(OnboardingUiState(OnboardingStep.UNITS, UnitSystem.METRIC).stepCount).isEqualTo(3)
+    }
+
+    @Test fun `the AI card opens the setup guide, and says Ready once a service is set up`() {
+        var setUp = false
+        var ready by mutableStateOf(false)
+        compose.setContent {
+            ForkbookTheme {
+                OnboardingScreen(
+                    OnboardingUiState(OnboardingStep.EXTRAS, UnitSystem.METRIC, aiReady = ready),
+                    onNext = {}, onBack = {}, onUnits = {}, onFinish = {}, onSetUpAi = { setUp = true },
+                )
+            }
+        }
+        compose.onNodeWithText("Let AI read tricky recipes").assertIsDisplayed()
+        compose.onNodeWithText("Set up").performClick()
+        assertThat(setUp).isTrue()
+        ready = true
+        compose.onNodeWithText("Set up").assertDoesNotExist()
     }
 }
