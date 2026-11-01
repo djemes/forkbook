@@ -23,13 +23,16 @@ interface AiTask<I, O> {
 
     fun userText(input: I): String
 
+    /** A smaller answer cap than the default, for a task whose answer is short. Never above the default. */
+    val maxOutputTokens: Int? get() = null
+
     /** Reads the model's JSON; throws [AiError.BadResponse] when the answer can't be used, never anything else. */
     fun parse(json: String): AiParsed<O>
 }
 
 /** The request a provider sends for [input] to [model]. */
 fun <I, O> AiTask<I, O>.request(input: I, model: String, onSent: (() -> Unit)? = null): AiRequest<O> =
-    AiRequest(id, system, userText(input), schema, model, ::parse, onSent)
+    AiRequest(id, system, userText(input), schema, model, ::parse, onSent, maxOutputTokens)
 
 /** The words of the tiny request Test sends: no recipe, nothing about the user. */
 const val TEST_TEXT = "Reply with the single word: ok"

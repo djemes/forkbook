@@ -36,7 +36,12 @@ class AiRequest<O>(
     val parse: (String) -> AiParsed<O>,
     /** Called once the request body has been sent, so a screen can move from "Sending" to "Waiting for Gemini". */
     val onSent: (() -> Unit)? = null,
-)
+    /** The task's own answer cap, when it's smaller than the service's default. */
+    val maxOutputTokens: Int? = null,
+) {
+    /** The cap to send: the task's, never above [default]. */
+    fun outputCap(default: Int): Int = maxOutputTokens?.coerceAtMost(default) ?: default
+}
 
 /** A task's reading of an answer: the value, and anything it fixed or dropped, as codes the screen words. */
 data class AiParsed<O>(val value: O, val warnings: List<String> = emptyList())

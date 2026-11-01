@@ -119,7 +119,7 @@ class AiChainTest {
     @Test fun requestTypeCarriesOnlyTheTasksText() {
         val fields = AiRequest::class.java.declaredFields.filterNot { java.lang.reflect.Modifier.isStatic(it.modifiers) }.map { it.name }.toSet()
         // onSent and parse are callbacks, never serialized: the next test checks the bodies.
-        assertThat(fields).containsExactly("taskId", "system", "userText", "schema", "model", "parse", "onSent")
+        assertThat(fields).containsExactly("taskId", "system", "userText", "schema", "model", "parse", "onSent", "maxOutputTokens")
     }
 
     @Test fun serializedRequestsHoldNoBodyOrHealthData() {

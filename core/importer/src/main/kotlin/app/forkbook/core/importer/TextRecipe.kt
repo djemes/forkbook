@@ -21,6 +21,9 @@ object TextRecipe {
     private val HASHTAGS = Regex("""(?:^|\s)#[\p{L}\p{N}_]+""")
     private val LINK = Regex("""https?://\S+""")
     private const val MIN_INGREDIENTS = 2
+    private val AMOUNT = Regex(
+        """(?i)(?<![\p{L}\d])\d+(?:[.,/]\d+)?\s*(?:g|kg|ml|l|oz|lbs?|cups?|tbsp|tsp|tablespoons?|teaspoons?|x[ií]caras?|colher(?:es)?|gramas?)(?![\p{L}])""",
+    )
 
     fun read(text: String, title: String? = null): RecipeDraft? {
         val lines = text.lines().map { HASHTAGS.replace(LINK.replace(it, ""), "").trim() }.filter { it.isNotEmpty() }
@@ -33,6 +36,17 @@ object TextRecipe {
             ingredients = found.ingredients.map { DraftIngredient(clean(it)) },
             steps = found.steps.map { DraftStep(clean(it)) },
         )
+    }
+
+    /**
+     * Whether [text] reads like a recipe the rules couldn't take apart, so it's worth an AI's read (CLAUDE.md rule 3):
+     * an "Ingredients" heading, or at least two amounts of something ("200 g flour", "2 cups of milk").
+     */
+    fun looksLikeRecipe(text: String): Boolean {
+        val lines = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        if (lines.any { INGREDIENTS.matches(it) }) return true
+        if (lines.count(::readsAsIngredient) >= MIN_INGREDIENTS) return true
+        return AMOUNT.findAll(text).count() >= MIN_INGREDIENTS
     }
 
     /** A title worth using for [text] when no recipe is found in it: its first short line. */

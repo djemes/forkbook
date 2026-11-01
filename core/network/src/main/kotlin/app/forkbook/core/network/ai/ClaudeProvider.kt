@@ -81,7 +81,7 @@ class ClaudeProvider(
     /** Visible for the privacy test (no body or health data in requests). */
     fun requestBody(request: AiRequest<*>): JsonObject = buildJsonObject {
         put("model", request.model)
-        put("max_tokens", maxOutputTokens)
+        put("max_tokens", request.outputCap(maxOutputTokens))
         put("system", request.system)
         putJsonObject("output_config") {
             put("effort", effort)
