@@ -38,6 +38,8 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     IMPORT_NO_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_no_recipe, R.string.help_a_import_no_recipe),
     IMPORT_INSTAGRAM(HelpTopic.IMPORTS, R.string.help_q_import_instagram, R.string.help_a_import_instagram),
     IMPORT_FULL_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_full, R.string.help_a_import_full),
+    IMPORT_AI(HelpTopic.IMPORTS, R.string.help_q_import_ai, R.string.help_a_import_ai),
+    IMPORT_STOPPED(HelpTopic.IMPORTS, R.string.help_q_import_stopped, R.string.help_a_import_stopped),
 
     NUTRITION_WHERE(HelpTopic.NUTRITION, R.string.help_q_nutrition_where, R.string.help_a_nutrition_where),
     NUTRITION_STATUS(HelpTopic.NUTRITION, R.string.help_q_nutrition_status, R.string.help_a_nutrition_status),

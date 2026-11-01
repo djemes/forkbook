@@ -4,8 +4,9 @@ import kotlinx.serialization.Serializable
 
 /**
  * One ingredient line as the source gives it, with its group heading. [inferred]: an AI added it, the source didn't
- * say it. [aiName] and [aiGrams] are an AI's suggestion for matching the line to a food (NUT-3): a plain English food
- * name, and an amount in grams when the line's own amount can't be weighed. Never nutrition (CLAUDE.md rule 2).
+ * say it. [aiName], [aiQuery] and [aiGrams] are an AI's suggestion for matching the line to a food (NUT-3): a plain
+ * English food name, a database search, and an amount in grams when the line's own amount can't be weighed. Never
+ * nutrition (CLAUDE.md rule 2).
  */
 @Serializable
 data class DraftIngredient(
@@ -13,6 +14,7 @@ data class DraftIngredient(
     val group: String? = null,
     val inferred: Boolean = false,
     val aiName: String? = null,
+    val aiQuery: String? = null,
     val aiGrams: Double? = null,
 )
 

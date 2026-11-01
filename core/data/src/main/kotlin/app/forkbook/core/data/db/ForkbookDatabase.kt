@@ -6,8 +6,10 @@ import androidx.room.TypeConverter
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.MatchStatus
@@ -23,7 +25,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 6,
+    version = 7,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -143,8 +145,32 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v7 (Phase 5.2, AI in link imports): what an import asks an AI and how that went, on `import_job`. Existing
+     * entries have no AI step and an empty attempt log; their 25-hour cap counts from when they were added.
+     */
+    val MIGRATION_6_7 = object : Migration(6, 7) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                "`aiStep` TEXT",
+                "`aiInput` TEXT",
+                "`correction` TEXT",
+                "`attemptsJson` TEXT NOT NULL DEFAULT '[]'",
+                "`runStartedAt` INTEGER",
+                "`phase` TEXT",
+                "`phaseSince` INTEGER",
+                "`activeService` TEXT",
+                "`onlyServiceId` TEXT",
+                "`ignoreCooldown` INTEGER NOT NULL DEFAULT 0",
+                "`aiError` TEXT",
+                "`aiErrorDetail` TEXT",
+                "`aiErrorService` TEXT",
+            ).forEach { db.execSQL("ALTER TABLE `import_job` ADD COLUMN $it") }
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */
@@ -197,4 +223,12 @@ class ImportConverters {
     @TypeConverter fun fromProblem(value: ImportProblem?): String? = value?.name
 
     @TypeConverter fun toProblem(value: String?): ImportProblem? = ImportProblem.entries.firstOrNull { it.name == value }
+
+    @TypeConverter fun fromAiStep(value: AiStep?): String? = value?.name
+
+    @TypeConverter fun toAiStep(value: String?): AiStep? = AiStep.entries.firstOrNull { it.name == value }
+
+    @TypeConverter fun fromPhase(value: ImportPhase?): String? = value?.name
+
+    @TypeConverter fun toPhase(value: String?): ImportPhase? = ImportPhase.entries.firstOrNull { it.name == value }
 }

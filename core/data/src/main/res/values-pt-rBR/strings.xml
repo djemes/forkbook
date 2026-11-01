@@ -12,4 +12,5 @@
     <string name="channel_imports">Importações</string>
     <string name="import_ready">Pronto para revisar</string>
     <string name="import_needs_hand">Uma importação precisa de ajuda</string>
+    <string name="import_key_problem">Uma chave de IA foi recusada. Confira em Configurações › Serviços de IA.</string>
 </resources>

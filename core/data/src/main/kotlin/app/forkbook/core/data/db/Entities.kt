@@ -10,8 +10,10 @@ import androidx.room.Index
 import androidx.room.Junction
 import androidx.room.PrimaryKey
 import androidx.room.Relation
+import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.MatchStatus
@@ -218,7 +220,11 @@ data class KitchenTimerEntity(
     val state: TimerState,
 )
 
-/** One entry in the Imports queue (planning/ARCHITECTURE.md §3.1). `candidatesJson` joins with cookbooks in Phase 5. */
+/**
+ * One entry in the Imports queue (planning/ARCHITECTURE.md §3.1). `candidatesJson` joins with cookbooks in Phase 5.3.
+ * The AI fields (v7) follow Forkcast's `ai_estimate`: the attempt log, the run's start for the 25-hour cap, the step
+ * being shown, and the user's "Retry now" and "Try with another service" for the next run.
+ */
 @Entity(tableName = "import_job", indices = [Index("status")])
 data class ImportJobEntity(
     @PrimaryKey val id: String,
@@ -235,4 +241,22 @@ data class ImportJobEntity(
     val findingSince: Long? = null,
     val linkedJobId: String? = null,
     val resultRecipeId: String? = null,
+    val aiStep: AiStep? = null,
+    /** The words to send for [aiStep]: a page's text, a caption, a paste. Kept so a retry needn't fetch again. */
+    val aiInput: String? = null,
+    /** The user's "Correct it". */
+    val correction: String? = null,
+    /** [app.forkbook.core.model.AttemptRecord]s as JSON, oldest first. */
+    @ColumnInfo(defaultValue = "[]") val attemptsJson: String = "[]",
+    val runStartedAt: Long? = null,
+    val phase: ImportPhase? = null,
+    val phaseSince: Long? = null,
+    val activeService: String? = null,
+    /** "Try with another service": the next run asks this one alone. */
+    val onlyServiceId: String? = null,
+    /** "Retry now": the next run ignores the services' pauses once. */
+    @ColumnInfo(defaultValue = "0") val ignoreCooldown: Boolean = false,
+    val aiError: String? = null,
+    val aiErrorDetail: String? = null,
+    val aiErrorService: String? = null,
 )

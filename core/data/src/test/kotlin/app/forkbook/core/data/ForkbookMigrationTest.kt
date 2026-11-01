@@ -166,6 +166,32 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v6 → v7 adds the AI fields to `import_job`: an entry waiting keeps everything, with no AI step and no attempts. */
+    @Test fun migrate6To7() {
+        helper.createDatabase(DB, 6).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO import_job (id, createdAt, kind, input, status, draftJson, tries, nextTryAt)
+                VALUES ('j1', 10, 'URL', 'https://a.example/soup', 'QUEUED', '{"title":"Soup"}', 1, 40)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 7, true, ForkbookMigrations.MIGRATION_6_7).use { db ->
+            db.query("SELECT input, status, draftJson, tries, nextTryAt, aiStep, attemptsJson, runStartedAt, ignoreCooldown FROM import_job").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("https://a.example/soup")
+                assertThat(c.getString(1)).isEqualTo("QUEUED")
+                assertThat(c.getString(2)).isEqualTo("""{"title":"Soup"}""")
+                assertThat(c.getInt(3)).isEqualTo(1)
+                assertThat(c.getLong(4)).isEqualTo(40)
+                assertThat(c.isNull(5)).isTrue()
+                assertThat(c.getString(6)).isEqualTo("[]")
+                assertThat(c.isNull(7)).isTrue()
+                assertThat(c.getInt(8)).isEqualTo(0)
+            }
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()

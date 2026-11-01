@@ -56,6 +56,11 @@ object OpenExtra {
 
     fun review(jobId: String) = "review:$jobId"
 
+    /** Settings › AI services, where a rejected key is fixed. */
+    fun aiSettings() = AI_SETTINGS
+
+    const val AI_SETTINGS = "ai_settings"
+
     /** Long-press shortcuts (res/xml/shortcuts.xml names these values). */
     const val ADD_LINK = "link"
     const val SEARCH = "search"

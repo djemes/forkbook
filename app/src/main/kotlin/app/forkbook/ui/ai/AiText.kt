@@ -28,9 +28,12 @@ fun ProviderId.shortName(res: Resources): String = res.getString(
  * provider answered, the message names its HTTP status and error code ("HTTP 401 ·
  * ACCESS_TOKEN_TYPE_UNSUPPORTED") instead of a generic "rejected"; [aiErrorDetail] adds its words.
  */
+fun Resources.aiErrorMessage(error: Throwable?, provider: ProviderId?): String =
+    aiErrorMessage(error, provider?.shortName(this) ?: getString(R.string.ai_name_unknown))
+
+/** The same message, naming the service as [who]: an import names the service the user set up ("Gemini 3.5 Flash-Lite"). */
 @Suppress("CyclomaticComplexMethod") // One message per error type, nothing else (as in Forkcast).
-fun Resources.aiErrorMessage(error: Throwable?, provider: ProviderId?): String {
-    val who = provider?.shortName(this) ?: getString(R.string.ai_name_unknown)
+fun Resources.aiErrorMessage(error: Throwable?, who: String): String {
     val reply = (error as? AiError)?.reply
     return when (error) {
         is AiError.InvalidKey -> when {

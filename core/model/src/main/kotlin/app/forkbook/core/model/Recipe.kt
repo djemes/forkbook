@@ -91,6 +91,7 @@ data class Ingredient(
      * the food database and the rules can't do it. Not stored: once matched, the food and weight are.
      */
     val aiName: String? = null,
+    val aiQuery: String? = null,
     val aiGrams: Double? = null,
 )
 

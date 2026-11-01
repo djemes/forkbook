@@ -23,7 +23,8 @@ data class NutritionSummary(val kcalPerServing: Double?, val proteinGPerServing:
 
 /**
  * The ingredient pipeline (planning/ARCHITECTURE.md §4): parse → match → grams → nutrients. Numbers only
- * come from food databases (CLAUDE.md rule 2); nothing here calls AI or the network.
+ * come from food databases (CLAUDE.md rule 2); nothing here calls AI or the network. An import's AI hints
+ * ([Ingredient.aiName], [Ingredient.aiGrams]) are tried last: a name to look up, and an amount marked "≈ estimate".
  */
 @Singleton
 class NutritionRepository @Inject constructor(private val foods: FoodRepository) {
@@ -49,18 +50,43 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
         val parsed = ingredient.withParse(p)
         if (p.notCounted) return parsed.copy(grams = null, gramsSource = null, foodId = null, matchStatus = MatchStatus.NOT_COUNTED, matchConfidence = null) to null
         val kept = unchanged?.foodId?.let { foods.food(it) }
-        val match = if (kept == null) match(p) else null
+        val match = if (kept == null) match(p) ?: aiMatch(ingredient) else null
         val food = kept ?: match?.food?.let { if (persist) foods.snapshot(it) else it }
         val confidence = if (kept != null) unchanged.matchConfidence else match?.confidence
         val userGrams = unchanged?.takeIf { it.gramsSource == GramsSource.USER }?.grams
-        val grams = if (userGrams != null) GramResolver.Result(userGrams, GramsSource.USER) else weigh(p, food)
+        val grams = if (userGrams != null) GramResolver.Result(userGrams, GramsSource.USER) else weigh(p, food) ?: aiGrams(ingredient, unchanged)
         return parsed.copy(
             grams = grams?.grams,
             gramsSource = grams?.source,
             foodId = food?.id,
-            matchStatus = if (food == null) MatchStatus.UNMATCHED else MatchStatus.MATCHED,
+            matchStatus = when {
+                food == null -> MatchStatus.UNMATCHED
+                grams?.source == GramsSource.AI_ESTIMATE -> MatchStatus.ESTIMATED_AMOUNT
+                else -> MatchStatus.MATCHED
+            },
             matchConfidence = confidence,
         ) to food
+    }
+
+    /** The AI's name for a line the database couldn't place, then its search words (NUT-3). */
+    private suspend fun aiMatch(ingredient: Ingredient): FoodRepository.Match? =
+        listOfNotNull(ingredient.aiName, ingredient.aiQuery).firstNotNullOfOrNull { foods.matchAiName(it) }
+
+    /** An AI's estimate of the amount, kept while the line's text stays the same: shown as "≈ estimate" (NUT-4). */
+    private fun aiGrams(ingredient: Ingredient, unchanged: Ingredient?): GramResolver.Result? {
+        val grams = unchanged?.takeIf { it.gramsSource == GramsSource.AI_ESTIMATE }?.grams ?: ingredient.aiGrams
+        return grams?.takeIf { it > 0 }?.let { GramResolver.Result(it, GramsSource.AI_ESTIMATE) }
+    }
+
+    /**
+     * Whether a line needs an AI's hint: it counts, and the database or the rules can't find its food or weigh it. The
+     * import asks about these lines only, in one batch (CLAUDE.md rule 3).
+     */
+    suspend fun needsHint(text: String): Boolean {
+        val p = IngredientLineParser.parse(text)
+        if (p.notCounted || p.name.isBlank()) return false
+        val food = match(p)?.food ?: return true
+        return p.quantity != null && weigh(p, food) == null
     }
 
     /**
@@ -85,10 +111,11 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
                 if (ing.id != ingredientId) return@map ing
                 val p = IngredientLineParser.parse(ing.originalText)
                 foods.remember(p.name, stored)
-                val grams = ing.takeIf { it.gramsSource == GramsSource.USER }?.grams?.let { GramResolver.Result(it, GramsSource.USER) } ?: weigh(p, stored)
+                val grams = ing.takeIf { it.gramsSource == GramsSource.USER }?.grams?.let { GramResolver.Result(it, GramsSource.USER) }
+                    ?: weigh(p, stored) ?: aiGrams(ing, ing)
                 ing.withParse(p).copy(
                     foodId = stored.id,
-                    matchStatus = MatchStatus.MATCHED,
+                    matchStatus = if (grams?.source == GramsSource.AI_ESTIMATE) MatchStatus.ESTIMATED_AMOUNT else MatchStatus.MATCHED,
                     matchConfidence = 1.0,
                     grams = grams?.grams,
                     gramsSource = grams?.source,

@@ -1,6 +1,7 @@
 package app.forkbook.ui.editor
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,14 +13,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.model.DraftField
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.Ingredient
@@ -30,6 +39,7 @@ import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
+import app.forkbook.ui.imports.AiReviewBadge
 
 /** One thing the import couldn't fill in, in the words the review screen uses (IMP-9). */
 enum class ReviewGap { TITLE, SERVINGS, INGREDIENTS, STEPS, TIME }
@@ -43,9 +53,11 @@ data class ReviewState(
     val sourceName: String?,
     /** A recipe that looks like this one (IMP-10), until the user says to import anyway. */
     val duplicateId: String? = null,
+    /** Lines an AI added that the source didn't have, by row id, with their text as the AI wrote it: marked while unchanged. */
+    val aiRows: Map<String, String> = emptyMap(),
 ) {
     companion object {
-        fun of(jobId: String, draft: RecipeDraft, duplicateId: String?) = ReviewState(
+        fun of(jobId: String, draft: RecipeDraft, duplicateId: String?, base: Recipe? = null) = ReviewState(
             jobId = jobId,
             draft = draft,
             gaps = buildList {
@@ -57,13 +69,18 @@ data class ReviewState(
             },
             sourceName = draft.siteName ?: draft.author,
             duplicateId = duplicateId,
+            aiRows = base?.let { aiRows(draft, it) }.orEmpty(),
         )
+
+        /** [base] was made from [draft] line by line, so the two lists line up. */
+        private fun aiRows(draft: RecipeDraft, base: Recipe): Map<String, String> =
+            draft.ingredients.zip(base.ingredients).filter { (line, _) -> line.inferred }.associate { (_, row) -> row.id to row.originalText } +
+                draft.steps.zip(base.steps).filter { (line, _) -> line.inferred }.associate { (_, row) -> row.id to row.text }
     }
 }
 
 /** Between what an import found and a recipe. Provenance goes with it: the origin, the source, the source's own nutrition. */
 object DraftRecipes {
-
 
     /** [foundFromLine] turns the post that led here into a line for the notes. */
     fun toRecipe(draft: RecipeDraft, foundFromLine: (String) -> String): Recipe {
@@ -85,29 +102,41 @@ object DraftRecipes {
             origin = origin(draft.platform),
             source = RecipeSource(platform = draft.platform, url = draft.sourceUrl, name = draft.siteName, author = draft.author),
             statedNutritionJson = draft.statedNutritionJson,
-            ingredients = draft.ingredients.map { Ingredient(newRecipeId(), it.text, groupLabel = it.group) },
+            // The AI's food hints ride along until the line is first matched (NUT-3).
+            ingredients = draft.ingredients.map {
+                Ingredient(newRecipeId(), it.text, groupLabel = it.group, aiName = it.aiName, aiQuery = it.aiQuery, aiGrams = it.aiGrams)
+            },
             steps = draft.steps.map { Step(newRecipeId(), it.text, it.section) },
             tags = draft.keywords.map { Tag(newRecipeId(), it) },
         )
     }
 
-    /** What's on the form, kept for later ("Save as draft"). The source stays what the import found. */
-    fun toDraft(recipe: Recipe, found: RecipeDraft): RecipeDraft = found.copy(
-        title = recipe.title.ifBlank { null },
-        description = recipe.description,
-        coverPath = recipe.coverImagePath,
-        servings = recipe.servings.takeUnless { recipe.servingsEstimated },
-        yieldText = recipe.yieldText,
-        prepMin = recipe.prepMin,
-        cookMin = recipe.cookMin,
-        totalMin = recipe.totalMin.takeIf { recipe.totalMinIsManual },
-        cuisine = recipe.cuisine,
-        keywords = recipe.tags.map { it.name },
-        notes = recipe.notes,
-        foundFrom = null,
-        ingredients = recipe.ingredients.filter { it.originalText.isNotBlank() }.map { DraftIngredient(it.originalText, it.groupLabel) },
-        steps = recipe.steps.filter { it.text.isNotBlank() }.map { DraftStep(it.text, it.sectionLabel) },
-    )
+    /**
+     * What's on the form, kept for later ("Save as draft", or what "Correct it" corrects). The source stays what the
+     * import found, and a line kept as the AI wrote it keeps its marks and food hints.
+     */
+    fun toDraft(recipe: Recipe, found: RecipeDraft): RecipeDraft {
+        val foundLines = found.ingredients.associateBy { it.text }
+        val foundSteps = found.steps.associateBy { it.text }
+        return found.copy(
+            title = recipe.title.ifBlank { null },
+            description = recipe.description,
+            coverPath = recipe.coverImagePath,
+            servings = recipe.servings.takeUnless { recipe.servingsEstimated },
+            yieldText = recipe.yieldText,
+            prepMin = recipe.prepMin,
+            cookMin = recipe.cookMin,
+            totalMin = recipe.totalMin.takeIf { recipe.totalMinIsManual },
+            cuisine = recipe.cuisine,
+            keywords = recipe.tags.map { it.name },
+            notes = recipe.notes,
+            foundFrom = null,
+            ingredients = recipe.ingredients.filter { it.originalText.isNotBlank() }.map {
+                foundLines[it.originalText]?.copy(group = it.groupLabel) ?: DraftIngredient(it.originalText, it.groupLabel)
+            },
+            steps = recipe.steps.filter { it.text.isNotBlank() }.map { foundSteps[it.text]?.copy(section = it.sectionLabel) ?: DraftStep(it.text, it.sectionLabel) },
+        )
+    }
 
     private fun origin(platform: SourcePlatform?): Origin = when (platform) {
         SourcePlatform.INSTAGRAM, SourcePlatform.TIKTOK, SourcePlatform.YOUTUBE -> Origin.IMPORTED_SOCIAL
@@ -116,20 +145,36 @@ object DraftRecipes {
     }
 }
 
-/** The top of the review page: where it's from, what's missing in plain sentences, and "You already have this". */
+/**
+ * The top of the review page: where it's from, what's missing in plain sentences, and "You already have this". When an
+ * AI read it: `AI·review`, who read it, what it filled in, and what the user wrote (Forkcast's "You wrote").
+ */
 @Composable
 fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImportAnyway: () -> Unit) {
     val colors = MaterialTheme.colorScheme
+    val draft = review.draft
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(CORNER)).padding(16.dp),
     ) {
-        Text(
-            review.sourceName?.let { stringResource(R.string.review_from, it) } ?: stringResource(R.string.review_from_unknown),
-            style = MaterialTheme.typography.titleSmall,
-            modifier = Modifier.semantics { heading() },
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                review.sourceName?.let { stringResource(R.string.review_from, it) } ?: stringResource(R.string.review_from_unknown),
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            if (draft.aiService != null) AiReviewBadge()
+        }
+        draft.aiService?.let { Text(stringResource(R.string.review_read_by, it), style = MaterialTheme.typography.bodyMedium) }
+        if (draft.aiService != null && draft.aiFilled.isNotEmpty()) {
+            val fields = draft.aiFilled.map { stringResource(fieldName(it)) }.joinToString(stringResource(R.string.list_separator))
+            Text(stringResource(R.string.review_ai_filled, fields), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        if (review.aiRows.isNotEmpty()) {
+            Text(pluralStringResource(R.plurals.review_ai_lines, review.aiRows.size, review.aiRows.size), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
         review.gaps.forEach { Text(stringResource(gapText(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        draft.userText?.takeIf { draft.aiService != null }?.let { YouWrote(it) }
         review.duplicateId?.let { id ->
             Text(stringResource(R.string.review_duplicate), style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -140,6 +185,27 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
     }
 }
 
+/** What the user pasted, for reference: three lines, the rest a tap away. */
+@Composable
+private fun YouWrote(text: String) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Text(
+        stringResource(R.string.review_you_wrote, text.trim()),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = if (open) Int.MAX_VALUE else YOU_WROTE_LINES,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.heightIn(min = 48.dp).clickable(onClickLabel = stringResource(if (open) R.string.details_hide else R.string.details_show)) { open = !open },
+    )
+}
+
+private fun fieldName(field: DraftField): Int = when (field) {
+    DraftField.TITLE -> R.string.review_field_title
+    DraftField.SERVINGS -> R.string.review_field_servings
+    DraftField.TIME -> R.string.review_field_time
+    DraftField.DESCRIPTION -> R.string.review_field_description
+}
+
 private fun gapText(gap: ReviewGap): Int = when (gap) {
     ReviewGap.TITLE -> R.string.review_gap_title
     ReviewGap.SERVINGS -> R.string.review_gap_servings
@@ -148,4 +214,5 @@ private fun gapText(gap: ReviewGap): Int = when (gap) {
     ReviewGap.TIME -> R.string.review_gap_time
 }
 
+private const val YOU_WROTE_LINES = 3
 private val CORNER = 20.dp

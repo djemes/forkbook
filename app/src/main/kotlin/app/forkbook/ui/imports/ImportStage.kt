@@ -1,50 +1,137 @@
 package app.forkbook.ui.imports
 
+import app.forkbook.core.data.ai.AiErrorCodes
 import app.forkbook.core.importer.ImportPolicy
+import app.forkbook.core.model.AiStep
+import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.ImportJob
+import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.network.ai.AiError
 import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.HelpLinks
 
 /**
- * One plain status for an import at a time (planning/DESIGN.md §9), the way Forkcast's `EstimateStage` does for an
- * estimate. Pure, from the stored row, so it's unit-tested.
+ * One plain status for an import at a time (planning/DESIGN.md §9), Forkcast's `EstimateStage`: "Sending → Waiting for
+ * Gemini → Waiting to retry → Trying the next service → Done, or Failed". Pure, from the stored row, so it's unit-tested.
  */
 sealed interface ImportStage {
+    /** Reading the page or the post: no AI involved yet. */
     data object Working : ImportStage
+
+    /** Queued for an AI: it runs once there's a connection. */
+    data object Starting : ImportStage
+
+    /**
+     * Talking to [service]: [sent] = the request is out and the answer awaited, since [sinceMs]. [after] is the service
+     * that failed just before in this try ("Trying Gemini 3.8 Flash").
+     */
+    data class Asking(val service: String?, val sent: Boolean, val sinceMs: Long?, val after: AttemptRecord?) : ImportStage
+
+    /** The recipe is read; its ingredients are being matched to foods. */
+    data object Matching : ImportStage
+
+    /** A try failed; the next is at [nextAtMs]. [attempt] of [maxAttempts] done. [last] is the AI's last failure, if any. */
+    data class TryingAgain(val attempt: Int, val maxAttempts: Int, val nextAtMs: Long, val last: AttemptRecord?) : ImportStage
+
+    /** Every AI service is at its limit until [nextAtMs]. */
+    data class LimitWaiting(val nextAtMs: Long, val last: AttemptRecord?) : ImportStage
 
     data object WaitingForConnection : ImportStage
 
-    /** A try failed; the next is at [nextAtMs]. [attempt] of [maxAttempts] done. */
-    data class TryingAgain(val attempt: Int, val maxAttempts: Int, val nextAtMs: Long) : ImportStage
-
-    /** Needs words from the user: [problem] says why. */
+    /** Needs words or a choice from the user: [problem] says why. */
     data class NeedsText(val problem: ImportProblem) : ImportStage
 
     data object Ready : ImportStage
 
-    data class Failed(val problem: ImportProblem) : ImportStage
+    /** Stopped: [problem] says why; [tried] is what this run asked an AI, oldest first. */
+    data class Failed(val problem: ImportProblem, val tried: List<AttemptRecord> = emptyList()) : ImportStage
+
+    /** Steps of an AI run for the labeled progress line: 1 send, 2 answer, 3 match. Null when not on one. */
+    val step: Int?
+        get() = when (this) {
+            Starting -> 1
+            is Asking -> if (sent) 2 else 1
+            Matching -> STEPS
+            else -> null
+        }
 
     companion object {
+        const val STEPS = 3
+
         fun of(job: ImportJob): ImportStage {
+            val thisRun = job.attempts.filter { it.atMs >= job.runStart }
+            val lastFailure = thisRun.lastOrNull { !it.ok }
             val next = job.nextTryAt
             return when (job.status) {
-                ImportStatus.QUEUED -> if (next != null) TryingAgain(job.tries, ImportPolicy.MAX_TRIES, next) else Working
-                ImportStatus.FETCHING -> Working
+                ImportStatus.FETCHING -> when (job.phase) {
+                    ImportPhase.MATCHING -> Matching
+                    ImportPhase.WAITING -> Asking(job.activeService, sent = true, sinceMs = job.phaseSince, after = earlierFailure(thisRun, job))
+                    ImportPhase.SENDING -> Asking(job.activeService, sent = false, sinceMs = job.phaseSince, after = earlierFailure(thisRun, job))
+                    null -> Working
+                }
+                ImportStatus.QUEUED -> when {
+                    next != null -> TryingAgain(job.tries, ImportPolicy.MAX_TRIES, next, lastFailure.takeIf { job.aiStep != null })
+                    job.aiStep != null -> Starting
+                    else -> Working
+                }
                 ImportStatus.WAITING_NETWORK -> WaitingForConnection
+                ImportStatus.WAITING_AI_QUOTA -> LimitWaiting(next ?: job.runStart, lastFailure)
                 ImportStatus.NEEDS_INPUT -> NeedsText(job.problem ?: ImportProblem.CAPTION_HIDDEN)
                 ImportStatus.READY_FOR_REVIEW, ImportStatus.SAVED -> Ready
-                ImportStatus.FAILED, ImportStatus.DISCARDED -> Failed(job.problem ?: ImportProblem.UNREACHABLE)
+                ImportStatus.FAILED, ImportStatus.DISCARDED -> Failed(job.problem ?: ImportProblem.UNREACHABLE, thisRun)
             }
         }
+
+        /** A failure from another service earlier in the same try: the chain moved on from it. */
+        private fun earlierFailure(thisRun: List<AttemptRecord>, job: ImportJob): AttemptRecord? =
+            thisRun.lastOrNull()?.takeIf { !it.ok && job.activeService != null && it.serviceName != job.activeService }
     }
 }
 
+/** Whether the AI step's words can go to review as they are: a caption, a paste, a correction. A page's text can't. */
+val ImportJob.canReviewWithoutAi: Boolean
+    get() = aiStep != null && aiStep != AiStep.PARSE_PAGE && aiStep != AiStep.FIND_SOURCE
+
+/** Whether "Edit and retry" makes sense: words the user can see and fix, not a whole page. */
+val ImportJob.canEditWords: Boolean
+    get() = aiStep == AiStep.PARSE_TEXT || aiStep == AiStep.PARSE_CAPTION || aiStep == AiStep.FILL
+
+/** A stored error code back as the error it was, for its words and its Help entry. Forkcast's `errorFromCode`. */
+fun aiErrorFromCode(code: String?, detail: String?): AiError? = when (code) {
+    null, AiErrorCodes.NO_SERVICE -> null
+    AiErrorCodes.INVALID_KEY -> AiError.InvalidKey(detail)
+    AiErrorCodes.RATE_LIMITED -> AiError.RateLimited(null)
+    AiErrorCodes.QUOTA -> AiError.QuotaExhausted(null)
+    "ModelNotFound" -> AiError.ModelNotFound(detail?.substringAfter(": ").orEmpty())
+    "ContentRefused" -> AiError.ContentRefused()
+    "InvalidRequest" -> AiError.InvalidRequest(detail)
+    AiErrorCodes.NETWORK -> AiError.Network()
+    "Timeout" -> AiError.Timeout()
+    "Server" -> AiError.Server(detail?.filter { it.isDigit() }?.take(SERVER_CODE_DIGITS)?.toIntOrNull() ?: SERVER_ERROR)
+    "NoConsent" -> AiError.NoConsent()
+    else -> AiError.BadResponse(null)
+}
+
+private const val SERVER_CODE_DIGITS = 3
+private const val SERVER_ERROR = 500
+
 /** Every problem has a Help entry; the `when` has no `else`, so a new one doesn't compile without one (HELP-2). */
-fun ImportProblem.help(): HelpEntry = when (this) {
+fun ImportJob.help(problem: ImportProblem): HelpEntry = when (problem) {
     ImportProblem.UNREACHABLE -> HelpEntry.IMPORT_UNREACHABLE
     ImportProblem.REFUSED -> HelpEntry.IMPORT_REFUSED
     ImportProblem.NOT_A_PAGE, ImportProblem.NO_RECIPE -> HelpEntry.IMPORT_NO_RECIPE
     ImportProblem.CAPTION_HIDDEN -> HelpEntry.IMPORT_INSTAGRAM
     ImportProblem.POST_HAS_NO_RECIPE -> HelpEntry.IMPORT_FULL_RECIPE
+    ImportProblem.AI_FAILED -> aiErrorFromCode(aiError, aiErrorDetail)?.let(HelpLinks::ai) ?: HelpEntry.AI_KEY_REJECTED
+    ImportProblem.AI_NEEDS_PERMISSION -> HelpEntry.PRIVACY_AI
+    ImportProblem.STOPPED -> HelpEntry.IMPORT_STOPPED
+}
+
+/** The Help entry for an AI wait, so its "Help" explains what to do. */
+fun ImportStage.waitHelp(): HelpEntry? = when (this) {
+    is ImportStage.LimitWaiting -> HelpEntry.AI_LIMITS
+    is ImportStage.TryingAgain -> last?.let { HelpLinks.ai(aiErrorFromCode(it.result, it.message)) }
+    else -> null
 }

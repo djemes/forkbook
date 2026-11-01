@@ -23,9 +23,11 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
+import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
+import app.forkbook.ui.imports.ImportActions
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -43,6 +45,8 @@ fun RecipeEditorRoute(
     viewModel: RecipeEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val ai by viewModel.aiState.collectAsStateWithLifecycle()
+    val consentAsk by viewModel.consentAsk.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -118,7 +122,16 @@ fun RecipeEditorRoute(
             onDiscardImport = { viewModel.endReview(locale, keep = false) },
             onOpenDuplicate = { leaving { onOpenRecipe(it) } },
             onImportAnyway = viewModel::importAnyway,
+            onCorrect = { viewModel.correct(it, locale) },
+            correction = ImportActions(
+                onRetry = { viewModel.retryCorrection() },
+                onRetryWith = { _, service -> viewModel.retryCorrectionWith(service) },
+                onReviewWithoutAi = { viewModel.keepWithoutCorrection() },
+                onAllow = { viewModel.askConsent() },
+                onAddBackup = { viewModel.addBackupModel() },
+            ),
         ),
+        ai = ai,
         snackbar = snackbar,
         askDiscard = askDiscard,
         onDismissDiscard = { askDiscard = false },
@@ -127,4 +140,7 @@ fun RecipeEditorRoute(
             viewModel.discard()
         },
     )
+    consentAsk?.let { ask ->
+        AiConsentSheet(ask.profile.provider, ask.profile.baseUrl, onAllow = { viewModel.allow() }, onNotNow = { viewModel.dismissConsent() })
+    }
 }

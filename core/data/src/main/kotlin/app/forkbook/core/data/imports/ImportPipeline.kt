@@ -4,8 +4,10 @@ import app.forkbook.core.importer.PostText
 import app.forkbook.core.importer.RecipePage
 import app.forkbook.core.importer.SourceClassifier
 import app.forkbook.core.importer.TextRecipe
+import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.DraftField
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
@@ -14,6 +16,7 @@ import app.forkbook.core.network.PageClient
 import app.forkbook.core.network.PostInfo
 import app.forkbook.core.network.SocialClient
 import app.forkbook.core.network.YoutubeLinks
+import app.forkbook.core.network.ai.ParsedRecipe
 
 /** How a run of one import ended. */
 sealed interface ImportOutcome {
@@ -26,11 +29,18 @@ sealed interface ImportOutcome {
 
     /** Couldn't reach the site: worth another try. */
     data object TryAgain : ImportOutcome
+
+    /**
+     * The rules found no recipe, and an AI might (planning/ARCHITECTURE.md §5): [step] with [text], and [base] for what's
+     * known so far. Without AI, [ImportPipeline.fallback] says what happens instead, which is what happened before AI.
+     */
+    data class NeedsAi(val step: AiStep, val text: String, val base: RecipeDraft) : ImportOutcome
 }
 
 /**
- * One import from link to draft, by rules with no AI (planning/ARCHITECTURE.md §5; AI joins in Phase 5). Only links the
- * user gave, or found in their post's own text, are followed. No AI output or page content ever triggers a request.
+ * One import from link to draft by rules (planning/ARCHITECTURE.md §5). When the rules find nothing, it says what an AI
+ * could read ([ImportOutcome.NeedsAi]) and [ImportRunner] asks. Only links the user gave, or found in their post's own
+ * text, are followed. No AI output or page content ever triggers a request.
  */
 class ImportPipeline(private val pages: PageClient, private val social: SocialClient) {
 
@@ -47,8 +57,20 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
 
     private suspend fun web(url: String): ImportOutcome = when (val fetched = pages.page(url)) {
         is Fetched.Ok -> {
-            val draft = RecipePage.read(fetched.value.html, fetched.value.url).draft
-            if (draft != null) ImportOutcome.Ready(draft) else ImportOutcome.Failed(ImportProblem.NO_RECIPE)
+            val page = RecipePage.read(fetched.value.html, fetched.value.url)
+            val base = RecipeDraft(
+                title = page.previewTitle,
+                imageUrl = page.previewImage,
+                siteName = page.siteName,
+                sourceUrl = fetched.value.url,
+                platform = SourcePlatform.WEB,
+            )
+            val draft = page.draft
+            when {
+                draft != null -> ImportOutcome.Ready(draft)
+                page.mainText.isNotBlank() -> ImportOutcome.NeedsAi(AiStep.PARSE_PAGE, page.mainText, base)
+                else -> ImportOutcome.Failed(ImportProblem.NO_RECIPE)
+            }
         }
         else -> problem(fetched)
     }
@@ -99,7 +121,12 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
                 return ImportOutcome.Ready(draft.copy(foundFrom = url))
             }
         }
-        return ImportOutcome.NeedsInput(ImportProblem.POST_HAS_NO_RECIPE, base.copy(notes = caption.ifBlank { null }))
+        val withWords = base.copy(notes = caption.ifBlank { null })
+        return when {
+            TextRecipe.looksLikeRecipe(caption) -> ImportOutcome.NeedsAi(AiStep.PARSE_CAPTION, caption, withWords)
+            caption.isNotBlank() || base.title != null -> ImportOutcome.NeedsAi(AiStep.FIND_SOURCE, caption, withWords)
+            else -> ImportOutcome.NeedsInput(ImportProblem.POST_HAS_NO_RECIPE, withWords)
+        }
     }
 
     private fun merged(found: RecipeDraft, base: RecipeDraft) = found.copy(
@@ -124,6 +151,40 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             return ImportOutcome.Ready(draft)
         }
 
+        /** Whether the rules alone find a recipe in [text]. */
+        fun rulesRead(text: String): Boolean = TextRecipe.read(text) != null
+
+        /** What happens without AI, for each step: what happened before AI (CLAUDE.md rule 19: everything works without it). */
+        fun fallback(step: AiStep, base: RecipeDraft): ImportOutcome = when (step) {
+            AiStep.PARSE_PAGE -> ImportOutcome.Failed(ImportProblem.NO_RECIPE)
+            AiStep.PARSE_CAPTION, AiStep.FIND_SOURCE -> ImportOutcome.NeedsInput(ImportProblem.POST_HAS_NO_RECIPE, base)
+            AiStep.PARSE_TEXT, AiStep.FILL, AiStep.CORRECT -> ImportOutcome.Ready(base)
+        }
+
+        /**
+         * An AI's reading on top of what was known: the source stays the source's (link, site, author, picture), and the
+         * recipe is the AI's, marked with [service]. A title the source gave wins over one the AI wrote itself.
+         */
+        fun withAi(base: RecipeDraft, parsed: ParsedRecipe, service: String): RecipeDraft {
+            val read = parsed.draft
+            val aiTitle = read.title?.takeUnless { base.title != null && DraftField.TITLE in read.aiFilled }
+            return base.copy(
+                title = aiTitle ?: base.title,
+                description = read.description ?: base.description,
+                servings = read.servings,
+                yieldText = read.yieldText,
+                prepMin = read.prepMin,
+                cookMin = read.cookMin,
+                totalMin = read.totalMin,
+                cuisine = read.cuisine ?: base.cuisine,
+                ingredients = read.ingredients,
+                steps = read.steps,
+                notes = read.notes,
+                aiService = service,
+                aiFilled = read.aiFilled.filterNot { it == DraftField.TITLE && aiTitle == null },
+            )
+        }
+
         /** Text the user gave for a post that didn't say enough: it joins what's known about the post. */
         fun withText(text: String, known: RecipeDraft?): RecipeDraft {
             val read = (fromText(text) as ImportOutcome.Ready).draft
@@ -133,6 +194,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
                 imageUrl = known?.imageUrl,
                 sourceUrl = known?.sourceUrl,
                 platform = known?.platform ?: read.platform,
+                userText = text.trim(),
             )
         }
     }

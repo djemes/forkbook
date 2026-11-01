@@ -1,11 +1,15 @@
 package app.forkbook.core.data.di
 
 import android.content.Context
+import app.forkbook.core.data.ai.AiRunner
+import app.forkbook.core.data.ai.AiTasks
+import app.forkbook.core.data.imports.LineCheck
 import app.forkbook.core.data.imports.ImportPipeline
 import app.forkbook.core.data.imports.ImportScheduler
 import app.forkbook.core.data.imports.OnlineCheck
 import app.forkbook.core.data.imports.WorkManagerImportScheduler
 import app.forkbook.core.data.net.ConnectivityNetworkWaiter
+import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.secrets.SecretName
 import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.network.HttpClientFactory
@@ -38,6 +42,12 @@ object ImportModule {
 
     @Provides
     fun importScheduler(scheduler: WorkManagerImportScheduler): ImportScheduler = scheduler
+
+    @Provides
+    fun aiTasks(runner: AiRunner): AiTasks = runner
+
+    @Provides
+    fun lineCheck(nutrition: NutritionRepository): LineCheck = LineCheck(nutrition::needsHint)
 
     @Provides
     fun onlineCheck(@ApplicationContext context: Context): OnlineCheck = OnlineCheck { ConnectivityNetworkWaiter(context).isOnline() }
