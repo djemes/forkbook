@@ -27,6 +27,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import app.forkbook.core.data.notify.OpenExtra
+import app.forkbook.ui.ai.AiProfileEditRoute
+import app.forkbook.ui.ai.AiProfileEditViewModel
+import app.forkbook.ui.ai.AiSettingsRoute
+import app.forkbook.ui.ai.AiSetupRoute
 import app.forkbook.ui.cooking.CookingRoute
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.editor.RecipeEditorRoute
@@ -77,6 +81,11 @@ import kotlinx.serialization.Serializable
 @Serializable data object CookingSettingsDestination
 @Serializable data object NotificationsDestination
 @Serializable data object FoodDatabasesDestination
+@Serializable data object AiSettingsDestination
+@Serializable data object AiSetupDestination
+
+/** Edit [profileId], or add a service (null). [preset] "openai" = start on OpenAI-compatible (the setup guide's Advanced). */
+@Serializable data class AiProfileEditDestination(val profileId: String? = null, val preset: String? = null)
 @Serializable data object AppearanceDestination
 @Serializable data object LanguageDestination
 @Serializable data object AboutDestination
@@ -119,6 +128,9 @@ private const val OPEN_RECIPE = "open_recipe"
 
 /** Key on the Library's back-stack entry: a recipe to delete, with Undo there. */
 private const val DELETE_RECIPE = "delete_recipe"
+
+/** The AI service the editor asked Settings › AI services to delete, with Undo there (as in Forkcast). */
+private const val DELETE_AI_PROFILE = "delete_ai_profile"
 
 /** Key on the Library's back-stack entry: a launcher shortcut for it to act on. */
 private const val SHORTCUT = "shortcut"
@@ -193,6 +205,7 @@ fun ForkbookNavHost(
         ) {
             composable<OnboardingDestination> {
                 OnboardingRoute(
+                    onSetUpAi = { navController.navigate(AiSetupDestination) },
                     onFinished = {
                         navController.navigate(LibraryDestination) {
                             popUpTo(OnboardingDestination) { inclusive = true }
@@ -333,6 +346,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
                 units = { navController.navigate(UnitsDestination) },
                 cooking = { navController.navigate(CookingSettingsDestination) },
                 notifications = { navController.navigate(NotificationsDestination) },
+                ai = { navController.navigate(AiSettingsDestination) },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) },
                 appearance = { navController.navigate(AppearanceDestination) },
                 language = { navController.navigate(LanguageDestination) },
@@ -346,6 +360,35 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back) }
     composable<NotificationsDestination> { NotificationsRoute(onBack = back) }
     composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }
+    composable<AiSettingsDestination> { entry ->
+        val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_AI_PROFILE, null).collectAsStateWithLifecycle()
+        AiSettingsRoute(
+            onBack = back,
+            onEditProfile = { id -> navController.navigate(AiProfileEditDestination(profileId = id)) },
+            onAddAi = { navController.navigate(AiSetupDestination) },
+            deleteRequest = deleteRequest,
+            onDeleteHandled = { entry.savedStateHandle[DELETE_AI_PROFILE] = null },
+        )
+    }
+    composable<AiProfileEditDestination> {
+        AiProfileEditRoute(
+            onBack = back,
+            onDelete = { id ->
+                runCatching { navController.getBackStackEntry<AiSettingsDestination>().savedStateHandle[DELETE_AI_PROFILE] = id }
+                navController.popBackStack<AiSettingsDestination>(inclusive = false)
+            },
+        )
+    }
+    composable<AiSetupDestination> {
+        AiSetupRoute(
+            onClose = back,
+            onAdvanced = {
+                navController.navigate(AiProfileEditDestination(preset = AiProfileEditViewModel.OPENAI)) {
+                    popUpTo<AiSetupDestination> { inclusive = true }
+                }
+            },
+        )
+    }
     composable<AppearanceDestination> { AppearanceRoute(onBack = back) }
     composable<LanguageDestination> { LanguageRoute(onBack = back) }
     composable<AboutDestination> {

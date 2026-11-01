@@ -3,13 +3,14 @@ package app.forkbook.ui.help
 import androidx.annotation.StringRes
 import app.forkbook.R
 
-/** Help's groups, in the order the page lists them (HELP-1). AI, backups and updates join with their phases. */
+/** Help's groups, in the order the page lists them (HELP-1). Backups and updates join with their phases. */
 enum class HelpTopic(@StringRes val title: Int) {
     GETTING_STARTED(R.string.help_topic_start),
     RECIPES(R.string.help_topic_recipes),
     IMPORTS(R.string.help_topic_imports),
     NUTRITION(R.string.help_topic_nutrition),
     COOKING(R.string.help_topic_cooking),
+    AI(R.string.help_topic_ai),
     PRIVACY(R.string.help_topic_privacy),
     GLOSSARY(R.string.help_topic_glossary),
 }
@@ -22,6 +23,7 @@ enum class HelpTopic(@StringRes val title: Int) {
 enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @StringRes val answer: Int) {
     START_FIRST_STEPS(HelpTopic.GETTING_STARTED, R.string.help_q_start, R.string.help_a_start),
     START_OFFLINE(HelpTopic.GETTING_STARTED, R.string.help_q_offline, R.string.help_a_offline),
+    START_WITHOUT_AI(HelpTopic.GETTING_STARTED, R.string.help_q_without_ai, R.string.help_a_without_ai),
 
     RECIPE_ADD(HelpTopic.RECIPES, R.string.help_q_recipe_add, R.string.help_a_recipe_add),
     RECIPE_FIND(HelpTopic.RECIPES, R.string.help_q_recipe_find, R.string.help_a_recipe_find),
@@ -50,8 +52,17 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     TIMER_RING(HelpTopic.COOKING, R.string.help_q_timer_ring, R.string.help_a_timer_ring),
     TIMER_CLOCK(HelpTopic.COOKING, R.string.help_q_timer_clock, R.string.help_a_timer_clock),
 
+    AI_NOT_SET_UP(HelpTopic.AI, R.string.help_q_ai_not_set_up, R.string.help_a_ai_not_set_up),
+    AI_KEY_REJECTED(HelpTopic.AI, R.string.help_q_ai_key, R.string.help_a_ai_key),
+    AI_LIMITS(HelpTopic.AI, R.string.help_q_ai_limits, R.string.help_a_ai_limits),
+    AI_MODEL(HelpTopic.AI, R.string.help_q_ai_model, R.string.help_a_ai_model),
+    AI_CONNECTION(HelpTopic.AI, R.string.help_q_ai_connection, R.string.help_a_ai_connection),
+    AI_ODD_ANSWER(HelpTopic.AI, R.string.help_q_ai_odd, R.string.help_a_ai_odd),
+    AI_COST(HelpTopic.AI, R.string.help_q_ai_cost, R.string.help_a_ai_cost),
+
     PRIVACY_DATA(HelpTopic.PRIVACY, R.string.help_q_privacy_data, R.string.help_a_privacy_data),
     PRIVACY_KEYS(HelpTopic.PRIVACY, R.string.help_q_privacy_keys, R.string.help_a_privacy_keys),
+    PRIVACY_AI(HelpTopic.PRIVACY, R.string.help_q_privacy_ai, R.string.help_a_privacy_ai),
 
     TERM_KCAL(HelpTopic.GLOSSARY, R.string.help_term_kcal, R.string.help_def_kcal),
     TERM_MACROS(HelpTopic.GLOSSARY, R.string.help_term_macros, R.string.help_def_macros),
