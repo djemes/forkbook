@@ -38,9 +38,15 @@ enum class TopDestination(
     SETTINGS("settings", R.string.nav_settings, R.drawable.ic_settings, R.string.settings_empty_title, R.string.settings_empty_body),
 }
 
-/** Bottom bar on phones, navigation rail on tablets and in landscape (NAV-1): the suite picks by window size. */
+/**
+ * Bottom bar on phones, navigation rail on tablets and in landscape (NAV-1): the suite picks by window size.
+ * [content] draws each destination; the default is its empty state, which keeps the shell testable alone.
+ */
 @Composable
-fun ForkbookNavShell(start: TopDestination = TopDestination.LIBRARY) {
+fun ForkbookNavShell(
+    start: TopDestination = TopDestination.LIBRARY,
+    content: @Composable (TopDestination) -> Unit = { EmptyDestination(it) },
+) {
     val navController = rememberNavController()
     val backStack by navController.currentBackStackEntryAsState()
     val current = backStack?.destination
@@ -78,7 +84,7 @@ fun ForkbookNavShell(start: TopDestination = TopDestination.LIBRARY) {
             exitTransition = { fadeOut(Motion.exit()) },
         ) {
             TopDestination.entries.forEach { destination ->
-                composable(destination.route) { EmptyDestination(destination) }
+                composable(destination.route) { content(destination) }
             }
         }
     }

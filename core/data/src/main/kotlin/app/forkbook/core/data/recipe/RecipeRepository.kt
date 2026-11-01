@@ -1,0 +1,113 @@
+package app.forkbook.core.data.recipe
+
+import androidx.room.withTransaction
+import app.forkbook.core.data.Clock
+import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.db.RecipeTagEntity
+import app.forkbook.core.data.db.TagEntity
+import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.Tag
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** Reads and writes single recipes. Repositories are the only layer that touches Room (Forkcast's pattern). */
+/** A new random recipe, ingredient or step ID. */
+fun newRecipeId(): String = UUID.randomUUID().toString()
+
+@Singleton
+class RecipeRepository @Inject constructor(
+    private val db: ForkbookDatabase,
+    private val covers: CoverImageStore,
+    private val clock: Clock,
+) {
+    private val dao = db.recipeDao()
+
+    fun observeRecipe(id: String): Flow<Recipe?> = dao.observeRecipe(id)
+        .map { it?.recipe?.toModel(it.ingredients, it.steps, it.tags) }
+        .distinctUntilChanged()
+
+    suspend fun get(id: String): Recipe? = dao.recipe(id)?.toModel(dao.ingredients(id), dao.steps(id), dao.tags(id))
+
+    /**
+     * Saves a new or edited recipe and returns it as stored. It must pass [RecipeRules.problems]. A replaced cover
+     * image is deleted once no recipe uses it.
+     */
+    suspend fun save(recipe: Recipe): Recipe {
+        val normalized = RecipeRules.normalizedForSave(recipe, clock.now())
+        require(RecipeRules.problems(normalized).isEmpty()) { "Recipe can't be saved: ${RecipeRules.problems(normalized)}" }
+        val oldCover = dao.recipe(recipe.id)?.coverImagePath
+        val saved = db.withTransaction { write(normalized) }
+        if (oldCover != null && oldCover != saved.coverImagePath) discardCoverIfUnused(oldCover)
+        return saved
+    }
+
+    /** A copy of the recipe with its own cover file (LIB-2). Returns the copy's ID. */
+    suspend fun duplicate(id: String, copyTitle: (String) -> String): String? {
+        val original = get(id) ?: return null
+        val copy = RecipeRules.duplicate(original, ::newRecipeId, copyTitle, clock.now())
+            .copy(coverImagePath = original.coverImagePath?.let { covers.copy(it) })
+        db.withTransaction { write(copy) }
+        return copy.id
+    }
+
+    /**
+     * Deletes a recipe and returns it, so the caller can [restore] it (undo). Its cover file stays until
+     * [forget] is called for it.
+     */
+    suspend fun delete(id: String): Recipe? {
+        val snapshot = get(id) ?: return null
+        db.withTransaction {
+            dao.deleteFts(id)
+            dao.deleteRecipe(id)
+            dao.deleteUnusedTags()
+        }
+        return snapshot
+    }
+
+    /** Puts a deleted recipe back exactly as it was. */
+    suspend fun restore(snapshot: Recipe) {
+        db.withTransaction { write(snapshot) }
+    }
+
+    /** The undo window for a deleted recipe has passed: delete its cover file if nothing else uses it. */
+    suspend fun forget(snapshot: Recipe) {
+        if (dao.recipe(snapshot.id) == null) snapshot.coverImagePath?.let { discardCoverIfUnused(it) }
+    }
+
+    suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
+
+    /** Writes the recipe and all its rows as given. Call inside a transaction. */
+    private suspend fun write(recipe: Recipe): Recipe {
+        val stored = recipe.copy(tags = recipe.tags.distinctBy { it.kind to it.name.lowercase() }.map { resolveTag(it) })
+        dao.upsertRecipe(stored.toEntity())
+        dao.deleteIngredients(stored.id)
+        dao.deleteSteps(stored.id)
+        dao.deleteRecipeTags(stored.id)
+        dao.insertIngredients(stored.ingredients.mapIndexed { i, ingredient -> ingredient.toEntity(stored.id, i) })
+        dao.insertSteps(stored.steps.mapIndexed { i, step -> step.toEntity(stored.id, i) })
+        dao.insertRecipeTags(stored.tags.map { RecipeTagEntity(stored.id, it.id) })
+        dao.deleteUnusedTags()
+        dao.deleteFts(stored.id)
+        dao.insertFts(stored.toFts())
+        return stored
+    }
+
+    /** An existing tag with the same name and kind (any case), or this one, newly stored. */
+    private suspend fun resolveTag(tag: Tag): Tag {
+        val name = tag.name.trim()
+        dao.findTag(name, tag.kind)?.let { return it.toModel() }
+        val entity = TagEntity(tag.id, name, tag.kind)
+        dao.insertTag(entity)
+        return entity.toModel()
+    }
+
+    private suspend fun discardCoverIfUnused(path: String) {
+        if (dao.coverUses(path) == 0) covers.delete(path)
+    }
+}

@@ -7,6 +7,7 @@ plugins {
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
     alias(libs.plugins.roborazzi)
+    alias(libs.plugins.aboutlibraries.android)
 }
 
 // ---- Version: versionCode = commit count, so PC builds and CI releases share one rising counter.
@@ -197,11 +198,19 @@ dependencies {
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
     implementation(libs.compose.material3.navigation.suite)
+    implementation(libs.compose.material3.adaptive)
+    implementation(libs.compose.material3.adaptive.layout)
+    implementation(libs.compose.material3.adaptive.navigation)
     debugImplementation(libs.compose.ui.tooling)
     debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)
+    implementation(libs.hilt.lifecycle.viewmodel.compose)
+
+    implementation(libs.coil.compose)
+    implementation(libs.reorderable)
+    implementation(libs.aboutlibraries.compose.m3)
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)
@@ -212,4 +221,8 @@ dependencies {
     testImplementation(libs.compose.ui.test.junit4)
     testImplementation(libs.roborazzi)
     testImplementation(libs.roborazzi.compose)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.turbine)
+    // ViewModel tests run on a real in-memory database.
+    testImplementation(libs.room.runtime)
 }

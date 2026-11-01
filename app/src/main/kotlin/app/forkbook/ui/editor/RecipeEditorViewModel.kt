@@ -1,0 +1,131 @@
+package app.forkbook.ui.editor
+
+import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.data.recipe.newRecipeId
+import app.forkbook.core.model.Recipe
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.IOException
+import java.util.Locale
+import javax.inject.Inject
+
+data class EditorUiState(
+    val loaded: Boolean = false,
+    val isNew: Boolean = true,
+    val form: EditorForm = EditorForm(),
+    /** Errors are shown once the user has tried to save. */
+    val showErrors: Boolean = false,
+    val saving: Boolean = false,
+    val importingCover: Boolean = false,
+    val dirty: Boolean = false,
+)
+
+sealed interface EditorEvent {
+    data class Saved(val id: String) : EditorEvent
+    data object CoverFailed : EditorEvent
+    data object Closed : EditorEvent
+}
+
+/** Create or edit a recipe (LIB-2). The `recipeId` navigation argument is absent for a new one. */
+@HiltViewModel
+class RecipeEditorViewModel @Inject constructor(
+    savedState: SavedStateHandle,
+    private val recipes: RecipeRepository,
+    private val covers: CoverImageStore,
+) : ViewModel() {
+
+    private val recipeId: String? = savedState[ARG_RECIPE_ID]
+    private var base = Recipe(id = recipeId ?: newRecipeId(), title = "")
+    private val _state = MutableStateFlow(EditorUiState())
+    val state: StateFlow<EditorUiState> = _state.asStateFlow()
+
+    private val eventChannel = Channel<EditorEvent>(Channel.BUFFERED)
+    val events = eventChannel.receiveAsFlow()
+
+    /** Cover files added in this session; the ones not saved are deleted when the editor closes. */
+    private val addedCovers = mutableSetOf<String>()
+
+    /** Reads the recipe once; the editor doesn't follow later changes, so typing is never overwritten. */
+    fun load(locale: Locale) {
+        if (_state.value.loaded) return
+        viewModelScope.launch {
+            val existing = recipeId?.let { recipes.get(it) }
+            if (existing != null) base = existing
+            val form = existing?.let { EditorForm.from(it, locale, ::newRecipeId) } ?: EditorForm.blank(::newRecipeId)
+            _state.value = EditorUiState(loaded = true, isNew = existing == null, form = form)
+        }
+    }
+
+    fun edit(transform: (EditorForm) -> EditorForm) = _state.update { it.copy(form = transform(it.form), dirty = true) }
+
+    // ---- Cover image (LIB-6)
+
+    /** Copies the picked or captured picture into app storage. [temporary] is deleted afterwards (a camera capture). */
+    fun setCover(uri: Uri, temporary: File? = null) {
+        _state.update { it.copy(importingCover = true) }
+        viewModelScope.launch {
+            try {
+                val path = covers.import(uri)
+                addedCovers += path
+                edit { it.copy(coverPath = path) }
+            } catch (ignored: IOException) {
+                // Unreadable or unsupported picture: say so, keep the old cover.
+                eventChannel.send(EditorEvent.CoverFailed)
+            } catch (ignored: IllegalStateException) {
+                eventChannel.send(EditorEvent.CoverFailed)
+            } finally {
+                temporary?.delete()
+                _state.update { it.copy(importingCover = false) }
+            }
+        }
+    }
+
+    fun removeCover() = edit { it.copy(coverPath = null) }
+
+    // ---- Save and close
+
+    fun save(locale: Locale) {
+        val current = _state.value
+        if (current.saving || !current.loaded) return
+        if (current.form.errors(locale).isNotEmpty()) {
+            _state.update { it.copy(showErrors = true) }
+            return
+        }
+        _state.update { it.copy(saving = true) }
+        viewModelScope.launch {
+            val saved = recipes.save(current.form.toRecipe(base, locale, ::newRecipeId))
+            discardCoversExcept(saved.coverImagePath)
+            _state.update { it.copy(saving = false, dirty = false) }
+            eventChannel.send(EditorEvent.Saved(saved.id))
+        }
+    }
+
+    /** Leave without saving. The UI asks first when [EditorUiState.dirty]. */
+    fun discard() {
+        viewModelScope.launch {
+            discardCoversExcept(base.coverImagePath)
+            eventChannel.send(EditorEvent.Closed)
+        }
+    }
+
+    private suspend fun discardCoversExcept(kept: String?) {
+        addedCovers.filter { it != kept }.forEach { covers.delete(it) }
+        addedCovers.clear()
+    }
+
+    companion object {
+        const val ARG_RECIPE_ID = "recipeId"
+    }
+}

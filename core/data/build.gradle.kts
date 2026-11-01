@@ -1,8 +1,11 @@
 plugins {
     alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.hilt)
+    alias(libs.plugins.room)
 }
 
-// Room, repositories, workers and SecretStore arrive from Phase 1 on.
 android {
     // No hardcoded user-facing text: XML via HardcodedText, Kotlin via :lint-checks.
     lint {
@@ -20,6 +23,24 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // Robolectric's Android 16 runtime reads JDK internals.
+        unitTests.all { it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED") }
+    }
+
+    // Migration tests (Robolectric) read the exported schemas as assets.
+    sourceSets {
+        getByName("test") {
+            assets.directories += "$projectDir/schemas"
+        }
+    }
+}
+
+// Exported schemas are committed: every version's JSON is what migration tests start from (CLAUDE.md rule 8).
+room {
+    schemaDirectory("$projectDir/schemas")
 }
 
 dependencies {
@@ -27,4 +48,21 @@ dependencies {
     api(project(":core:model"))
     implementation(project(":core:domain"))
     api(project(":core:network"))
+
+    implementation(libs.room.runtime)
+    ksp(libs.room.compiler)
+    implementation(libs.datastore)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.hilt.android)
+    ksp(libs.hilt.compiler)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.truth)
+    testImplementation(libs.turbine)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.room.testing)
 }

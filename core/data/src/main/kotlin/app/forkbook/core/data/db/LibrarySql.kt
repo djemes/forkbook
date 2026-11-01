@@ -1,0 +1,59 @@
+package app.forkbook.core.data.db
+
+import androidx.sqlite.db.SimpleSQLiteQuery
+import app.forkbook.core.domain.SearchQuery
+import app.forkbook.core.model.LibraryQuery
+import app.forkbook.core.model.LibrarySort
+
+/**
+ * SQL for a Library query (LIB-4, LIB-5). User text only ever reaches SQLite as bound arguments, and the
+ * search text goes through [SearchQuery.ftsMatch] first, so it can't carry FTS syntax either.
+ */
+object LibrarySql {
+
+    data class Statement(val sql: String, val args: List<Any>) {
+        fun toQuery() = SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
+    private const val COLUMNS =
+        "id, title, coverImagePath, origin, sourcePlatform, isFavorite, personalOnly, totalMin, servings, cuisine, createdAt, lastCookedAt"
+
+    fun build(query: LibraryQuery): Statement {
+        val where = mutableListOf("isDraft = 0")
+        val args = mutableListOf<Any>()
+        val f = query.filters
+
+        SearchQuery.ftsMatch(query.text)?.let {
+            where += "id IN (SELECT recipeId FROM recipe_fts WHERE recipe_fts MATCH ?)"
+            args += it
+        }
+        if (f.favoritesOnly) where += "isFavorite = 1"
+        f.cuisine?.let {
+            where += "cuisine = ? COLLATE NOCASE"
+            args += it
+        }
+        // Every chosen tag must be on the recipe: filters narrow.
+        f.tagIds.sorted().forEach {
+            where += "id IN (SELECT recipeId FROM recipe_tag WHERE tagId = ?)"
+            args += it
+        }
+        f.maxTotalMin?.let {
+            where += "totalMin IS NOT NULL AND totalMin <= ?"
+            args += it
+        }
+        if (f.origins.isNotEmpty()) {
+            where += "origin IN (${f.origins.joinToString { "?" }})"
+            args.addAll(f.origins.map { it.name }.sorted())
+        }
+        if (f.neverCooked) where += "timesCooked = 0"
+        // f.nutrition is applied once recipes carry nutrition (Phase 2).
+
+        val order = when (query.sort) {
+            LibrarySort.RECENTLY_ADDED -> "createdAt DESC, id"
+            LibrarySort.RECENTLY_COOKED -> "lastCookedAt IS NULL, lastCookedAt DESC, createdAt DESC, id"
+            // Rough order here; the repository re-sorts by the user's locale.
+            LibrarySort.TITLE -> "title COLLATE NOCASE, id"
+        }
+        return Statement("SELECT $COLUMNS FROM recipe WHERE ${where.joinToString(" AND ")} ORDER BY $order", args)
+    }
+}

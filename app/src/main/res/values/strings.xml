@@ -12,4 +12,140 @@
     <string name="shopping_empty_body">Ingredients you add from a recipe will show up here.</string>
     <string name="settings_empty_title">Nothing to set yet</string>
     <string name="settings_empty_body">Settings will appear here as the app grows.</string>
+    <!-- Common actions -->
+    <string name="action_back">Back</string>
+    <string name="action_more">More options</string>
+    <string name="action_undo">Undo</string>
+    <!-- Joins short items, e.g. "Prep 10 min · Cook 25 min". -->
+    <string name="list_separator">" · "</string>
+
+    <!-- Library -->
+    <string name="library_search_hint">Search recipes</string>
+    <string name="library_search_clear">Clear search</string>
+    <string name="library_filters">Filters</string>
+    <string name="library_filters_count">Filters (%1$d)</string>
+    <string name="library_show_grid">Show as grid</string>
+    <string name="library_show_list">Show as list</string>
+    <string name="library_new_recipe">New recipe</string>
+    <string name="library_no_matches_title">Nothing matches</string>
+    <string name="library_no_matches_body">Try other words, or clear the search and filters.</string>
+    <string name="library_clear_search">Clear search and filters</string>
+    <string name="library_pick_recipe">Pick a recipe to see it here.</string>
+    <string name="library_deleted">Deleted “%1$s”</string>
+
+    <string name="sort_recently_added">Recently added</string>
+    <string name="sort_recently_cooked">Recently cooked</string>
+    <string name="sort_title">A to Z</string>
+
+    <string name="filter_reset">Reset</string>
+    <string name="filter_section_show">Show</string>
+    <string name="filter_favorites">Favorites</string>
+    <string name="filter_never_cooked">Never cooked</string>
+    <string name="filter_section_time">Total time</string>
+    <!-- %1$s is a duration, e.g. "30 min". -->
+    <string name="filter_time_at_most">Up to %1$s</string>
+    <string name="filter_section_origin">Origin</string>
+    <string name="filter_section_cuisine">Cuisine</string>
+    <string name="filter_section_tags">Tags</string>
+
+    <!-- Origin badges (LIB-3) -->
+    <string name="origin_mine">Mine</string>
+    <string name="origin_web">Imported · website</string>
+    <string name="origin_social">Imported · social</string>
+    <!-- %1$s is Instagram, TikTok or YouTube. -->
+    <string name="origin_social_named">Imported · %1$s</string>
+    <string name="origin_cookbook">Imported · cookbook</string>
+    <string name="origin_ai">AI-generated</string>
+    <string name="origin_ai_adapted">AI-adapted</string>
+    <string name="origin_ai_adapted_from">AI-adapted from “%1$s”</string>
+    <string name="platform_instagram" translatable="false">Instagram</string>
+    <string name="platform_tiktok" translatable="false">TikTok</string>
+    <string name="platform_youtube" translatable="false">YouTube</string>
+
+    <!-- Recipe detail -->
+    <string name="recipe_edit">Edit</string>
+    <string name="recipe_duplicate">Duplicate</string>
+    <string name="recipe_delete">Delete</string>
+    <string name="recipe_favorite_add">Add to favorites</string>
+    <string name="recipe_favorite_remove">Remove from favorites</string>
+    <string name="recipe_favorite_on">Favorite</string>
+    <string name="recipe_personal_only">Personal</string>
+    <string name="recipe_ingredients">Ingredients</string>
+    <string name="recipe_steps">Steps</string>
+    <string name="recipe_notes">Notes</string>
+    <string name="recipe_source">Source</string>
+    <string name="recipe_no_ingredients">No ingredients yet.</string>
+    <string name="recipe_no_steps">No steps yet.</string>
+    <string name="recipe_not_found">This recipe isn’t here anymore.</string>
+    <string name="recipe_time_prep">Prep %1$s</string>
+    <string name="recipe_time_cook">Cook %1$s</string>
+    <!-- %1$s is a cookbook title, %2$s a page number. -->
+    <string name="recipe_source_cookbook_page">%1$s, page %2$s</string>
+    <string name="recipe_source_author">By %1$s</string>
+    <!-- Title of a duplicated recipe; %1$s is the original title. -->
+    <string name="recipe_copy_title">%1$s (copy)</string>
+    <string name="ingredient_bullet" translatable="false">•</string>
+    <plurals name="recipe_servings">
+        <item quantity="one">%1$s serving</item>
+        <item quantity="other">%1$s servings</item>
+    </plurals>
+
+    <!-- Recipe editor -->
+    <string name="editor_title_new">New recipe</string>
+    <string name="editor_title_edit">Edit recipe</string>
+    <string name="editor_close">Close</string>
+    <string name="editor_save">Save</string>
+    <string name="editor_field_title">Title</string>
+    <string name="editor_field_description">Description</string>
+    <string name="editor_field_servings">Servings</string>
+    <string name="editor_field_yield">Makes</string>
+    <string name="editor_field_yield_hint">e.g. 1 loaf</string>
+    <string name="editor_field_prep">Prep</string>
+    <string name="editor_field_cook">Cook</string>
+    <string name="editor_field_total">Total</string>
+    <string name="editor_minutes_hint">Times are in minutes. Leave Total empty to use prep + cook.</string>
+    <!-- Under an empty Total field; %1$s is prep + cook, e.g. "35 min". -->
+    <string name="editor_total_auto">Auto: %1$s</string>
+    <string name="editor_field_cuisine">Cuisine</string>
+    <string name="editor_field_tags">Tags</string>
+    <string name="editor_field_tags_hint">Separate tags with commas.</string>
+    <string name="editor_error_title">Give the recipe a title.</string>
+    <string name="editor_error_servings">Enter a number above 0.</string>
+    <string name="editor_error_minutes">Whole minutes only.</string>
+    <string name="editor_photo_pick">Choose photo</string>
+    <string name="editor_photo_take">Take photo</string>
+    <string name="editor_photo_remove">Remove photo</string>
+    <string name="editor_photo_failed">That picture couldn’t be opened. Try another one.</string>
+    <string name="editor_photo_no_camera">No camera app found on this phone.</string>
+    <string name="editor_ingredient">Ingredient</string>
+    <string name="editor_group_name">Group name, e.g. For the sauce</string>
+    <string name="editor_section_name">Section name, e.g. Make the dough</string>
+    <!-- %1$s is the step number. -->
+    <string name="editor_step_number">Step %1$s</string>
+    <string name="editor_add_ingredient">Ingredient</string>
+    <string name="editor_add_group">Add group</string>
+    <string name="editor_add_step">Step</string>
+    <string name="editor_add_section">Add section</string>
+    <string name="editor_remove_row">Remove</string>
+    <string name="editor_reorder">Drag to reorder</string>
+    <string name="editor_move_up">Move up</string>
+    <string name="editor_move_down">Move down</string>
+    <string name="editor_discard_title">Discard changes?</string>
+    <string name="editor_discard_body">What you changed since the last save will be lost.</string>
+    <string name="editor_discard_confirm">Discard</string>
+    <string name="editor_keep_editing">Keep editing</string>
+
+    <!-- Settings -->
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_system">Same as the phone</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Wallpaper colors</string>
+    <string name="settings_dynamic_color_body">Use colors from your wallpaper instead of Forkbook’s.</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_licenses">Licenses</string>
+    <string name="settings_licenses_body">Forkbook’s license and the open-source libraries it uses</string>
+    <string name="licenses_forkbook">Forkbook</string>
+    <string name="licenses_libraries">Libraries</string>
 </resources>
