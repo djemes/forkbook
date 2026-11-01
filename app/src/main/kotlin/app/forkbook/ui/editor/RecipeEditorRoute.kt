@@ -27,7 +27,6 @@ import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
-import app.forkbook.ui.imports.ImportActions
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -46,7 +45,7 @@ fun RecipeEditorRoute(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val ai by viewModel.aiState.collectAsStateWithLifecycle()
-    val consentAsk by viewModel.consentAsk.collectAsStateWithLifecycle()
+    val consentAsk by viewModel.ai.consent.ask.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -123,13 +122,7 @@ fun RecipeEditorRoute(
             onOpenDuplicate = { leaving { onOpenRecipe(it) } },
             onImportAnyway = viewModel::importAnyway,
             onCorrect = { viewModel.correct(it, locale) },
-            correction = ImportActions(
-                onRetry = { viewModel.retryCorrection() },
-                onRetryWith = { _, service -> viewModel.retryCorrectionWith(service) },
-                onReviewWithoutAi = { viewModel.keepWithoutCorrection() },
-                onAllow = { viewModel.askConsent() },
-                onAddBackup = { viewModel.addBackupModel() },
-            ),
+            correction = viewModel.ai.actions(),
         ),
         ai = ai,
         snackbar = snackbar,
@@ -141,6 +134,6 @@ fun RecipeEditorRoute(
         },
     )
     consentAsk?.let { ask ->
-        AiConsentSheet(ask.profile.provider, ask.profile.baseUrl, onAllow = { viewModel.allow() }, onNotNow = { viewModel.dismissConsent() })
+        AiConsentSheet(ask.profile.provider, ask.profile.baseUrl, onAllow = { viewModel.ai.consent.allow() }, onNotNow = { viewModel.ai.consent.dismiss() })
     }
 }

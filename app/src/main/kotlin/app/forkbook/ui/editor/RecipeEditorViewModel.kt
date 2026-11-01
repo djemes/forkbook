@@ -20,10 +20,8 @@ import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
-import app.forkbook.ui.imports.ConsentAsk
+import app.forkbook.ui.imports.ImportAiActions
 import app.forkbook.ui.imports.ImportAiState
-import app.forkbook.ui.imports.ImportConsent
-import app.forkbook.ui.imports.importAiState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.FlowPreview
@@ -88,6 +86,7 @@ sealed interface EditorEvent {
 }
 
 /** Create or edit a recipe (LIB-2). The `recipeId` navigation argument is absent for a new one. */
+@Suppress("TooManyFunctions") // The editor and the import review are one form: one function per thing the user does on it.
 @HiltViewModel
 class RecipeEditorViewModel @Inject constructor(
     savedState: SavedStateHandle,
@@ -96,7 +95,7 @@ class RecipeEditorViewModel @Inject constructor(
     private val nutrition: NutritionRepository,
     private val imports: ImportRepository,
     private val duplicates: DuplicateFinder,
-    private val ai: AiRepository,
+    ai: AiRepository,
     consent: ConsentRepository,
 ) : ViewModel() {
 
@@ -115,13 +114,11 @@ class RecipeEditorViewModel @Inject constructor(
     private var foundFrom: (String) -> String = { it }
     private var following: Job? = null
 
-    /** The services the status card can offer while "Correct it" runs. */
-    val aiState: StateFlow<ImportAiState> = importAiState(ai, consent).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ImportAiState())
+    /** The status card's AI actions while "Correct it" runs, shared with Imports. */
+    val ai = ImportAiActions(ai, consent, imports, viewModelScope)
 
-    private val consents = ImportConsent(ai, consent, imports, viewModelScope)
-
-    /** The permission sheet, open for a service, when a correction waits for it. */
-    val consentAsk: StateFlow<ConsentAsk?> = consents.ask
+    /** The services the status card can offer. */
+    val aiState: StateFlow<ImportAiState> = this.ai.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ImportAiState())
 
     /** Reads the recipe once; the editor doesn't follow later changes, so typing is never overwritten. */
     fun load(locale: Locale, foundFromLine: (String) -> String = { it }) {
@@ -184,26 +181,6 @@ class RecipeEditorViewModel @Inject constructor(
                 }
             }
         }
-    }
-
-    fun retryCorrection() = correcting { imports.retry(it) }
-
-    fun retryCorrectionWith(serviceId: String) = correcting { imports.retryWith(it, serviceId) }
-
-    /** Forkcast's "Log manually instead": the form comes back as it was sent. */
-    fun keepWithoutCorrection() = correcting { imports.reviewWithoutAi(it) }
-
-    fun addBackupModel() = viewModelScope.launch { ai.addBackupModel() }
-
-    fun askConsent() = _state.value.correcting?.let { consents.request(it.id) }
-
-    fun allow() = consents.allow()
-
-    fun dismissConsent() = consents.dismiss()
-
-    private fun correcting(action: suspend (String) -> Unit) {
-        val id = _state.value.correcting?.id ?: return
-        viewModelScope.launch { action(id) }
     }
 
     /** Recalculates shortly after the ingredients, servings or cooked weight change. Nothing is written until the user saves. */

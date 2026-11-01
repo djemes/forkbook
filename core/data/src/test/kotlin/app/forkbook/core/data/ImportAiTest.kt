@@ -104,7 +104,8 @@ class ImportAiTest {
         steps = listOf(DraftStep("Beat everything."), DraftStep("Bake for 40 minutes.")),
     )
 
-    private fun attempt(error: AiError?, cooldownUntil: Long? = null) = AiChain.Attempt(FakeAi.GEMINI, error, cooldownUntil, needsAttention = error is AiError.InvalidKey, startedAtMs = t.now, durationMs = 1200)
+    private fun attempt(error: AiError?, cooldownUntil: Long? = null) =
+        AiChain.Attempt(FakeAi.GEMINI, error, cooldownUntil, needsAttention = error is AiError.InvalidKey, startedAtMs = t.now, durationMs = 1200)
 
     private fun failure(error: AiError, retryAt: Long? = null, retryable: Boolean = true): () -> AiRun<Any> = {
         AiRun.Failed(AiChain.Outcome.Failure(error, retryAt, retryable, listOf(attempt(error, retryAt))))

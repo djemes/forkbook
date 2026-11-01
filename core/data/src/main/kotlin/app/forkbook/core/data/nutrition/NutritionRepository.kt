@@ -27,6 +27,7 @@ data class NutritionSummary(val kcalPerServing: Double?, val proteinGPerServing:
  * ([Ingredient.aiName], [Ingredient.aiGrams]) are tried last: a name to look up, and an amount marked "≈ estimate".
  */
 @Singleton
+@Suppress("TooManyFunctions") // The ingredient pipeline (planning/ARCHITECTURE.md §4), a function per step.
 class NutritionRepository @Inject constructor(private val foods: FoodRepository) {
 
     /**

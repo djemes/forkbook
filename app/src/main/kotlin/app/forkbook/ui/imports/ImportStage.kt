@@ -57,9 +57,14 @@ sealed interface ImportStage {
             else -> null
         }
 
+    /** Forkcast offers "Add backup model" when an estimate failed or waits on a limit or a retry. */
+    val offersBackup: Boolean
+        get() = this is Failed || this is LimitWaiting || this is TryingAgain
+
     companion object {
         const val STEPS = 3
 
+        @Suppress("CyclomaticComplexMethod") // One branch per stored status and phase, as Forkcast's EstimateStage.of.
         fun of(job: ImportJob): ImportStage {
             val thisRun = job.attempts.filter { it.atMs >= job.runStart }
             val lastFailure = thisRun.lastOrNull { !it.ok }

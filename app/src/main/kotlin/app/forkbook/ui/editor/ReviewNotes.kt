@@ -171,7 +171,11 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
             Text(stringResource(R.string.review_ai_filled, fields), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
         if (review.aiRows.isNotEmpty()) {
-            Text(pluralStringResource(R.plurals.review_ai_lines, review.aiRows.size, review.aiRows.size), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            Text(
+                pluralStringResource(R.plurals.review_ai_lines, review.aiRows.size, review.aiRows.size),
+                style = MaterialTheme.typography.bodyMedium,
+                color = colors.onSurfaceVariant,
+            )
         }
         review.gaps.forEach { Text(stringResource(gapText(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
         draft.userText?.takeIf { draft.aiService != null }?.let { YouWrote(it) }

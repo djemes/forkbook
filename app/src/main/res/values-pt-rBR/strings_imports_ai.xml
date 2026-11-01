@@ -67,7 +67,6 @@
     <string name="review_correct">Corrigir</string>
     <string name="review_correct_hint">ex.: serve 6, ou o forno fica a 180 °C</string>
     <string name="review_send">Enviar</string>
-    <string name="review_correcting">Corrigindo a receita</string>
 
     <string name="ingredient_weight_estimate">≈ %1$s estimativa</string>
 </resources>

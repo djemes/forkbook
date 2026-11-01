@@ -42,6 +42,7 @@ fun interface LineCheck {
  * the job, so its AI requests are ones the user asked for. Every request goes into the job's attempt log as it ends.
  */
 @Singleton
+@Suppress("TooManyFunctions") // One import's whole run, a function per step, as Forkcast's estimate repository.
 class ImportRunner @Inject constructor(
     db: ForkbookDatabase,
     private val pipeline: ImportPipeline,
@@ -100,6 +101,7 @@ class ImportRunner @Inject constructor(
     // ---- The AI step
 
     /** One pass through the user's services for the job's [ImportJobEntity.aiStep]. */
+    @Suppress("CyclomaticComplexMethod") // One branch per way a run can end, nothing else.
     private suspend fun ask(row: ImportJobEntity): Unit = coroutineScope {
         val step = row.aiStep ?: return@coroutineScope
         val base = row.toModel().draft ?: RecipeDraft()
@@ -157,6 +159,7 @@ class ImportRunner @Inject constructor(
     }
 
     /** Forkcast's `runChain` failure branch: wait for a connection or a reset, try again soon, or stop and say why. */
+    @Suppress("CyclomaticComplexMethod") // Forkcast's branch, case for case.
     private suspend fun failed(row: ImportJobEntity, outcome: AiChain.Outcome.Failure, tries: Int) {
         val err = outcome.finalError
         val retryAt = outcome.retryAtMs

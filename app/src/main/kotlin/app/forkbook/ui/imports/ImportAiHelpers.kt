@@ -60,3 +60,35 @@ class ImportConsent(
         asking.value = null
     }
 }
+
+/**
+ * The status card's AI actions, Forkcast's `EstimateActions`, for any screen that shows the card: Imports, and the
+ * review while "Correct it" runs. One place, so both behave the same.
+ */
+class ImportAiActions(private val ai: AiRepository, consent: ConsentRepository, private val imports: ImportRepository, private val scope: CoroutineScope) {
+    /** The services to pick from and the one-tap backup. */
+    val state: Flow<ImportAiState> = importAiState(ai, consent)
+
+    /** "Allow and continue". */
+    val consent = ImportConsent(ai, consent, imports, scope)
+
+    fun retry(id: String) = scope.launch { imports.retry(id) }
+
+    fun retryWith(id: String, serviceId: String) = scope.launch { imports.retryWith(id, serviceId) }
+
+    fun editAndRetry(id: String, text: String) = scope.launch { imports.editAndRetry(id, text) }
+
+    fun reviewWithoutAi(id: String) = scope.launch { imports.reviewWithoutAi(id) }
+
+    fun addBackupModel() = scope.launch { ai.addBackupModel() }
+
+    /** [ImportActions] with these filled in, on top of [base]. */
+    fun actions(base: ImportActions = ImportActions()) = base.copy(
+        onRetry = { retry(it) },
+        onRetryWith = { id, service -> retryWith(id, service) },
+        onEditAndRetry = { id, text -> editAndRetry(id, text) },
+        onReviewWithoutAi = { reviewWithoutAi(it) },
+        onAllow = { consent.request(it) },
+        onAddBackup = { addBackupModel() },
+    )
+}

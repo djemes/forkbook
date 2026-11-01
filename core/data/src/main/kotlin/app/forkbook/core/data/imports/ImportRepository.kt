@@ -36,6 +36,7 @@ fun interface OnlineCheck {
  * phone is offline. [ImportRunner] does the work; this is what the screens and the share target use.
  */
 @Singleton
+@Suppress("TooManyFunctions") // One function per thing the Imports card and the review can do, as Forkcast's estimate repository.
 class ImportRepository @Inject constructor(
     db: ForkbookDatabase,
     private val scheduler: ImportScheduler,

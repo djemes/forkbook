@@ -61,40 +61,21 @@ import javax.inject.Inject
 class ImportsViewModel @Inject constructor(
     private val imports: ImportRepository,
     private val discards: ImportDiscards,
-    private val ai: AiRepository,
-    private val consent: ConsentRepository,
+    ai: AiRepository,
+    consent: ConsentRepository,
 ) : ViewModel() {
     val jobs: StateFlow<List<ImportJob>?> = imports.jobs.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
-    /** The services to pick from, and the one-tap backup, for the cards' AI actions. */
-    val aiState: StateFlow<ImportAiState> = importAiState(ai, consent).stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ImportAiState())
+    /** The card's AI actions, shared with the review. */
+    val ai = ImportAiActions(ai, consent, imports, viewModelScope)
 
-    private val consents = ImportConsent(ai, consent, imports, viewModelScope)
-
-    /** The permission sheet, open for a service. */
-    val consentAsk: StateFlow<ConsentAsk?> = consents.ask
+    /** The services to pick from, and the one-tap backup. */
+    val aiState: StateFlow<ImportAiState> = this.ai.state.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ImportAiState())
 
     private val undo = MutableStateFlow<ImportJob?>(null)
 
     /** An entry just discarded, while its Undo is offered. */
     val pendingUndo: StateFlow<ImportJob?> = undo.asStateFlow()
-
-    fun retry(id: String) = viewModelScope.launch { imports.retry(id) }
-
-    fun retryWith(id: String, serviceId: String) = viewModelScope.launch { imports.retryWith(id, serviceId) }
-
-    fun editAndRetry(id: String, text: String) = viewModelScope.launch { imports.editAndRetry(id, text) }
-
-    fun reviewWithoutAi(id: String) = viewModelScope.launch { imports.reviewWithoutAi(id) }
-
-    fun addBackupModel() = viewModelScope.launch { ai.addBackupModel() }
-
-    /** "Allow and continue": the permission sheet for the first service that hasn't got it. */
-    fun askConsent(id: String) = consents.request(id)
-
-    fun allow() = consents.allow()
-
-    fun dismissConsent() = consents.dismiss()
 
     /** Off the page now, with Undo. A second discard ends the first one's Undo. */
     fun discard(id: String) = viewModelScope.launch {
@@ -139,7 +120,7 @@ fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewR
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
     val ai by viewModel.aiState.collectAsStateWithLifecycle()
-    val consentAsk by viewModel.consentAsk.collectAsStateWithLifecycle()
+    val consentAsk by viewModel.ai.consent.ask.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -170,22 +151,18 @@ fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewR
         onBack = onBack,
         snackbar = snackbar,
         ai = ai,
-        actions = ImportActions(
-            onReview = onReview,
-            onRetry = { viewModel.retry(it) },
-            onDiscard = { viewModel.discard(it) },
-            onProvideText = { id, text -> viewModel.provideText(id, text) },
-            onUseWhatsThere = { viewModel.useWhatsThere(it) },
-            onFindFullRecipe = { viewModel.findingFullRecipe(it) },
-            onRetryWith = { id, service -> viewModel.retryWith(id, service) },
-            onEditAndRetry = { id, text -> viewModel.editAndRetry(id, text) },
-            onReviewWithoutAi = { viewModel.reviewWithoutAi(it) },
-            onAllow = { viewModel.askConsent(it) },
-            onAddBackup = { viewModel.addBackupModel() },
+        actions = viewModel.ai.actions(
+            ImportActions(
+                onReview = onReview,
+                onDiscard = { viewModel.discard(it) },
+                onProvideText = { id, text -> viewModel.provideText(id, text) },
+                onUseWhatsThere = { viewModel.useWhatsThere(it) },
+                onFindFullRecipe = { viewModel.findingFullRecipe(it) },
+            ),
         ),
     )
     consentAsk?.let { ask ->
-        AiConsentSheet(ask.profile.provider, ask.profile.baseUrl, onAllow = { viewModel.allow() }, onNotNow = { viewModel.dismissConsent() })
+        AiConsentSheet(ask.profile.provider, ask.profile.baseUrl, onAllow = { viewModel.ai.consent.allow() }, onNotNow = { viewModel.ai.consent.dismiss() })
     }
 }
 
