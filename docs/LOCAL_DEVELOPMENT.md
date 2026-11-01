@@ -1,6 +1,6 @@
 # Local development
 
-Notes for the owner's Windows PC. Cloud sessions don't need this file.
+Notes for the owner's Windows PC.
 
 ## Build
 Use `tools/gw.sh` from Git Bash instead of `./gradlew`. It keeps every generated folder outside OneDrive and handles the Claude desktop app's redirected `%LOCALAPPDATA%`. Build output goes to `forkbook-build` in the app's LocalCache.
@@ -21,12 +21,12 @@ Both use the Android 37 Play Store image. Start them headless, because the windo
 "$ANDROID_HOME/emulator/emulator.exe" -avd forkbook_s25 -no-boot-anim -no-snapshot -no-window -port 5554 -gpu swiftshader_indirect
 ```
 
-- Always pass `adb -s emulator-5554` and set `ANDROID_SERIAL` before `installDebug`. The phone can stay paired over wireless debugging, and Gradle installs on every connected device.
+- Always pass `adb -s emulator-5554` and set `ANDROID_SERIAL` before `installDebug`. The phone can stay paired over wireless debugging, and Gradle installs on every connected device. The phone only ever gets Forkbook from a signed release.
 - `adb -s emulator-5556 shell cmd window user-rotation lock 1` is tablet portrait; `lock 0` is landscape.
 - `adb -s <serial> shell cmd uimode night yes` switches to dark theme.
 
 ## Signing
-`keys/forkbook-release.jks` and `keys/forkbook-release-credentials.txt` are git-ignored and never go to GitHub or a cloud session. The master copy belongs in Vaultwarden, because OneDrive also syncs deletions.
+`keys/forkbook-release.jks` and `keys/forkbook-release-credentials.txt` are git-ignored and never go to GitHub. The master copy belongs in Vaultwarden, because OneDrive also syncs deletions.
 
 Certificate fingerprints (not secret), alias `forkbook`, RSA 4096, created 2026-10-31, valid until 2054-03-18:
 - SHA-1: `BE:F1:FF:C1:CE:31:48:02:05:F2:35:56:E0:AC:B0:C7:B9:9E:D3:DE`
