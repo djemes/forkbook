@@ -140,6 +140,32 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v5 → v6 adds the AI tables, empty, and keeps every recipe. */
+    @Test fun migrate5To6() {
+        helper.createDatabase(DB, 5).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt, timesCooked,
+                    servingsEstimated)
+                VALUES ('r1', 'Old soup', 6.0, 0, 'MANUAL', 0, 0, 0, 10, 10, 0, 1)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 6, true, ForkbookMigrations.MIGRATION_5_6).use { db ->
+            db.query("SELECT title, servingsEstimated FROM recipe WHERE id = 'r1'").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Old soup")
+                assertThat(c.getInt(1)).isEqualTo(1)
+            }
+            for (table in listOf("ai_profile", "usage_record", "ai_result_cache")) {
+                db.query("SELECT COUNT(*) FROM $table").use { c ->
+                    c.moveToFirst()
+                    assertThat(c.getInt(0)).isEqualTo(0)
+                }
+            }
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()

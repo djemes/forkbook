@@ -29,7 +29,35 @@ data class AppSettings(
     val energy: EnergyUnit = EnergyUnit.KCAL,
     val cooking: CookingSettings = CookingSettings(),
     val notifications: NotificationSettings = NotificationSettings(),
+    val ai: AiSettings = AiSettings(),
 )
+
+/** Settings › AI services (SET-3), as in Forkcast. Profiles live in the database; keys in the encrypted store. */
+@Serializable
+data class AiSettings(
+    /** Off turns AI help off entirely: nothing is sent, and nothing mentions AI except Settings. */
+    val enabled: Boolean = true,
+    /** User-edited prices per 1M tokens, keyed by model id; overrides the defaults file. */
+    val priceOverrides: Map<String, ModelPrice> = emptyMap(),
+    /** The last connection test per profile id, so "does it work?" survives a restart. No secrets. */
+    val lastChecks: Map<String, ProfileCheck> = emptyMap(),
+)
+
+/** Outcome of a profile's last connection test. */
+@Serializable
+data class ProfileCheck(
+    val ok: Boolean,
+    val atMillis: Long,
+    val latencyMs: Long? = null,
+    /** Why it failed, coarse (no service text: it can echo request details). */
+    val failure: CheckFailure? = null,
+)
+
+@Serializable
+enum class CheckFailure { KEY, QUOTA, MODEL, NETWORK, OTHER }
+
+@Serializable
+data class ModelPrice(val inputPerM: Double, val outputPerM: Double)
 
 /** Settings › Cooking (SET-2). */
 @Serializable

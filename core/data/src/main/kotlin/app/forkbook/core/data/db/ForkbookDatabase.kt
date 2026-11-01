@@ -23,7 +23,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 5,
+    version = 6,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -36,9 +36,12 @@ import app.forkbook.core.model.TimerState
         MatchMemoryEntity::class,
         KitchenTimerEntity::class,
         ImportJobEntity::class,
+        AiProfileEntity::class,
+        UsageRecordEntity::class,
+        AiResultCacheEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class)
+@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
 
@@ -47,6 +50,8 @@ abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun timerDao(): TimerDao
 
     abstract fun importDao(): ImportDao
+
+    abstract fun aiDao(): AiDao
 
     companion object {
         const val FILE_NAME = "forkbook.db"
@@ -107,8 +112,39 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v6 (Phase 5.1, AI services): `ai_profile` and `usage_record` from Forkcast, and `ai_result_cache` so the same
+     * request never costs twice. All start empty; no existing row changes.
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ai_profile` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `provider` TEXT NOT NULL, " +
+                    "`model` TEXT NOT NULL, `baseUrl` TEXT, `tierLabel` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `enabled` INTEGER NOT NULL, " +
+                    "`needsAttention` INTEGER NOT NULL, `cooldownUntil` INTEGER, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                    "`deletedAt` INTEGER, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_ai_profile_sortOrder` ON `ai_profile` (`sortOrder`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `usage_record` (`id` TEXT NOT NULL, `day` TEXT NOT NULL, `profileId` TEXT NOT NULL, " +
+                    "`provider` TEXT NOT NULL, `model` TEXT NOT NULL, `requests` INTEGER NOT NULL, `answers` INTEGER NOT NULL, " +
+                    "`rateLimited` INTEGER NOT NULL, `failures` INTEGER NOT NULL, `inputTokens` INTEGER NOT NULL, `outputTokens` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_usage_record_day` ON `usage_record` (`day`)")
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS `index_usage_record_day_profileId_model` ON `usage_record` (`day`, `profileId`, `model`)",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `ai_result_cache` (`key` TEXT NOT NULL, `taskId` TEXT NOT NULL, `promptVersion` TEXT NOT NULL, " +
+                    "`json` TEXT NOT NULL, `model` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_ai_result_cache_createdAt` ON `ai_result_cache` (`createdAt`)")
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */

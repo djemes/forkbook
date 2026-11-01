@@ -51,12 +51,26 @@ class SecretStore(
     /** Which secrets exist (never their values), for settings screens. */
     val present: StateFlow<Set<SecretName>> = _present.asStateFlow()
 
-    suspend fun get(name: SecretName): String? = withContext(io) { mutex.withLock { readAll()[name.name] } }
+    private val _aiKeysPresent = MutableStateFlow<Set<String>>(emptySet())
 
-    suspend fun set(name: SecretName, value: String?) = withContext(io) {
+    /** Profile ids of AI services that have a saved key (never the keys). */
+    val aiKeysPresent: StateFlow<Set<String>> = _aiKeysPresent.asStateFlow()
+
+    suspend fun get(name: SecretName): String? = read(name.name)
+
+    suspend fun set(name: SecretName, value: String?) = write(name.name, value)
+
+    /** The key of an AI service (SET-3), stored under `ai:<profileId>` as in Forkcast. */
+    suspend fun aiKey(profileId: String): String? = read(AI_PREFIX + profileId)
+
+    suspend fun setAiKey(profileId: String, value: String?) = write(AI_PREFIX + profileId, value)
+
+    private suspend fun read(entry: String): String? = withContext(io) { mutex.withLock { readAll()[entry] } }
+
+    private suspend fun write(entry: String, value: String?) = withContext(io) {
         mutex.withLock {
             val all = readAll().toMutableMap()
-            if (value.isNullOrBlank()) all.remove(name.name) else all[name.name] = value.trim()
+            if (value.isNullOrBlank()) all.remove(entry) else all[entry] = value.trim()
             persist(all)
         }
     }
@@ -78,6 +92,7 @@ class SecretStore(
 
     private fun publish(all: Map<String, String>) {
         _present.value = all.keys.mapNotNull { key -> SecretName.entries.firstOrNull { it.name == key } }.toSet()
+        _aiKeysPresent.value = all.keys.filter { it.startsWith(AI_PREFIX) }.map { it.removePrefix(AI_PREFIX) }.toSet()
     }
 
     private fun readAll(): Map<String, String> {
@@ -95,6 +110,7 @@ class SecretStore(
     companion object {
         private val ASSOCIATED_DATA = "forkbook-secrets-v1".encodeToByteArray()
         private const val KEYSET_NAME = "forkbook_secrets_keyset"
+        private const val AI_PREFIX = "ai:"
 
         /** Must match the exclusion in data_extraction_rules.xml / backup_rules.xml. */
         const val KEYSET_PREFS = "secrets"

@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
 import androidx.room.Room
 import app.forkbook.core.data.Clock
+import app.forkbook.core.data.db.AiDao
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.ForkbookMigrations
 import app.forkbook.core.data.fooddb.FoodDatabase
@@ -17,6 +18,9 @@ import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.network.HttpClientFactory
 import app.forkbook.core.network.UsdaKeyProvider
+import app.forkbook.core.network.ai.AiDefaults
+import app.forkbook.core.network.ai.AiHttpClientFactory
+import app.forkbook.core.network.ai.AiProviderFactory
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -25,7 +29,13 @@ import dagger.hilt.components.SingletonComponent
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.Dispatchers
 import java.io.File
+import javax.inject.Qualifier
 import javax.inject.Singleton
+
+/** The HTTP client for AI services: longer timeouts, no retry on 429 (AiHttpClientFactory). */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class AiHttp
 
 @Module
 @InstallIn(SingletonComponent::class)
@@ -64,6 +74,25 @@ object DataModule {
     @Singleton
     fun httpClient(@ApplicationContext context: Context): HttpClient =
         HttpClientFactory.create(USER_AGENT, network = ConnectivityNetworkWaiter(context))
+
+    @Provides
+    fun aiDao(db: ForkbookDatabase): AiDao = db.aiDao()
+
+    @Provides
+    @Singleton
+    fun aiDefaults(): AiDefaults = AiDefaults.load()
+
+    @Provides
+    @Singleton
+    @AiHttp
+    fun aiHttpClient(@ApplicationContext context: Context): HttpClient =
+        AiHttpClientFactory.create(USER_AGENT, network = ConnectivityNetworkWaiter(context))
+
+    /** Each request reads its service's key from the encrypted store when it's made. */
+    @Provides
+    @Singleton
+    fun aiProviders(@AiHttp http: HttpClient, defaults: AiDefaults, secrets: SecretStore): AiProviderFactory =
+        AiProviderFactory(http, defaults) { id -> secrets.aiKey(id) }
 
     @Provides
     fun usdaKey(secrets: SecretStore): UsdaKeyProvider = UsdaKeyProvider { secrets.get(SecretName.USDA_API_KEY) }
