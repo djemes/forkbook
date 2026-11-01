@@ -23,8 +23,8 @@ import javax.inject.Inject
 sealed interface UsdaKeyCheck {
     data object Checking : UsdaKeyCheck
 
-    /** Saved after a passing check. */
-    data object Saved : UsdaKeyCheck
+    /** Saved: after a passing check when [checked], otherwise through "Save anyway". */
+    data class Saved(val checked: Boolean) : UsdaKeyCheck
 
     /** The check failed; [canSaveAnyway] unless USDA refused the key itself. */
     data class Failed(val error: FoodApiError) : UsdaKeyCheck {
@@ -80,25 +80,25 @@ class FoodDatabasesViewModel @Inject constructor(
         check.value = UsdaKeyCheck.Checking
         try {
             usda.testKey(key)
-            save(key)
+            save(key, checked = true)
         } catch (ignored: FoodApiError.RateLimited) {
-            save(key)
+            save(key, checked = true)
         } catch (e: FoodApiError) {
             check.value = UsdaKeyCheck.Failed(e)
         }
     }
 
-    fun saveAnyway() = viewModelScope.launch { pending?.let { save(it) } }
+    fun saveAnyway() = viewModelScope.launch { pending?.let { save(it, checked = false) } }
 
     fun dismissCheck() {
         pending = null
         check.value = null
     }
 
-    private suspend fun save(key: String) {
+    private suspend fun save(key: String, checked: Boolean) {
         secrets.set(SecretName.USDA_API_KEY, key)
         pending = null
-        check.value = UsdaKeyCheck.Saved
+        check.value = UsdaKeyCheck.Saved(checked)
     }
 
     fun removeUsdaKey() = viewModelScope.launch {

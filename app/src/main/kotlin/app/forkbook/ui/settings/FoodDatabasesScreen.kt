@@ -138,8 +138,8 @@ private fun Heading(title: Int, modifier: Modifier = Modifier) {
 private fun UsdaKey(savedKey: SecretText?, check: UsdaKeyCheck?, actions: FoodDatabasesActions) {
     val uri = LocalUriHandler.current
     var replacing by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(check) { if (check == UsdaKeyCheck.Saved) replacing = false }
-    if (check == UsdaKeyCheck.Saved && savedKey != null) {
+    LaunchedEffect(check) { if (check is UsdaKeyCheck.Saved) replacing = false }
+    if (check == UsdaKeyCheck.Saved(checked = true) && savedKey != null) {
         Text(
             stringResource(R.string.fdb_key_works),
             style = MaterialTheme.typography.bodyMedium,

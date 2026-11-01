@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +42,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.ui.settings.MAX_FORM_WIDTH
 
 /**
  * The Terms of Use and Disclaimer before anything else (FIRST-1): the summary and
@@ -72,7 +75,7 @@ fun AgreementScreen(@StringRes whatChanged: Int?, onAccept: () -> Unit, onDeclin
         },
         bottomBar = {
             Surface(tonalElevation = 3.dp) {
-                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp)) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = 8.dp).wrapContentWidth().widthIn(max = MAX_FORM_WIDTH)) {
                     ConfirmRow(R.string.agreement_confirm_age, adult) { adult = it }
                     ConfirmRow(R.string.agreement_confirm_terms, agreed) { agreed = it }
                     if (!(adult && agreed)) {
@@ -104,7 +107,9 @@ fun AgreementScreen(@StringRes whatChanged: Int?, onAccept: () -> Unit, onDeclin
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .wrapContentWidth()
+                .widthIn(max = MAX_FORM_WIDTH),
         ) {
             Text(stringResource(R.string.agreement_intro), style = MaterialTheme.typography.bodyLarge)
             if (whatChanged != null) {

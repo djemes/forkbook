@@ -4,7 +4,10 @@ Effective date: October 31, 2026.
 
 ## Summary
 
-- Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data. • Your data is stored on your phone. • Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below. • No ads, no analytics, no tracking.
+- Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data.
+- Your data is stored on your phone.
+- Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below.
+- No ads, no analytics, no tracking.
 
 ## What Forkbook stores on your phone
 
@@ -12,7 +15,10 @@ Your recipes, their cover photos, the foods you choose for them, your settings, 
 
 ## When data leaves your phone
 
-- Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply. • Checking a USDA key sends that key to USDA FoodData Central. • Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply. • Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
+- Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply.
+- Checking a USDA key sends that key to USDA FoodData Central.
+- Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply.
+- Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
 
 ## Android permissions
 

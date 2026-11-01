@@ -16,6 +16,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.FileProvider
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -44,13 +45,21 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, onDelete: 
     var askDiscard by rememberSaveable { mutableStateOf(false) }
     var captureFile by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val focus = LocalFocusManager.current
+
+    // A focused field that disappears hands focus to the first one left, and on the Library that opens the keyboard.
+    fun leaving(navigate: () -> Unit) {
+        focus.clearFocus(force = true)
+        navigate()
+    }
+
     LaunchedEffect(Unit) { viewModel.load(locale) }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
-                is EditorEvent.Saved -> onSaved(event.id)
-                EditorEvent.Closed -> onClose()
-                is EditorEvent.Deleted -> onDelete(event.id)
+                is EditorEvent.Saved -> leaving { onSaved(event.id) }
+                EditorEvent.Closed -> leaving(onClose)
+                is EditorEvent.Deleted -> leaving { onDelete(event.id) }
                 EditorEvent.CoverFailed -> snackbar.showError(resources.getString(R.string.editor_photo_failed), resources.getString(R.string.help_link)) {
                     openHelp(HelpEntry.RECIPE_PHOTO)
                 }

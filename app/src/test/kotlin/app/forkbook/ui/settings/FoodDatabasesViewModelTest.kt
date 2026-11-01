@@ -77,7 +77,7 @@ class FoodDatabasesViewModelTest {
         val vm = viewModel()
         vm.state.test {
             vm.saveUsdaKey("  abcdefghijkl1234  ").join()
-            val state = await { it.usdaKey != null && it.check == UsdaKeyCheck.Saved }
+            val state = await { it.usdaKey != null && it.check == UsdaKeyCheck.Saved(checked = true) }
             assertThat(state.usdaKey?.masked).endsWith("1234")
             assertThat(state.usdaKey.toString()).doesNotContain("1234")
             assertThat(keysSent).containsExactly("abcdefghijkl1234")
@@ -113,7 +113,8 @@ class FoodDatabasesViewModelTest {
             assertThat(secrets.get(SecretName.USDA_API_KEY)).isNull()
 
             vm.saveAnyway().join()
-            await { it.usdaKey != null }
+            // Saved, but nobody can say the key works.
+            assertThat(await { it.usdaKey != null }.check).isEqualTo(UsdaKeyCheck.Saved(checked = false))
             assertThat(secrets.get(SecretName.USDA_API_KEY)).isEqualTo("unchecked-key")
             cancelAndIgnoreRemainingEvents()
         }
@@ -124,7 +125,7 @@ class FoodDatabasesViewModelTest {
         val vm = viewModel()
         vm.state.test {
             vm.saveUsdaKey("goodkey").join()
-            await { it.check == UsdaKeyCheck.Saved }
+            await { it.check == UsdaKeyCheck.Saved(checked = true) }
             assertThat(secrets.get(SecretName.USDA_API_KEY)).isEqualTo("goodkey")
             cancelAndIgnoreRemainingEvents()
         }

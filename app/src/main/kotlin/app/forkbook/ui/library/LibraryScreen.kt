@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -46,6 +48,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -86,10 +89,13 @@ fun LibraryScreen(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
+            val label = stringResource(R.string.library_new_recipe)
             ExtendedFloatingActionButton(
                 onClick = actions.onCreate,
                 icon = { Icon(painterResource(R.drawable.ic_add), contentDescription = null) },
-                text = { Text(stringResource(R.string.library_new_recipe)) },
+                text = { Text(label) },
+                // The button's own text doesn't reach TalkBack: it read only "Button".
+                modifier = Modifier.semantics { contentDescription = label },
             )
         },
     ) { padding ->
@@ -167,6 +173,8 @@ private fun SearchField(text: String, onText: (String) -> Unit, modifier: Modifi
     )
 }
 
+/** The chips wrap at large text and in longer languages, so the layout button always stays on screen. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFilters: () -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
@@ -178,34 +186,35 @@ private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFi
             .fillMaxWidth()
             .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
     ) {
-        FilterChip(
-            selected = active > 0,
-            onClick = onShowFilters,
-            label = { Text(if (active > 0) stringResource(R.string.library_filters_count, active) else stringResource(R.string.library_filters)) },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_filter_list), contentDescription = null, modifier = Modifier.size(18.dp)) },
-        )
-        Box {
+        // Imports chip (NAV-1): appears first, with a badge, once imports can wait for review (Phase 4).
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
             FilterChip(
-                selected = false,
-                onClick = { sortMenu = true },
-                label = { Text(sortLabel(state.query.sort)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_sort), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                selected = active > 0,
+                onClick = onShowFilters,
+                label = { Text(if (active > 0) stringResource(R.string.library_filters_count, active) else stringResource(R.string.library_filters)) },
+                leadingIcon = { Icon(painterResource(R.drawable.ic_filter_list), contentDescription = null, modifier = Modifier.size(18.dp)) },
             )
-            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                LibrarySort.entries.forEach { sort ->
-                    DropdownMenuItem(
-                        text = { Text(sortLabel(sort)) },
-                        trailingIcon = { if (sort == state.query.sort) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
-                        onClick = {
-                            sortMenu = false
-                            actions.onSort(sort)
-                        },
-                    )
+            Box {
+                FilterChip(
+                    selected = false,
+                    onClick = { sortMenu = true },
+                    label = { Text(sortLabel(state.query.sort)) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_sort), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
+                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                    LibrarySort.entries.forEach { sort ->
+                        DropdownMenuItem(
+                            text = { Text(sortLabel(sort)) },
+                            trailingIcon = { if (sort == state.query.sort) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                            onClick = {
+                                sortMenu = false
+                                actions.onSort(sort)
+                            },
+                        )
+                    }
                 }
             }
         }
-        // Imports chip (NAV-1): appears with a badge once imports can wait for review (Phase 4).
-        Box(Modifier.weight(1f))
         IconButton(onClick = actions.onToggleLayout) {
             val grid = state.layout == LibraryLayout.GRID
             Icon(

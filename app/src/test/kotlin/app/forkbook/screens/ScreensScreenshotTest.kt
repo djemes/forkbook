@@ -147,7 +147,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Test fun agreement() = capture("${name}_agreement") { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = {}) }
 
-    @Test fun terms() = capture("${name}_terms") { TermsScreen(AgreementAcceptance(1, 0L, "1.0.0"), {}) }
+    @Test fun terms() = capture("${name}_terms") { TermsScreen(AgreementAcceptance(1, ACCEPTED_AT, "1.0.0"), {}) }
 
     @Test fun privacy() = capture("${name}_privacy") { PrivacyPolicyScreen({}) }
 
@@ -262,6 +262,9 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     }
 
     companion object {
+        /** Noon UTC, so the date reads the same in any time zone. */
+        private const val ACCEPTED_AT = 1793448000000L
+
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0}, night={1}")
         fun params(): List<Array<Any>> =

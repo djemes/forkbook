@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.ui.settings.MAX_FORM_WIDTH
 
 @Composable
 fun HelpRoute(onBack: () -> Unit, viewModel: HelpViewModel = hiltViewModel()) {
@@ -82,7 +85,7 @@ fun HelpScreen(state: HelpUiState, onEvent: (HelpEvent) -> Unit, onBack: () -> U
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(bottom = 24.dp),
-            modifier = Modifier.fillMaxSize().padding(padding).imePadding(),
+            modifier = Modifier.fillMaxSize().padding(padding).imePadding().wrapContentWidth().widthIn(max = MAX_FORM_WIDTH),
         ) {
             item { SearchField(state.query) { onEvent(HelpEvent.Search(it)) } }
             if (rows.isEmpty()) {

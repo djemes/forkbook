@@ -15,6 +15,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
@@ -87,14 +89,6 @@ fun ForkbookNavHost(
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val twoPanes = showsTwoPanes()
-    val focus = LocalFocusManager.current
-    val window = LocalWindowInfo.current
-    // A new window focuses the Library's search field by itself, which opens the keyboard over the list.
-    LaunchedEffect(Unit) {
-        snapshotFlow { window.isWindowFocused }.first { it }
-        withFrameNanos { }
-        focus.clearFocus(force = true)
-    }
 
     // Forward: Material shared axis X (planning/DESIGN.md §15), the new screen slides 30 dp in from the right
     // as the old one fades. Back (button, arrow or swipe): the page slides away to the right and the
@@ -144,6 +138,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
     composable<LibraryDestination> { entry ->
         val openRequest by entry.savedStateHandle.getStateFlow<String?>(OPEN_RECIPE, null).collectAsStateWithLifecycle()
         val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_RECIPE, null).collectAsStateWithLifecycle()
+        ClearFocusOnArrival()
         home(
             HomeNav(
                 openRecipe = { navController.navigate(RecipeDestination(it)) },
@@ -189,6 +184,24 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             onClose = { navController.popBackStack() },
             onDelete = ::deleteRecipe,
         )
+    }
+}
+
+/**
+ * Compose gives focus to the first field on screen whenever a window opens or a page comes back, and on the Library
+ * that's the search field, which opens the keyboard over the list. Waits for the page to finish arriving: until the
+ * page leaving is gone, focus can still move.
+ */
+@Composable
+private fun ClearFocusOnArrival() {
+    val focus = LocalFocusManager.current
+    val window = LocalWindowInfo.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(Unit) {
+        snapshotFlow { window.isWindowFocused }.first { it }
+        lifecycle.currentStateFlow.first { it == Lifecycle.State.RESUMED }
+        withFrameNanos { }
+        focus.clearFocus(force = true)
     }
 }
 

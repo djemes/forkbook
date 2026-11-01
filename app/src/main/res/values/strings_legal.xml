@@ -15,35 +15,22 @@
     <string name="terms_effective" translatable="false">Effective date: October 31, 2026. Agreement version 1.</string>
 
     <string name="terms_short_heading" translatable="false">In short</string>
-    <string name="terms_short_body" translatable="false">• Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.
-• Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.
-• Your data stays on your phone. You are responsible for keeping your own copies.
-• Forkbook is free software provided “as is”, without warranty.
-By tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don\'t agree, don\'t use Forkbook.</string>
+    <string name="terms_short_body" translatable="false">• Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.\n• Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.\n• Your data stays on your phone. You are responsible for keeping your own copies.\n• Forkbook is free software provided “as is”, without warranty.\nBy tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don\'t agree, don\'t use Forkbook.</string>
 
     <string name="terms_what_heading" translatable="false">1. What Forkbook is</string>
     <string name="terms_what_body" translatable="false">Forkbook is a free app for keeping recipes and working out their nutrition from public food databases. It can look up foods online when you ask it to.</string>
 
     <string name="terms_not_heading" translatable="false">2. What Forkbook is not</string>
-    <string name="terms_not_body" translatable="false">• Not medical, nutritional, or dietary advice. Forkbook doesn\'t diagnose, treat, cure, or prevent any condition, and it isn\'t a substitute for a doctor, registered dietitian, or other qualified professional.
-• Not suitable for everyone. Don\'t rely on Forkbook without professional guidance if you have a medical condition, a food allergy, or take medication affected by what you eat.
-• Not exact. Nutrition values come from public databases, your entries, and the amounts in a recipe. All of these can be incomplete or wrong. Check anything important, for example by weighing food or reading the label.
-• Not an emergency service. If you feel unwell, contact a medical professional or emergency services.</string>
+    <string name="terms_not_body" translatable="false">• Not medical, nutritional, or dietary advice. Forkbook doesn\'t diagnose, treat, cure, or prevent any condition, and it isn\'t a substitute for a doctor, registered dietitian, or other qualified professional.\n• Not suitable for everyone. Don\'t rely on Forkbook without professional guidance if you have a medical condition, a food allergy, or take medication affected by what you eat.\n• Not exact. Nutrition values come from public databases, your entries, and the amounts in a recipe. All of these can be incomplete or wrong. Check anything important, for example by weighing food or reading the label.\n• Not an emergency service. If you feel unwell, contact a medical professional or emergency services.</string>
 
     <string name="terms_recipes_heading" translatable="false">3. Recipes, allergens, and food safety</string>
-    <string name="terms_recipes_body" translatable="false">• Check allergens and ingredients yourself, every time. Forkbook doesn\'t know what you can eat, and a recipe or a food database can leave an ingredient out or describe it wrongly.
-• Follow safe cooking temperatures and food handling. A recipe in Forkbook may not state them, and you are responsible for cooking and storing food safely. This matters most for any recipe written or adapted by AI, which can be wrong or unsafe, so read it with care before you cook it.
-• Recipes you add are yours to look after. Recipes you bring in from elsewhere may belong to someone else: they are for your personal use, and you are responsible for what you add and for any sharing you do.</string>
+    <string name="terms_recipes_body" translatable="false">• Check allergens and ingredients yourself, every time. Forkbook doesn\'t know what you can eat, and a recipe or a food database can leave an ingredient out or describe it wrongly.\n• Follow safe cooking temperatures and food handling. A recipe in Forkbook may not state them, and you are responsible for cooking and storing food safely. This matters most for any recipe written or adapted by AI, which can be wrong or unsafe, so read it with care before you cook it.\n• Recipes you add are yours to look after. Recipes you bring in from elsewhere may belong to someone else: they are for your personal use, and you are responsible for what you add and for any sharing you do.</string>
 
     <string name="terms_yours_heading" translatable="false">4. Your responsibilities</string>
-    <string name="terms_yours_body" translatable="false">• Use your own judgment about what you cook and eat, and consult a professional before making significant changes to your diet.
-• Keep your phone secure. Anyone with access to your unlocked phone may see your data.
-• Keep your own copies. Your data lives on your device. If you lose your phone or uninstall the app, your data may be lost permanently.</string>
+    <string name="terms_yours_body" translatable="false">• Use your own judgment about what you cook and eat, and consult a professional before making significant changes to your diet.\n• Keep your phone secure. Anyone with access to your unlocked phone may see your data.\n• Keep your own copies. Your data lives on your device. If you lose your phone or uninstall the app, your data may be lost permanently.</string>
 
     <string name="terms_services_heading" translatable="false">5. Third-party services</string>
-    <string name="terms_services_body" translatable="false">• Food lookups use public databases (USDA FoodData Central and Open Food Facts). Forkbook isn\'t responsible for the accuracy or availability of these services.
-• If you add an API key for a service, you are responsible for that account, keeping the key safe, complying with the service\'s terms, and any charges on your account.
-• Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi, any recipe site, or any other company whose services it can connect to.</string>
+    <string name="terms_services_body" translatable="false">• Food lookups use public databases (USDA FoodData Central and Open Food Facts). Forkbook isn\'t responsible for the accuracy or availability of these services.\n• If you add an API key for a service, you are responsible for that account, keeping the key safe, complying with the service\'s terms, and any charges on your account.\n• Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi, any recipe site, or any other company whose services it can connect to.</string>
 
     <string name="terms_data_heading" translatable="false">6. Your data and privacy</string>
     <string name="terms_data_body" translatable="false">Forkbook has no servers and no accounts, and the developer does not collect, receive, or store your data. Details are in the Privacy Policy, available in the app under Settings › About.</string>
@@ -68,19 +55,13 @@ By tapping “I agree” you confirm you are at least 18 years old and accept th
     <string name="privacy_effective" translatable="false">Effective date: October 31, 2026.</string>
 
     <string name="privacy_summary_heading" translatable="false">Summary</string>
-    <string name="privacy_summary_body" translatable="false">• Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data.
-• Your data is stored on your phone.
-• Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below.
-• No ads, no analytics, no tracking.</string>
+    <string name="privacy_summary_body" translatable="false">• Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data.\n• Your data is stored on your phone.\n• Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below.\n• No ads, no analytics, no tracking.</string>
 
     <string name="privacy_stored_heading" translatable="false">What Forkbook stores on your phone</string>
     <string name="privacy_stored_body" translatable="false">Your recipes, their cover photos, the foods you choose for them, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app\'s data or uninstalling it.</string>
 
     <string name="privacy_leaves_heading" translatable="false">When data leaves your phone</string>
-    <string name="privacy_leaves_body" translatable="false">• Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply.
-• Checking a USDA key sends that key to USDA FoodData Central.
-• Opening an outside link, such as a recipe\'s source, opens it in your browser. That website\'s policies apply.
-• Android\'s own backup, if it is turned on in your phone\'s settings, copies your app data (without API keys) to your Google account. Google\'s privacy policy applies.</string>
+    <string name="privacy_leaves_body" translatable="false">• Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply.\n• Checking a USDA key sends that key to USDA FoodData Central.\n• Opening an outside link, such as a recipe\'s source, opens it in your browser. That website\'s policies apply.\n• Android\'s own backup, if it is turned on in your phone\'s settings, copies your app data (without API keys) to your Google account. Google\'s privacy policy applies.</string>
 
     <string name="privacy_permissions_heading" translatable="false">Android permissions</string>
     <string name="privacy_permission_internet" translatable="false">• Internet and network status: the online food searches you ask for; waiting for a connection before sending.</string>
