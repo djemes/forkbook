@@ -1,7 +1,14 @@
 package app.forkbook.screens
 
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.domain.nutrition.NutritionCalculator
+import app.forkbook.core.model.Food
+import app.forkbook.core.model.FoodSource
+import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.MatchStatus
+import app.forkbook.core.model.NutrientKey
+import app.forkbook.core.model.Nutrients
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
@@ -9,6 +16,9 @@ import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
+import app.forkbook.ui.nutrition.NutritionView
+import app.forkbook.ui.nutrition.OnlineProblem
+import app.forkbook.ui.nutrition.PickerState
 
 /** Fixed sample data for screenshots: no dates from the clock, no random IDs. */
 object SampleRecipes {
@@ -42,6 +52,64 @@ object SampleRecipes {
             Step("s4", "Meanwhile, cook the rice. Serve the curry over it with coriander."),
         ),
         notes = "Thighs stay juicier than breast. Freezes well for a month.",
+    )
+
+    private fun nutrients(kcal: Double, protein: Double, carbs: Double, fat: Double): Nutrients = mapOf(
+        NutrientKey.ENERGY_KCAL to kcal,
+        NutrientKey.PROTEIN_G to protein,
+        NutrientKey.CARBS_G to carbs,
+        NutrientKey.FAT_G to fat,
+        NutrientKey.SODIUM_MG to kcal / 2,
+    )
+
+    private fun bundled(id: String, name: String, nutrients: Nutrients) = Food(FoodSource.USDA_BUNDLED, id, name, nutrientsPer100g = nutrients)
+
+    private val chicken = bundled("1", "Chicken, thigh, meat only, raw", nutrients(121.0, 19.7, 0.0, 4.1))
+    private val onion = bundled("2", "Onions, raw", nutrients(40.0, 1.1, 9.3, 0.1))
+    private val coconutMilk = bundled("3", "Coconut milk, canned", nutrients(197.0, 2.0, 2.8, 21.3))
+    private val foods = listOf(chicken, onion, coconutMilk).associateBy { it.id }
+
+    private fun Ingredient.counted(food: Food, grams: Double, source: GramsSource = GramsSource.STATED) =
+        copy(foodId = food.id, grams = grams, gramsSource = source, matchStatus = MatchStatus.MATCHED)
+
+    /** The curry part-way through: matched lines, a typed weight, one that needs a weight, one left out, one with no food. */
+    val curryMatched = curry.copy(
+        ingredients = curry.ingredients.map { ingredient ->
+            when (ingredient.id) {
+                "i1" -> ingredient.counted(chicken, 600.0)
+                "i2" -> ingredient.counted(onion, 110.0, GramsSource.USDA_PORTION)
+                "i5" -> ingredient.counted(coconutMilk, 410.0, GramsSource.USER)
+                "i4" -> ingredient.copy(foodId = onion.id, matchStatus = MatchStatus.UNMATCHED)
+                "i7" -> ingredient.copy(notCounted = true, matchStatus = MatchStatus.NOT_COUNTED)
+                else -> ingredient
+            }
+        },
+        statedNutritionJson = """{"ENERGY_KCAL": 548, "PROTEIN_G": 42}""",
+    )
+
+    val curryResult: NutritionCalculator.Result = NutritionCalculator.calculate(
+        curryMatched.ingredients.map { NutritionCalculator.Line(it.grams, it.foodId?.let { id -> foods[id]?.nutrientsPer100g }, it.notCounted) },
+        servings = curryMatched.servings,
+    )
+
+    val curryNutrition: NutritionView = NutritionView.build(curryMatched, foods, curryResult)
+
+    val picker = PickerState(
+        ingredientId = "i1",
+        line = "600 g chicken thighs, in chunks",
+        query = "chicken thighs",
+        current = chicken,
+        grams = 600.0,
+        local = listOf(
+            chicken,
+            bundled("4", "Chicken, thigh, meat and skin, roasted", nutrients(232.0, 23.3, 0.0, 14.7)),
+            bundled("5", "Chicken, thigh, boneless, skinless, grilled", nutrients(179.0, 24.8, 0.0, 8.0)),
+        ),
+        online = listOf(
+            Food(FoodSource.OFF, "6", "Chicken thigh fillets", brand = "Example Farm", nutrientsPer100g = nutrients(145.0, 19.0, 0.5, 7.2)),
+        ),
+        onlineSearched = true,
+        problems = mapOf(FoodSource.USDA to OnlineProblem.RATE_LIMITED),
     )
 
     private fun summary(recipe: Recipe) = RecipeSummary(

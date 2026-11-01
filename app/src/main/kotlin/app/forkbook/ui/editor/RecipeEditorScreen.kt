@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.EditorRow
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.nutrition.NutritionPerServingCard
 import app.forkbook.ui.recipe.CoverImage
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -118,6 +119,20 @@ fun RecipeEditorScreen(
                         { actions.onEdit { it.addIngredient(actions.newId()) } },
                         R.string.editor_add_group,
                         { actions.onEdit { it.addIngredientGroup(actions.newId()) } },
+                    )
+                }
+
+                state.nutrition?.let { result -> item(key = "nutrition") { NutritionPerServingCard(result) } }
+                item(key = "cooked-weight") {
+                    NumberField(
+                        form.cookedWeight,
+                        { v -> actions.onEdit { it.copy(cookedWeight = v) } },
+                        stringResource(R.string.editor_field_cooked_weight),
+                        FormError.COOKED_WEIGHT_INVALID in errors,
+                        stringResource(R.string.editor_error_cooked_weight),
+                        KeyboardType.Decimal,
+                        Modifier.fillMaxWidth(),
+                        hint = stringResource(R.string.editor_field_cooked_weight_hint),
                     )
                 }
 

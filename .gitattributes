@@ -10,3 +10,4 @@ gradlew text eol=lf
 *.jar binary
 *.ttf binary
 *.webp binary
+*.db binary

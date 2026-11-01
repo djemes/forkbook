@@ -20,6 +20,19 @@ import javax.inject.Singleton
 @Serializable
 data class AppSettings(
     val appearance: Appearance = Appearance(),
+    val foodDatabases: FoodDatabaseSettings = FoodDatabaseSettings(),
+)
+
+/**
+ * Settings › Food databases (SET-4). The keys themselves are secrets and live in SecretStore; only
+ * the switches are here. The bundled USDA database always works, offline and with no key.
+ */
+@Serializable
+data class FoodDatabaseSettings(
+    /** Search Open Food Facts for packaged products in the match picker. */
+    val openFoodFacts: Boolean = true,
+    /** Search FoodData Central online (Branded foods) in the match picker; works with DEMO_KEY when no key is set. */
+    val usdaOnline: Boolean = true,
 )
 
 @Serializable

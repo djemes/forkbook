@@ -53,6 +53,67 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v1 → v2 adds the nutrition summary columns (null) and match memory, and keeps every row. */
+    @Test fun migrate1To2() {
+        helper.createDatabase(DB, 1).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt, timesCooked)
+                VALUES ('r1', 'Old soup', 2.0, 0, 'MANUAL', 0, 0, 0, 10, 10, 0)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO recipe_ingredient (id, recipeId, position, originalText, name, isOptional, notCounted)
+                VALUES ('i1', 'r1', 0, '2 cups whole milk', '2 cups whole milk', 0, 0)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 2, true, ForkbookMigrations.MIGRATION_1_2).use { db ->
+            db.query("SELECT kcalPerServing, proteinGPerServing, nutritionStatus FROM recipe WHERE id = 'r1'").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.isNull(0) && c.isNull(1) && c.isNull(2)).isTrue()
+            }
+            db.query("SELECT COUNT(*) FROM ingredient_match_memory").use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(0)
+            }
+        }
+    }
+
+    /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
+    @Test fun v1RecipesGetTheirNutritionCalculated() {
+        val t = TestDb()
+        try {
+            runBlocking {
+                // A row as v1 left it: no parse, no match, no summary.
+                t.db.recipeDao().upsertRecipe(
+                    app.forkbook.core.data.db.RecipeEntity(
+                        "r1", "Old soup", null, null, 2.0, null, null, null, null, false, null, null, null, null,
+                        app.forkbook.core.model.Origin.MANUAL, null, null, null, null, null, null, null, false, null,
+                        false, false, 10, 10, null, 0,
+                    ),
+                )
+                t.db.recipeDao().insertIngredients(
+                    listOf(
+                        app.forkbook.core.data.db.IngredientEntity(
+                            "i1", "r1", 0, null, "2 cups whole milk", null, null, null, null, "2 cups whole milk", null,
+                            false, false, null, null, null, null, null,
+                        ),
+                    ),
+                )
+                app.forkbook.core.data.nutrition.NutritionUpkeep(t.db, t.repository, t.nutrition).calculateMissing()
+                val row = t.db.recipeDao().recipe("r1")!!
+                assertThat(row.nutritionStatus).isEqualTo(app.forkbook.core.model.NutritionStatus.CALCULATED)
+                // 2 cups whole milk: 2 × 244 g × 61 kcal/100 g ÷ 2 servings.
+                assertThat(row.kcalPerServing!!).isWithin(2.0).of(148.8)
+                assertThat(t.db.nutritionDao().uncalculated()).isEmpty()
+            }
+        } finally {
+            t.close()
+        }
+    }
+
     private companion object {
         const val DB = "migration-test.db"
     }

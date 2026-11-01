@@ -5,14 +5,22 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.recipe.newRecipeId
+import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.domain.nutrition.NutritionCalculator
 import app.forkbook.core.model.Recipe
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -30,6 +38,8 @@ data class EditorUiState(
     val saving: Boolean = false,
     val importingCover: Boolean = false,
     val dirty: Boolean = false,
+    /** What the form adds up to right now (NUT-6). Null until worked out. */
+    val nutrition: NutritionCalculator.Result? = null,
 )
 
 sealed interface EditorEvent {
@@ -44,6 +54,7 @@ class RecipeEditorViewModel @Inject constructor(
     savedState: SavedStateHandle,
     private val recipes: RecipeRepository,
     private val covers: CoverImageStore,
+    private val nutrition: NutritionRepository,
 ) : ViewModel() {
 
     private val recipeId: String? = savedState[ARG_RECIPE_ID]
@@ -65,7 +76,22 @@ class RecipeEditorViewModel @Inject constructor(
             if (existing != null) base = existing
             val form = existing?.let { EditorForm.from(it, locale, ::newRecipeId) } ?: EditorForm.blank(::newRecipeId)
             _state.value = EditorUiState(loaded = true, isNew = existing == null, form = form)
+            followNutrition(locale)
         }
+    }
+
+    /** Recalculates shortly after the ingredients, servings or cooked weight change. Nothing is written until the user saves. */
+    @OptIn(FlowPreview::class)
+    private suspend fun followNutrition(locale: Locale) {
+        _state.map { Triple(it.form.ingredients, it.form.servings, it.form.cookedWeight) }
+            .distinctUntilChanged()
+            .debounce(NUTRITION_DEBOUNCE_MS)
+            .collectLatest {
+                val draft = RecipeRules.normalizedForSave(_state.value.form.toRecipe(base, locale, ::newRecipeId), base.updatedAt)
+                val resolved = nutrition.resolve(draft, previous = base, persist = false)
+                val result = nutrition.calculate(resolved.recipe, resolved.foods)
+                _state.update { it.copy(nutrition = result) }
+            }
     }
 
     fun edit(transform: (EditorForm) -> EditorForm) = _state.update { it.copy(form = transform(it.form), dirty = true) }
@@ -127,5 +153,6 @@ class RecipeEditorViewModel @Inject constructor(
 
     companion object {
         const val ARG_RECIPE_ID = "recipeId"
+        private const val NUTRITION_DEBOUNCE_MS = 300L
     }
 }

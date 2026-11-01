@@ -6,6 +6,7 @@ import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.RecipeTagEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Tag
@@ -25,8 +26,10 @@ class RecipeRepository @Inject constructor(
     private val db: ForkbookDatabase,
     private val covers: CoverImageStore,
     private val clock: Clock,
+    private val nutrition: NutritionRepository,
 ) {
     private val dao = db.recipeDao()
+    private val nutritionDao = db.nutritionDao()
 
     fun observeRecipe(id: String): Flow<Recipe?> = dao.observeRecipe(id)
         .map { it?.recipe?.toModel(it.ingredients, it.steps, it.tags) }
@@ -35,14 +38,17 @@ class RecipeRepository @Inject constructor(
     suspend fun get(id: String): Recipe? = dao.recipe(id)?.toModel(dao.ingredients(id), dao.steps(id), dao.tags(id))
 
     /**
-     * Saves a new or edited recipe and returns it as stored. It must pass [RecipeRules.problems]. A replaced cover
-     * image is deleted once no recipe uses it.
+     * Saves a new or edited recipe and returns it as stored. It must pass [RecipeRules.problems]. Ingredients are
+     * parsed, matched and weighed first (Phase 2): a line whose text didn't change keeps its food and the weight
+     * the user set. A replaced cover image is deleted once no recipe uses it.
      */
     suspend fun save(recipe: Recipe): Recipe {
         val normalized = RecipeRules.normalizedForSave(recipe, clock.now())
         require(RecipeRules.problems(normalized).isEmpty()) { "Recipe can't be saved: ${RecipeRules.problems(normalized)}" }
-        val oldCover = dao.recipe(recipe.id)?.coverImagePath
-        val saved = db.withTransaction { write(normalized) }
+        val previous = get(recipe.id)
+        val oldCover = previous?.coverImagePath
+        val resolved = nutrition.resolve(normalized, previous).recipe
+        val saved = db.withTransaction { write(resolved) }
         if (oldCover != null && oldCover != saved.coverImagePath) discardCoverIfUnused(oldCover)
         return saved
     }
@@ -75,9 +81,11 @@ class RecipeRepository @Inject constructor(
         db.withTransaction { write(snapshot) }
     }
 
-    /** The undo window for a deleted recipe has passed: delete its cover file if nothing else uses it. */
+    /** The undo window for a deleted recipe has passed: delete its cover file and food snapshots if nothing else uses them. */
     suspend fun forget(snapshot: Recipe) {
-        if (dao.recipe(snapshot.id) == null) snapshot.coverImagePath?.let { discardCoverIfUnused(it) }
+        if (dao.recipe(snapshot.id) != null) return
+        snapshot.coverImagePath?.let { discardCoverIfUnused(it) }
+        nutritionDao.deleteUnusedFoods()
     }
 
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
@@ -85,7 +93,8 @@ class RecipeRepository @Inject constructor(
     /** Writes the recipe and all its rows as given. Call inside a transaction. */
     private suspend fun write(recipe: Recipe): Recipe {
         val stored = recipe.copy(tags = recipe.tags.distinctBy { it.kind to it.name.lowercase() }.map { resolveTag(it) })
-        dao.upsertRecipe(stored.toEntity())
+        val summary = nutrition.summary(nutrition.calculate(stored, nutrition.foodsFor(stored)))
+        dao.upsertRecipe(stored.toEntity(summary))
         dao.deleteIngredients(stored.id)
         dao.deleteSteps(stored.id)
         dao.deleteRecipeTags(stored.id)

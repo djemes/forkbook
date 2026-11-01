@@ -119,4 +119,13 @@ class EditorFormTest {
 
         assertThat(back.ingredients.map { it.originalText to it.groupLabel }).containsExactly("" to null, "Salt" to "Topping").inOrder()
     }
+
+    @Test fun `a cooked weight round-trips and must be above zero`() {
+        val form = EditorForm(title = "T", cookedWeight = "1,5")
+        assertThat(form.toRecipe(Recipe(id = "r", title = ""), Locale.forLanguageTag("pt-BR")) { "id" }.cookedWeightG).isEqualTo(1.5)
+        assertThat(EditorForm.from(Recipe(id = "r", title = "T", cookedWeightG = 850.0), Locale.US) { "id" }.cookedWeight).isEqualTo("850")
+        assertThat(form.copy(cookedWeight = "0").errors(Locale.US)).containsExactly(FormError.COOKED_WEIGHT_INVALID)
+        assertThat(form.copy(cookedWeight = "lots").errors(Locale.US)).containsExactly(FormError.COOKED_WEIGHT_INVALID)
+        assertThat(form.copy(cookedWeight = "").errors(Locale.US)).isEmpty()
+    }
 }

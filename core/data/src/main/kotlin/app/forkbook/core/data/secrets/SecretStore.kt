@@ -1,0 +1,117 @@
+package app.forkbook.core.data.secrets
+
+import android.content.Context
+import com.google.crypto.tink.Aead
+import com.google.crypto.tink.KeyTemplates
+import com.google.crypto.tink.RegistryConfiguration
+import com.google.crypto.tink.aead.AeadConfig
+import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
+import java.io.File
+
+/**
+ * Names of stored secrets. Stored by name, so never rename an entry; add new ones at the end.
+ * Values are never logged, put in the JSON export or Android backup (CLAUDE.md rule 6).
+ */
+enum class SecretName {
+    /** FoodData Central, for online search (SET-4). */
+    USDA_API_KEY,
+
+    /** YouTube Data API, for video descriptions in imports (SET-4, used from Phase 4). */
+    YOUTUBE_API_KEY,
+}
+
+/**
+ * API keys at rest, ported from Forkcast: one file, `files/secrets/store.bin`, encrypted with Tink
+ * AES-256-GCM whose keyset is itself wrapped by an Android Keystore master key. Both the file and the
+ * keyset prefs (`secrets.xml`) are excluded from Android backup, so a restored phone starts with no keys.
+ * Forkbook keeps its own keys; it never reads Forkcast's (SET-3).
+ */
+class SecretStore(
+    private val file: File,
+    private val aeadProvider: () -> Aead,
+    private val io: CoroutineDispatcher,
+) {
+    private val mutex = Mutex()
+    private val json = Json { ignoreUnknownKeys = true }
+    private val serializer = MapSerializer(String.serializer(), String.serializer())
+    private val aead by lazy { aeadProvider() }
+
+    private val _present = MutableStateFlow<Set<SecretName>>(emptySet())
+
+    /** Which secrets exist (never their values), for settings screens. */
+    val present: StateFlow<Set<SecretName>> = _present.asStateFlow()
+
+    suspend fun get(name: SecretName): String? = withContext(io) { mutex.withLock { readAll()[name.name] } }
+
+    suspend fun set(name: SecretName, value: String?) = withContext(io) {
+        mutex.withLock {
+            val all = readAll().toMutableMap()
+            if (value.isNullOrBlank()) all.remove(name.name) else all[name.name] = value.trim()
+            persist(all)
+        }
+    }
+
+    /** Loads presence at startup. */
+    suspend fun refresh() = withContext(io) { mutex.withLock { publish(readAll()) } }
+
+    private fun persist(all: Map<String, String>) {
+        file.parentFile?.mkdirs()
+        val bytes = json.encodeToString(serializer, all).encodeToByteArray()
+        val tmp = File(file.parentFile, file.name + ".tmp")
+        tmp.writeBytes(aead.encrypt(bytes, ASSOCIATED_DATA))
+        if (!tmp.renameTo(file)) {
+            file.delete()
+            tmp.renameTo(file)
+        }
+        publish(all)
+    }
+
+    private fun publish(all: Map<String, String>) {
+        _present.value = all.keys.mapNotNull { key -> SecretName.entries.firstOrNull { it.name == key } }.toSet()
+    }
+
+    private fun readAll(): Map<String, String> {
+        if (!file.exists()) return emptyMap()
+        return try {
+            json.decodeFromString(serializer, aead.decrypt(file.readBytes(), ASSOCIATED_DATA).decodeToString())
+        } catch (_: java.security.GeneralSecurityException) {
+            // Keyset lost (e.g. restored onto a new phone): the old file can't be read. Start clean, but keep
+            // the file aside rather than deleting it, in case the Keystore only hiccupped.
+            file.renameTo(File(file.parentFile, file.name + ".unreadable"))
+            emptyMap()
+        }
+    }
+
+    companion object {
+        private val ASSOCIATED_DATA = "forkbook-secrets-v1".encodeToByteArray()
+        private const val KEYSET_NAME = "forkbook_secrets_keyset"
+
+        /** Must match the exclusion in data_extraction_rules.xml / backup_rules.xml. */
+        const val KEYSET_PREFS = "secrets"
+        private const val MASTER_KEY_URI = "android-keystore://forkbook_secrets_master"
+
+        fun androidAead(context: Context): Aead {
+            AeadConfig.register()
+            return AndroidKeysetManager.Builder()
+                .withSharedPref(context, KEYSET_NAME, KEYSET_PREFS)
+                .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
+                .withMasterKeyUri(MASTER_KEY_URI)
+                .build()
+                .keysetHandle
+                .getPrimitive(RegistryConfiguration.get(), Aead::class.java)
+        }
+
+        /** Must match the `secrets/` exclusion in the backup rules. */
+        fun secretsFile(context: Context) = File(File(context.filesDir, "secrets"), "store.bin")
+    }
+}

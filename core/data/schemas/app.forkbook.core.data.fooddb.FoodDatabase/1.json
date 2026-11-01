@@ -1,0 +1,302 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "8d27f2b7525206a7d2988fd2413281be",
+    "entities": [
+      {
+        "tableName": "food",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`fdcId` INTEGER NOT NULL, `name` TEXT NOT NULL, `dataType` TEXT NOT NULL, `category` TEXT, `ENERGY_KCAL` REAL, `PROTEIN_G` REAL, `CARBS_G` REAL, `FAT_G` REAL, `SAT_FAT_G` REAL, `TRANS_FAT_G` REAL, `MONO_FAT_G` REAL, `POLY_FAT_G` REAL, `CHOLESTEROL_MG` REAL, `FIBER_G` REAL, `SUGARS_G` REAL, `ADDED_SUGARS_G` REAL, `SODIUM_MG` REAL, `POTASSIUM_MG` REAL, `CALCIUM_MG` REAL, `IRON_MG` REAL, `MAGNESIUM_MG` REAL, `VITAMIN_A_UG` REAL, `VITAMIN_C_MG` REAL, `VITAMIN_D_UG` REAL, `VITAMIN_B12_UG` REAL, `CAFFEINE_MG` REAL, `ALCOHOL_G` REAL, `WATER_G` REAL, PRIMARY KEY(`fdcId`))",
+        "fields": [
+          {
+            "fieldPath": "fdcId",
+            "columnName": "fdcId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "dataType",
+            "columnName": "dataType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "category",
+            "columnName": "category",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "energyKcal",
+            "columnName": "ENERGY_KCAL",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "proteinG",
+            "columnName": "PROTEIN_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "carbsG",
+            "columnName": "CARBS_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fatG",
+            "columnName": "FAT_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "satFatG",
+            "columnName": "SAT_FAT_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "transFatG",
+            "columnName": "TRANS_FAT_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "monoFatG",
+            "columnName": "MONO_FAT_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "polyFatG",
+            "columnName": "POLY_FAT_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "cholesterolMg",
+            "columnName": "CHOLESTEROL_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fiberG",
+            "columnName": "FIBER_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sugarsG",
+            "columnName": "SUGARS_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "addedSugarsG",
+            "columnName": "ADDED_SUGARS_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "sodiumMg",
+            "columnName": "SODIUM_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "potassiumMg",
+            "columnName": "POTASSIUM_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "calciumMg",
+            "columnName": "CALCIUM_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "ironMg",
+            "columnName": "IRON_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "magnesiumMg",
+            "columnName": "MAGNESIUM_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "vitaminAUg",
+            "columnName": "VITAMIN_A_UG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "vitaminCMg",
+            "columnName": "VITAMIN_C_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "vitaminDUg",
+            "columnName": "VITAMIN_D_UG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "vitaminB12Ug",
+            "columnName": "VITAMIN_B12_UG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "caffeineMg",
+            "columnName": "CAFFEINE_MG",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "alcoholG",
+            "columnName": "ALCOHOL_G",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "waterG",
+            "columnName": "WATER_G",
+            "affinity": "REAL"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "fdcId"
+          ]
+        }
+      },
+      {
+        "tableName": "food_fts",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`name` TEXT NOT NULL, tokenize=porter, content=`food`)",
+        "fields": [
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": []
+        },
+        "ftsVersion": "FTS4",
+        "ftsOptions": {
+          "tokenizer": "porter",
+          "tokenizerArgs": [],
+          "contentTable": "food",
+          "languageIdColumnName": "",
+          "matchInfo": "FTS4",
+          "notIndexedColumns": [],
+          "prefixSizes": [],
+          "preferredOrder": "ASC"
+        },
+        "contentSyncTriggers": [
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_food_fts_BEFORE_UPDATE BEFORE UPDATE ON `food` BEGIN DELETE FROM `food_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_food_fts_BEFORE_DELETE BEFORE DELETE ON `food` BEGIN DELETE FROM `food_fts` WHERE `docid`=OLD.`rowid`; END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_food_fts_AFTER_UPDATE AFTER UPDATE ON `food` BEGIN INSERT INTO `food_fts`(`docid`, `name`) VALUES (NEW.`rowid`, NEW.`name`); END",
+          "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_food_fts_AFTER_INSERT AFTER INSERT ON `food` BEGIN INSERT INTO `food_fts`(`docid`, `name`) VALUES (NEW.`rowid`, NEW.`name`); END"
+        ]
+      },
+      {
+        "tableName": "portion",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `fdcId` INTEGER NOT NULL, `amount` REAL NOT NULL, `label` TEXT NOT NULL, `grams` REAL NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdcId",
+            "columnName": "fdcId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "amount",
+            "columnName": "amount",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "label",
+            "columnName": "label",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "grams",
+            "columnName": "grams",
+            "affinity": "REAL",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_portion_fdcId",
+            "unique": false,
+            "columnNames": [
+              "fdcId"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_portion_fdcId` ON `${TABLE_NAME}` (`fdcId`)"
+          }
+        ]
+      },
+      {
+        "tableName": "synonym",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`alias` TEXT NOT NULL, `fdcId` INTEGER NOT NULL, PRIMARY KEY(`alias`))",
+        "fields": [
+          {
+            "fieldPath": "alias",
+            "columnName": "alias",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fdcId",
+            "columnName": "fdcId",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "alias"
+          ]
+        }
+      },
+      {
+        "tableName": "info",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "value",
+            "columnName": "value",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '8d27f2b7525206a7d2988fd2413281be')"
+    ]
+  }
+}

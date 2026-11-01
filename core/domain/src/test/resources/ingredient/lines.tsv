@@ -1,0 +1,440 @@
+# Ingredient lines in the styles real recipes use (sites, cookbooks, captions), with what the parser must read.
+# Columns, tab-separated: line | quantity | quantityMax | unit | size | name | statedGrams | statedMl | flags
+# "-" means null. flags: nc = not counted, opt = optional, alt:<text> = the "or" alternative.
+# --- plain amounts and US units
+2 cups all-purpose flour	2	-	CUP	-	all-purpose flour	-	-	-
+1 cup sugar	1	-	CUP	-	sugar	-	-	-
+1/2 cup milk	0.5	-	CUP	-	milk	-	-	-
+3/4 cup packed brown sugar	0.75	-	CUP	-	brown sugar	-	-	-
+1 1/2 cups whole milk	1.5	-	CUP	-	whole milk	-	-	-
+1½ cups chicken broth	1.5	-	CUP	-	chicken broth	-	-	-
+1 ½ cups water	1.5	-	CUP	-	water	-	-	-
+½ cup unsalted butter, melted	0.5	-	CUP	-	unsalted butter	-	-	-
+¼ cup olive oil	0.25	-	CUP	-	olive oil	-	-	-
+⅓ cup honey	0.3333	-	CUP	-	honey	-	-	-
+⅔ cup heavy cream	0.6667	-	CUP	-	heavy cream	-	-	-
+¾ cup grated Parmesan cheese	0.75	-	CUP	-	Parmesan cheese	-	-	-
+⅛ teaspoon cayenne pepper	0.125	-	TEASPOON	-	cayenne pepper	-	-	-
+1-1/2 cups shredded cheddar cheese	1.5	-	CUP	-	cheddar cheese	-	-	-
+2 1/4 teaspoons active dry yeast	2.25	-	TEASPOON	-	active dry yeast	-	-	-
+1 tablespoon olive oil	1	-	TABLESPOON	-	olive oil	-	-	-
+2 tablespoons soy sauce	2	-	TABLESPOON	-	soy sauce	-	-	-
+1 Tbsp. butter	1	-	TABLESPOON	-	butter	-	-	-
+2 Tbsp lemon juice	2	-	TABLESPOON	-	lemon juice	-	-	-
+3 tbsp. maple syrup	3	-	TABLESPOON	-	maple syrup	-	-	-
+1 tbs honey	1	-	TABLESPOON	-	honey	-	-	-
+2 tbls vegetable oil	2	-	TABLESPOON	-	vegetable oil	-	-	-
+1 T butter	1	-	TABLESPOON	-	butter	-	-	-
+1 t vanilla extract	1	-	TEASPOON	-	vanilla extract	-	-	-
+2 T. sugar	2	-	TABLESPOON	-	sugar	-	-	-
+1 teaspoon baking soda	1	-	TEASPOON	-	baking soda	-	-	-
+1 tsp baking powder	1	-	TEASPOON	-	baking powder	-	-	-
+1/2 tsp. salt	0.5	-	TEASPOON	-	salt	-	-	-
+1/4 teaspoon ground cinnamon	0.25	-	TEASPOON	-	ground cinnamon	-	-	-
+2 tsp ground cumin	2	-	TEASPOON	-	ground cumin	-	-	-
+1 c. milk	1	-	CUP	-	milk	-	-	-
+2 c flour	2	-	CUP	-	flour	-	-	-
+8 ounces cream cheese, softened	8	-	OUNCE	-	cream cheese	-	-	-
+8 oz. spaghetti	8	-	OUNCE	-	spaghetti	-	-	-
+4 oz feta cheese, crumbled	4	-	OUNCE	-	feta cheese	-	-	-
+1 pound ground beef	1	-	POUND	-	ground beef	-	-	-
+2 lbs chicken thighs	2	-	POUND	-	chicken thighs	-	-	-
+1 lb. Italian sausage, casings removed	1	-	POUND	-	Italian sausage	-	-	-
+1.5 lb pork tenderloin	1.5	-	POUND	-	pork tenderloin	-	-	-
+1 1/2 pounds boneless skinless chicken breasts	1.5	-	POUND	-	boneless skinless chicken breasts	-	-	-
+12 fl oz beer	12	-	FLUID_OUNCE	-	beer	-	-	-
+8 fl. oz. coconut milk	8	-	FLUID_OUNCE	-	coconut milk	-	-	-
+4 fluid ounces orange juice	4	-	FLUID_OUNCE	-	orange juice	-	-	-
+1 pint heavy cream	1	-	PINT	-	heavy cream	-	-	-
+1 quart chicken stock	1	-	QUART	-	chicken stock	-	-	-
+2 qt water	2	-	QUART	-	water	-	-	-
+1 gallon whole milk	1	-	GALLON	-	whole milk	-	-	-
+# --- metric
+200 g plain flour	200	-	GRAM	-	plain flour	-	-	-
+200g caster sugar	200	-	GRAM	-	caster sugar	-	-	-
+250 grams butter	250	-	GRAM	-	butter	-	-	-
+500g beef mince	500	-	GRAM	-	beef mince	-	-	-
+1 kg potatoes, peeled	1	-	KILOGRAM	-	potatoes	-	-	-
+1.2kg whole chicken	1.2	-	KILOGRAM	-	whole chicken	-	-	-
+1,5 kg tomatoes	1.5	-	KILOGRAM	-	tomatoes	-	-	-
+100 ml double cream	100	-	MILLILITER	-	double cream	-	-	-
+250ml milk	250	-	MILLILITER	-	milk	-	-	-
+1 litre vegetable stock	1	-	LITER	-	vegetable stock	-	-	-
+1 L water	1	-	LITER	-	water	-	-	-
+1.5 liters chicken broth	1.5	-	LITER	-	chicken broth	-	-	-
+2 dl cream	2	-	DECILITER	-	cream	-	-	-
+5 cl rum	5	-	CENTILITER	-	rum	-	-	-
+50 gr dark chocolate	50	-	GRAM	-	dark chocolate	-	-	-
+15 ml soy sauce	15	-	MILLILITER	-	soy sauce	-	-	-
+1 kilo onions	1	-	KILOGRAM	-	onions	-	-	-
+500 mg vitamin C powder	500	-	MILLIGRAM	-	vitamin C powder	-	-	-
+1,000 g flour	1000	-	GRAM	-	flour	-	-	-
+2 x 400g cans chopped tomatoes	2	-	CAN	-	tomatoes	800	-	-
+2 x 400 g tins chickpeas, drained	2	-	CAN	-	chickpeas	800	-	-
+200g/7oz plain flour	200	-	GRAM	-	plain flour	-	-	-
+100g/3½oz butter, softened	100	-	GRAM	-	butter	-	-	-
+300ml/10fl oz double cream	300	-	MILLILITER	-	double cream	-	-	-
+# --- dual units in parentheses
+2 cups (250 g) all-purpose flour, sifted	2	-	CUP	-	all-purpose flour	250	-	-
+1 cup (200g) granulated sugar	1	-	CUP	-	granulated sugar	200	-	-
+1/2 cup (113 grams) unsalted butter	0.5	-	CUP	-	unsalted butter	113	-	-
+1 cup (240 ml) milk	1	-	CUP	-	milk	-	-	-
+3/4 cup (90 g) powdered sugar	0.75	-	CUP	-	powdered sugar	90	-	-
+1 cup (2 sticks) butter, softened	1	-	CUP	-	butter	-	-	-
+1 lb (450g) ground beef	1	-	POUND	-	ground beef	-	-	-
+2 tablespoons (30 ml) olive oil	2	-	TABLESPOON	-	olive oil	-	-	-
+1 tablespoon (15g) cornstarch	1	-	TABLESPOON	-	cornstarch	15	-	-
+4 cups (1 liter) chicken stock	4	-	CUP	-	chicken stock	-	-	-
+2 1/2 cups [315 g] bread flour	2.5	-	CUP	-	bread flour	315	-	-
+# --- cans, packages, containers
+1 (14.5 oz) can diced tomatoes	1	-	CAN	-	tomatoes	411.07	-	-
+1 (15-ounce) can black beans, drained and rinsed	1	-	CAN	-	black beans	425.24	-	-
+2 (14.5-ounce) cans fire-roasted tomatoes	2	-	CAN	-	fire-roasted tomatoes	822.14	-	-
+1 (28 oz.) can crushed tomatoes	1	-	CAN	-	crushed tomatoes	793.79	-	-
+1 can (14 oz) coconut milk	1	-	CAN	-	coconut milk	396.89	-	-
+1 can (400 ml) coconut milk	1	-	CAN	-	coconut milk	-	400	-
+1 15-oz can chickpeas	1	-	CAN	-	chickpeas	425.24	-	-
+1 15 oz can pumpkin puree	1	-	CAN	-	pumpkin puree	425.24	-	-
+one 28-ounce can whole peeled tomatoes	1	-	CAN	-	whole peeled tomatoes	793.79	-	-
+1 large (28-ounce) can tomatoes	1	-	CAN	large	tomatoes	793.79	-	-
+2 cans kidney beans	2	-	CAN	-	kidney beans	-	-	-
+1 can tuna, drained	1	-	CAN	-	tuna	-	-	-
+1 tin anchovies	1	-	CAN	-	anchovies	-	-	-
+1 (8 oz) package cream cheese, softened	1	-	PACKAGE	-	cream cheese	226.8	-	-
+1 package (16 ounces) spaghetti	1	-	PACKAGE	-	spaghetti	453.59	-	-
+1 (16 oz) box penne pasta	1	-	PACKAGE	-	penne pasta	453.59	-	-
+1 packet dry yeast	1	-	PACKAGE	-	dry yeast	-	-	-
+1 envelope unflavored gelatin	1	-	PACKAGE	-	unflavored gelatin	-	-	-
+1 (10 oz) bag frozen spinach, thawed	1	-	PACKAGE	-	frozen spinach	283.5	-	-
+1 jar (24 oz) marinara sauce	1	-	JAR	-	marinara sauce	680.39	-	-
+1 bottle red wine	1	-	BOTTLE	-	red wine	-	-	-
+1 block firm tofu	1	-	PACKAGE	-	firm tofu	-	-	-
+1 carton (32 oz) chicken broth	1	-	PACKAGE	-	chicken broth	907.18	-	-
+# --- counted items and sizes
+2 eggs	2	-	-	-	eggs	-	-	-
+3 large eggs	3	-	-	large	eggs	-	-	-
+1 large egg, beaten	1	-	-	large	egg	-	-	-
+2 large egg yolks	2	-	-	large	egg yolks	-	-	-
+4 egg whites	4	-	-	-	egg whites	-	-	-
+1 medium onion, diced	1	-	-	medium	onion	-	-	-
+1 large onion, finely chopped	1	-	-	large	onion	-	-	-
+2 small onions, thinly sliced	2	-	-	small	onions	-	-	-
+1 yellow onion, chopped	1	-	-	-	yellow onion	-	-	-
+1 red onion, thinly sliced	1	-	-	-	red onion	-	-	-
+3 carrots, peeled and diced	3	-	-	-	carrots	-	-	-
+2 medium carrots	2	-	-	medium	carrots	-	-	-
+1 extra-large egg	1	-	-	extra-large	egg	-	-	-
+1 extra large egg	1	-	-	extra-large	egg	-	-	-
+2 jumbo eggs	2	-	-	jumbo	eggs	-	-	-
+1 big potato	1	-	-	large	potato	-	-	-
+4 medium potatoes, cubed	4	-	-	medium	potatoes	-	-	-
+2 ripe bananas, mashed	2	-	-	-	ripe bananas	-	-	-
+3 very ripe bananas	3	-	-	-	very ripe bananas	-	-	-
+1 avocado	1	-	-	-	avocado	-	-	-
+1 lemon	1	-	-	-	lemon	-	-	-
+2 limes	2	-	-	-	limes	-	-	-
+1 green bell pepper, seeded and diced	1	-	-	-	green bell pepper	-	-	-
+2 red bell peppers	2	-	-	-	red bell peppers	-	-	-
+1 jalapeño, seeded and minced	1	-	-	-	jalapeño	-	-	-
+6 Roma tomatoes	6	-	-	-	Roma tomatoes	-	-	-
+1 cucumber	1	-	-	-	cucumber	-	-	-
+2 zucchini	2	-	-	-	zucchini	-	-	-
+1 whole chicken	1	-	-	-	whole chicken	-	-	-
+4 boneless skinless chicken breasts	4	-	-	-	boneless skinless chicken breasts	-	-	-
+6 bone-in, skin-on chicken thighs	6	-	-	-	bone-in skin-on chicken thighs	-	-	-
+8 chicken drumsticks	8	-	-	-	chicken drumsticks	-	-	-
+1 dozen eggs	12	-	-	-	eggs	-	-	-
+a dozen eggs	12	-	-	-	eggs	-	-	-
+2 dozen cookies	24	-	-	-	cookies	-	-	-
+an onion, chopped	1	-	-	-	onion	-	-	-
+a large onion	1	-	-	large	onion	-	-	-
+one egg	1	-	-	-	egg	-	-	-
+two cloves garlic	2	-	CLOVE	-	garlic	-	-	-
+three carrots	3	-	-	-	carrots	-	-	-
+half an onion, diced	0.5	-	-	-	onion	-	-	-
+half a lemon	0.5	-	-	-	lemon	-	-	-
+a couple of bay leaves	2	-	-	-	bay leaves	-	-	-
+a few sprigs thyme	3	-	SPRIG	-	thyme	-	-	-
+½ onion	0.5	-	-	-	onion	-	-	-
+1/2 red onion, minced	0.5	-	-	-	red onion	-	-	-
+# --- pieces with a unit word
+3 cloves garlic, minced	3	-	CLOVE	-	garlic	-	-	-
+4 garlic cloves, minced	4	-	-	-	garlic cloves	-	-	-
+2 cloves of garlic	2	-	CLOVE	-	garlic	-	-	-
+1 clove garlic, crushed	1	-	CLOVE	-	garlic	-	-	-
+6 slices bacon	6	-	SLICE	-	bacon	-	-	-
+4 slices of bread	4	-	SLICE	-	bread	-	-	-
+8 strips bacon, chopped	8	-	STRIP	-	bacon	-	-	-
+4 rashers streaky bacon	4	-	SLICE	-	streaky bacon	-	-	-
+2 stalks celery, chopped	2	-	STALK	-	celery	-	-	-
+2 ribs celery, diced	2	-	STALK	-	celery	-	-	-
+1 bunch cilantro, chopped	1	-	BUNCH	-	cilantro	-	-	-
+1 bunch green onions, sliced	1	-	BUNCH	-	green onions	-	-	-
+2 sprigs fresh rosemary	2	-	SPRIG	-	fresh rosemary	-	-	-
+4 sprigs thyme	4	-	SPRIG	-	thyme	-	-	-
+1 handful basil leaves	1	-	HANDFUL	-	basil leaves	-	-	-
+a handful of spinach	1	-	HANDFUL	-	spinach	-	-	-
+1 head garlic	1	-	HEAD	-	garlic	-	-	-
+1 head cauliflower, cut into florets	1	-	HEAD	-	cauliflower	-	-	-
+1 head romaine lettuce	1	-	HEAD	-	romaine lettuce	-	-	-
+2 bay leaves	2	-	-	-	bay leaves	-	-	-
+10 basil leaves	10	-	-	-	basil leaves	-	-	-
+6 leaves fresh sage	6	-	LEAF	-	fresh sage	-	-	-
+2 salmon fillets	2	-	-	-	salmon fillets	-	-	-
+4 fillets cod	4	-	FILLET	-	cod	-	-	-
+1 stick butter	1	-	STICK	-	butter	-	-	-
+2 sticks unsalted butter, softened	2	-	STICK	-	unsalted butter	-	-	-
+1 cinnamon stick	1	-	-	-	cinnamon stick	-	-	-
+1 (2-inch) piece ginger, peeled	1	-	PIECE	-	ginger	-	-	-
+1 piece of ginger	1	-	PIECE	-	ginger	-	-	-
+2 cubes chicken bouillon	2	-	CUBE	-	chicken bouillon	-	-	-
+1 sheet puff pastry, thawed	1	-	SHEET	-	puff pastry	-	-	-
+2 sheets nori	2	-	SHEET	-	nori	-	-	-
+# --- ranges
+2-3 cloves garlic	2	3	CLOVE	-	garlic	-	-	-
+2 - 3 tablespoons water	2	3	TABLESPOON	-	water	-	-	-
+1 to 2 teaspoons chili flakes	1	2	TEASPOON	-	chili flakes	-	-	-
+1-2 tbsp sriracha	1	2	TABLESPOON	-	sriracha	-	-	-
+3–4 cups chicken broth	3	4	CUP	-	chicken broth	-	-	-
+2 or 3 carrots	2	3	-	-	carrots	-	-	-
+1/2-3/4 cup milk	0.5	0.75	CUP	-	milk	-	-	-
+½–¾ cup buttermilk	0.5	0.75	CUP	-	buttermilk	-	-	-
+8 to 10 ounces spaghetti	8	10	OUNCE	-	spaghetti	-	-	-
+3-4 lb chicken	3	4	POUND	-	chicken	-	-	-
+1 1/2 - 2 cups flour	1.5	2	CUP	-	flour	-	-	-
+4-6 boneless chicken thighs	4	6	-	-	boneless chicken thighs	-	-	-
+5-6 medium potatoes	5	6	-	medium	potatoes	-	-	-
+1-1.5 kg beef chuck	1	1.5	KILOGRAM	-	beef chuck	-	-	-
+# --- combined amounts
+1 cup plus 2 tablespoons flour	1.125	-	CUP	-	flour	-	-	-
+1 cup + 2 tbsp sugar	1.125	-	CUP	-	sugar	-	-	-
+2 tablespoons plus 1 teaspoon olive oil	2.3333	-	TABLESPOON	-	olive oil	-	-	-
+1 lb 4 oz pork shoulder	1.25	-	POUND	-	pork shoulder	-	-	-
+2 lbs 8 oz potatoes	2.5	-	POUND	-	potatoes	-	-	-
+# --- spoon modifiers
+1 heaping tablespoon peanut butter	1	-	TABLESPOON	-	peanut butter	-	-	-
+1 level teaspoon salt	1	-	TEASPOON	-	salt	-	-	-
+1 scant cup sugar	1	-	CUP	-	sugar	-	-	-
+1 rounded tsp baking powder	1	-	TEASPOON	-	baking powder	-	-	-
+1 generous cup cheese	1	-	CUP	-	cheese	-	-	-
+1 packed cup brown sugar	1	-	CUP	-	brown sugar	-	-	-
+# --- juice and zest
+juice of 1 lemon	1	-	-	-	lemon juice	-	-	-
+Juice of 2 limes	2	-	-	-	limes juice	-	-	-
+zest of 1 orange	1	-	-	-	orange zest	-	-	-
+juice of half a lemon	0.5	-	-	-	lemon juice	-	-	-
+zest and juice of 1 lemon	1	-	-	-	lemon zest and juice	-	-	-
+# --- preparation
+1 onion, finely chopped	1	-	-	-	onion	-	-	prep:finely chopped
+1 cup finely chopped onion	1	-	CUP	-	onion	-	-	prep:finely chopped
+2 cups chopped fresh spinach	2	-	CUP	-	fresh spinach	-	-	prep:chopped
+1/2 cup freshly grated Parmesan	0.5	-	CUP	-	Parmesan	-	-	prep:freshly grated
+1 tsp freshly ground black pepper	1	-	TEASPOON	-	black pepper	-	-	prep:freshly ground
+1 lb ground beef	1	-	POUND	-	ground beef	-	-	-
+1 tsp ground ginger	1	-	TEASPOON	-	ground ginger	-	-	-
+1/4 cup melted butter	0.25	-	CUP	-	butter	-	-	prep:melted
+2 cups shredded mozzarella	2	-	CUP	-	mozzarella	-	-	prep:shredded
+1 cup sifted cake flour	1	-	CUP	-	cake flour	-	-	prep:sifted
+1 cup diced tomatoes	1	-	CUP	-	tomatoes	-	-	-
+2 cups cooked rice	2	-	CUP	-	cooked rice	-	-	-
+1 cup crushed tomatoes	1	-	CUP	-	crushed tomatoes	-	-	-
+1 tsp crushed red pepper flakes	1	-	TEASPOON	-	crushed red pepper flakes	-	-	-
+3 tbsp toasted sesame oil	3	-	TABLESPOON	-	sesame oil	-	-	-
+1 cup roughly chopped walnuts	1	-	CUP	-	walnuts	-	-	-
+2 cups thinly sliced cabbage	2	-	CUP	-	cabbage	-	-	-
+1 cup cold water	1	-	CUP	-	cold water	-	-	-
+1 cup butter, at room temperature	1	-	CUP	-	butter	-	-	-
+2 eggs, room temperature	2	-	-	-	eggs	-	-	-
+1 cup sugar, divided	1	-	CUP	-	sugar	-	-	-
+1 cup chicken broth, or more as needed	1	-	CUP	-	chicken broth	-	-	-
+# --- to taste, pinches, garnish (not counted)
+salt to taste	-	-	-	-	salt	-	-	nc
+Salt and pepper, to taste	-	-	-	-	Salt and pepper	-	-	nc
+Salt and freshly ground black pepper	-	-	-	-	Salt and freshly ground black pepper	-	-	nc
+salt	-	-	-	-	salt	-	-	nc
+Kosher salt	-	-	-	-	Kosher salt	-	-	nc
+freshly ground black pepper	-	-	-	-	black pepper	-	-	nc
+pepper, to taste	-	-	-	-	pepper	-	-	nc
+a pinch of salt	1	-	PINCH	-	salt	-	-	nc
+pinch of nutmeg	-	-	PINCH	-	nutmeg	-	-	nc
+1 pinch cayenne	1	-	PINCH	-	cayenne	-	-	nc
+2 pinches red pepper flakes	2	-	PINCH	-	red pepper flakes	-	-	nc
+a dash of hot sauce	1	-	DASH	-	hot sauce	-	-	nc
+1 dash Worcestershire sauce	1	-	DASH	-	Worcestershire sauce	-	-	nc
+a splash of milk	1	-	DASH	-	milk	-	-	nc
+a drizzle of olive oil	1	-	DASH	-	olive oil	-	-	nc
+2 drops vanilla extract	2	-	DROP	-	vanilla extract	-	-	nc
+chopped parsley, for garnish	-	-	-	-	parsley	-	-	nc
+fresh cilantro, for serving	-	-	-	-	fresh cilantro	-	-	nc
+lime wedges, to serve	-	-	-	-	lime wedges	-	-	nc
+sesame seeds, for garnish	-	-	-	-	sesame seeds	-	-	nc
+2 tbsp chopped parsley, for garnish	2	-	TABLESPOON	-	parsley	-	-	-
+1 tbsp sesame seeds, to garnish	1	-	TABLESPOON	-	sesame seeds	-	-	-
+vegetable oil, for frying	-	-	-	-	vegetable oil	-	-	nc
+4 cups vegetable oil, for frying	4	-	CUP	-	vegetable oil	-	-	nc
+oil for deep-frying	-	-	-	-	oil	-	-	nc
+butter, for greasing	-	-	-	-	butter	-	-	nc
+flour, for dusting	-	-	-	-	flour	-	-	nc
+2 cups flour, plus more for dusting	2	-	CUP	-	flour	-	-	-
+1 tbsp olive oil, plus extra for brushing	1	-	TABLESPOON	-	olive oil	-	-	-
+cooking spray	-	-	-	-	cooking spray	-	-	nc
+nonstick cooking spray	-	-	-	-	nonstick cooking spray	-	-	nc
+ice cubes	-	-	-	-	ice cubes	-	-	nc
+water, as needed	-	-	-	-	water	-	-	nc
+water	-	-	-	-	water	-	-	nc
+more milk if needed	-	-	-	-	more milk	-	-	nc
+sugar, to taste	-	-	-	-	sugar	-	-	nc
+lemon juice to taste	-	-	-	-	lemon juice	-	-	nc
+hot sauce, as desired	-	-	-	-	hot sauce	-	-	nc
+1/2 tsp salt, or to taste	0.5	-	TEASPOON	-	salt	-	-	-
+1 tsp sugar (or to taste)	1	-	TEASPOON	-	sugar	-	-	-
+# --- optional
+1/4 cup chopped walnuts (optional)	0.25	-	CUP	-	walnuts	-	-	nc,opt
+1 tsp red pepper flakes, optional	1	-	TEASPOON	-	red pepper flakes	-	-	nc,opt
+optional: 1/2 cup raisins	0.5	-	CUP	-	raisins	-	-	nc,opt
+1 cup chocolate chips (optional)	1	-	CUP	-	chocolate chips	-	-	nc,opt
+2 tbsp capers, optional	2	-	TABLESPOON	-	capers	-	-	nc,opt
+# --- alternatives
+1 cup milk or cream	1	-	CUP	-	milk	-	-	alt:cream
+2 tbsp butter or margarine	2	-	TABLESPOON	-	butter	-	-	alt:margarine
+1 cup chicken or vegetable broth	1	-	CUP	-	chicken broth	-	-	alt:vegetable broth
+1 lb shrimp or scallops, peeled	1	-	POUND	-	shrimp	-	-	alt:scallops
+2 tbsp honey or maple syrup	2	-	TABLESPOON	-	honey	-	-	alt:maple syrup
+1 cup buttermilk (or 1 cup milk plus 1 tbsp lemon juice)	1	-	CUP	-	buttermilk	-	-	-
+1 tsp dried thyme or 1 tbsp fresh	1	-	TEASPOON	-	dried thyme	-	-	alt:1 tbsp fresh
+# --- bullets, odd spacing, symbols
+• 2 cups flour	2	-	CUP	-	flour	-	-	-
+▢ 1 tablespoon olive oil	1	-	TABLESPOON	-	olive oil	-	-	-
+- 3 eggs	3	-	-	-	eggs	-	-	-
+* 1 cup sugar	1	-	CUP	-	sugar	-	-	-
+  2   cups   rice  	2	-	CUP	-	rice	-	-	-
+2 cups rice	2	-	CUP	-	rice	-	-	-
+1 1⁄2 cups oats	1.5	-	CUP	-	oats	-	-	-
+2 tbsp. + 1 tsp. vinegar	2.3333	-	TABLESPOON	-	vinegar	-	-	-
+1 cup 2% milk	1	-	CUP	-	2% milk	-	-	-
+2% milk	-	-	-	-	2% milk	-	-	-
+1 cup 1% milk	1	-	CUP	-	1% milk	-	-	-
+3 cups 00 flour	3	-	CUP	-	00 flour	-	-	-
+# --- longer real-style lines
+2 cups (480ml) low-sodium chicken broth	2	-	CUP	-	low-sodium chicken broth	-	-	-
+1 lb (454g) boneless, skinless chicken breasts, cut into 1-inch pieces	1	-	POUND	-	boneless skinless chicken breasts	-	-	-
+1 tablespoon (15ml) fish sauce	1	-	TABLESPOON	-	fish sauce	-	-	-
+3 tablespoons (45g) unsalted butter, cut into cubes	3	-	TABLESPOON	-	unsalted butter	45	-	-
+1 teaspoon (5g) Diamond Crystal kosher salt	1	-	TEASPOON	-	Diamond Crystal kosher salt	5	-	-
+1 cup (about 4 ounces) shredded Gruyère	1	-	CUP	-	Gruyère	113.4	-	-
+2 medium yellow onions (about 1 pound), thinly sliced	2	-	-	medium	yellow onions	453.59	-	-
+1 small head garlic	1	-	HEAD	small	garlic	-	-	-
+4 large russet potatoes (about 3 pounds), peeled	4	-	-	large	russet potatoes	1360.78	-	-
+6 ounces (170g) bittersweet chocolate, finely chopped	6	-	OUNCE	-	bittersweet chocolate	-	-	-
+1 3/4 cups (220g) all-purpose flour, spooned and leveled	1.75	-	CUP	-	all-purpose flour	220	-	-
+1/2 cup (1 stick; 113g) unsalted butter, softened	0.5	-	CUP	-	unsalted butter	113	-	-
+2 cups (500ml) whole milk, warmed	2	-	CUP	-	whole milk	-	-	-
+1 tablespoon extra-virgin olive oil	1	-	TABLESPOON	-	extra-virgin olive oil	-	-	-
+2 teaspoons Dijon mustard	2	-	TEASPOON	-	Dijon mustard	-	-	-
+1/3 cup mayonnaise	0.3333	-	CUP	-	mayonnaise	-	-	-
+1 tablespoon Worcestershire sauce	1	-	TABLESPOON	-	Worcestershire sauce	-	-	-
+2 teaspoons smoked paprika	2	-	TEASPOON	-	smoked paprika	-	-	-
+1 teaspoon garlic powder	1	-	TEASPOON	-	garlic powder	-	-	-
+1/2 teaspoon onion powder	0.5	-	TEASPOON	-	onion powder	-	-	-
+1 cup panko breadcrumbs	1	-	CUP	-	panko breadcrumbs	-	-	-
+1/2 cup sour cream	0.5	-	CUP	-	sour cream	-	-	-
+1 cup plain Greek yogurt	1	-	CUP	-	plain Greek yogurt	-	-	-
+2 cups baby spinach	2	-	CUP	-	baby spinach	-	-	-
+1 cup frozen peas, thawed	1	-	CUP	-	frozen peas	-	-	-
+1 cup long-grain white rice, rinsed	1	-	CUP	-	long-grain white rice	-	-	-
+8 oz cremini mushrooms, sliced	8	-	OUNCE	-	cremini mushrooms	-	-	-
+1 lb asparagus, trimmed	1	-	POUND	-	asparagus	-	-	-
+2 lbs Yukon Gold potatoes, quartered	2	-	POUND	-	Yukon Gold potatoes	-	-	-
+1 (3-4 lb) whole chicken	1	-	-	-	whole chicken	1587.57	-	-
+1/4 cup fresh lemon juice (from 2 lemons)	0.25	-	CUP	-	fresh lemon juice	-	-	-
+1 tbsp grated fresh ginger	1	-	TABLESPOON	-	fresh ginger	-	-	prep:grated
+2 green onions, sliced, white and green parts separated	2	-	-	-	green onions	-	-	-
+1/4 cup chopped fresh cilantro	0.25	-	CUP	-	fresh cilantro	-	-	-
+3 tablespoons rice vinegar	3	-	TABLESPOON	-	rice vinegar	-	-	-
+2 tablespoons hoisin sauce	2	-	TABLESPOON	-	hoisin sauce	-	-	-
+1 tablespoon cornstarch mixed with 2 tablespoons water	1	-	TABLESPOON	-	cornstarch mixed with 2 tablespoons water	-	-	-
+12 oz (340g) dried linguine	12	-	OUNCE	-	dried linguine	-	-	-
+1/2 cup dry white wine	0.5	-	CUP	-	dry white wine	-	-	-
+4 tablespoons (1/2 stick) butter	4	-	TABLESPOON	-	butter	-	-	-
+1/2 cup (60g) chopped pecans	0.5	-	CUP	-	pecans	60	-	-
+1 cup (100g) rolled oats	1	-	CUP	-	rolled oats	100	-	-
+1 tsp vanilla bean paste	1	-	TEASPOON	-	vanilla bean paste	-	-	-
+3 cups (360g) powdered sugar, sifted	3	-	CUP	-	powdered sugar	360	-	-
+2 teaspoons instant espresso powder	2	-	TEASPOON	-	instant espresso powder	-	-	-
+1 1/4 cups (300 ml) heavy cream, cold	1.25	-	CUP	-	heavy cream	-	-	-
+1 lb lean ground turkey	1	-	POUND	-	lean ground turkey	-	-	-
+1 (1-ounce) packet taco seasoning	1	-	PACKAGE	-	taco seasoning	28.35	-	-
+1 cup salsa	1	-	CUP	-	salsa	-	-	-
+8 small flour tortillas	8	-	-	small	flour tortillas	-	-	-
+12 corn tortillas	12	-	-	-	corn tortillas	-	-	-
+1 ripe avocado, pitted and sliced	1	-	-	-	ripe avocado	-	-	-
+2 Tbsp fresh lime juice	2	-	TABLESPOON	-	fresh lime juice	-	-	-
+1/2 cup crumbled cotija cheese	0.5	-	CUP	-	cotija cheese	-	-	prep:crumbled
+1 lb shrimp, peeled and deveined	1	-	POUND	-	shrimp	-	-	-
+2 tbsp unsalted butter, cubed and chilled	2	-	TABLESPOON	-	unsalted butter	-	-	-
+4 cups cubed day-old bread	4	-	CUP	-	day-old bread	-	-	prep:cubed
+1 cup buttermilk, shaken	1	-	CUP	-	buttermilk	-	-	-
+3 cups fresh blueberries	3	-	CUP	-	fresh blueberries	-	-	-
+1 cup halved cherry tomatoes	1	-	CUP	-	cherry tomatoes	-	-	prep:halved
+1/3 cup pine nuts, toasted	0.3333	-	CUP	-	pine nuts	-	-	-
+2 cups (8 oz) shredded sharp cheddar	2	-	CUP	-	sharp cheddar	226.8	-	-
+1/2 lb bacon, diced	0.5	-	POUND	-	bacon	-	-	-
+1 (12-oz) bottle beer	1	-	BOTTLE	-	beer	340.19	-	-
+2 cups beef stock	2	-	CUP	-	beef stock	-	-	-
+1 tablespoon tomato paste	1	-	TABLESPOON	-	tomato paste	-	-	-
+2 teaspoons fresh thyme leaves	2	-	TEASPOON	-	fresh thyme leaves	-	-	-
+1 pound egg noodles	1	-	POUND	-	egg noodles	-	-	-
+3 tablespoons all purpose flour	3	-	TABLESPOON	-	all purpose flour	-	-	-
+1 cup frozen corn	1	-	CUP	-	frozen corn	-	-	-
+2 cups cooked quinoa	2	-	CUP	-	cooked quinoa	-	-	-
+1 15oz can black beans	1	-	CAN	-	black beans	425.24	-	-
+1/4 tsp ground nutmeg	0.25	-	TEASPOON	-	ground nutmeg	-	-	-
+2 cups pumpkin puree	2	-	CUP	-	pumpkin puree	-	-	-
+1 tbsp pumpkin pie spice	1	-	TABLESPOON	-	pumpkin pie spice	-	-	-
+1 unbaked 9-inch pie crust	1	-	-	-	unbaked 9-inch pie crust	-	-	-
+1 can (12 oz) evaporated milk	1	-	CAN	-	evaporated milk	340.19	-	-
+14 oz sweetened condensed milk	14	-	OUNCE	-	sweetened condensed milk	-	-	-
+1 cup graham cracker crumbs	1	-	CUP	-	graham cracker crumbs	-	-	-
+6 tbsp butter, melted	6	-	TABLESPOON	-	butter	-	-	-
+16 oz cream cheese, at room temperature	16	-	OUNCE	-	cream cheese	-	-	-
+3 tablespoons cocoa powder	3	-	TABLESPOON	-	cocoa powder	-	-	-
+1 cup semi-sweet chocolate chips	1	-	CUP	-	semi-sweet chocolate chips	-	-	-
+1/2 cup vegetable oil	0.5	-	CUP	-	vegetable oil	-	-	-
+1 cup hot coffee	1	-	CUP	-	hot coffee	-	-	-
+2 cups mashed ripe bananas	2	-	CUP	-	ripe bananas	-	-	-
+1/2 cup chopped dates	0.5	-	CUP	-	dates	-	-	-
+1 tbsp chia seeds	1	-	TABLESPOON	-	chia seeds	-	-	-
+2 tbsp ground flaxseed	2	-	TABLESPOON	-	ground flaxseed	-	-	-
+1 scoop protein powder	1	-	-	-	scoop protein powder	-	-	-
+1 cup unsweetened almond milk	1	-	CUP	-	unsweetened almond milk	-	-	-
+1 frozen banana	1	-	-	-	frozen banana	-	-	-
+1 tbsp peanut butter	1	-	TABLESPOON	-	peanut butter	-	-	-
+5 oz baby arugula	5	-	OUNCE	-	baby arugula	-	-	-
+1/4 cup balsamic vinegar	0.25	-	CUP	-	balsamic vinegar	-	-	-
+8 oz fresh mozzarella, sliced	8	-	OUNCE	-	fresh mozzarella	-	-	-
+1 pint cherry tomatoes	1	-	PINT	-	cherry tomatoes	-	-	-
+1/2 cup fresh basil leaves, torn	0.5	-	CUP	-	fresh basil leaves	-	-	-
+2 lb beef chuck roast, cut into 2-inch cubes	2	-	POUND	-	beef chuck roast	-	-	-
+3 tbsp all-purpose flour	3	-	TABLESPOON	-	all-purpose flour	-	-	-
+2 tbsp vegetable oil	2	-	TABLESPOON	-	vegetable oil	-	-	-
+1 cup dry red wine	1	-	CUP	-	dry red wine	-	-	-
+3 cups beef broth	3	-	CUP	-	beef broth	-	-	-
+2 tsp fresh thyme	2	-	TEASPOON	-	fresh thyme	-	-	-
+4 medium carrots, cut into chunks	4	-	-	medium	carrots	-	-	-
+1 lb baby potatoes	1	-	POUND	-	baby potatoes	-	-	-
+1 cup pearl onions	1	-	CUP	-	pearl onions	-	-	-
+8 oz mushrooms, quartered	8	-	OUNCE	-	mushrooms	-	-	-
+# --- captions and loose text
+2 chicken breasts	2	-	-	-	chicken breasts	-	-	-
+1 cup rice	1	-	CUP	-	rice	-	-	-
+a bit of olive oil	-	-	-	-	olive oil	-	-	nc
+some parmesan	-	-	-	-	parmesan	-	-	nc
+1 tin of tomatoes	1	-	CAN	-	tomatoes	-	-	-
+spaghetti	-	-	-	-	spaghetti	-	-	-
+Garlic	-	-	-	-	Garlic	-	-	-
+1kg chicken wings	1	-	KILOGRAM	-	chicken wings	-	-	-
+2tbsp honey	2	-	TABLESPOON	-	honey	-	-	-
+1tsp chili flakes	1	-	TEASPOON	-	chili flakes	-	-	-
+3 tbsp gochujang	3	-	TABLESPOON	-	gochujang	-	-	-
+200 g de farinha	200	-	GRAM	-	de farinha	-	-	-
+2 eggs + 1 yolk	2	-	-	-	eggs + 1 yolk	-	-	-

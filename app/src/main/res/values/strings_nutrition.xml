@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 2: nutrition, the match picker, Library nutrition filters and Settings › Food databases.
+     Kept apart from strings.xml so phases working in parallel don't edit the same file. -->
+<resources>
+    <!-- Nutrient names: the same as Forkcast's (NUT-2). -->
+    <string name="n_energy">Energy</string>
+    <string name="n_protein">Protein</string>
+    <string name="n_carbs">Carbs</string>
+    <string name="n_fat">Fat</string>
+    <string name="n_sat_fat">Saturated fat</string>
+    <string name="n_trans_fat">Trans fat</string>
+    <string name="n_mono_fat">Monounsaturated fat</string>
+    <string name="n_poly_fat">Polyunsaturated fat</string>
+    <string name="n_cholesterol">Cholesterol</string>
+    <string name="n_fiber">Fiber</string>
+    <string name="n_sugars">Sugars</string>
+    <string name="n_added_sugars">Added sugars</string>
+    <string name="n_sodium">Sodium</string>
+    <string name="n_potassium">Potassium</string>
+    <string name="n_calcium">Calcium</string>
+    <string name="n_iron">Iron</string>
+    <string name="n_magnesium">Magnesium</string>
+    <string name="n_vitamin_a">Vitamin A</string>
+    <string name="n_vitamin_c">Vitamin C</string>
+    <string name="n_vitamin_d">Vitamin D</string>
+    <string name="n_vitamin_b12">Vitamin B12</string>
+    <string name="n_caffeine">Caffeine</string>
+    <string name="n_alcohol">Alcohol</string>
+    <string name="n_water">Water</string>
+
+    <!-- Amounts. %1$s is a number already formatted for the user's language. A thin space before the unit. -->
+    <string name="unit_kcal">%1$s\u2009kcal</string>
+    <string name="unit_g">%1$s\u2009g</string>
+    <string name="unit_mg">%1$s\u2009mg</string>
+    <string name="unit_ug">%1$s\u2009µg</string>
+    <!-- A partial value is a lower bound (NUT-5). %1$s is an amount with its unit. -->
+    <string name="nutrition_at_least">at least %1$s</string>
+    <string name="nutrition_at_least_short">≥ %1$s</string>
+    <!-- No data: never shown as 0 (NUT-5). -->
+    <string name="nutrition_unavailable">—</string>
+    <string name="nutrition_unavailable_description">No data</string>
+    <string name="nutrition_incomplete">incomplete data</string>
+    <!-- Read by TalkBack: %1$s a nutrient's name, %2$s its amount. -->
+    <string name="nutrition_spoken">%1$s: %2$s</string>
+
+    <!-- Statuses (NUT-5) -->
+    <string name="nutrition_status_calculated">Calculated</string>
+    <string name="nutrition_status_partial">Partial</string>
+    <string name="nutrition_status_stated">Stated by source</string>
+    <string name="nutrition_status_unavailable">No data yet</string>
+
+    <!-- Nutrition panel (NUT-6, NUT-7) -->
+    <string name="nutrition_title">Nutrition</string>
+    <string name="nutrition_basis_serving">Per serving</string>
+    <string name="nutrition_basis_recipe">Whole recipe</string>
+    <string name="nutrition_basis_100g">Per 100 g</string>
+    <string name="nutrition_per_100g_needs_weight">Per 100 g needs every ingredient’s weight, or the cooked weight in the editor.</string>
+    <!-- %1$d of %2$d ingredients. -->
+    <plurals name="nutrition_missing">
+        <item quantity="one">%1$d of %2$d ingredients not counted</item>
+        <item quantity="other">%1$d of %2$d ingredients not counted</item>
+    </plurals>
+    <string name="nutrition_fix">Fix</string>
+    <string name="nutrition_none_counted">Choose foods for the ingredients to see their nutrition.</string>
+    <string name="nutrition_all_nutrients">All nutrients</string>
+    <string name="nutrition_hide_nutrients">Fewer nutrients</string>
+    <string name="nutrition_source_note">Calculated by Forkbook from USDA FoodData Central and the foods you chose.</string>
+    <string name="nutrition_stated_title">Stated by the source</string>
+    <string name="nutrition_stated_note">The recipe’s own numbers, not checked by Forkbook.</string>
+    <!-- %1$s is kcal per serving, formatted. -->
+    <string name="nutrition_summary_kcal">%1$s per serving</string>
+
+    <!-- Ingredient lines -->
+    <string name="ingredient_not_counted">not counted</string>
+    <string name="ingredient_needs_food">Choose a food</string>
+    <string name="ingredient_needs_amount">Add a weight</string>
+    <!-- %1$s is the food's name, %2$s its weight ("120 g"). -->
+    <string name="ingredient_match">%1$s · %2$s</string>
+    <!-- A weight the user typed. %1$s is the weight ("120 g"). -->
+    <string name="ingredient_weight_yours">%1$s, your weight</string>
+
+    <!-- Match picker (NUT-3) -->
+    <string name="picker_title">Choose a food</string>
+    <string name="picker_search">Search foods</string>
+    <string name="picker_current">Now</string>
+    <string name="picker_offline_results">Foods on this phone</string>
+    <string name="picker_online_results">Online</string>
+    <string name="picker_search_online">Search online</string>
+    <string name="picker_searching">Searching…</string>
+    <string name="picker_no_results">No foods found. Try fewer or simpler words.</string>
+    <string name="picker_online_off">Online search is off. Turn it on in Settings › Food databases.</string>
+    <string name="picker_error_offline">No connection. Foods on this phone still work.</string>
+    <string name="picker_error_usda_key">FoodData Central rejected the API key. Check it in Settings › Food databases.</string>
+    <string name="picker_error_rate_limited">FoodData Central is busy or the free limit is used up. Try again later, or add your own key in Settings › Food databases.</string>
+    <string name="picker_error_server">%1$s didn’t answer. Try again in a moment.</string>
+    <string name="picker_weight">Weight in grams</string>
+    <string name="picker_weight_hint">Leave empty to use the weight Forkbook works out.</string>
+    <string name="picker_weight_save">Save weight</string>
+    <!-- %1$s is an energy amount ("40 kcal"). -->
+    <string name="picker_kcal_per_100g">%1$s / 100 g</string>
+    <string name="picker_remembered">Forkbook will use your choice for this ingredient next time too.</string>
+    <!-- Food source badges, tiny and textual like Forkcast's. -->
+    <string name="source_usda_bundled">USDA</string>
+    <string name="source_usda">USDA online</string>
+    <string name="source_off">OFF</string>
+    <string name="source_custom">Yours</string>
+    <string name="source_name_usda">FoodData Central</string>
+    <string name="source_name_off">Open Food Facts</string>
+
+    <!-- Editor -->
+    <string name="editor_nutrition_title">Nutrition per serving</string>
+    <string name="editor_nutrition_body">Updates as you type. Choose foods for each line on the recipe page.</string>
+    <string name="editor_field_cooked_weight">Cooked weight in grams</string>
+    <string name="editor_field_cooked_weight_hint">Optional. The finished dish, for values per 100 g.</string>
+    <string name="editor_error_cooked_weight">Enter a weight above 0.</string>
+
+    <!-- Library filters (LIB-5) -->
+    <string name="filter_section_nutrition">Nutrition per serving</string>
+    <string name="filter_kcal_min">Min kcal</string>
+    <string name="filter_kcal_max">Max kcal</string>
+    <string name="filter_protein_min">Min protein (g)</string>
+    <string name="filter_complete_nutrition">Has complete nutrition</string>
+    <string name="filter_nutrition_note">Recipes with partial nutrition can meet a minimum but not a maximum.</string>
+
+    <!-- Settings › Food databases (SET-4) -->
+    <string name="settings_food_databases">Food databases</string>
+    <string name="settings_food_databases_body">USDA foods, Open Food Facts and API keys</string>
+    <string name="settings_food_offline">USDA foods on this phone</string>
+    <string name="settings_food_offline_body">About 13,000 foods, always available, no key needed.</string>
+    <string name="settings_usda_online">Search FoodData Central online</string>
+    <string name="settings_usda_online_body">Branded and newer foods, when you search in the food picker.</string>
+    <string name="settings_usda_key">FoodData Central API key</string>
+    <string name="settings_usda_key_body">Optional and free. Without one, a shared demo key with a low limit is used.</string>
+    <string name="settings_off">Search Open Food Facts</string>
+    <string name="settings_off_body">Packaged products, when you search in the food picker.</string>
+    <string name="settings_youtube_key">YouTube Data API key</string>
+    <string name="settings_youtube_key_body">Optional and free. Lets imports read a video’s description.</string>
+    <string name="settings_key_none">Not set</string>
+    <!-- %1$s is the key's last 4 characters. -->
+    <string name="settings_key_saved">Saved, ending in %1$s</string>
+    <string name="settings_key_add">Add key</string>
+    <string name="settings_key_replace">Replace</string>
+    <string name="settings_key_remove">Remove</string>
+    <string name="settings_key_field">API key</string>
+    <string name="settings_key_save">Save</string>
+    <string name="settings_key_cancel">Cancel</string>
+    <string name="settings_key_test">Test</string>
+    <string name="settings_key_testing">Testing…</string>
+    <string name="settings_key_ok">The key works.</string>
+    <string name="settings_key_rejected">FoodData Central rejected this key. Check it and try again.</string>
+    <string name="settings_key_test_failed">Couldn’t reach FoodData Central. Check the connection and try again.</string>
+    <string name="settings_key_privacy">Keys are stored encrypted on this phone and never leave it except to the service they belong to.</string>
+
+    <!-- Licenses: data sources -->
+    <string name="licenses_data">Food data</string>
+    <string name="licenses_usda">USDA FoodData Central: Foundation Foods, SR Legacy and FNDDS. Public domain (CC0 1.0).</string>
+    <string name="licenses_off">Open Food Facts, searched online only. Open Database License (ODbL).</string>
+</resources>

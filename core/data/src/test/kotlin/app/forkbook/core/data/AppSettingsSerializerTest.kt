@@ -4,6 +4,7 @@ import androidx.datastore.core.CorruptionException
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.Appearance
+import app.forkbook.core.data.settings.FoodDatabaseSettings
 import app.forkbook.core.data.settings.ThemeMode
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
@@ -29,6 +30,12 @@ class AppSettingsSerializerTest {
 
     @Test fun unknownEnumValueFallsBackToTheDefault() {
         assertThat(read("""{"appearance":{"theme":"SEPIA"}}""").appearance.theme).isEqualTo(ThemeMode.SYSTEM)
+    }
+
+    @Test fun foodDatabaseSwitchesDefaultOnAndReadFromOldFiles() {
+        assertThat(read("""{"appearance":{"theme":"LIGHT"}}""").foodDatabases).isEqualTo(FoodDatabaseSettings())
+        assertThat(read("""{"foodDatabases":{"openFoodFacts":false}}""").foodDatabases.openFoodFacts).isFalse()
+        assertThat(FoodDatabaseSettings().openFoodFacts && FoodDatabaseSettings().usdaOnline).isTrue()
     }
 
     @Test fun brokenFileIsReportedAsCorrupt() {

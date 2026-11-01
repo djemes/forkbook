@@ -184,6 +184,7 @@ dependencies {
     implementation(project(":core:importer"))
     implementation(project(":core:data"))
     implementation(project(":core:network"))
+    implementation(libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
@@ -223,6 +224,9 @@ dependencies {
     testImplementation(libs.roborazzi.compose)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.turbine)
+    testImplementation(libs.ktor.client.mock)
+    testImplementation(libs.tink.android)
     // ViewModel tests run on a real in-memory database.
     testImplementation(libs.room.runtime)
+    testImplementation(libs.datastore)
 }

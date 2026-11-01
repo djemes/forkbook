@@ -31,6 +31,7 @@ import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailEvent
 import app.forkbook.ui.detail.RecipeDetailScreen
 import app.forkbook.ui.detail.RecipeDetailViewModel
+import app.forkbook.ui.nutrition.PickerActions
 import kotlinx.coroutines.launch
 
 /**
@@ -139,6 +140,15 @@ private fun DetailPane(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, on
             onToggleFavorite = viewModel::toggleFavorite,
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onDelete = onDelete,
+            onBasis = viewModel::setBasis,
+            onChooseFood = { viewModel.openPicker(it) },
+            picker = PickerActions(
+                onQuery = viewModel::setQuery,
+                onSearchOnline = { viewModel.searchOnline() },
+                onChoose = { viewModel.choose(it) },
+                onGrams = { viewModel.setGrams(it) },
+                onDismiss = viewModel::closePicker,
+            ),
         ),
     )
 }

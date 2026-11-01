@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission yet: no network code until the food databases and imports arrive. -->
+    <!-- Online USDA and Open Food Facts searches (Phase 2), later imports and AI services. HTTPS only, enforced in
+         code (planning/ARCHITECTURE.md §12). No servers of ours, no telemetry (CLAUDE.md rule 5). -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:name=".ForkbookApplication"
