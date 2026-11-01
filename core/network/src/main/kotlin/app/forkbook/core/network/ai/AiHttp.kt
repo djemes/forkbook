@@ -92,14 +92,9 @@ internal suspend fun timedCall(block: suspend () -> HttpResponse): Timed {
     val mark = TimeSource.Monotonic.markNow()
     val response = try {
         block()
-    } catch (_: HttpRequestTimeoutException) {
-        throw AiError.Timeout()
-    } catch (_: SocketTimeoutException) {
-        throw AiError.Timeout()
-    } catch (_: ConnectTimeoutException) {
-        throw AiError.Network()
-    } catch (_: java.io.IOException) {
-        throw AiError.Network()
+    } catch (e: java.io.IOException) {
+        // A slow service is a timeout; a connection that never opened or dropped is no connection.
+        throw if (e is HttpRequestTimeoutException || (e is SocketTimeoutException && e !is ConnectTimeoutException)) AiError.Timeout() else AiError.Network()
     }
     val body = try {
         response.bodyAsText()

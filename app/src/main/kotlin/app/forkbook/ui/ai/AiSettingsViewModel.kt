@@ -173,6 +173,7 @@ class AiSettingsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AiSettingsUiState())
 
+    @Suppress("CyclomaticComplexMethod") // One branch per event, each a single call (as in Forkcast).
     fun onEvent(event: AiSettingsEvent) {
         viewModelScope.launch {
             when (event) {

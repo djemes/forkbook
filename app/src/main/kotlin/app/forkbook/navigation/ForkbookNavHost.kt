@@ -360,6 +360,25 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back) }
     composable<NotificationsDestination> { NotificationsRoute(onBack = back) }
     composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }
+    aiPages(navController, back)
+    composable<AppearanceDestination> { AppearanceRoute(onBack = back) }
+    composable<LanguageDestination> { LanguageRoute(onBack = back) }
+    composable<AboutDestination> {
+        AboutRoute(
+            onBack = back,
+            onOpenTerms = { navController.navigate(TermsDestination) },
+            onOpenPrivacy = { navController.navigate(PrivacyPolicyDestination) },
+            onOpenLicenses = { navController.navigate(LicensesDestination) },
+        )
+    }
+    composable<TermsDestination> { TermsRoute(onBack = back) }
+    composable<PrivacyPolicyDestination> { PrivacyPolicyScreen(onBack = back) }
+    composable<LicensesDestination> { LicensesScreen(onBack = back) }
+    composable<HelpDestination> { HelpRoute(onBack = back) }
+}
+
+/** Settings › AI services, its editor and the setup guide, as in Forkcast. */
+private fun NavGraphBuilder.aiPages(navController: NavHostController, back: () -> Unit) {
     composable<AiSettingsDestination> { entry ->
         val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_AI_PROFILE, null).collectAsStateWithLifecycle()
         AiSettingsRoute(
@@ -389,20 +408,6 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
             },
         )
     }
-    composable<AppearanceDestination> { AppearanceRoute(onBack = back) }
-    composable<LanguageDestination> { LanguageRoute(onBack = back) }
-    composable<AboutDestination> {
-        AboutRoute(
-            onBack = back,
-            onOpenTerms = { navController.navigate(TermsDestination) },
-            onOpenPrivacy = { navController.navigate(PrivacyPolicyDestination) },
-            onOpenLicenses = { navController.navigate(LicensesDestination) },
-        )
-    }
-    composable<TermsDestination> { TermsRoute(onBack = back) }
-    composable<PrivacyPolicyDestination> { PrivacyPolicyScreen(onBack = back) }
-    composable<LicensesDestination> { LicensesScreen(onBack = back) }
-    composable<HelpDestination> { HelpRoute(onBack = back) }
 }
 
 /** Back: the page underneath slides in from a quarter width to the left and brightens. [follow]: tracks a swipe. */

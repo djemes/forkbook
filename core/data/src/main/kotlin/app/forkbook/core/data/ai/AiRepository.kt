@@ -103,7 +103,7 @@ class AiRepository @Inject constructor(
     val profiles: Flow<List<AiProfileStatus>> = flow {
         // Which keys exist is only known after the encrypted file was read once (Forkcast, 2026-10-19).
         secrets.refresh()
-        val today = LocalDate.ofInstant(now(), zone)
+        val today = now().atZone(zone).toLocalDate()
         val usage = dao.observeUsage(today.minusDays(2).toString(), today.plusDays(2).toString())
         emitAll(
             combine(dao.observeProfiles(), secrets.aiKeysPresent, usage) { rows, keys, records ->
@@ -283,7 +283,7 @@ class AiRepository @Inject constructor(
         settings.settings.map { it.ai.priceOverrides },
     ) { rows, profiles, overrides ->
         val freeProfiles = profiles.filter { it.tierLabel == TierLabel.FREE }.map { it.id }.toSet()
-        val priceDay = minOf(month.atEndOfMonth(), LocalDate.ofInstant(now(), zone))
+        val priceDay = minOf(month.atEndOfMonth(), now().atZone(zone).toLocalDate())
         val models = rows.groupBy { it.model }.map { (model, list) ->
             val price = overrides[model]?.let { Price(it.inputPerM, it.outputPerM) } ?: defaults.price(model, priceDay)
             // Free-tier Gemini usage costs nothing; only paid (or unknown) keys are priced.
@@ -320,7 +320,7 @@ class AiRepository @Inject constructor(
 
     /** "Used today" follows the service's quota day: Pacific for Gemini, local otherwise. */
     private fun quotaDay(provider: ProviderId): LocalDate =
-        if (provider == ProviderId.GEMINI) QuotaWindows.pacificDay(now()) else LocalDate.ofInstant(now(), zone)
+        if (provider == ProviderId.GEMINI) QuotaWindows.pacificDay(now()) else now().atZone(zone).toLocalDate()
 
     private fun now(): Instant = Instant.ofEpochMilli(clock.now())
 }

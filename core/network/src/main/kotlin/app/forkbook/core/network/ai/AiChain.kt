@@ -79,22 +79,16 @@ object AiChain {
             return Outcome.Failure(null, waiting, retryable = waiting != null, attempts)
         }
         var last: AiError? = null
-        val startMs = now.toEpochMilli()
         val clock = TimeSource.Monotonic.markNow()
         for (profile in candidates) {
-            val provider = providerFor(profile)
             onAttempt(profile)
             val began = clock.elapsedNow().inWholeMilliseconds
-            var result = provider.run(requestFor(profile))
-            // Unusable output gets one more try on the same profile, then the chain stops.
-            val first = result.exceptionOrNull() as? AiError
-            if (first is AiError.BadResponse) {
-                attempts += Attempt(profile, first, null, false, startedAtMs = startMs + began, durationMs = clock.elapsedNow().inWholeMilliseconds - began)
-                result = provider.run(requestFor(profile))
+            val result = ask(providerFor(profile), requestFor(profile)) { first ->
+                attempts += Attempt(profile, first, null, false, startedAtMs = now.toEpochMilli() + began, durationMs = clock.elapsedNow().inWholeMilliseconds - began)
             }
-            val error = result.exceptionOrNull()?.let { it as? AiError ?: AiError.BadResponse(null, it.message) }
-            val at = startMs + began
+            val at = now.toEpochMilli() + began
             val took = clock.elapsedNow().inWholeMilliseconds - began
+            val error = result.exceptionOrNull()?.let { it as? AiError ?: AiError.BadResponse(null, it.message) }
             if (error == null) {
                 val r = result.getOrThrow()
                 attempts += Attempt(profile, null, null, false, Usage(r.model, r.inputTokens, r.outputTokens), at, took)
@@ -103,22 +97,31 @@ object AiChain {
             }
             last = error
             attempts += attemptFor(profile, error, now, at, took)
-            when (error) {
-                // Offline: every profile would fail the same way. Wait for the network.
-                is AiError.Network -> {
-                    report()
-                    return Outcome.Failure(error, null, retryable = true, attempts)
-                }
-                // Another service would likely fail the same way: show the error.
-                is AiError.ContentRefused, is AiError.BadResponse -> {
-                    report()
-                    return Outcome.Failure(error, null, retryable = false, attempts)
-                }
-                else -> report()
-            }
+            report()
+            stopRetryable(error)?.let { retryable -> return Outcome.Failure(error, null, retryable, attempts) }
         }
         val retryAt = attempts.mapNotNull { it.cooldownUntil }.minOrNull()
         return Outcome.Failure(last, retryAt, retryable = true, attempts)
+    }
+
+    /** Unusable output gets one more try on the same service ([onFirstBad] records the first), then the chain stops. */
+    private suspend fun <O> ask(provider: AiProvider, request: AiRequest<O>, onFirstBad: (AiError) -> Unit): Result<AiResult<O>> {
+        val result = provider.run(request)
+        val first = result.exceptionOrNull() as? AiError
+        if (first !is AiError.BadResponse) return result
+        onFirstBad(first)
+        return provider.run(request)
+    }
+
+    /**
+     * Whether [error] ends the pass, and if so whether trying again later can help: offline, every service would fail
+     * the same way, so wait for the network (retryable); a refusal or unusable answer would likely repeat elsewhere, so
+     * show it (not retryable). Null: go on to the next service.
+     */
+    private fun stopRetryable(error: AiError): Boolean? = when (error) {
+        is AiError.Network -> true
+        is AiError.ContentRefused, is AiError.BadResponse -> false
+        else -> null
     }
 
     private fun attemptFor(profile: AiProfile, error: AiError, now: Instant, at: Long, took: Long): Attempt = when (error) {

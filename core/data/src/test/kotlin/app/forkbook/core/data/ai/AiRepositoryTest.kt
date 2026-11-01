@@ -63,7 +63,8 @@ class AiRepositoryTest {
     @Test fun savedKeysShowAfterRestart() = runTest {
         val id = kit.add("A", "AQ.key-a")
         val restarted = SecretStore(kit.secretsFile, { XorForTest }, Dispatchers.Unconfined)
-        val repo2 = AiRepository(kit.db.aiDao(), restarted, AiProviderFactory(io.ktor.client.HttpClient(), kit.defaults) { restarted.aiKey(it) }, kit.defaults, kit.settings, { kit.now }, kit.consent)
+        val providers = AiProviderFactory(io.ktor.client.HttpClient(), kit.defaults) { restarted.aiKey(it) }
+        val repo2 = AiRepository(kit.db.aiDao(), restarted, providers, kit.defaults, kit.settings, { kit.now }, kit.consent)
         assertThat(repo2.profiles.first().single { it.profile.id == id }.hasKey).isTrue()
     }
 

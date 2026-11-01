@@ -21,14 +21,19 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.util.UUID
 
-/** An AiRepository over an in-memory database whose network always answers 503, for view model tests: nothing leaves the machine. */
-fun testAiRepository(context: Context, settings: SettingsRepository? = null): AiRepository {
+/** An AiRepository over an in-memory database and a mock network (503 unless [engine] says otherwise), for view model tests: nothing leaves the machine. */
+fun testAiRepository(
+    context: Context,
+    settings: SettingsRepository? = null,
+    consent: ConsentRepository = ConsentRepository(DevicePrefs(context)) { 0L },
+    engine: MockEngine = MockEngine { respond("", HttpStatusCode.ServiceUnavailable) },
+): AiRepository {
     val db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).allowMainThreadQueries().build()
     val secrets = SecretStore(File(context.filesDir, "secrets-${UUID.randomUUID()}/store.bin"), { FlipAead }, Dispatchers.Unconfined)
     val prefs = settings ?: SettingsRepository(DataStoreFactory.create(AppSettingsSerializer) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") })
     val defaults = AiDefaults.load()
-    val http = AiHttpClientFactory.create("t", MockEngine { respond("", HttpStatusCode.ServiceUnavailable) })
-    return AiRepository(db.aiDao(), secrets, AiProviderFactory(http, defaults) { secrets.aiKey(it) }, defaults, prefs, { 0L }, ConsentRepository(DevicePrefs(context)) { 0L })
+    val http = AiHttpClientFactory.create("t", engine)
+    return AiRepository(db.aiDao(), secrets, AiProviderFactory(http, defaults) { secrets.aiKey(it) }, defaults, prefs, { 0L }, consent)
 }
 
 /** Stands in for the Keystore-backed cipher, which can't run on the JVM. */

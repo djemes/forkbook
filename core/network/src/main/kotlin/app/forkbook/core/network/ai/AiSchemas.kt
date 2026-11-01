@@ -8,7 +8,6 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 
 /**
  * Each task's answer schema in its canonical form is what Gemini gets; Claude and OpenAI's strict mode need small,
@@ -30,18 +29,20 @@ object AiSchemas {
             for ((key, value) in obj) {
                 when {
                     key == "minimum" || key == "maximum" -> Unit
-                    key == "properties" && props != null -> putJsonObject("properties") {
-                        for ((name, schema) in props) {
-                            val child = transform(schema, requireAll)
-                            put(name, if (requireAll && name !in required) nullable(child) else child)
-                        }
-                    }
+                    key == "properties" && props != null -> put("properties", properties(props, required, requireAll))
                     key == "required" && requireAll && props != null -> put("required", buildJsonArray { props.keys.forEach { add(JsonPrimitive(it)) } })
                     key == "items" && value is JsonObject -> put("items", transform(value, requireAll))
                     else -> put(key, value)
                 }
             }
             if (obj["type"] == JsonPrimitive("object")) put("additionalProperties", false)
+        }
+    }
+
+    private fun properties(props: JsonObject, required: Set<String>, requireAll: Boolean): JsonObject = buildJsonObject {
+        for ((name, schema) in props) {
+            val child = transform(schema, requireAll)
+            put(name, if (requireAll && name !in required) nullable(child) else child)
         }
     }
 

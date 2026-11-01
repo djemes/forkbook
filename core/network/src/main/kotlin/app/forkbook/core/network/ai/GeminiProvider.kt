@@ -149,49 +149,18 @@ class GeminiProvider(
     private fun checkStatus(t: Timed, key: String) {
         val code = t.response.status.value
         if (code in HTTP_OK) return
-        val err = parseError(t.body)
+        val err = GeminiErrors.parse(t.body)
         val status = err?.status
         val message = err?.message?.withoutKey(key)
-        val reason = err?.reason()
+        val reason = with(GeminiErrors) { err?.reason() }
         val reply = ProviderReply(code, reason ?: status, message)
         throw when {
-            code == HTTP_TOO_MANY || status == "RESOURCE_EXHAUSTED" -> rateLimit(err, reply)
-            isKeyProblem(code, status, reason, message) -> AiError.InvalidKey(reply = reply)
+            code == HTTP_TOO_MANY || status == "RESOURCE_EXHAUSTED" -> GeminiErrors.rateLimit(err, reply, clock)
+            GeminiErrors.isKeyProblem(code, status, reason, message) -> AiError.InvalidKey(reply = reply)
             code == HTTP_NOT_FOUND || status == "NOT_FOUND" -> AiError.ModelNotFound(model, reply)
             code >= HTTP_SERVER -> AiError.Server(code, reply)
             else -> AiError.InvalidRequest(null, reply)
         }
-    }
-
-    private fun isKeyProblem(code: Int, status: String?, reason: String?, message: String?): Boolean =
-        reason in KEY_REASONS || reason?.startsWith("API_KEY_") == true ||
-            code == HTTP_UNAUTHORIZED || code == HTTP_FORBIDDEN || status == "PERMISSION_DENIED" || status == "UNAUTHENTICATED" ||
-            message?.contains("API key", ignoreCase = true) == true
-
-    /** Google's machine-readable cause: `reason` of the `google.rpc.ErrorInfo` detail. */
-    private fun ErrorBody.reason(): String? = details.orEmpty()
-        .firstOrNull { it["@type"]?.jsonPrimitive?.contentOrNull?.endsWith("google.rpc.ErrorInfo") == true }
-        ?.get("reason")?.jsonPrimitive?.contentOrNull
-
-    /**
-     * A 429 from Google. Its details say which quota was hit (`QuotaFailure.violations[].quotaId`) and when to try
-     * again (`RetryInfo.retryDelay`, e.g. "37s").
-     * - Only per-day quotas hit: out until midnight Pacific.
-     * - Any per-minute quota hit, or no quota named (Google's shared free-tier capacity also answers 429): a short
-     *   wait, Google's delay or 60 s. A per-minute 429 must never park the service until midnight (Forkcast owner's
-     *   report, 2026-10-22), so per-minute wins when both appear.
-     */
-    private fun rateLimit(err: ErrorBody?, reply: ProviderReply): AiError {
-        val details = err?.details.orEmpty()
-        val quotas = details.flatMap { d ->
-            (d["violations"] as? JsonArray).orEmpty().mapNotNull { v -> v.jsonObject["quotaId"]?.jsonPrimitive?.contentOrNull }
-        }
-        val quota = quotas.distinct().joinToString(", ").ifBlank { null }
-        val delayMs = details.firstNotNullOfOrNull { it["retryDelay"]?.jsonPrimitive?.contentOrNull }
-            ?.removeSuffix("s")?.toDoubleOrNull()?.let { (it * MS_PER_SECOND).toLong() }
-        val daily = quotas.isNotEmpty() && quotas.all { "PerDay" in it }
-        if (daily) return AiError.QuotaExhausted(QuotaWindows.nextMidnightPacific(clock.instant()).toEpochMilli(), reply = reply, quota = quota)
-        return AiError.RateLimited(delayMs, reply, quota)
     }
 
     @Serializable
@@ -221,34 +190,12 @@ class GeminiProvider(
         @SerialName("total_thought_tokens") val totalThoughtTokens: Int? = null,
     )
 
-    @Serializable
-    private data class ErrorEnvelope(val error: ErrorBody? = null)
-
-    /**
-     * Google sends the error as an object (models list) or, from the Interactions endpoint, as a one-element array:
-     * `[{"error":{...}}]` (seen live by Forkcast, 2026-10-19). Both must parse, or the ErrorInfo reason is lost.
-     */
-    private fun parseError(body: String): ErrorBody? = runCatching {
-        val root = NetworkJson.parseToJsonElement(body)
-        val envelope = if (root is JsonArray) root.firstOrNull() ?: return null else root
-        NetworkJson.decodeFromJsonElement(ErrorEnvelope.serializer(), envelope).error
-    }.getOrNull()
-
-    @Serializable
-    private data class ErrorBody(val code: Int? = null, val message: String? = null, val status: String? = null, val details: List<JsonObject>? = null)
-
     companion object {
         const val BASE = "https://generativelanguage.googleapis.com"
 
         /** Non-chat model families the picker hides. */
         private val EXCLUDED = listOf("embedding", "tts", "-image", "live", "audio", "aqa", "robotics", "computer-use")
 
-        /**
-         * `ErrorInfo.reason` values that mean "this key can't be used here", whatever the HTTP status: an invalid
-         * key, a key type the endpoint refuses (`ACCESS_TOKEN_TYPE_UNSUPPORTED`, reported for some `AQ.` keys), the
-         * API not enabled on the key's project, or API restrictions on the key (`API_KEY_*_BLOCKED`).
-         */
-        private val KEY_REASONS = setOf("API_KEY_INVALID", "ACCESS_TOKEN_TYPE_UNSUPPORTED", "SERVICE_DISABLED", "CONSUMER_SUSPENDED")
         private const val PAGE_SIZE = 1000
         private const val TEST_TOKENS = 256
     }
@@ -262,3 +209,60 @@ internal const val HTTP_NOT_FOUND = 404
 internal const val HTTP_TOO_MANY = 429
 internal const val HTTP_SERVER = 500
 internal const val HTTP_OVERLOADED = 529
+
+/** How Google words a refusal: its error body, the key problems and the 429 details (Forkcast's GeminiEstimator). */
+internal object GeminiErrors {
+    /**
+     * `ErrorInfo.reason` values that mean "this key can't be used here", whatever the HTTP status: an invalid
+     * key, a key type the endpoint refuses (`ACCESS_TOKEN_TYPE_UNSUPPORTED`, reported for some `AQ.` keys), the
+     * API not enabled on the key's project, or API restrictions on the key (`API_KEY_*_BLOCKED`).
+     */
+    private val KEY_REASONS = setOf("API_KEY_INVALID", "ACCESS_TOKEN_TYPE_UNSUPPORTED", "SERVICE_DISABLED", "CONSUMER_SUSPENDED")
+
+    fun isKeyProblem(code: Int, status: String?, reason: String?, message: String?): Boolean =
+        reason in KEY_REASONS || reason?.startsWith("API_KEY_") == true ||
+            code == HTTP_UNAUTHORIZED || code == HTTP_FORBIDDEN || status == "PERMISSION_DENIED" || status == "UNAUTHENTICATED" ||
+            message?.contains("API key", ignoreCase = true) == true
+
+    /** Google's machine-readable cause: `reason` of the `google.rpc.ErrorInfo` detail. */
+    fun ErrorBody.reason(): String? = details.orEmpty()
+        .firstOrNull { it["@type"]?.jsonPrimitive?.contentOrNull?.endsWith("google.rpc.ErrorInfo") == true }
+        ?.get("reason")?.jsonPrimitive?.contentOrNull
+
+    /**
+     * A 429 from Google. Its details say which quota was hit (`QuotaFailure.violations[].quotaId`) and when to try
+     * again (`RetryInfo.retryDelay`, e.g. "37s").
+     * - Only per-day quotas hit: out until midnight Pacific.
+     * - Any per-minute quota hit, or no quota named (Google's shared free-tier capacity also answers 429): a short
+     *   wait, Google's delay or 60 s. A per-minute 429 must never park the service until midnight (Forkcast owner's
+     *   report, 2026-10-22), so per-minute wins when both appear.
+     */
+    fun rateLimit(err: ErrorBody?, reply: ProviderReply, clock: Clock): AiError {
+        val details = err?.details.orEmpty()
+        val quotas = details.flatMap { d ->
+            (d["violations"] as? JsonArray).orEmpty().mapNotNull { v -> v.jsonObject["quotaId"]?.jsonPrimitive?.contentOrNull }
+        }
+        val quota = quotas.distinct().joinToString(", ").ifBlank { null }
+        val delayMs = details.firstNotNullOfOrNull { it["retryDelay"]?.jsonPrimitive?.contentOrNull }
+            ?.removeSuffix("s")?.toDoubleOrNull()?.let { (it * MS_PER_SECOND).toLong() }
+        val daily = quotas.isNotEmpty() && quotas.all { "PerDay" in it }
+        if (daily) return AiError.QuotaExhausted(QuotaWindows.nextMidnightPacific(clock.instant()).toEpochMilli(), reply = reply, quota = quota)
+        return AiError.RateLimited(delayMs, reply, quota)
+    }
+
+    @Serializable
+    data class ErrorEnvelope(val error: ErrorBody? = null)
+
+    /**
+     * Google sends the error as an object (models list) or, from the Interactions endpoint, as a one-element array:
+     * `[{"error":{...}}]` (seen live by Forkcast, 2026-10-19). Both must parse, or the ErrorInfo reason is lost.
+     */
+    fun parse(body: String): ErrorBody? = runCatching {
+        val root = NetworkJson.parseToJsonElement(body)
+        val envelope = if (root is JsonArray) root.firstOrNull() ?: return null else root
+        NetworkJson.decodeFromJsonElement(ErrorEnvelope.serializer(), envelope).error
+    }.getOrNull()
+
+    @Serializable
+    data class ErrorBody(val code: Int? = null, val message: String? = null, val status: String? = null, val details: List<JsonObject>? = null)
+}

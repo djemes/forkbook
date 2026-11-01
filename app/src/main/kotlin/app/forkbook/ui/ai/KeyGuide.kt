@@ -52,86 +52,92 @@ data class GuideStep(@StringRes val text: Int, val link: GuideLink? = null)
 data class GuideLink(@StringRes val label: Int, val url: String)
 
 fun keyGuide(provider: ProviderId): KeyGuide = when (provider) {
-    ProviderId.GEMINI -> KeyGuide(
-        title = R.string.key_guide_gemini_title,
-        intro = R.string.key_guide_gemini_intro,
-        options = listOf(
-            GuideOption(
-                title = R.string.key_guide_gemini_studio,
-                steps = listOf(
-                    GuideStep(R.string.key_guide_gemini_studio_1, GuideLink(R.string.key_guide_open_ai_studio, GuideLinks.AI_STUDIO_KEYS)),
-                    GuideStep(R.string.key_guide_gemini_studio_2),
-                    GuideStep(R.string.key_guide_copy_paste),
-                ),
-                note = R.string.key_guide_gemini_studio_note,
-            ),
-            GuideOption(
-                title = R.string.key_guide_gemini_cloud,
-                steps = listOf(
-                    GuideStep(
-                        R.string.key_guide_gemini_cloud_1,
-                        GuideLink(R.string.key_guide_open_gemini_api, GuideLinks.GEMINI_API_LIBRARY),
-                    ),
-                    GuideStep(R.string.key_guide_gemini_cloud_2, GuideLink(R.string.key_guide_open_credentials, GuideLinks.GOOGLE_CLOUD_CREDENTIALS)),
-                    GuideStep(R.string.key_guide_gemini_cloud_3),
-                    GuideStep(R.string.key_guide_copy_paste),
-                ),
-            ),
-        ),
-        footer = R.string.key_guide_gemini_billing,
-        footerLink = GuideLink(R.string.key_guide_open_billing, GuideLinks.GOOGLE_CLOUD_BILLING),
-    )
-    ProviderId.CLAUDE -> KeyGuide(
-        title = R.string.key_guide_claude_title,
-        intro = R.string.key_guide_claude_intro,
-        options = listOf(
-            GuideOption(
-                title = null,
-                steps = listOf(
-                    GuideStep(R.string.key_guide_claude_1, GuideLink(R.string.key_guide_open_claude_console, GuideLinks.CLAUDE_CONSOLE)),
-                    GuideStep(R.string.key_guide_claude_2, GuideLink(R.string.key_guide_open_billing, GuideLinks.CLAUDE_BILLING)),
-                    GuideStep(R.string.key_guide_claude_3, GuideLink(R.string.key_guide_open_limits, GuideLinks.CLAUDE_LIMITS)),
-                    GuideStep(R.string.key_guide_claude_4, GuideLink(R.string.key_guide_open_api_keys, GuideLinks.CLAUDE_KEYS)),
-                    GuideStep(R.string.key_guide_claude_5),
-                ),
-            ),
-        ),
-    )
-    ProviderId.OPENAI_COMPAT -> KeyGuide(
-        title = R.string.key_guide_openai_title,
-        intro = R.string.key_guide_openai_intro,
-        options = listOf(
-            GuideOption(
-                title = R.string.key_guide_openai_openai,
-                steps = listOf(
-                    GuideStep(R.string.key_guide_openai_1, GuideLink(R.string.key_guide_open_openai, GuideLinks.OPENAI_PLATFORM)),
-                    GuideStep(R.string.key_guide_openai_2, GuideLink(R.string.key_guide_open_billing, GuideLinks.OPENAI_BILLING)),
-                    GuideStep(R.string.key_guide_openai_3, GuideLink(R.string.key_guide_open_api_keys, GuideLinks.OPENAI_KEYS)),
-                    GuideStep(R.string.key_guide_pick_model),
-                ),
-                serverUrl = GuideLinks.OPENAI_SERVER,
-            ),
-            GuideOption(
-                title = R.string.key_guide_openai_openrouter,
-                steps = listOf(
-                    GuideStep(R.string.key_guide_openrouter_1, GuideLink(R.string.key_guide_open_openrouter, GuideLinks.OPENROUTER_KEYS)),
-                    GuideStep(R.string.key_guide_openrouter_2, GuideLink(R.string.key_guide_open_credits, GuideLinks.OPENROUTER_CREDITS)),
-                    GuideStep(R.string.key_guide_pick_model),
-                ),
-                serverUrl = GuideLinks.OPENROUTER_SERVER,
-            ),
-            GuideOption(
-                title = R.string.key_guide_openai_local,
-                steps = listOf(
-                    GuideStep(R.string.key_guide_local_1, GuideLink(R.string.key_guide_open_ollama, GuideLinks.OLLAMA_DOWNLOAD)),
-                    GuideStep(R.string.key_guide_local_2, GuideLink(R.string.key_guide_open_ollama_faq, GuideLinks.OLLAMA_FAQ)),
-                    GuideStep(R.string.key_guide_local_3),
-                ),
-                note = R.string.key_guide_local_note,
-            ),
-        ),
-    )
+    ProviderId.GEMINI -> geminiGuide()
+    ProviderId.CLAUDE -> claudeGuide()
+    ProviderId.OPENAI_COMPAT -> openAiGuide()
 }
+
+private fun geminiGuide() = KeyGuide(
+    title = R.string.key_guide_gemini_title,
+    intro = R.string.key_guide_gemini_intro,
+    options = listOf(
+        GuideOption(
+            title = R.string.key_guide_gemini_studio,
+            steps = listOf(
+                GuideStep(R.string.key_guide_gemini_studio_1, GuideLink(R.string.key_guide_open_ai_studio, GuideLinks.AI_STUDIO_KEYS)),
+                GuideStep(R.string.key_guide_gemini_studio_2),
+                GuideStep(R.string.key_guide_copy_paste),
+            ),
+            note = R.string.key_guide_gemini_studio_note,
+        ),
+        GuideOption(
+            title = R.string.key_guide_gemini_cloud,
+            steps = listOf(
+                GuideStep(
+                    R.string.key_guide_gemini_cloud_1,
+                    GuideLink(R.string.key_guide_open_gemini_api, GuideLinks.GEMINI_API_LIBRARY),
+                ),
+                GuideStep(R.string.key_guide_gemini_cloud_2, GuideLink(R.string.key_guide_open_credentials, GuideLinks.GOOGLE_CLOUD_CREDENTIALS)),
+                GuideStep(R.string.key_guide_gemini_cloud_3),
+                GuideStep(R.string.key_guide_copy_paste),
+            ),
+        ),
+    ),
+    footer = R.string.key_guide_gemini_billing,
+    footerLink = GuideLink(R.string.key_guide_open_billing, GuideLinks.GOOGLE_CLOUD_BILLING),
+)
+
+private fun claudeGuide() = KeyGuide(
+    title = R.string.key_guide_claude_title,
+    intro = R.string.key_guide_claude_intro,
+    options = listOf(
+        GuideOption(
+            title = null,
+            steps = listOf(
+                GuideStep(R.string.key_guide_claude_1, GuideLink(R.string.key_guide_open_claude_console, GuideLinks.CLAUDE_CONSOLE)),
+                GuideStep(R.string.key_guide_claude_2, GuideLink(R.string.key_guide_open_billing, GuideLinks.CLAUDE_BILLING)),
+                GuideStep(R.string.key_guide_claude_3, GuideLink(R.string.key_guide_open_limits, GuideLinks.CLAUDE_LIMITS)),
+                GuideStep(R.string.key_guide_claude_4, GuideLink(R.string.key_guide_open_api_keys, GuideLinks.CLAUDE_KEYS)),
+                GuideStep(R.string.key_guide_claude_5),
+            ),
+        ),
+    ),
+)
+
+private fun openAiGuide() = KeyGuide(
+    title = R.string.key_guide_openai_title,
+    intro = R.string.key_guide_openai_intro,
+    options = listOf(
+        GuideOption(
+            title = R.string.key_guide_openai_openai,
+            steps = listOf(
+                GuideStep(R.string.key_guide_openai_1, GuideLink(R.string.key_guide_open_openai, GuideLinks.OPENAI_PLATFORM)),
+                GuideStep(R.string.key_guide_openai_2, GuideLink(R.string.key_guide_open_billing, GuideLinks.OPENAI_BILLING)),
+                GuideStep(R.string.key_guide_openai_3, GuideLink(R.string.key_guide_open_api_keys, GuideLinks.OPENAI_KEYS)),
+                GuideStep(R.string.key_guide_pick_model),
+            ),
+            serverUrl = GuideLinks.OPENAI_SERVER,
+        ),
+        GuideOption(
+            title = R.string.key_guide_openai_openrouter,
+            steps = listOf(
+                GuideStep(R.string.key_guide_openrouter_1, GuideLink(R.string.key_guide_open_openrouter, GuideLinks.OPENROUTER_KEYS)),
+                GuideStep(R.string.key_guide_openrouter_2, GuideLink(R.string.key_guide_open_credits, GuideLinks.OPENROUTER_CREDITS)),
+                GuideStep(R.string.key_guide_pick_model),
+            ),
+            serverUrl = GuideLinks.OPENROUTER_SERVER,
+        ),
+        GuideOption(
+            title = R.string.key_guide_openai_local,
+            steps = listOf(
+                GuideStep(R.string.key_guide_local_1, GuideLink(R.string.key_guide_open_ollama, GuideLinks.OLLAMA_DOWNLOAD)),
+                GuideStep(R.string.key_guide_local_2, GuideLink(R.string.key_guide_open_ollama_faq, GuideLinks.OLLAMA_FAQ)),
+                GuideStep(R.string.key_guide_local_3),
+            ),
+            note = R.string.key_guide_local_note,
+        ),
+    ),
+)
 
 /** [onUseServerUrl] fills the profile's server URL (OpenAI-compatible options) and closes the guide. */
 @Composable

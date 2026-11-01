@@ -51,7 +51,8 @@ class OnboardingViewModel @Inject constructor(
     // aiReady starts false, so the steps never wait for the database.
     private val aiReady = ai.profiles.map { list -> list.any { it.profile.enabled } }.onStart { emit(false) }
 
-    val state: StateFlow<OnboardingUiState> = combine(step, units, energy, aiReady) { s, u, e, ready -> OnboardingUiState(s, u, e, ready) }.stateIn(viewModelScope, SharingStarted.Eagerly, OnboardingUiState(step.value, units.value, energy.value))
+    val state: StateFlow<OnboardingUiState> = combine(step, units, energy, aiReady) { s, u, e, ready -> OnboardingUiState(s, u, e, ready) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, OnboardingUiState(step.value, units.value, energy.value))
 
     private val finishedChannel = Channel<Unit>(Channel.CONFLATED)
     val finished = finishedChannel.receiveAsFlow()

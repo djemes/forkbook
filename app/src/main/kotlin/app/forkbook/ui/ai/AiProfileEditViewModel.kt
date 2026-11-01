@@ -127,6 +127,7 @@ class AiProfileEditViewModel @Inject constructor(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // One branch per event, each a single update (as in Forkcast).
     fun onEvent(event: AiProfileEditEvent) {
         when (event) {
             is AiProfileEditEvent.SetProvider -> _state.update { s ->

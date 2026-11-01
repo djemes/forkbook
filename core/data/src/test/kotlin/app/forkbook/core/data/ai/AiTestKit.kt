@@ -55,7 +55,8 @@ internal object TitleTask : AiTask<String, String> {
 
 /** A Gemini answer whose text is [json]. */
 internal fun geminiAnswer(json: String): String =
-    """{"model":"gemini-3.5-flash-lite","status":"completed","steps":[{"type":"model_output","content":[{"type":"text","text":${kotlinx.serialization.json.JsonPrimitive(json)}}]}],""" +
+    """{"model":"gemini-3.5-flash-lite","status":"completed",""" +
+        """"steps":[{"type":"model_output","content":[{"type":"text","text":${kotlinx.serialization.json.JsonPrimitive(json)}}]}],""" +
         """"usage":{"total_input_tokens":100,"total_output_tokens":20}}"""
 
 /**

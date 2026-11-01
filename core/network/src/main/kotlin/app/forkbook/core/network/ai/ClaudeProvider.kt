@@ -124,6 +124,7 @@ class ClaudeProvider(
         header("anthropic-version", API_VERSION)
     }
 
+    @Suppress("CyclomaticComplexMethod") // One branch per documented error type, nothing else (as in Forkcast).
     private fun checkStatus(t: Timed, key: String) {
         val code = t.response.status.value
         if (code in HTTP_OK) return
