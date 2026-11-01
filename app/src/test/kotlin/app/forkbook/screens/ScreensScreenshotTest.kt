@@ -86,6 +86,7 @@ import app.forkbook.ui.settings.FoodDatabasesActions
 import app.forkbook.ui.settings.FoodDatabasesScreen
 import app.forkbook.ui.settings.FoodDatabasesUiState
 import app.forkbook.ui.settings.LanguageScreen
+import app.forkbook.ui.settings.LicensesScreen
 import app.forkbook.ui.settings.NotificationsScreen
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsScreen
@@ -261,6 +262,8 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_first_run_units_font200", fontScale = 2f) { FirstRun(OnboardingStep.UNITS) }
         capture("${name}_settings_font200", fontScale = 2f) { SettingsScreen(onBack = {}, actions = SettingsActions()) }
         capture("${name}_about_font200", fontScale = 2f) { AboutScreen(versionName = "1.0.0", versionCode = 1, onBack = {}) }
+        // The tabs scroll sideways at large text instead of breaking words.
+        capture("${name}_licenses_font200", fontScale = 2f) { LicensesScreen(onBack = {}) }
         capture("${name}_library_empty_font200", fontScale = 2f) {
             LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
         }

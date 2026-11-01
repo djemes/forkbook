@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
@@ -18,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
@@ -31,10 +33,16 @@ import kotlinx.coroutines.withContext
 fun LicensesScreen(onBack: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     SettingsScaffold(title = stringResource(R.string.settings_licenses), onBack = onBack, scroll = false) {
-        PrimaryTabRow(selectedTabIndex = tab) {
+        val tabs: @Composable () -> Unit = {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text(stringResource(R.string.licenses_forkbook)) })
             Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text(stringResource(R.string.licenses_libraries)) })
             Tab(selected = tab == 2, onClick = { tab = 2 }, text = { Text(stringResource(R.string.licenses_data)) })
+        }
+        // At large text three equal tabs break words in half; the row scrolls sideways instead.
+        if (LocalDensity.current.fontScale > LARGE_TEXT) {
+            PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp) { tabs() }
+        } else {
+            PrimaryTabRow(selectedTabIndex = tab) { tabs() }
         }
         when (tab) {
             0 -> AppLicense()
@@ -76,3 +84,5 @@ private fun FoodData() {
 }
 
 private val APP_LICENSE_FILES = listOf("LICENSE-ADDITIONAL-PERMISSION.md", "LICENSE")
+
+private const val LARGE_TEXT = 1.3f

@@ -19,7 +19,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -54,7 +56,10 @@ import app.forkbook.ui.recipe.OriginBadge
 
 @Composable
 internal fun RecipeList(recipes: List<RecipeSummary>, actions: LibraryActions, selectedId: String?, selection: Set<String>) {
+    val state = rememberLazyListState()
+    KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     LazyColumn(
+        state = state,
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = FAB_CLEARANCE),
         modifier = Modifier.fillMaxSize(),
     ) {
@@ -73,6 +78,22 @@ internal fun RecipeList(recipes: List<RecipeSummary>, actions: LibraryActions, s
         }
     }
 }
+
+/**
+ * A lazy list keeps its first row in place, so a recipe Undo puts back at the top would land out of sight. At the top,
+ * the list stays at the top. Runs while composing, before the list measures, which is when the request has to come.
+ */
+@Composable
+private fun KeepAtTop(recipes: List<RecipeSummary>, atTop: () -> Boolean, scrollToTop: () -> Unit) {
+    val seen = remember { Seen(recipes) }
+    if (seen.recipes !== recipes) {
+        if (atTop()) scrollToTop()
+        seen.recipes = recipes
+    }
+}
+
+/** The list last laid out. Not state: changing it mustn't compose again. */
+private class Seen(var recipes: List<RecipeSummary>)
 
 /**
  * Swipe a row left to delete, with Undo (LIB-10). Remembered, not saved like the usual state: a restored recipe comes
@@ -174,9 +195,12 @@ private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, selection: Set<String>) {
+    val state = rememberLazyGridState()
+    KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     val deleteLabel = stringResource(R.string.recipe_delete)
     val selectLabel = stringResource(R.string.library_select)
     LazyVerticalGrid(
+        state = state,
         columns = GridCells.Adaptive(minSize = 160.dp),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = FAB_CLEARANCE),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
