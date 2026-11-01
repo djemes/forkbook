@@ -13,6 +13,11 @@ class ConnectivityNetworkWaiter(context: Context) : NetworkWaiter {
 
     private val cm = context.getSystemService(ConnectivityManager::class.java)
 
+    fun isOnline(): Boolean {
+        val manager = cm ?: return true
+        return isOnline(manager.getNetworkCapabilities(manager.activeNetwork))
+    }
+
     override suspend fun awaitOnline(timeoutMs: Long): Boolean {
         val manager = cm ?: return true
         if (isOnline(manager.getNetworkCapabilities(manager.activeNetwork))) return true

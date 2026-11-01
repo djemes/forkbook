@@ -34,7 +34,13 @@ import java.io.File
  * photo, so Forkbook needs no storage or camera permission (LIB-6).
  */
 @Composable
-fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, onDelete: (String) -> Unit, viewModel: RecipeEditorViewModel = hiltViewModel()) {
+fun RecipeEditorRoute(
+    onSaved: (String) -> Unit,
+    onClose: () -> Unit,
+    onDelete: (String) -> Unit,
+    onOpenRecipe: (String) -> Unit = {},
+    viewModel: RecipeEditorViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -53,7 +59,7 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, onDelete: 
         navigate()
     }
 
-    LaunchedEffect(Unit) { viewModel.load(locale) }
+    LaunchedEffect(Unit) { viewModel.load(locale) { resources.getString(R.string.review_found_from, it) } }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -105,7 +111,11 @@ fun RecipeEditorRoute(onSaved: (String) -> Unit, onClose: () -> Unit, onDelete: 
                     }
                 }
             },
-            onRemovePhoto = viewModel::removeCover,
+            onRemovePhoto = { viewModel.edit { it.copy(coverPath = null) } },
+            onSaveDraft = { viewModel.endReview(locale, keep = true) },
+            onDiscardImport = { viewModel.endReview(locale, keep = false) },
+            onOpenDuplicate = { leaving { onOpenRecipe(it) } },
+            onImportAnyway = viewModel::importAnyway,
         ),
         snackbar = snackbar,
         askDiscard = askDiscard,

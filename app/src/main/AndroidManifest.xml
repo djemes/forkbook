@@ -34,6 +34,33 @@
             </intent-filter>
         </activity>
 
+        <!-- In the share sheet (IMP-1): saves to Imports and goes straight back. PDFs and images join with cookbooks in Phase 5. -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
+        </activity>
+
+        <!-- WorkManager is started by ForkbookApplication (Hilt worker factory), not by App Startup. -->
+        <provider
+            android:name="androidx.startup.InitializationProvider"
+            android:authorities="${applicationId}.androidx-startup"
+            android:exported="false"
+            tools:node="merge">
+            <meta-data
+                android:name="androidx.work.WorkManagerInitializer"
+                android:value="androidx.startup"
+                tools:node="remove" />
+        </provider>
+
         <!-- Shares one private cache folder with the camera app, for a cover photo it takes (LIB-6). -->
         <provider
             android:name="androidx.core.content.FileProvider"

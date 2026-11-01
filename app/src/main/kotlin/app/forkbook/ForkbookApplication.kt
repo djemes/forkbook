@@ -2,6 +2,9 @@ package app.forkbook
 
 import android.app.Application
 import android.content.Context
+import androidx.hilt.work.HiltWorkerFactory
+import androidx.work.Configuration
+import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.nutrition.NutritionUpkeep
 import app.forkbook.core.data.secrets.SecretStore
@@ -14,7 +17,11 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltAndroidApp
-class ForkbookApplication : Application() {
+class ForkbookApplication : Application(), Configuration.Provider {
+
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
+    @Inject lateinit var imports: Lazy<ImportRepository>
 
     @Inject lateinit var secrets: Lazy<SecretStore>
 
@@ -31,5 +38,9 @@ class ForkbookApplication : Application() {
         Channel.createAll(this)
         appScope.launch { secrets.get().refresh() }
         appScope.launch { nutritionUpkeep.get().calculateMissing() }
+        appScope.launch { imports.get().recover() }
     }
+
+    override val workManagerConfiguration: Configuration
+        get() = Configuration.Builder().setWorkerFactory(workerFactory).build()
 }

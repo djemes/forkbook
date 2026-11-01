@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Imports, the Add sheet, the review screen (Phase 4). -->
+<resources>
+    <string name="add_title">Add a recipe</string>
+    <string name="add_link">Link</string>
+    <string name="add_write">Write</string>
+    <string name="add_paste_text">Paste text</string>
+    <string name="add_link_label">A recipe\'s link</string>
+    <string name="add_text_label">The recipe\'s text</string>
+    <plurals name="add_imports_count">
+        <item quantity="one">Imports · %1$d</item>
+        <item quantity="other">Imports · %1$d</item>
+    </plurals>
+    <string name="library_imports_count">Imports · %1$d</string>
+    <string name="share_saved">Saved to Imports</string>
+    <string name="share_nothing">There was nothing to import</string>
+
+    <string name="imports_title">Imports</string>
+    <string name="imports_empty">Nothing here. Share a link from any app, or tap Add in the Library.</string>
+    <string name="imports_working">Reading the page</string>
+    <string name="imports_working_body">This takes a few seconds. You can leave the app.</string>
+    <string name="imports_offline">Waiting for a connection</string>
+    <string name="imports_offline_body">It\'s saved here and starts when you\'re back online.</string>
+    <string name="imports_trying_again">Trying again soon</string>
+    <string name="imports_trying_again_body">Try %1$d of %2$d didn\'t reach the site. Next try at %3$s.</string>
+    <string name="imports_ready_untitled">A recipe with no title</string>
+    <string name="imports_ready_body">Ready to review. Nothing is in your Library until you save.</string>
+    <string name="imports_unreachable">Couldn\'t reach the site</string>
+    <string name="imports_unreachable_body">It didn\'t answer after three tries.</string>
+    <string name="imports_refused">The site didn\'t let Forkbook in</string>
+    <string name="imports_refused_body">Some sites turn apps away, or the page has moved. You can paste the recipe\'s text instead.</string>
+    <string name="imports_not_a_page">This link isn\'t a web page</string>
+    <string name="imports_not_a_page_body">Forkbook reads web pages. For anything else, paste the recipe\'s text.</string>
+    <string name="imports_no_recipe">No recipe found on this page</string>
+    <string name="imports_no_recipe_body">The page doesn\'t mark a recipe, and its text didn\'t read as one. You can paste the recipe\'s text instead.</string>
+    <string name="imports_caption_hidden">Instagram hid the caption</string>
+    <string name="imports_caption_hidden_body">Instagram often shows captions only to people who are logged in. Copy the caption in Instagram, then paste it here.</string>
+    <string name="imports_post_no_recipe">This post doesn\'t have the full recipe</string>
+    <string name="imports_post_no_recipe_body">Its text has no ingredients and steps, and no link to a recipe. Search for it, and share the page you find back to Forkbook.</string>
+    <string name="imports_review">Review</string>
+    <string name="imports_retry">Retry now</string>
+    <string name="imports_paste_caption">Paste the caption</string>
+    <string name="imports_paste_recipe">Paste the recipe</string>
+    <string name="imports_open_post">Open the post</string>
+    <string name="imports_open_page">Open the page</string>
+    <string name="imports_find_full_recipe">Find the full recipe</string>
+    <string name="imports_use_whats_there">Use what\'s there</string>
+    <string name="imports_discard">Discard</string>
+    <string name="imports_details">Details</string>
+    <string name="imports_paste_title">Paste the text</string>
+    <string name="imports_paste_label">Text</string>
+    <string name="imports_paste">Paste</string>
+    <string name="imports_import">Import</string>
+
+    <string name="review_title">Review</string>
+    <string name="review_save_draft">Save as draft</string>
+    <string name="review_discard">Discard</string>
+    <string name="review_from">From %1$s</string>
+    <string name="review_from_unknown">From what you pasted</string>
+    <string name="review_found_from">Found from %1$s</string>
+    <string name="review_gap_title">Title not found. Give it one to save.</string>
+    <string name="review_gap_servings">Servings not found. Set them to calculate nutrition per serving.</string>
+    <string name="review_gap_ingredients">Ingredients not found.</string>
+    <string name="review_gap_steps">Steps not found.</string>
+    <string name="review_gap_time">Cooking time not found.</string>
+    <string name="review_duplicate">You already have this.</string>
+    <string name="review_duplicate_open">Open it</string>
+    <string name="review_duplicate_anyway">Import anyway</string>
+
+    <string name="nset_imports_body">When an import is ready or needs a hand</string>
+</resources>

@@ -30,11 +30,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.ui.detail.RecipeDetailRoute
+import app.forkbook.ui.imports.AddActions
+import app.forkbook.ui.imports.AddSheet
+import app.forkbook.ui.imports.PasteTextDialog
 
 /** Where the Library can go, and what the rest of the app asks of it. */
 data class HomeNav(
     val openRecipe: (String) -> Unit = {},
     val newRecipe: () -> Unit = {},
+    val imports: () -> Unit = {},
     val editRecipe: (String) -> Unit = {},
     val startCooking: (String) -> Unit = {},
     val shopping: () -> Unit = {},
@@ -46,6 +50,9 @@ data class HomeNav(
     val deleteRequest: String? = null,
     val onDeleteHandled: () -> Unit = {},
 )
+
+/** Where the Add button has got to. */
+private enum class AddStep { SHEET, LINK, TEXT }
 
 /** From 840 dp wide the window holds the list and a recipe side by side (NAV-3). */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -66,6 +73,41 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf<AddStep?>(null) }
+
+    when (adding) {
+        AddStep.SHEET -> AddSheet(
+            importCount = state.importCount,
+            actions = AddActions(
+                onLink = { adding = AddStep.LINK },
+                onWrite = {
+                    adding = null
+                    nav.newRecipe()
+                },
+                onPasteText = { adding = AddStep.TEXT },
+                onImports = {
+                    adding = null
+                    nav.imports()
+                },
+            ),
+            onDismiss = { adding = null },
+        )
+        AddStep.LINK, AddStep.TEXT -> {
+            val link = adding == AddStep.LINK
+            PasteTextDialog(
+                title = stringResource(if (link) R.string.add_link else R.string.add_paste_text),
+                label = stringResource(if (link) R.string.add_link_label else R.string.add_text_label),
+                singleLine = link,
+                onDismiss = { adding = null },
+                onSave = { text ->
+                    adding = null
+                    viewModel.addImport(text)
+                    nav.imports()
+                },
+            )
+        }
+        null -> Unit
+    }
 
     LaunchedEffect(nav.openRequest) {
         nav.openRequest?.let {
@@ -109,7 +151,8 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
         onSort = viewModel::setSort,
         onToggleLayout = viewModel::toggleLayout,
         onOpen = { if (twoPanes) selected = it else nav.openRecipe(it) },
-        onCreate = nav.newRecipe,
+        onCreate = { adding = AddStep.SHEET },
+        onImports = nav.imports,
         onShopping = nav.shopping,
         onSettings = nav.settings,
     )

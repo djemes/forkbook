@@ -7,6 +7,7 @@ import app.forkbook.R
 enum class HelpTopic(@StringRes val title: Int) {
     GETTING_STARTED(R.string.help_topic_start),
     RECIPES(R.string.help_topic_recipes),
+    IMPORTS(R.string.help_topic_imports),
     NUTRITION(R.string.help_topic_nutrition),
     COOKING(R.string.help_topic_cooking),
     PRIVACY(R.string.help_topic_privacy),
@@ -26,6 +27,13 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     RECIPE_FIND(HelpTopic.RECIPES, R.string.help_q_recipe_find, R.string.help_a_recipe_find),
     RECIPE_DELETED(HelpTopic.RECIPES, R.string.help_q_recipe_deleted, R.string.help_a_recipe_deleted),
     RECIPE_PHOTO(HelpTopic.RECIPES, R.string.help_q_recipe_photo, R.string.help_a_recipe_photo),
+
+    IMPORT_HOW(HelpTopic.IMPORTS, R.string.help_q_import_how, R.string.help_a_import_how),
+    IMPORT_REFUSED(HelpTopic.IMPORTS, R.string.help_q_import_refused, R.string.help_a_import_refused),
+    IMPORT_UNREACHABLE(HelpTopic.IMPORTS, R.string.help_q_import_unreachable, R.string.help_a_import_unreachable),
+    IMPORT_NO_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_no_recipe, R.string.help_a_import_no_recipe),
+    IMPORT_INSTAGRAM(HelpTopic.IMPORTS, R.string.help_q_import_instagram, R.string.help_a_import_instagram),
+    IMPORT_FULL_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_full, R.string.help_a_import_full),
 
     NUTRITION_WHERE(HelpTopic.NUTRITION, R.string.help_q_nutrition_where, R.string.help_a_nutrition_where),
     NUTRITION_STATUS(HelpTopic.NUTRITION, R.string.help_q_nutrition_status, R.string.help_a_nutrition_status),

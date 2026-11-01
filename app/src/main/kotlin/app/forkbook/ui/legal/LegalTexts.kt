@@ -57,6 +57,7 @@ object LegalTexts {
             "android.permission.SCHEDULE_EXACT_ALARM",
             "android.permission.RECEIVE_BOOT_COMPLETED",
         ),
+        R.string.privacy_permission_background to listOf("android.permission.WAKE_LOCK", "android.permission.FOREGROUND_SERVICE"),
         R.string.privacy_permission_clock to listOf("com.android.alarm.permission.SET_ALARM"),
     )
 

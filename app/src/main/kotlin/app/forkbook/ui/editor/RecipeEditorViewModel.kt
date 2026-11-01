@@ -5,12 +5,16 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.imports.DuplicateFinder
+import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.domain.nutrition.NutritionCalculator
+import app.forkbook.core.model.Food
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeDraft
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
@@ -40,8 +44,19 @@ data class EditorUiState(
     val dirty: Boolean = false,
     /** What the form adds up to right now (NUT-6). Null until worked out. */
     val nutrition: NutritionCalculator.Result? = null,
+    /** Set when this is the review screen for an import (IMP-9). */
+    val review: ReviewState? = null,
+    /** Each ingredient's food and weight while reviewing, by ingredient id: null means it needs a food (IMP-9). */
+    val lineMatches: Map<String, LineMatch?> = emptyMap(),
 ) {
     val canSave: Boolean get() = loaded && !saving && form.title.isNotBlank()
+}
+
+/** What an ingredient line counts as. */
+data class LineMatch(val food: String, val grams: Double?)
+
+private fun lineMatches(recipe: Recipe, foods: Map<String, Food>): Map<String, LineMatch?> = recipe.ingredients.associate { line ->
+    line.id to line.foodId?.let { foods[it] }?.let { LineMatch(it.name, line.grams) }
 }
 
 sealed interface EditorEvent {
@@ -60,9 +75,12 @@ class RecipeEditorViewModel @Inject constructor(
     private val recipes: RecipeRepository,
     private val covers: CoverImageStore,
     private val nutrition: NutritionRepository,
+    private val imports: ImportRepository,
+    private val duplicates: DuplicateFinder,
 ) : ViewModel() {
 
     private val recipeId: String? = savedState[ARG_RECIPE_ID]
+    private val importJob: String? = savedState[ARG_IMPORT_JOB]
     private var base = Recipe(id = recipeId ?: newRecipeId(), title = "")
     private val _state = MutableStateFlow(EditorUiState())
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
@@ -74,15 +92,27 @@ class RecipeEditorViewModel @Inject constructor(
     private val addedCovers = mutableSetOf<String>()
 
     /** Reads the recipe once; the editor doesn't follow later changes, so typing is never overwritten. */
-    fun load(locale: Locale) {
+    fun load(locale: Locale, foundFromLine: (String) -> String = { it }) {
         if (_state.value.loaded) return
         viewModelScope.launch {
-            val existing = recipeId?.let { recipes.get(it) }
-            if (existing != null) base = existing
-            val form = existing?.let { EditorForm.from(it, locale, ::newRecipeId) } ?: EditorForm.blank(::newRecipeId)
-            _state.value = EditorUiState(loaded = true, isNew = existing == null, form = form)
+            val draft = importJob?.let { imports.job(it) }?.draft
+            if (draft != null) {
+                loadDraft(importJob, draft, locale, foundFromLine)
+            } else {
+                val existing = recipeId?.let { recipes.get(it) }
+                if (existing != null) base = existing
+                val form = existing?.let { EditorForm.from(it, locale, ::newRecipeId) } ?: EditorForm.blank(::newRecipeId)
+                _state.value = EditorUiState(loaded = true, isNew = existing == null, form = form)
+            }
             followNutrition(locale)
         }
+    }
+
+    /** The review screen is this form, filled from the import. Nothing is a recipe until Save. */
+    private suspend fun loadDraft(job: String, draft: RecipeDraft, locale: Locale, foundFromLine: (String) -> String) {
+        base = DraftRecipes.toRecipe(draft, foundFromLine)
+        val form = EditorForm.from(base, locale, ::newRecipeId).let { if (draft.servings == null) it.copy(servings = "") else it }
+        _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = ReviewState.of(job, draft, duplicates.find(draft)))
     }
 
     /** Recalculates shortly after the ingredients, servings or cooked weight change. Nothing is written until the user saves. */
@@ -95,7 +125,12 @@ class RecipeEditorViewModel @Inject constructor(
                 val draft = RecipeRules.normalizedForSave(_state.value.form.toRecipe(base, locale, ::newRecipeId), base.updatedAt)
                 val resolved = nutrition.resolve(draft, previous = base, persist = false)
                 val result = nutrition.calculate(resolved.recipe, resolved.foods)
-                _state.update { it.copy(nutrition = result) }
+                _state.update { state ->
+                    state.copy(
+                        nutrition = result,
+                        lineMatches = if (state.review == null) emptyMap() else lineMatches(resolved.recipe, resolved.foods),
+                    )
+                }
             }
     }
 
@@ -123,8 +158,6 @@ class RecipeEditorViewModel @Inject constructor(
         }
     }
 
-    fun removeCover() = edit { it.copy(coverPath = null) }
-
     // ---- Save and close
 
     fun save(locale: Locale) {
@@ -137,6 +170,7 @@ class RecipeEditorViewModel @Inject constructor(
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             val saved = recipes.save(current.form.toRecipe(base, locale, ::newRecipeId))
+            current.review?.let { imports.markSaved(it.jobId, saved.id) }
             discardCoversExcept(saved.coverImagePath)
             _state.update { it.copy(saving = false, dirty = false) }
             eventChannel.send(EditorEvent.Saved(saved.id))
@@ -150,6 +184,27 @@ class RecipeEditorViewModel @Inject constructor(
             eventChannel.send(EditorEvent.Closed)
         }
     }
+
+    /**
+     * ⋮ Save as draft ([keep]): the edits stay with the import, in the queue, and the Library doesn't change (IMP-9).
+     * ⋮ Discard: the import is gone.
+     */
+    fun endReview(locale: Locale, keep: Boolean) {
+        val current = _state.value
+        val review = current.review ?: return
+        viewModelScope.launch {
+            if (keep) {
+                imports.saveDraft(review.jobId, DraftRecipes.toDraft(current.form.toRecipe(base, locale, ::newRecipeId), review.draft))
+                _state.update { it.copy(dirty = false) }
+            } else {
+                imports.discard(review.jobId)
+                discardCoversExcept(null)
+            }
+            eventChannel.send(EditorEvent.Closed)
+        }
+    }
+
+    fun importAnyway() = _state.update { state -> state.copy(review = state.review?.copy(duplicateId = null)) }
 
     /** ⋮ Delete, for a saved recipe. Unsaved edits go with it. */
     fun delete() {
@@ -166,6 +221,7 @@ class RecipeEditorViewModel @Inject constructor(
 
     companion object {
         const val ARG_RECIPE_ID = "recipeId"
+        const val ARG_IMPORT_JOB = "importJob"
         private const val NUTRITION_DEBOUNCE_MS = 300L
     }
 }

@@ -67,4 +67,18 @@
     <string name="help_a_timer_ring">Timers ring through a notification, so check that notifications are on in Settings › Notifications. The sound plays at your phone\'s alarm volume, so check that too. In Do Not Disturb a timer rings only if your phone allows alarms. A timer that ended while the phone was off shows as finished, without ringing, when the phone is back on. If Forkbook says timers may ring late, it needs Android\'s Alarms &amp; reminders access: tap Allow, or use your Clock app.</string>
     <string name="help_q_timer_clock">Can I use my phone\'s Clock app?</string>
     <string name="help_a_timer_clock">Yes. To use it for every timer, turn on Use my Clock app for timers in Settings › Cooking. For one timer, press and hold its time in a step. The Clock app then runs and rings that timer, so it won\'t show in Forkbook\'s tray.</string>
+
+    <string name="help_topic_imports">Imports</string>
+    <string name="help_q_import_how">How do I import a recipe?</string>
+    <string name="help_a_import_how">Share a link to Forkbook from any app, or tap Add in the Library and paste a link or the recipe\'s text. It\'s saved to Imports at once and read in the background, even with the app closed. If you\'re offline it waits for a connection. When it\'s ready, review it and save: nothing joins your Library before that.</string>
+    <string name="help_q_import_refused">Why did a site refuse the import?</string>
+    <string name="help_a_import_refused">Some sites turn away anything that isn\'t a browser, and pages move. Open the page, copy the recipe, and use Paste the recipe on the Imports card.</string>
+    <string name="help_q_import_unreachable">Why couldn\'t Forkbook reach a site?</string>
+    <string name="help_a_import_unreachable">The site didn\'t answer after three tries, so it may be down or slow. Tap Retry now, or try again later. Your link stays in Imports until you discard it.</string>
+    <string name="help_q_import_no_recipe">Why was no recipe found on a page?</string>
+    <string name="help_a_import_no_recipe">Forkbook reads the recipe data most recipe sites include, and otherwise looks for Ingredients and Method headings. A page with neither can\'t be read that way. Paste the recipe\'s text instead.</string>
+    <string name="help_q_import_instagram">Why can\'t Forkbook see an Instagram caption?</string>
+    <string name="help_a_import_instagram">Instagram often shows captions only to people who are logged in, and Forkbook doesn\'t log in anywhere. Copy the caption in Instagram and use Paste the caption on the Imports card.</string>
+    <string name="help_q_import_full">What can I do when a post has no full recipe?</string>
+    <string name="help_a_import_full">If the post\'s text links to a recipe, Forkbook follows it by itself. If not, Find the full recipe opens a web search. Share the page you find back to Forkbook within half an hour and it replaces the post in Imports, keeping the post\'s link in the notes. Or paste the recipe, or use what\'s there and fill in the rest. YouTube descriptions are read only if you add a key in Settings › Food databases.</string>
 </resources>
