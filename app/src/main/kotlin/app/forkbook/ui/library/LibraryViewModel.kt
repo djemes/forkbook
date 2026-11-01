@@ -34,12 +34,20 @@ data class LibraryUiState(
     val layout: LibraryLayout = LibraryLayout.LIST,
     val cuisines: List<String> = emptyList(),
     val tags: List<Tag> = emptyList(),
-    /** A recipe just deleted, while its Undo is offered. */
-    val pendingUndo: Recipe? = null,
+    /** Recipes just deleted, while their Undo is offered. */
+    val pendingUndo: List<Recipe> = emptyList(),
+    /** Recipes just taken out of the favorites, while their Undo is offered. */
+    val pendingUnfavorite: List<RecipeSummary> = emptyList(),
     /** Entries in Imports: the header's chip shows while there are any. */
     val importCount: Int = 0,
+    /** Long-pressed recipes (LIB-10), only those the search still shows. */
+    val selection: Set<String> = emptySet(),
 ) {
     val isNarrowed: Boolean get() = query.text.isNotBlank() || query.filters.activeCount > 0
+    val isSelecting: Boolean get() = selection.isNotEmpty()
+
+    /** ★ in the selection bar takes them out when every one is already a favorite. */
+    val allSelectedFavorites: Boolean get() = isSelecting && recipes.filter { it.id in selection }.all { it.isFavorite }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -53,18 +61,21 @@ class LibraryViewModel @Inject constructor(
 ) : ViewModel() {
 
     private val query = MutableStateFlow(LibraryQuery())
-    private val undo = MutableStateFlow<Recipe?>(null)
+    val undo = LibraryUndo(recipes, viewModelScope)
+    private val selected = savedState.getStateFlow(KEY_SELECTION, ArrayList<String>())
     private val layout = savedState.getStateFlow(KEY_LAYOUT, LibraryLayout.LIST)
 
     private val results = query.flatMapLatest { library.observeLibrary(it) }
     private val choices = combine(library.observeCuisines(), library.observeTags()) { cuisines, tags -> cuisines to tags }
 
-    private val page = combine(query, results, choices, layout, undo) { q, list, (cuisines, tags), layout, undo ->
+    private val page = combine(query, results, choices, layout, undo.deleted) { q, list, (cuisines, tags), layout, undo ->
         LibraryUiState(q, list, loaded = true, layout = layout, cuisines = cuisines, tags = tags, pendingUndo = undo)
     }
 
-    val state: StateFlow<LibraryUiState> = combine(page, imports.jobs) { state, jobs -> state.copy(importCount = jobs.size) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
+    val state: StateFlow<LibraryUiState> = combine(page, imports.jobs, selected, undo.unfavorited) { state, jobs, picked, off ->
+        val shown = state.recipes.mapTo(HashSet()) { it.id }
+        state.copy(importCount = jobs.size, selection = picked.filterTo(LinkedHashSet()) { it in shown }, pendingUnfavorite = off)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     fun setText(text: String) = query.update { it.copy(text = text) }
 
@@ -80,27 +91,39 @@ class LibraryViewModel @Inject constructor(
         savedState[KEY_LAYOUT] = if (layout.value == LibraryLayout.LIST) LibraryLayout.GRID else LibraryLayout.LIST
     }
 
-    /** Deletes now and offers Undo (LIB-2). A second delete ends the first one's Undo. */
-    fun delete(id: String) = viewModelScope.launch {
-        undo.value?.let { recipes.forget(it) }
-        undo.value = recipes.delete(id)
+    fun toggleSelected(id: String) {
+        val now = selected.value
+        savedState[KEY_SELECTION] = ArrayList(if (id in now) now - id else now + id)
     }
 
-    fun undoDelete() = viewModelScope.launch {
-        val snapshot = undo.value ?: return@launch
-        undo.value = null
-        recipes.restore(snapshot)
+    fun clearSelection() {
+        savedState[KEY_SELECTION] = ArrayList<String>()
     }
 
-    /** The Undo snackbar went away without Undo. */
-    fun undoExpired() = viewModelScope.launch {
-        val snapshot = undo.value ?: return@launch
-        undo.value = null
-        recipes.forget(snapshot)
+    fun delete(id: String) = undo.delete(listOf(id))
+
+    /** One Undo brings all of them back. */
+    fun deleteSelected() {
+        val ids = state.value.selection.toList()
+        clearSelection()
+        undo.delete(ids)
+    }
+
+    /** ★ in the selection bar: all favorites, or out of the favorites with Undo when they all were (planning/DESIGN.md §1). */
+    fun favoriteSelected() = viewModelScope.launch {
+        val current = state.value
+        val picked = current.recipes.filter { it.id in current.selection }
+        clearSelection()
+        if (current.allSelectedFavorites) {
+            undo.unfavorite(picked)
+        } else {
+            picked.filterNot { it.isFavorite }.forEach { recipes.setFavorite(it.id, true) }
+        }
     }
 
     private companion object {
         const val KEY_LAYOUT = "layout"
+        const val KEY_SELECTION = "selection"
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }

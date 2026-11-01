@@ -33,11 +33,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.domain.UnitConversions
+import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.nutrition.LocalEnergyUnit
+import kotlin.math.abs
 import app.forkbook.ui.recipe.originLabel
 
 /** Library filters (LIB-5). */
@@ -149,9 +153,17 @@ fun LibraryFilters(filters: LibraryFilters, cuisines: List<String>, tags: List<T
 private fun NutritionSection(filters: NutritionFilters, onChange: (NutritionFilters) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(stringResource(R.string.filter_section_nutrition), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        // Typed in the unit the user reads; the filter itself is always in kcal.
+        val kj = LocalEnergyUnit.current == EnergyUnit.KJ
+        val shown: (Double?) -> Double? = { kcal -> if (kj) kcal?.let(UnitConversions::kcalToKj) else kcal }
+        val stored: (Double?) -> Double? = { typed -> if (kj) typed?.let(UnitConversions::kjToKcal) else typed }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            LimitField(stringResource(R.string.filter_kcal_min), filters.minKcalPerServing, Modifier.weight(1f)) { onChange(filters.copy(minKcalPerServing = it)) }
-            LimitField(stringResource(R.string.filter_kcal_max), filters.maxKcalPerServing, Modifier.weight(1f)) { onChange(filters.copy(maxKcalPerServing = it)) }
+            LimitField(stringResource(if (kj) R.string.filter_kj_min else R.string.filter_kcal_min), shown(filters.minKcalPerServing), Modifier.weight(1f)) {
+                onChange(filters.copy(minKcalPerServing = stored(it)))
+            }
+            LimitField(stringResource(if (kj) R.string.filter_kj_max else R.string.filter_kcal_max), shown(filters.maxKcalPerServing), Modifier.weight(1f)) {
+                onChange(filters.copy(maxKcalPerServing = stored(it)))
+            }
         }
         LimitField(stringResource(R.string.filter_protein_min), filters.minProteinGPerServing, Modifier.fillMaxWidth()) { onChange(filters.copy(minProteinGPerServing = it)) }
         FilterChip(
@@ -169,7 +181,10 @@ private fun LimitField(label: String, value: Double?, modifier: Modifier, onValu
     val locale = LocalConfiguration.current.locales[0]
     var text by rememberSaveable { mutableStateOf(value?.let { Formats.number(it, locale) }.orEmpty()) }
     LaunchedEffect(value) {
-        if (Formats.parseNumber(text, locale) != value) text = value?.let { Formats.number(it, locale) }.orEmpty()
+        val typed = Formats.parseNumber(text, locale)
+        // A kJ limit comes back from kcal a hair off what was typed.
+        val same = if (typed == null || value == null) typed == value else abs(typed - value) < ROUND_TRIP
+        if (!same) text = value?.let { Formats.number(it, locale) }.orEmpty()
     }
     OutlinedTextField(
         value = text,
@@ -195,3 +210,4 @@ private fun Section(title: String, chips: @Composable () -> Unit) {
 }
 
 private val TIME_LIMITS = listOf(15, 30, 60)
+private const val ROUND_TRIP = 0.001

@@ -149,6 +149,8 @@ class CookingViewModel @Inject constructor(
     /** A tray button: [action] on one timer. */
     fun onTimer(id: String, action: suspend TimerEngine.(String) -> Unit) = viewModelScope.launch { timers.action(id) }
 
+    fun restoreTimer(timer: KitchenTimer) = viewModelScope.launch { timers.restore(timer) }
+
     fun notificationsAsked() = viewModelScope.launch {
         settings.update { it.copy(notifications = it.notifications.copy(permissionAsked = true)) }
     }

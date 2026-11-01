@@ -2,6 +2,7 @@ package app.forkbook
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.core.data.settings.SettingsRepository
@@ -31,12 +32,8 @@ class MainViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     private val consent: ConsentRepository,
     private val timers: TimerEngine,
+    private val imports: ImportRepository,
 ) : ViewModel() {
-
-    // Opening the app after a force stop finds timers with no alarm behind them.
-    init {
-        viewModelScope.launch { timers.recover(restarted = false) }
-    }
 
     /** Null until settings are read; the splash screen stays up until then, so the app never flashes the wrong theme. */
     val start: StateFlow<AppStartState?> =
@@ -48,6 +45,15 @@ class MainViewModel @Inject constructor(
                 acceptedVersion = agreement?.version,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /**
+     * Whenever the app comes to the front (Forkcast's `MainActivity.onStart`): a force stop leaves timers with no alarm
+     * behind them, and a retry Doze held back runs now that the app is open.
+     */
+    fun onForeground() = viewModelScope.launch {
+        timers.recover(restarted = false)
+        imports.recover()
+    }
 
     fun acceptAgreement() = consent.acceptAgreement(Agreement.VERSION, BuildConfig.VERSION_NAME)
 }

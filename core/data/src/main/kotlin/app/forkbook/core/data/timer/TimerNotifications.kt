@@ -1,41 +1,40 @@
 package app.forkbook.core.data.timer
 
-import android.Manifest
-import android.annotation.SuppressLint
 import android.app.Notification
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
 import app.forkbook.core.data.R
 import app.forkbook.core.data.notify.Channel
+import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.notify.OpenExtra
+import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.TimerState
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /** Posts the timer notifications (CK-5). Each timer has one notification, found by its id as the tag. */
 @Singleton
-class TimerNotifications @Inject constructor(@ApplicationContext private val context: Context) {
-    private val manager = NotificationManagerCompat.from(context)
-
-    fun canPost(): Boolean =
-        manager.areNotificationsEnabled() && (
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-            )
+class TimerNotifications @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val notifier: Notifier,
+    private val settings: SettingsRepository,
+) {
+    fun canPost(): Boolean = notifier.canPost()
 
     /**
      * The system counts this down with nothing of ours running. It's a Live Update where Android allows
      * (16+), in the plain style: a progress bar would need updates, and nothing runs to send them.
+     * Settings › Notifications can turn this off; the alarm doesn't depend on it.
      */
-    fun countdown(timer: KitchenTimer, recipeTitle: String?) {
+    suspend fun countdown(timer: KitchenTimer, recipeTitle: String?) {
+        if (!settings.settings.first().notifications.timerCountdownEnabled) {
+            notifier.cancel(timer.id)
+            return
+        }
         val running = timer.state == TimerState.RUNNING
         val builder = base(timer, Channel.TIMER_COUNTDOWN, recipeTitle)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
@@ -51,7 +50,7 @@ class TimerNotifications @Inject constructor(@ApplicationContext private val con
         } else {
             builder.setShowWhen(false).setContentText(context.getString(R.string.timer_paused))
         }
-        post(timer, builder.build())
+        notifier.show(timer.id, builder.build())
     }
 
     /** Rings until stopped, or until [TimerEngine.ringOut]. The sound is the channel's, so nothing of ours has to stay alive. */
@@ -69,8 +68,8 @@ class TimerNotifications @Inject constructor(@ApplicationContext private val con
         // INSISTENT loops the channel's sound and vibration.
         notification.flags = notification.flags or Notification.FLAG_INSISTENT
         // Cancelled first so this is a new alert, not a quiet update of the countdown.
-        manager.cancel(timer.id, ID)
-        post(timer, notification)
+        notifier.cancel(timer.id)
+        notifier.show(timer.id, notification)
     }
 
     /** Rang out, or ended with the phone off: says so without sound. The header shows when. */
@@ -82,11 +81,11 @@ class TimerNotifications @Inject constructor(@ApplicationContext private val con
             .setSilent(true)
             .setAutoCancel(true)
             .build()
-        manager.cancel(timer.id, ID)
-        post(timer, notification)
+        notifier.cancel(timer.id)
+        notifier.show(timer.id, notification)
     }
 
-    fun cancel(id: String) = manager.cancel(id, ID)
+    fun cancel(id: String) = notifier.cancel(id)
 
     private fun base(timer: KitchenTimer, channel: Channel, recipeTitle: String?) = NotificationCompat.Builder(context, channel.id)
         .setSmallIcon(R.drawable.ic_notification)
@@ -100,27 +99,9 @@ class TimerNotifications @Inject constructor(@ApplicationContext private val con
     private fun action(title: Int, action: String, timer: KitchenTimer) =
         NotificationCompat.Action(0, context.getString(title), TimerReceiver.pending(context, action, timer.id))
 
-    // canPost() checks POST_NOTIFICATIONS first; lint can't follow that across functions.
-    @SuppressLint("MissingPermission")
-    private fun post(timer: KitchenTimer, notification: Notification) {
-        if (!canPost()) return
-        try {
-            manager.notify(timer.id, ID, notification)
-        } catch (_: SecurityException) {
-            // Permission revoked between the check and the post.
-        }
-    }
-
     companion object {
-        private const val ID = 1
-
         /** Opens cooking mode at the timer's step, or just the app when the timer has no recipe. */
-        fun openIntent(context: Context, timer: KitchenTimer): PendingIntent? {
-            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
-                timer.recipeId?.let { putExtra(OpenExtra.NAME, OpenExtra.cooking(it, timer.stepIndex ?: 0)) }
-            } ?: return null
-            return PendingIntent.getActivity(context, timer.id.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        }
+        fun openIntent(context: Context, timer: KitchenTimer): PendingIntent? =
+            Notifier.openIntent(context, timer.id, timer.recipeId?.let { OpenExtra.cooking(it, timer.stepIndex ?: 0) })
     }
 }

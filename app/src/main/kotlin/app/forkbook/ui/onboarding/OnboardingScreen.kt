@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import app.forkbook.ui.settings.UnitsChoice
@@ -53,6 +54,7 @@ fun OnboardingRoute(onFinished: () -> Unit, viewModel: OnboardingViewModel = hil
         onNext = viewModel::next,
         onBack = viewModel::back,
         onUnits = viewModel::chooseUnits,
+        onEnergy = viewModel::chooseEnergy,
         onFinish = { viewModel.finish() },
         onNotificationsAsked = { viewModel.notificationsAsked() },
     )
@@ -66,6 +68,7 @@ fun OnboardingScreen(
     onBack: () -> Unit,
     onUnits: (UnitSystem) -> Unit,
     onFinish: () -> Unit,
+    onEnergy: (EnergyUnit) -> Unit = {},
     onNotificationsAsked: () -> Unit = {},
 ) {
     val canGoBack = state.stepIndex > 0
@@ -96,7 +99,7 @@ fun OnboardingScreen(
                         OnboardingStep.WELCOME -> Welcome()
                         OnboardingStep.UNITS -> {
                             Title(stringResource(R.string.onb_units_title), stringResource(R.string.onb_units_body))
-                            UnitsChoice(state.units, onUnits)
+                            UnitsChoice(state.units, state.energy, onUnits, onEnergy)
                         }
                         OnboardingStep.EXTRAS -> OnboardingExtras(onNotificationsAsked)
                     }

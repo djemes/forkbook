@@ -163,7 +163,7 @@
     <string name="settings_group_connections">Data and connections</string>
     <string name="settings_group_app">App</string>
     <string name="settings_units">Units</string>
-    <string name="settings_units_summary">Metric or US amounts</string>
+    <string name="settings_units_summary">Amounts and energy</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_summary">Light, dark and colors</string>
     <string name="settings_language">Language</string>
@@ -180,11 +180,9 @@
     <string name="theme_dark">Dark</string>
     <string name="appearance_wallpaper_colors">Use wallpaper colors</string>
     <string name="appearance_wallpaper_colors_summary">Match your phone’s colors instead of the Forkbook palette.</string>
-    <string name="units_body">How amounts show while you cook. A recipe’s own text never changes.</string>
+    <string name="units_body">How amounts show while you cook, and how energy reads. A recipe’s own text never changes.</string>
     <string name="units_metric">Metric</string>
-    <string name="units_metric_summary">Grams, milliliters, °C</string>
     <string name="units_us">US</string>
-    <string name="units_us_summary">Cups, ounces, °F</string>
 
     <!-- About -->
     <string name="about_version">Version %1$s (%2$d)</string>
@@ -228,4 +226,43 @@
     <string name="onb_units_title">Your units</string>
     <string name="onb_units_body">The units you cook in. You can change them later in Settings › Units.</string>
     <string name="not_medical_advice">Forkbook gives estimates, not medical advice.</string>
+
+    <!-- Ko-fi (SET-10) -->
+    <string name="about_support_title">Support Forkbook</string>
+    <string name="about_support_body">Forkbook is free and open source. If it helps you, you can leave a tip. Tips are voluntary and don\'t unlock anything.</string>
+    <string name="support_kofi">Support on Ko-fi</string>
+    <string name="support_card_body">Free and ad-free. Tips help keep it that way.</string>
+    <string name="support_card_hide">Hide the Ko-fi card</string>
+    <string name="support_card_hidden">Hidden. You can still support Forkbook from Settings › About.</string>
+
+    <!-- Units -->
+    <string name="units_amounts">Amounts</string>
+    <string name="units_energy">Energy</string>
+    <string name="units_kcal">kcal</string>
+    <string name="units_kj">kJ</string>
+
+    <!-- Selecting recipes (LIB-10) -->
+    <plurals name="selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="action_clear_selection">Clear selection</string>
+    <string name="library_select">Select</string>
+    <plurals name="library_deleted_many">
+        <item quantity="one">Deleted %1$d recipe</item>
+        <item quantity="other">Deleted %1$d recipes</item>
+    </plurals>
+    <string name="favorite_removed">“%1$s” removed from favorites</string>
+    <plurals name="favorite_removed_many">
+        <item quantity="one">%1$d recipe removed from favorites</item>
+        <item quantity="other">%1$d recipes removed from favorites</item>
+    </plurals>
+
+    <!-- Long-press the app icon (NAV-5) -->
+    <string name="shortcut_link">Add a link</string>
+    <string name="shortcut_link_long">Add a recipe from a link</string>
+    <string name="shortcut_search">Search</string>
+    <string name="shortcut_search_long">Search your recipes</string>
+    <string name="shortcut_imports">Imports</string>
+    <string name="shortcut_imports_long">See your imports</string>
 </resources>

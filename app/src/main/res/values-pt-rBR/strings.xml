@@ -151,7 +151,7 @@
     <string name="settings_group_connections">Dados e conexões</string>
     <string name="settings_group_app">App</string>
     <string name="settings_units">Unidades</string>
-    <string name="settings_units_summary">Quantidades métricas ou americanas</string>
+    <string name="settings_units_summary">Quantidades e energia</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_appearance_summary">Claro, escuro e cores</string>
     <string name="settings_language">Idioma</string>
@@ -168,11 +168,9 @@
     <string name="theme_dark">Escuro</string>
     <string name="appearance_wallpaper_colors">Usar as cores do papel de parede</string>
     <string name="appearance_wallpaper_colors_summary">Combina com as cores do seu celular em vez da paleta do Forkbook.</string>
-    <string name="units_body">Como as quantidades aparecem enquanto você cozinha. O texto da receita nunca muda.</string>
+    <string name="units_body">Como as quantidades aparecem enquanto você cozinha e como a energia é mostrada. O texto da receita nunca muda.</string>
     <string name="units_metric">Métricas</string>
-    <string name="units_metric_summary">Gramas, mililitros, °C</string>
     <string name="units_us">Americanas</string>
-    <string name="units_us_summary">Xícaras, onças, °F</string>
 
     <!-- About -->
     <string name="about_version">Versão %1$s (%2$d)</string>
@@ -216,4 +214,46 @@
     <string name="onb_units_title">Suas unidades</string>
     <string name="onb_units_body">As unidades em que você cozinha. Dá para mudar depois em Configurações › Unidades.</string>
     <string name="not_medical_advice">O Forkbook faz estimativas, não dá orientação médica.</string>
+
+    <!-- Ko-fi (SET-10) -->
+    <string name="about_support_title">Apoie o Forkbook</string>
+    <string name="about_support_body">O Forkbook é gratuito e de código aberto. Se ele te ajuda, você pode deixar uma gorjeta. Gorjetas são voluntárias e não liberam nada.</string>
+    <string name="support_kofi">Apoie no Ko-fi</string>
+    <string name="support_card_body">Grátis e sem anúncios. Gorjetas ajudam a manter assim.</string>
+    <string name="support_card_hide">Ocultar o cartão do Ko-fi</string>
+    <string name="support_card_hidden">Oculto. Você ainda pode apoiar o Forkbook em Configurações › Sobre.</string>
+
+    <!-- Units -->
+    <string name="units_amounts">Quantidades</string>
+    <string name="units_energy">Energia</string>
+    <string name="units_kcal">kcal</string>
+    <string name="units_kj">kJ</string>
+
+    <!-- Selecting recipes (LIB-10) -->
+    <plurals name="selected_count">
+        <item quantity="one">%1$d selecionada</item>
+        <item quantity="many">%1$d selecionadas</item>
+        <item quantity="other">%1$d selecionadas</item>
+    </plurals>
+    <string name="action_clear_selection">Limpar seleção</string>
+    <string name="library_select">Selecionar</string>
+    <plurals name="library_deleted_many">
+        <item quantity="one">%1$d receita excluída</item>
+        <item quantity="many">%1$d receitas excluídas</item>
+        <item quantity="other">%1$d receitas excluídas</item>
+    </plurals>
+    <string name="favorite_removed">“%1$s” saiu das favoritas</string>
+    <plurals name="favorite_removed_many">
+        <item quantity="one">%1$d receita saiu das favoritas</item>
+        <item quantity="many">%1$d receitas saíram das favoritas</item>
+        <item quantity="other">%1$d receitas saíram das favoritas</item>
+    </plurals>
+
+    <!-- Long-press the app icon (NAV-5) -->
+    <string name="shortcut_link">Adicionar um link</string>
+    <string name="shortcut_link_long">Adicionar uma receita de um link</string>
+    <string name="shortcut_search">Buscar</string>
+    <string name="shortcut_search_long">Buscar nas suas receitas</string>
+    <string name="shortcut_imports">Importações</string>
+    <string name="shortcut_imports_long">Ver suas importações</string>
 </resources>

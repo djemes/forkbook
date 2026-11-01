@@ -15,16 +15,18 @@
     <string name="help_topic_glossary">O que as palavras querem dizer</string>
 
     <string name="help_q_start">Como eu começo?</string>
-    <string name="help_a_start">Toque em Nova receita na Biblioteca e escreva uma: um título, os ingredientes, um por linha, e os passos. Salve e abra a receita para ver a nutrição. O Forkbook liga cada ingrediente a um alimento sozinho. Quando não consegue, a receita mostra qual ingrediente precisa de um alimento.</string>
+    <string name="help_a_start">Toque em Adicionar na Biblioteca, depois em Escrever, e preencha: um título, os ingredientes, um por linha, e os passos. Salve e abra a receita para ver a nutrição. O Forkbook liga cada ingrediente a um alimento sozinho. Quando não consegue, a receita mostra qual ingrediente precisa de um alimento.</string>
     <string name="help_q_offline">O Forkbook funciona sem conexão?</string>
     <string name="help_a_offline">Sim. A Biblioteca, a busca e a nutrição funcionam off-line, porque cerca de 13.000 alimentos ficam guardados no seu celular. Só o Buscar on-line, na escolha de alimentos, precisa de conexão.</string>
 
     <string name="help_q_recipe_add">Como adiciono uma receita?</string>
-    <string name="help_a_recipe_add">Toque em Nova receita na Biblioteca. Só o título é obrigatório. Escreva cada ingrediente em uma linha, do jeito que você falaria (“2 xícaras de leite integral”), e o Forkbook calcula a quantidade. Use Adicionar grupo ou Adicionar seção para partes como “Para o molho”, e arraste a alça para mudar a ordem. Por enquanto, os ingredientes são entendidos em inglês.</string>
+    <string name="help_a_recipe_add">Toque em Adicionar na Biblioteca, depois em Escrever. Só o título é obrigatório. Escreva cada ingrediente em uma linha, do jeito que você falaria (“2 xícaras de leite integral”), e o Forkbook calcula a quantidade. Use Adicionar grupo ou Adicionar seção para partes como “Para o molho”, e arraste a alça para mudar a ordem. Por enquanto, os ingredientes são entendidos em inglês.</string>
     <string name="help_q_recipe_find">Como encontro uma receita de novo?</string>
     <string name="help_a_recipe_find">Busque na Biblioteca pelo título ou por um ingrediente. Os filtros limitam por favoritas, tempo, origem, culinária, etiquetas e nutrição. Toque na estrela de uma receita para torná-la favorita.</string>
     <string name="help_q_recipe_deleted">Dá para recuperar uma receita excluída?</string>
     <string name="help_a_recipe_deleted">Sim, por alguns segundos: toque em Desfazer na mensagem que aparece depois de excluir. Quando a mensagem some, a receita se foi.</string>
+    <string name="help_q_recipe_select">Como excluo ou favorito várias receitas?</string>
+    <string name="help_a_recipe_select">Deslize uma receita para a esquerda para excluí-la. Toque e segure uma para selecioná-la, toque em outras para incluí-las e use a estrela ou a lixeira no topo. Voltar limpa a seleção. Uma receita excluída pode voltar com Desfazer por alguns segundos.</string>
     <string name="help_q_recipe_photo">Por que minha foto não foi adicionada?</string>
     <string name="help_a_recipe_photo">A foto pode estar danificada ou em um formato que este celular não lê: tente outra. “Nenhum app de câmera encontrado” quer dizer que nada no celular consegue tirar uma foto para o Forkbook, então use Escolher foto.</string>
 
@@ -70,6 +72,8 @@
     <string name="help_topic_imports">Importações</string>
     <string name="help_q_import_how">Como importo uma receita?</string>
     <string name="help_a_import_how">Compartilhe um link com o Forkbook de qualquer app, ou toque em Adicionar na Biblioteca e cole um link ou o texto da receita. Ela é salva em Importações na hora e lida em segundo plano, mesmo com o app fechado. Sem conexão, ela espera. Quando estiver pronta, revise e salve: nada entra na sua Biblioteca antes disso.</string>
+    <string name="help_q_import_notifications">Posso parar as notificações de importações?</string>
+    <string name="help_a_import_notifications">Sim. Desligue Importações em Configurações › Notificações. O Forkbook só avisa quando está fechado, e um toque abre a revisão da receita. As importações prontas ficam em Importações de qualquer forma.</string>
     <string name="help_q_import_refused">Por que um site recusou a importação?</string>
     <string name="help_a_import_refused">Alguns sites recusam o que não é um navegador, e as páginas mudam de lugar. Abra a página, copie a receita e use Colar a receita no cartão de Importações.</string>
     <string name="help_q_import_unreachable">Por que o Forkbook não acessou um site?</string>

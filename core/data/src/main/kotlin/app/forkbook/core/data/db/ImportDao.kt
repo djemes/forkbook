@@ -22,6 +22,9 @@ interface ImportDao {
     @Query("SELECT * FROM import_job WHERE status IN ('QUEUED', 'WAITING_NETWORK', 'FETCHING') ORDER BY createdAt")
     suspend fun unfinished(): List<ImportJobEntity>
 
+    @Query("SELECT id FROM import_job WHERE status = 'DISCARDED' AND draftJson IS NOT NULL")
+    suspend fun discardedWithDrafts(): List<String>
+
     @Query("SELECT * FROM import_job WHERE findingSince >= :since ORDER BY findingSince DESC LIMIT 1")
     suspend fun findingSince(since: Long): ImportJobEntity?
 

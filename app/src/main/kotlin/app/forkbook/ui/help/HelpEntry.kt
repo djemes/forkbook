@@ -26,9 +26,11 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     RECIPE_ADD(HelpTopic.RECIPES, R.string.help_q_recipe_add, R.string.help_a_recipe_add),
     RECIPE_FIND(HelpTopic.RECIPES, R.string.help_q_recipe_find, R.string.help_a_recipe_find),
     RECIPE_DELETED(HelpTopic.RECIPES, R.string.help_q_recipe_deleted, R.string.help_a_recipe_deleted),
+    RECIPE_SELECT(HelpTopic.RECIPES, R.string.help_q_recipe_select, R.string.help_a_recipe_select),
     RECIPE_PHOTO(HelpTopic.RECIPES, R.string.help_q_recipe_photo, R.string.help_a_recipe_photo),
 
     IMPORT_HOW(HelpTopic.IMPORTS, R.string.help_q_import_how, R.string.help_a_import_how),
+    IMPORT_NOTIFICATIONS(HelpTopic.IMPORTS, R.string.help_q_import_notifications, R.string.help_a_import_notifications),
     IMPORT_REFUSED(HelpTopic.IMPORTS, R.string.help_q_import_refused, R.string.help_a_import_refused),
     IMPORT_UNREACHABLE(HelpTopic.IMPORTS, R.string.help_q_import_unreachable, R.string.help_a_import_unreachable),
     IMPORT_NO_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_no_recipe, R.string.help_a_import_no_recipe),

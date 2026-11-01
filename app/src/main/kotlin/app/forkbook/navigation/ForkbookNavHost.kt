@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -25,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.cooking.CookingRoute
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.editor.RecipeEditorRoute
@@ -32,6 +34,7 @@ import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpRoute
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.imports.ImportsRoute
+import app.forkbook.ui.imports.ReviewResult
 import app.forkbook.ui.legal.PrivacyPolicyScreen
 import app.forkbook.ui.legal.TermsRoute
 import app.forkbook.ui.library.HomeNav
@@ -46,7 +49,7 @@ import app.forkbook.ui.settings.LanguageRoute
 import app.forkbook.ui.settings.LicensesScreen
 import app.forkbook.ui.settings.NotificationsRoute
 import app.forkbook.ui.settings.SettingsActions
-import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.settings.SettingsRoute
 import app.forkbook.ui.settings.UnitsRoute
 import app.forkbook.ui.shopping.ShoppingScreen
 import app.forkbook.ui.theme.Motion
@@ -81,18 +84,27 @@ import kotlinx.serialization.Serializable
 /** Settings › Help, opened at [entry] (a [HelpEntry] name) when an error links to it. */
 @Serializable data class HelpDestination(val entry: String? = null)
 
-/** What a notification asks to open (`OpenExtra`): a timer's step, or the Imports page. */
+/** What a notification or a launcher shortcut asks to open (`OpenExtra`). */
 internal sealed interface OpenRequest {
     data class Cooking(val recipeId: String, val step: Int?) : OpenRequest
 
+    /** Forkcast's tap on "estimated": the item itself, not the list it's in. */
+    data class Review(val jobId: String) : OpenRequest
+
     data object Imports : OpenRequest
+
+    /** Over the Library, which opens the link dialog or the search field. */
+    data class Shortcut(val name: String) : OpenRequest
 
     companion object {
         fun parse(open: String?): OpenRequest? {
             val parts = open?.split(':') ?: return null
             return when {
                 parts.size == 3 && parts[0] == "cook" -> Cooking(parts[1], parts[2].toIntOrNull())
+                parts.size == 2 && parts[0] == "review" -> Review(parts[1])
                 parts.size == 2 && parts[0] == "import" -> Imports
+                open == OpenExtra.IMPORTS -> Imports
+                open == OpenExtra.ADD_LINK || open == OpenExtra.SEARCH -> Shortcut(open)
                 else -> null
             }
         }
@@ -105,9 +117,18 @@ private const val OPEN_RECIPE = "open_recipe"
 /** Key on the Library's back-stack entry: a recipe to delete, with Undo there. */
 private const val DELETE_RECIPE = "delete_recipe"
 
+/** Key on the Library's back-stack entry: a launcher shortcut for it to act on. */
+private const val SHORTCUT = "shortcut"
+
+/** Key on the Imports back-stack entry: review saved its recipe. */
+private const val REVIEW_SAVED = "review_saved"
+
+/** Key on the Imports back-stack entry: an import to discard, with Undo there. */
+private const val DISCARD_IMPORT = "discard_import"
+
 /**
  * The whole app, Forkcast's model: one home, and everything else a full page with a back arrow (NAV-1).
- * [home] is the Library; a test passes its own, so the rest of the graph runs without Hilt.
+ * [home] is the Library and [settings] the Settings page; a test passes its own, so the rest of the graph runs without Hilt.
  */
 @Composable
 fun ForkbookNavHost(
@@ -115,22 +136,34 @@ fun ForkbookNavHost(
     navController: NavHostController = rememberNavController(),
     openRequest: String? = null,
     onOpenHandled: () -> Unit = {},
+    settings: @Composable (SettingsActions, () -> Unit) -> Unit = { actions, onBack -> SettingsRoute(onBack, actions) },
     home: @Composable (HomeNav) -> Unit = { LibraryRoute(it) },
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val twoPanes = showsTwoPanes()
 
-    // A notification: back to that recipe's cooking mode, unless it's already open, or to Imports.
+    // A notification or a shortcut: back to that recipe's cooking mode, unless it's already open, to a review, or to Imports.
     LaunchedEffect(openRequest) {
         val open = OpenRequest.parse(openRequest) ?: return@LaunchedEffect
         onOpenHandled()
+        // Only once the Library exists: not during first run.
+        val library = runCatching { navController.getBackStackEntry<LibraryDestination>() }.getOrNull() ?: return@LaunchedEffect
         val current = navController.currentBackStackEntry
         when (open) {
             is OpenRequest.Cooking -> {
                 val cooking = current?.takeIf { it.destination.hasRoute<CookingDestination>() }?.toRoute<CookingDestination>()
                 if (cooking?.recipeId != open.recipeId) navController.navigate(CookingDestination(open.recipeId, open.step))
             }
+            // Imports stays underneath, so review ends where it always does.
+            is OpenRequest.Review -> {
+                navController.navigate(ImportsDestination) { launchSingleTop = true }
+                navController.navigate(RecipeEditDestination(importJob = open.jobId))
+            }
             OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
+            is OpenRequest.Shortcut -> {
+                navController.popBackStack<LibraryDestination>(inclusive = false)
+                library.savedStateHandle[SHORTCUT] = open.name
+            }
         }
     }
 
@@ -165,7 +198,7 @@ fun ForkbookNavHost(
                 )
             }
             recipePages(navController, twoPanes, home)
-            settingsPages(navController)
+            settingsPages(navController, settings)
             composable<ShoppingDestination> { ShoppingScreen(onBack = back) }
         }
     }
@@ -182,6 +215,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
     composable<LibraryDestination> { entry ->
         val openRequest by entry.savedStateHandle.getStateFlow<String?>(OPEN_RECIPE, null).collectAsStateWithLifecycle()
         val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_RECIPE, null).collectAsStateWithLifecycle()
+        val shortcut by entry.savedStateHandle.getStateFlow<String?>(SHORTCUT, null).collectAsStateWithLifecycle()
         ClearFocusOnArrival()
         home(
             HomeNav(
@@ -196,6 +230,8 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 onOpenHandled = { entry.savedStateHandle[OPEN_RECIPE] = null },
                 deleteRequest = deleteRequest,
                 onDeleteHandled = { entry.savedStateHandle[DELETE_RECIPE] = null },
+                shortcut = shortcut,
+                onShortcutHandled = { entry.savedStateHandle[SHORTCUT] = null },
             ),
         )
     }
@@ -218,25 +254,53 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
-    composable<ImportsDestination> {
-        ImportsRoute(onBack = { navController.popBackStack() }, onReview = { navController.navigate(RecipeEditDestination(importJob = it)) })
-    }
-    composable<RecipeEditDestination> {
-        RecipeEditorRoute(
-            onSaved = { id ->
-                val fromLibrary = navController.previousBackStackEntry?.destination?.hasRoute<LibraryDestination>() == true
-                if (fromLibrary && !twoPanes) {
-                    navController.navigate(RecipeDestination(id)) { popUpTo<RecipeEditDestination> { inclusive = true } }
-                } else {
-                    if (fromLibrary) navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_RECIPE, id)
-                    navController.popBackStack()
-                }
-            },
-            onClose = { navController.popBackStack() },
-            onDelete = ::deleteRecipe,
-            onOpenRecipe = { navController.navigate(RecipeDestination(it)) },
+    importPages(navController)
+    composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }
+}
+
+/** Imports. Review opens over it, so whatever review ends in is said here. */
+private fun NavGraphBuilder.importPages(navController: NavHostController) {
+    composable<ImportsDestination> { entry ->
+        val saved by entry.savedStateHandle.getStateFlow(REVIEW_SAVED, false).collectAsStateWithLifecycle()
+        val discard by entry.savedStateHandle.getStateFlow<String?>(DISCARD_IMPORT, null).collectAsStateWithLifecycle()
+        ImportsRoute(
+            onBack = { navController.popBackStack() },
+            onReview = { navController.navigate(RecipeEditDestination(importJob = it)) },
+            result = ReviewResult(
+                saved = saved,
+                onSavedShown = { entry.savedStateHandle[REVIEW_SAVED] = false },
+                discard = discard,
+                onDiscardHandled = { entry.savedStateHandle[DISCARD_IMPORT] = null },
+            ),
         )
     }
+}
+
+/** The editor, for a new or saved recipe and for review (IMP-9). */
+@Composable
+private fun RecipeEditor(navController: NavHostController, entry: NavBackStackEntry, twoPanes: Boolean, deleteRecipe: (String) -> Unit) {
+    val reviewing = entry.toRoute<RecipeEditDestination>().importJob != null
+    RecipeEditorRoute(
+        onSaved = { id ->
+            val fromLibrary = navController.previousBackStackEntry?.destination?.hasRoute<LibraryDestination>() == true
+            if (reviewing) {
+                navController.previousBackStackEntry?.savedStateHandle?.set(REVIEW_SAVED, true)
+                navController.popBackStack()
+            } else if (fromLibrary && !twoPanes) {
+                navController.navigate(RecipeDestination(id)) { popUpTo<RecipeEditDestination> { inclusive = true } }
+            } else {
+                if (fromLibrary) navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_RECIPE, id)
+                navController.popBackStack()
+            }
+        },
+        onClose = { navController.popBackStack() },
+        onDelete = deleteRecipe,
+        onDiscardImport = { jobId ->
+            navController.previousBackStackEntry?.savedStateHandle?.set(DISCARD_IMPORT, jobId)
+            navController.popBackStack()
+        },
+        onOpenRecipe = { navController.navigate(RecipeDestination(it)) },
+    )
 }
 
 /**
@@ -258,12 +322,11 @@ private fun ClearFocusOnArrival() {
 }
 
 /** Settings and the pages under it, each a full page with a back arrow (SET-0). */
-private fun NavGraphBuilder.settingsPages(navController: NavHostController) {
+private fun NavGraphBuilder.settingsPages(navController: NavHostController, settings: @Composable (SettingsActions, () -> Unit) -> Unit) {
     val back: () -> Unit = { navController.popBackStack() }
     composable<SettingsDestination> {
-        SettingsScreen(
-            onBack = back,
-            actions = SettingsActions(
+        settings(
+            SettingsActions(
                 units = { navController.navigate(UnitsDestination) },
                 cooking = { navController.navigate(CookingSettingsDestination) },
                 notifications = { navController.navigate(NotificationsDestination) },
@@ -273,6 +336,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController) {
                 help = { navController.navigate(HelpDestination()) },
                 about = { navController.navigate(AboutDestination) },
             ),
+            back,
         )
     }
     composable<UnitsDestination> { UnitsRoute(onBack = back) }

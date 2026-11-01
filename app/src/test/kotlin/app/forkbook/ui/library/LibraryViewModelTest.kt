@@ -8,9 +8,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
-import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.imports.ImportIntake
+import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
+import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.model.LibraryFilters
@@ -41,8 +42,10 @@ class LibraryViewModelTest {
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
-        recipes = TestRepositories(context, db).recipes
-        val imports = ImportRepository(db, {}, { true }, CoverImageStore(context)) { 1_000L }
+        val repos = TestRepositories(context, db)
+        recipes = repos.recipes
+        val notifications = ImportNotifications(context, Notifier(context), repos.settings)
+        val imports = ImportRepository(db, {}, { true }, notifications) { 1_000L }
         viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }) { 1_000L }, SavedStateHandle())
     }
 
@@ -68,11 +71,11 @@ class LibraryViewModelTest {
             awaitTitles("Apple pie")
 
             viewModel.delete("a")
-            val deleted = awaitState { it.pendingUndo != null && it.recipes.isEmpty() }
-            assertThat(deleted.pendingUndo?.title).isEqualTo("Apple pie")
+            val deleted = awaitState { it.pendingUndo.isNotEmpty() && it.recipes.isEmpty() }
+            assertThat(deleted.pendingUndo.single().title).isEqualTo("Apple pie")
 
-            viewModel.undoDelete()
-            awaitState { it.pendingUndo == null && it.recipes.map { r -> r.title } == listOf("Apple pie") }
+            viewModel.undo.undoDelete()
+            awaitState { it.pendingUndo.isEmpty() && it.recipes.map { r -> r.title } == listOf("Apple pie") }
             cancelAndIgnoreRemainingEvents()
         }
     }
@@ -82,12 +85,91 @@ class LibraryViewModelTest {
         viewModel.state.test {
             awaitTitles("Apple pie")
             viewModel.delete("a")
-            awaitState { it.pendingUndo != null }
-            viewModel.undoExpired()
-            while (awaitItem().pendingUndo != null) Unit
+            awaitState { it.pendingUndo.isNotEmpty() }
+            viewModel.undo.undoExpired()
+            while (awaitItem().pendingUndo.isNotEmpty()) Unit
             cancelAndIgnoreRemainingEvents()
         }
         assertThat(recipes.get("a")).isNull()
+    }
+
+    @Test fun aSelectionGrowsShrinksAndClears() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie"))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        viewModel.state.test {
+            awaitTitles("Apple pie", "Banana bread")
+            viewModel.toggleSelected("a")
+            viewModel.toggleSelected("b")
+            awaitState { it.selection == setOf("a", "b") }
+            viewModel.toggleSelected("a")
+            awaitState { it.selection == setOf("b") }
+            viewModel.clearSelection()
+            awaitState { !it.isSelecting }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun aSelectedRecipeTheSearchHidesLeavesTheSelection() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie"))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        viewModel.state.test {
+            awaitTitles("Apple pie", "Banana bread")
+            viewModel.toggleSelected("a")
+            viewModel.toggleSelected("b")
+            viewModel.setText("banana")
+            awaitState { it.selection == setOf("b") }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun deletingTheSelectionOffersOneUndoForAllOfIt() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie"))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        recipes.save(Recipe(id = "c", title = "Carrot cake"))
+        viewModel.state.test {
+            awaitTitles("Apple pie", "Banana bread", "Carrot cake")
+            viewModel.toggleSelected("a")
+            viewModel.toggleSelected("c")
+            awaitState { it.selection.size == 2 }
+            viewModel.deleteSelected()
+            val deleted = awaitState { it.pendingUndo.size == 2 && it.recipes.size == 1 }
+            assertThat(deleted.isSelecting).isFalse()
+            viewModel.undo.undoDelete()
+            awaitTitles("Apple pie", "Banana bread", "Carrot cake")
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun theStarFavoritesTheSelectionWhenAnyIsntOne() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie", isFavorite = true))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        viewModel.state.test {
+            awaitTitles("Apple pie", "Banana bread")
+            viewModel.toggleSelected("a")
+            viewModel.toggleSelected("b")
+            val selected = awaitState { it.selection.size == 2 }
+            assertThat(selected.allSelectedFavorites).isFalse()
+            viewModel.favoriteSelected()
+            val done = awaitState { it.recipes.all { r -> r.isFavorite } && !it.isSelecting }
+            assertThat(done.pendingUnfavorite).isEmpty()
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun theStarTakesThemOutWhenAllAreFavoritesWithUndo() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie", isFavorite = true))
+        recipes.save(Recipe(id = "b", title = "Banana bread", isFavorite = true))
+        viewModel.state.test {
+            awaitTitles("Apple pie", "Banana bread")
+            viewModel.toggleSelected("a")
+            viewModel.toggleSelected("b")
+            assertThat(awaitState { it.selection.size == 2 }.allSelectedFavorites).isTrue()
+            viewModel.favoriteSelected()
+            awaitState { it.recipes.none { r -> r.isFavorite } && it.pendingUnfavorite.size == 2 }
+            viewModel.undo.undoUnfavorite()
+            awaitState { it.recipes.all { r -> r.isFavorite } && it.pendingUnfavorite.isEmpty() }
+            cancelAndIgnoreRemainingEvents()
+        }
     }
 
     @Test fun searchAndFiltersNarrowAndClearBringsEverythingBack() = runTest {

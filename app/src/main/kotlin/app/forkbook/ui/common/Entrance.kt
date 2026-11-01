@@ -3,6 +3,7 @@ package app.forkbook.ui.common
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -83,6 +84,25 @@ fun rememberRise(key: String, index: Int): Modifier {
         alpha = p
         translationY = (1f - p) * rise
     }
+}
+
+/** Fades and lifts a row in when [isNew]; otherwise it just shows. Drawing-only, never blocks taps. */
+@Composable
+fun AppearIn(isNew: Boolean, content: @Composable () -> Unit) {
+    val animate = remember { isNew }
+    if (!animate) {
+        content()
+        return
+    }
+    val progress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { progress.animateTo(1f, Motion.enter()) }
+    val rise = with(LocalDensity.current) { (Motion.RISE / 2).toPx() }
+    Box(
+        Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * rise
+        },
+    ) { content() }
 }
 
 /** A 0 → 1 multiplier for a bar or chart that fills in the first time it's on screen. */

@@ -3,6 +3,7 @@ package app.forkbook.core.data.settings
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
@@ -24,6 +25,8 @@ data class AppSettings(
     val foodDatabases: FoodDatabaseSettings = FoodDatabaseSettings(),
     /** Null until first run asks (FIRST-2). That question is the last step, so null also means first run isn't finished. */
     val units: UnitSystem? = null,
+    /** Only how energy is shown: everything is stored in kcal (CLAUDE.md rule 13). */
+    val energy: EnergyUnit = EnergyUnit.KCAL,
     val cooking: CookingSettings = CookingSettings(),
     val notifications: NotificationSettings = NotificationSettings(),
 )
@@ -42,6 +45,10 @@ data class CookingSettings(
 data class NotificationSettings(
     /** Android's prompt was shown once, in context; after that only Android's settings can change the answer. */
     val permissionAsked: Boolean = false,
+    /** The ongoing countdown. A timer still rings with this off, and a finished timer still says so. */
+    val timerCountdownEnabled: Boolean = true,
+    /** "Ready to review" and "Needs a hand", when Forkbook isn't open. */
+    val importsEnabled: Boolean = true,
 )
 
 /**

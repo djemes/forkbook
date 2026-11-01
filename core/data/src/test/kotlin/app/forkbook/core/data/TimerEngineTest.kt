@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.notify.Channel
+import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.timer.TimerAlarms
 import app.forkbook.core.data.timer.TimerEngine
 import app.forkbook.core.data.timer.TimerNotifications
@@ -29,7 +30,7 @@ import org.robolectric.shadows.ShadowAlarmManager
 class TimerEngineTest {
     private val t = TestDb()
     private val context = ApplicationProvider.getApplicationContext<Application>()
-    private val engine = TimerEngine(t.db, TimerAlarms(context), TimerNotifications(context)) { t.now }
+    private val engine = TimerEngine(t.db, TimerAlarms(context), TimerNotifications(context, Notifier(context), t.settings)) { t.now }
     private val alarms = shadowOf(context.getSystemService(AlarmManager::class.java))
     private val notifications = shadowOf(context.getSystemService(NotificationManager::class.java))
 
@@ -205,10 +206,59 @@ class TimerEngineTest {
         ShadowAlarmManager.setCanScheduleExactAlarms(false)
         val timerAlarms = TimerAlarms(context)
         assertThat(timerAlarms.canRingOnTime()).isFalse()
-        val timer = TimerEngine(t.db, timerAlarms, TimerNotifications(context)) { t.now }.start("Bake", null, null, 60_000L)
+        val timer = TimerEngine(t.db, timerAlarms, TimerNotifications(context, Notifier(context), t.settings)) { t.now }.start("Bake", null, null, 60_000L)
         assertThat(alarms.scheduledAlarms).hasSize(1)
         assertThat(context.getSystemService(AlarmManager::class.java).nextAlarmClock).isNull()
         assertThat(timer(timer.id)!!.state).isEqualTo(TimerState.RUNNING)
+    }
+
+    @Test fun undoPutsACancelledTimerBack() = runTest {
+        val timer = engine.start("Bake", "r", 2, 60_000L)
+        engine.remove(timer.id)
+        assertThat(timer(timer.id)).isNull()
+        engine.restore(timer)
+        assertThat(timer(timer.id)).isEqualTo(timer)
+        assertThat(alarms.nextScheduledAlarm).isNotNull()
+        assertThat(posted(timer.id)!!.channelId).isEqualTo(Channel.TIMER_COUNTDOWN.id)
+    }
+
+    @Test fun undoKeepsAPausedTimerPausedWithNoAlarm() = runTest {
+        val running = engine.start("Bake", null, null, 60_000L)
+        engine.pause(running.id)
+        val paused = timer(running.id)!!
+        engine.remove(paused.id)
+        engine.restore(paused)
+        assertThat(timer(paused.id)!!.state).isEqualTo(TimerState.PAUSED)
+        assertThat(alarms.nextScheduledAlarm).isNull()
+    }
+
+    @Test fun withTheCountdownSwitchOffATimerShowsNothingAndStillRings() = runTest {
+        t.settings.update { it.copy(notifications = it.notifications.copy(timerCountdownEnabled = false)) }
+        val timer = engine.start("Bake", null, null, 60_000L)
+        assertThat(posted(timer.id)).isNull()
+        assertThat(alarms.nextScheduledAlarm).isNotNull()
+        t.now += 60_000L
+        engine.alarmFired(timer.id)
+        assertThat(posted(timer.id)!!.channelId).isEqualTo(Channel.TIMER_ALARMS.id)
+    }
+
+    @Test fun theCountdownFollowsTheSwitchOnARunningTimer() = runTest {
+        val timer = engine.start("Bake", null, null, 60_000L)
+        t.settings.update { it.copy(notifications = it.notifications.copy(timerCountdownEnabled = false)) }
+        engine.recover(restarted = false)
+        assertThat(posted(timer.id)).isNull()
+        t.settings.update { it.copy(notifications = it.notifications.copy(timerCountdownEnabled = true)) }
+        engine.recover(restarted = false)
+        assertThat(posted(timer.id)!!.channelId).isEqualTo(Channel.TIMER_COUNTDOWN.id)
+    }
+
+    @Test fun comingBackToTheAppLeavesARingingTimerRinging() = runTest {
+        val timer = engine.start("Bake", null, null, 60_000L)
+        t.now += 60_000L
+        engine.alarmFired(timer.id)
+        engine.recover(restarted = false)
+        assertThat(timer(timer.id)!!.state).isEqualTo(TimerState.RINGING)
+        assertThat(posted(timer.id)!!.insistent()).isTrue()
     }
 
     @Test fun withoutNotificationPermissionTheTimerStillRuns() = runTest {

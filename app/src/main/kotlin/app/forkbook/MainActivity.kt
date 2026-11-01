@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -21,6 +22,7 @@ import app.forkbook.navigation.ForkbookNavHost
 import app.forkbook.ui.common.ProvideLinkOpener
 import app.forkbook.ui.legal.Agreement
 import app.forkbook.ui.legal.AgreementScreen
+import app.forkbook.ui.nutrition.LocalEnergyUnit
 import app.forkbook.ui.theme.ForkbookTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +64,7 @@ class MainActivity : ComponentActivity() {
             }
 
             ForkbookTheme(darkTheme = dark, useWallpaperColors = appearance.dynamicColor) {
+                CompositionLocalProvider(LocalEnergyUnit provides current.settings.energy) {
                 ProvideLinkOpener(dark) {
                     // The terms come before anything else, first run included (FIRST-1).
                     if (current.needsAgreement) {
@@ -81,8 +84,14 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 }
+                }
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        viewModel.onForeground()
     }
 
     override fun onNewIntent(intent: Intent) {

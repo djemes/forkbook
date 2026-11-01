@@ -21,7 +21,7 @@ import javax.inject.Singleton
 
 /** Starts the background work. Apart from the repository so tests need no WorkManager. */
 fun interface ImportScheduler {
-    fun schedule(delayMs: Long)
+    suspend fun schedule(delayMs: Long)
 }
 
 /** Whether the phone has a connection right now. */
@@ -38,7 +38,7 @@ class ImportRepository @Inject constructor(
     db: ForkbookDatabase,
     private val scheduler: ImportScheduler,
     private val online: OnlineCheck,
-    private val covers: CoverImageStore,
+    private val notifications: ImportNotifications,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -84,15 +84,13 @@ class ImportRepository @Inject constructor(
     suspend fun markSaved(id: String, recipeId: String) {
         val job = dao.job(id) ?: return
         dao.upsert(job.copy(status = ImportStatus.SAVED, resultRecipeId = recipeId))
+        notifications.clear(id)
     }
 
-    suspend fun discard(id: String) {
-        val job = dao.job(id) ?: return
-        job.toModel().draft?.coverPath?.let { covers.delete(it) }
-        dao.upsert(job.copy(status = ImportStatus.DISCARDED, draftJson = null, nextTryAt = null))
-    }
-
-    /** After a restart or an app update: anything left unfinished gets its work back. */
+    /**
+     * Whenever the app comes to the front, and after a restart or an app update: anything left unfinished gets its work
+     * back, and a retry Doze held back runs now.
+     */
     suspend fun recover() {
         val now = clock.now()
         val waiting = dao.unfinished()
@@ -101,6 +99,46 @@ class ImportRepository @Inject constructor(
         scheduler.schedule((next - now).coerceAtLeast(0L))
     }
 
+}
+
+/** Discard with Undo (Forkcast's rule for anything destructive): two steps, like a recipe's delete, restore and forget. */
+@Singleton
+class ImportDiscards @Inject constructor(
+    db: ForkbookDatabase,
+    private val scheduler: ImportScheduler,
+    private val covers: CoverImageStore,
+    private val notifications: ImportNotifications,
+) {
+    private val dao = db.importDao()
+
+    /** Off the page with Undo on offer: the draft and its picture stay until [forget]. Returns what [restore] needs. */
+    suspend fun discard(id: String): ImportJob? {
+        val job = dao.job(id) ?: return null
+        dao.upsert(job.copy(status = ImportStatus.DISCARDED, nextTryAt = null))
+        notifications.clear(id)
+        return job.toModel()
+    }
+
+    /** Undo for [discard]: as it was, and back to work if it was waiting. */
+    suspend fun restore(job: ImportJob) {
+        val row = dao.job(job.id) ?: return
+        dao.upsert(row.copy(status = job.status, nextTryAt = job.nextTryAt))
+        if (job.status in WAITING) scheduler.schedule(0L)
+    }
+
+    /** The Undo went away: nothing of the discarded entry stays. */
+    suspend fun forget(id: String) {
+        val job = dao.job(id)?.takeIf { it.status == ImportStatus.DISCARDED } ?: return
+        job.toModel().draft?.coverPath?.let { covers.delete(it) }
+        dao.upsert(job.copy(draftJson = null))
+    }
+
+    /** At the start of a process, when no Undo can still be on offer: what one left behind when the app closed. */
+    suspend fun forgetDiscarded() = dao.discardedWithDrafts().forEach { forget(it) }
+
+    private companion object {
+        val WAITING = setOf(ImportStatus.QUEUED, ImportStatus.WAITING_NETWORK, ImportStatus.FETCHING)
+    }
 }
 
 /** Everything enters the queue here (IMP-1, IMP-2): saved first, so nothing is lost if the app closes or the phone is offline. */
@@ -181,7 +219,9 @@ class ImportRunner @Inject constructor(
     private suspend fun run(row: ImportJobEntity) {
         val fetching = row.copy(status = ImportStatus.FETCHING, nextTryAt = null)
         dao.upsert(fetching)
-        when (val outcome = pipeline.run(fetching.toModel())) {
+        val outcome = pipeline.run(fetching.toModel())
+        if (discarded(row.id)) return
+        when (outcome) {
             is ImportOutcome.Ready -> ready(fetching, outcome.draft)
             is ImportOutcome.NeedsInput -> {
                 dao.upsert(fetching.copy(status = ImportStatus.NEEDS_INPUT, problem = outcome.problem, draftJson = outcome.draft?.let(::encode)))
@@ -201,11 +241,18 @@ class ImportRunner @Inject constructor(
             coverPath = found.imageUrl?.let { pictures.save(it) },
             foundFrom = found.foundFrom ?: linked?.input,
         )
+        if (discarded(row.id)) {
+            draft.coverPath?.let { pictures.delete(it) }
+            return
+        }
         dao.upsert(row.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(draft), problem = null))
         // The post led here: it has done its job, and this entry carries its link.
         linked?.let { dao.upsert(it.copy(status = ImportStatus.DISCARDED)) }
         notifications.ready(row.toModel(), draft.title)
     }
+
+    /** Discard can land during a fetch. What the fetch brought back must not undo it. */
+    private suspend fun discarded(id: String) = dao.job(id)?.status != ImportStatus.FETCHING
 
     private suspend fun tryAgain(row: ImportJobEntity) {
         val now = clock.now()

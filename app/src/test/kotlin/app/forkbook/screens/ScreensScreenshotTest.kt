@@ -24,9 +24,11 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.settings.Appearance
 import app.forkbook.core.data.settings.CookingSettings
+import app.forkbook.core.data.settings.NotificationSettings
 import app.forkbook.core.model.AgreementAcceptance
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
+import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
@@ -87,6 +89,7 @@ import app.forkbook.ui.settings.LanguageScreen
 import app.forkbook.ui.settings.NotificationsScreen
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.settings.SupportCardState
 import app.forkbook.ui.settings.UnitsScreen
 import app.forkbook.ui.settings.UsdaKeyCheck
 import app.forkbook.ui.theme.ForkbookTheme
@@ -159,11 +162,23 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         AppearanceScreen(Appearance(), wallpaperColorsAvailable = true, onThemeMode = {}, onUseWallpaperColors = {}, onBack = {})
     }
 
-    @Test fun units() = capture("${name}_units") { UnitsScreen(UnitSystem.METRIC, {}, {}) }
+    @Test fun units() = capture("${name}_units") { UnitsScreen(UnitSystem.METRIC, EnergyUnit.KCAL, {}, {}, {}) }
+
+    @Test fun settingsWithKofiCard() = capture("${name}_settings_kofi") {
+        SettingsScreen(onBack = {}, actions = SettingsActions(), supportCard = SupportCardState(shown = true, url = ""))
+    }
+
+    @Test fun librarySelecting() = capture("${name}_library_selecting") {
+        LibraryScreen(
+            libraryState.copy(selection = setOf(libraryState.recipes.first().id)),
+            LibraryActions(),
+            remember { SnackbarHostState() },
+        )
+    }
 
     @Test fun language() = capture("${name}_language") { LanguageScreen(listOf("en", "pt-BR"), current = null, onBack = {}, onPick = {}) }
 
-    @Test fun about() = capture("${name}_about") { AboutScreen(versionName = "1.0.0", versionCode = 1, onBack = {}) }
+    @Test fun about() = capture("${name}_about") { AboutScreen(versionName = "1.0.0", versionCode = 1, donationUrl = "https://ko-fi.com/example", onBack = {}) }
 
     @Test fun help() = capture("${name}_help") {
         HelpScreen(HelpUiState(expanded = setOf(HelpEntry.NUTRITION_STATUS)), {}, {})
@@ -287,7 +302,18 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Test fun settingsCooking() = capture("${name}_settings_cooking") { CookingSettingsScreen(CookingSettings(), {}, {}) }
 
-    @Test fun settingsNotifications() = capture("${name}_settings_notifications") { NotificationsScreen(allowed = false, onTurnOn = {}, onChannel = {}, onBack = {}) }
+    @Test fun settingsNotifications() = capture("${name}_settings_notifications") { Notifications() }
+
+    @Composable
+    private fun Notifications() = NotificationsScreen(
+        NotificationSettings(permissionAsked = true),
+        allowed = false,
+        onOpenSystem = {},
+        onChannel = {},
+        onTimerCountdown = {},
+        onImports = {},
+        onBack = {},
+    )
 
     @Test fun firstRunExtras() = capture("${name}_first_run_extras") { FirstRun(OnboardingStep.EXTRAS) }
 
@@ -298,7 +324,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_cooking_timers_font200", fontScale = 2f) { Cooking(cooking.copy(page = 1, timers = trayTimers)) }
         capture("${name}_cooking_finish_font200", fontScale = 2f) { Cooking(cooking.copy(page = 5)) }
         capture("${name}_settings_cooking_font200", fontScale = 2f) { CookingSettingsScreen(CookingSettings(), {}, {}) }
-        capture("${name}_settings_notifications_font200", fontScale = 2f) { NotificationsScreen(allowed = false, onTurnOn = {}, onChannel = {}, onBack = {}) }
+        capture("${name}_settings_notifications_font200", fontScale = 2f) { Notifications() }
         capture("${name}_first_run_extras_font200", fontScale = 2f) { FirstRun(OnboardingStep.EXTRAS) }
     }
 

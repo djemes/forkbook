@@ -67,5 +67,8 @@
     <string name="review_duplicate_open">Abrir</string>
     <string name="review_duplicate_anyway">Importar mesmo assim</string>
 
-    <string name="nset_imports_body">Quando uma importação fica pronta ou precisa de ajuda</string>
+    <string name="nset_imports_body">Quando uma importação fica pronta ou precisa de uma ajuda com o Forkbook fechado.</string>
+
+    <string name="review_saved">Salva na sua Biblioteca</string>
+    <string name="imports_discarded">Importação descartada</string>
 </resources>

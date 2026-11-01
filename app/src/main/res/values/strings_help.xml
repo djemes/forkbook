@@ -16,16 +16,18 @@
     <string name="help_topic_glossary">What the words mean</string>
 
     <string name="help_q_start">How do I start?</string>
-    <string name="help_a_start">Tap New recipe in the Library and write one in: a title, the ingredients one per line, and the steps. Save it, and open it to see its nutrition. Forkbook matches each ingredient to a food by itself. If it can’t, the recipe tells you which ingredient needs a food.</string>
+    <string name="help_a_start">Tap Add in the Library, then Write, and fill it in: a title, the ingredients one per line, and the steps. Save it, and open it to see its nutrition. Forkbook matches each ingredient to a food by itself. If it can’t, the recipe tells you which ingredient needs a food.</string>
     <string name="help_q_offline">Does Forkbook work without a connection?</string>
     <string name="help_a_offline">Yes. The Library, search and nutrition all work offline, because about 13,000 foods are stored on your phone. Only Search online in the food picker needs a connection.</string>
 
     <string name="help_q_recipe_add">How do I add a recipe?</string>
-    <string name="help_a_recipe_add">Tap New recipe in the Library. Only the title is required. Write each ingredient on its own line, as you’d say it (“2 cups whole milk”), and Forkbook works out the amount. Use Add group or Add section for parts like “For the sauce”, and drag the handle to change the order.</string>
+    <string name="help_a_recipe_add">Tap Add in the Library, then Write. Only the title is required. Write each ingredient on its own line, as you’d say it (“2 cups whole milk”), and Forkbook works out the amount. Use Add group or Add section for parts like “For the sauce”, and drag the handle to change the order.</string>
     <string name="help_q_recipe_find">How do I find a recipe again?</string>
     <string name="help_a_recipe_find">Search the Library by title or ingredient. Filters narrow it by favorites, time, origin, cuisine, tags and nutrition. Tap the star on a recipe to make it a favorite.</string>
     <string name="help_q_recipe_deleted">Can I get a deleted recipe back?</string>
     <string name="help_a_recipe_deleted">Yes, for a few seconds: tap Undo in the message that appears after you delete it. Once that message is gone, the recipe is gone.</string>
+    <string name="help_q_recipe_select">How do I delete or favorite several recipes?</string>
+    <string name="help_a_recipe_select">Swipe a recipe to the left to delete it. Touch and hold one to select it, tap others to add them, then use the star or the trash can at the top. Back clears the selection. A deleted recipe can come back with Undo for a few seconds.</string>
     <string name="help_q_recipe_photo">Why couldn’t my photo be added?</string>
     <string name="help_a_recipe_photo">The photo may be damaged, or in a format this phone can’t read: try another one. “No camera app found” means nothing on the phone can take a photo for Forkbook, so use Choose photo instead.</string>
 
@@ -71,6 +73,8 @@
     <string name="help_topic_imports">Imports</string>
     <string name="help_q_import_how">How do I import a recipe?</string>
     <string name="help_a_import_how">Share a link to Forkbook from any app, or tap Add in the Library and paste a link or the recipe\'s text. It\'s saved to Imports at once and read in the background, even with the app closed. If you\'re offline it waits for a connection. When it\'s ready, review it and save: nothing joins your Library before that.</string>
+    <string name="help_q_import_notifications">Can I stop the notifications about imports?</string>
+    <string name="help_a_import_notifications">Yes. Turn off Imports in Settings › Notifications. Forkbook only says something when it\'s closed, and a tap opens the recipe\'s review. Finished imports wait in Imports either way.</string>
     <string name="help_q_import_refused">Why did a site refuse the import?</string>
     <string name="help_a_import_refused">Some sites turn away anything that isn\'t a browser, and pages move. Open the page, copy the recipe, and use Paste the recipe on the Imports card.</string>
     <string name="help_q_import_unreachable">Why couldn\'t Forkbook reach a site?</string>

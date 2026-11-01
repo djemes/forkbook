@@ -6,6 +6,7 @@ import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.CookingSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.settings.ThemeMode
+import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.UnitSystem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -14,7 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The simple settings screens: Appearance, Units, Cooking and Notifications. */
+/** The simple settings screens: Appearance, Units and Cooking. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val repository: SettingsRepository) : ViewModel() {
 
@@ -32,11 +33,11 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
         repository.update { it.copy(units = units) }
     }
 
-    fun setCooking(change: (CookingSettings) -> CookingSettings) = viewModelScope.launch {
-        repository.update { it.copy(cooking = change(it.cooking)) }
+    fun setEnergy(energy: EnergyUnit) = viewModelScope.launch {
+        repository.update { it.copy(energy = energy) }
     }
 
-    fun notificationsAsked() = viewModelScope.launch {
-        repository.update { it.copy(notifications = it.notifications.copy(permissionAsked = true)) }
+    fun setCooking(change: (CookingSettings) -> CookingSettings) = viewModelScope.launch {
+        repository.update { it.copy(cooking = change(it.cooking)) }
     }
 }

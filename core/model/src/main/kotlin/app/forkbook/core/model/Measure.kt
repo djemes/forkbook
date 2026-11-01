@@ -56,6 +56,8 @@ enum class MeasureUnit(val dimension: Dimension, val factor: Double = 0.0) {
 }
 
 /** How amounts are shown (CK-8). Applied at display time only; stored amounts never change. */
+enum class EnergyUnit { KCAL, KJ }
+
 enum class UnitSystem {
     AS_WRITTEN,
     METRIC,

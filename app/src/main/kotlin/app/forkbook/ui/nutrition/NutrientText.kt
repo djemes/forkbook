@@ -7,17 +7,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.domain.UnitConversions
+import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientUnit
 import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.NutritionStatus
 import java.text.NumberFormat
 import java.util.Locale
+
+/** How energy reads (SET-2). Stored in kcal; this only changes what's shown (CLAUDE.md rule 13). */
+val LocalEnergyUnit = staticCompositionLocalOf { EnergyUnit.KCAL }
 
 /** Names and numbers for nutrients. Same names as Forkcast (NUT-2); digits through the locale (CLAUDE.md rule 7). */
 object NutrientText {
@@ -82,6 +88,9 @@ fun nutrientText(key: NutrientKey, value: NutrientValue, short: Boolean): String
 @Composable
 fun amountText(key: NutrientKey, amount: Double): String {
     val locale = LocalConfiguration.current.locales[0]
+    if (key.unit == NutrientUnit.KCAL && LocalEnergyUnit.current == EnergyUnit.KJ) {
+        return stringResource(R.string.unit_kj, NutrientText.number(UnitConversions.kcalToKj(amount), key.unit, locale))
+    }
     return stringResource(NutrientText.unitRes(key.unit), NutrientText.number(amount, key.unit, locale))
 }
 
