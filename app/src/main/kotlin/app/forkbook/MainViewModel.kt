@@ -5,12 +5,14 @@ import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.data.timer.TimerEngine
 import app.forkbook.ui.legal.Agreement
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
@@ -28,7 +30,13 @@ data class AppStartState(
 class MainViewModel @Inject constructor(
     settingsRepository: SettingsRepository,
     private val consent: ConsentRepository,
+    private val timers: TimerEngine,
 ) : ViewModel() {
+
+    // Opening the app after a force stop finds timers with no alarm behind them.
+    init {
+        viewModelScope.launch { timers.recover(restarted = false) }
+    }
 
     /** Null until settings are read; the splash screen stays up until then, so the app never flashes the wrong theme. */
     val start: StateFlow<AppStartState?> =

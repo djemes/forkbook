@@ -28,7 +28,7 @@ fun UnitsRoute(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewModel(
     settings?.let { UnitsScreen(it.units ?: UnitSystem.forCountry(country), viewModel::setUnits, onBack) }
 }
 
-/** Settings › Units (SET-2). Phase 3 applies the choice in cooking mode; a recipe's own text never changes. */
+/** Settings › Units (SET-2): the default in cooking mode. A recipe's own text never changes. */
 @Composable
 fun UnitsScreen(units: UnitSystem, onUnits: (UnitSystem) -> Unit, onBack: () -> Unit) {
     SettingsScaffold(title = stringResource(R.string.settings_units), onBack = onBack) {

@@ -53,6 +53,30 @@ object IngredientNames {
         }
     }
 
+    /** [name] with its last word agreeing with [count] ("onion" at 2 → "onions", "eggs" at 1 → "egg"), keeping its case. */
+    fun agree(name: String, count: Double): String {
+        val cut = name.lastIndexOf(' ') + 1
+        val last = name.substring(cut)
+        val one = singular(last)
+        return name.substring(0, cut) + when {
+            count <= 1.0 -> if (one.equals(last, ignoreCase = true)) last else one
+            one.equals(last, ignoreCase = true) -> plural(last)
+            else -> last
+        }
+    }
+
+    private fun plural(word: String): String {
+        val w = word.lowercase()
+        return when {
+            w in UNCOUNTABLE -> word
+            IRREGULAR.containsValue(w) -> IRREGULAR.entries.first { it.value == w }.key
+            Regex("""(ch|sh|x|ss|z)$""").containsMatchIn(w) -> word + "es"
+            Regex("""[^aeiou]y$""").containsMatchIn(w) -> word.dropLast(1) + "ies"
+            w.length <= 2 || w.endsWith("s") -> word
+            else -> word + "s"
+        }
+    }
+
     /**
      * Keys to try in order: the whole name, then without descriptors, then the last two words and the last
      * word ("smoked sweet paprika" → "sweet paprika" → "paprika"). Duplicates removed.

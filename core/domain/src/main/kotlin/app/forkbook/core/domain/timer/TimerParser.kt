@@ -128,13 +128,16 @@ internal object TimerNames {
     private val CLAUSE = Regex("""\s+(?:and|then|e|depois)\s+|,\s*""", RegexOption.IGNORE_CASE)
     private val WORD = Regex("""\p{L}[\p{L}'’-]*""")
 
+    /** Before the action, after a comma took the space the clause split needs: ", then cool". */
+    private val JOINERS = setOf("then", "and", "next", "now", "e", "depois")
+
     /** Openers with the action at the end: "let the dough rest", "deixe descansar". */
     private val LET = setOf("let", "leave", "allow", "deixe", "deixar")
 
     /** Words that set the scene instead of naming an action: the clause before says what's happening. */
     private val NOT_ACTIONS = setOf(
         "after", "before", "about", "around", "approximately", "in", "for", "within", "once", "when", "until", "another", "over", "on", "at",
-        "covered", "uncovered", "stirring", "occasionally", "then", "the", "a", "an", "it", "them",
+        "covered", "uncovered", "stirring", "occasionally", "the", "a", "an", "it", "them",
         "após", "antes", "cerca", "em", "por", "durante", "até", "quando", "tampado", "tampada", "mexendo", "o", "os", "as", "mais",
     )
 
@@ -151,7 +154,7 @@ internal object TimerNames {
     }
 
     private fun action(clause: String): String? {
-        val words = WORD.findAll(clause).map { it.value }.toList()
+        val words = WORD.findAll(clause).map { it.value }.dropWhile { it.lowercase() in JOINERS }.toList()
         val first = words.firstOrNull()?.lowercase() ?: return null
         return when (first) {
             in LET -> words.drop(1).lastOrNull { it.lowercase() !in FILLER }

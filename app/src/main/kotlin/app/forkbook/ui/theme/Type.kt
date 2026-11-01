@@ -31,6 +31,10 @@ private fun style(size: Int, line: Int, weight: FontWeight, tnum: Boolean = fals
     fontFeatureSettings = if (tnum) TABULAR_NUMBERS else null,
 )
 
+/** Read from arm's length with busy hands (planning/DESIGN.md §3). VERIFY the size on the S25. */
+val CookingStep = style(28, 38, FontWeight.Normal)
+val CookingIngredient = style(20, 28, FontWeight.Normal)
+
 /**
  * Forkcast's type roles mapped onto Material roles:
  * ring number = displayLarge, screen title = headlineSmall/titleLarge,

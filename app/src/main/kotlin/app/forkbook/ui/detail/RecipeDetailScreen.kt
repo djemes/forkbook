@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -64,6 +65,7 @@ import app.forkbook.ui.recipe.PersonalMarker
 data class DetailActions(
     val onBack: (() -> Unit)? = null,
     val onEdit: () -> Unit = {},
+    val onStartCooking: () -> Unit = {},
     val onToggleFavorite: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
     val onDelete: () -> Unit = {},
@@ -174,6 +176,11 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
                 CoverImage(it, Modifier.fillMaxWidth().aspectRatio(if (twoColumns) 21f / 9f else 16f / 10f), corner = 16.dp)
             }
             Header(recipe, state.parentTitle, nutrition)
+            if (recipe.steps.isNotEmpty()) {
+                Button(onClick = actions.onStartCooking, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                    Text(stringResource(R.string.cooking_start))
+                }
+            }
             val panel: @Composable () -> Unit = {
                 nutrition?.let { NutritionPanel(it, state.basis, actions.onBasis, actions.onChooseFood) }
             }

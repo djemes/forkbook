@@ -33,8 +33,6 @@ class TimerEngine @Inject constructor(
     /** Every timer, in tray order. */
     val timers: Flow<List<KitchenTimer>> = dao.observe().map { rows -> TimerRules.trayOrder(rows.map { it.toModel() }) }
 
-    fun canRingOnTime(): Boolean = alarms.canRingOnTime()
-
     suspend fun start(label: String, recipeId: String?, stepIndex: Int?, durationMs: Long): KitchenTimer = lock.withLock {
         val timer = TimerRules.start(UUID.randomUUID().toString(), label, recipeId, stepIndex, durationMs, clock.now())
         dao.upsert(timer.toEntity())
@@ -59,7 +57,7 @@ class TimerEngine @Inject constructor(
 
     /** Android's alarm went off. Runs from a receiver, with the app possibly dead until a moment ago. */
     suspend fun alarmFired(id: String) = lock.withLock {
-        val before = timer(id) ?: return@withLock
+        val before = dao.timer(id)?.toModel() ?: return@withLock
         val after = TimerRules.ring(before, clock.now())
         if (after == before) return@withLock
         dao.upsert(after.toEntity())
@@ -68,7 +66,7 @@ class TimerEngine @Inject constructor(
     }
 
     suspend fun ringOut(id: String) = lock.withLock {
-        val before = timer(id) ?: return@withLock
+        val before = dao.timer(id)?.toModel() ?: return@withLock
         val after = TimerRules.quiet(before)
         if (after == before) return@withLock
         dao.upsert(after.toEntity())
@@ -101,7 +99,7 @@ class TimerEngine @Inject constructor(
     }
 
     private suspend fun change(id: String, rule: (KitchenTimer) -> KitchenTimer) = lock.withLock {
-        val before = timer(id) ?: return@withLock
+        val before = dao.timer(id)?.toModel() ?: return@withLock
         val after = rule(before)
         if (after == before) return@withLock
         dao.upsert(after.toEntity())
@@ -118,8 +116,6 @@ class TimerEngine @Inject constructor(
         val next = dao.all().firstOrNull { it.state == TimerState.RINGING }?.toModel() ?: return
         notifications.ringing(next, titleOf(next))
     }
-
-    private suspend fun timer(id: String): KitchenTimer? = dao.timer(id)?.toModel()
 
     private suspend fun titleOf(timer: KitchenTimer): String? = timer.recipeId?.let { dao.recipeTitle(it) }
 

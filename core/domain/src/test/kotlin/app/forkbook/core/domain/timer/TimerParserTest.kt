@@ -115,6 +115,11 @@ class TimerParserTest {
         assertThat(name("Asse por 25 minutos.")).isEqualTo("Asse")
     }
 
+    @Test fun eachDurationInAStepGetsItsOwnName() {
+        val spans = TimerParser.find("Bake at 350°F for 25 minutes, then cool for 10 minutes.")
+        assertThat(spans.map { it.name }).containsExactly("Bake", "Cool").inOrder()
+    }
+
     @Test fun noNameWhenTheTextSaysNone() {
         assertThat(TimerParser.find("After 10 minutes, flip.").single().name).isNull()
         assertThat(TimerParser.find("25 minutes in the oven.").single().name).isNull()

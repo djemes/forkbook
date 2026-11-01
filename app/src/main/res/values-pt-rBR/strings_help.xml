@@ -54,4 +54,16 @@
     <string name="help_def_serving">Uma parte da receita. A nutrição por porção é a receita inteira dividida pelo número de porções.</string>
     <string name="help_term_dv">%VD</string>
     <string name="help_def_dv">Percentual do Valor Diário: quanto da quantidade de um dia típico um alimento dá, como nos rótulos.</string>
+
+    <string name="help_topic_cooking">Cozinhar e timers</string>
+    <string name="help_q_cooking_mode">Como funciona o modo de cozinhar?</string>
+    <string name="help_a_cooking_mode">Abra uma receita e toque em Começar a cozinhar. Antes de começar, escolha as porções e marque os ingredientes. Depois deslize ou toque em Próximo para seguir um passo de cada vez, com os ingredientes que o passo menciona logo abaixo. O ícone de lista no topo mostra todos os ingredientes, e tocar no número do passo mostra todos os passos. A tela fica ligada enquanto o modo de cozinhar estiver aberto; você pode mudar isso em Configurações › Cozinhar.</string>
+    <string name="help_q_cooking_amounts">Como funcionam as porções e as unidades ao cozinhar?</string>
+    <string name="help_a_cooking_amounts">Mude as porções e todas as quantidades acompanham, arredondadas do jeito que se mede na cozinha. Os tempos de cozimento e o tamanho das panelas podem precisar de ajuste. Os chips de unidades mostram a receita em Métrico, EUA ou como está escrito, só nesta receita: ao sair, volta o padrão de Configurações › Unidades. Pesos e volumes são convertidos com exatidão. Transformar xícaras em gramas depende do peso do ingrediente, então essas quantidades aparecem com ≈. O texto da sua receita nunca muda, e uma linha alterada mostra a original abaixo dela na lista de ingredientes.</string>
+    <string name="help_q_timer_start">Como começo um timer?</string>
+    <string name="help_a_timer_start">Os tempos em um passo aparecem destacados, com um botão abaixo do passo para cada um. Toque para iniciar, com o nome do que o passo faz. Em uma faixa como 25–30 minutos, começa pelo menor tempo. Toque e segure para escolher o outro, digitar outro tempo ou usar seu app Relógio. Os timers continuam correndo se você sair do modo de cozinhar ou fechar o app, e vários podem correr ao mesmo tempo.</string>
+    <string name="help_q_timer_ring">Por que meu timer não tocou?</string>
+    <string name="help_a_timer_ring">Os timers tocam por meio de uma notificação, então veja se as notificações estão ativas em Configurações › Notificações. O som usa o volume de alarme do celular, então confira esse também. No modo Não perturbe, um timer só toca se o celular permitir alarmes. Um timer que terminou com o celular desligado aparece como terminado, sem tocar, quando o celular volta a ligar. Se o Forkbook avisar que os timers podem tocar com atraso, ele precisa do acesso a Alarmes e lembretes do Android: toque em Permitir ou use seu app Relógio.</string>
+    <string name="help_q_timer_clock">Posso usar o app Relógio do celular?</string>
+    <string name="help_a_timer_clock">Sim. Para usar em todos os timers, ative Usar meu app Relógio para os timers em Configurações › Cozinhar. Para um timer só, toque e segure o tempo em um passo. O app Relógio passa a marcar e tocar esse timer, então ele não aparece na bandeja do Forkbook.</string>
 </resources>

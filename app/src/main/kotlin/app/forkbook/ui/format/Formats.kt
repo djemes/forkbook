@@ -23,6 +23,29 @@ object Formats {
         return MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.SHORT).formatMeasures(*parts.toTypedArray())
     }
 
+    /** A timer's length: "25 min", "1 hr, 30 min", "45 sec". */
+    fun duration(ms: Long, locale: Locale): String {
+        val seconds = ms / MS_PER_SECOND
+        val parts = buildList {
+            val hours = seconds / SECONDS_PER_HOUR
+            val minutes = seconds % SECONDS_PER_HOUR / MINUTES_PER_HOUR
+            val rest = seconds % MINUTES_PER_HOUR
+            if (hours > 0) add(Measure(hours, MeasureUnit.HOUR))
+            if (minutes > 0) add(Measure(minutes, MeasureUnit.MINUTE))
+            if (rest > 0 || isEmpty()) add(Measure(rest, MeasureUnit.SECOND))
+        }
+        return MeasureFormat.getInstance(ULocale.forLocale(locale), MeasureFormat.FormatWidth.SHORT).formatMeasures(*parts.toTypedArray())
+    }
+
+    /** A countdown: "12:34", "1:05:00". Rounds up, so it reaches 0:00 as the timer ends, not a second before. */
+    fun countdown(ms: Long, locale: Locale): String {
+        val seconds = (ms + MS_PER_SECOND - 1) / MS_PER_SECOND
+        val hours = seconds / SECONDS_PER_HOUR
+        val minutes = seconds % SECONDS_PER_HOUR / MINUTES_PER_HOUR
+        val rest = seconds % MINUTES_PER_HOUR
+        return if (hours > 0) "%d:%02d:%02d".format(locale, hours, minutes, rest) else "%d:%02d".format(locale, minutes, rest)
+    }
+
     /** Up to two decimals, the locale's separators: "2", "1.5", "1,5". */
     fun number(value: Double, locale: Locale): String =
         NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(value)
@@ -53,4 +76,6 @@ object Formats {
     fun pluralCount(value: Double): Int = ceil(value).toInt()
 
     private const val MINUTES_PER_HOUR = 60
+    private const val SECONDS_PER_HOUR = 3600
+    private const val MS_PER_SECOND = 1000L
 }

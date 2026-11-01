@@ -3,6 +3,7 @@ package app.forkbook.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.settings.AppSettings
+import app.forkbook.core.data.settings.CookingSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.settings.ThemeMode
 import app.forkbook.core.model.UnitSystem
@@ -13,7 +14,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The simple settings screens: Appearance and Units. */
+/** The simple settings screens: Appearance, Units, Cooking and Notifications. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val repository: SettingsRepository) : ViewModel() {
 
@@ -29,5 +30,13 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
 
     fun setUnits(units: UnitSystem) = viewModelScope.launch {
         repository.update { it.copy(units = units) }
+    }
+
+    fun setCooking(change: (CookingSettings) -> CookingSettings) = viewModelScope.launch {
+        repository.update { it.copy(cooking = change(it.cooking)) }
+    }
+
+    fun notificationsAsked() = viewModelScope.launch {
+        repository.update { it.copy(notifications = it.notifications.copy(permissionAsked = true)) }
     }
 }
