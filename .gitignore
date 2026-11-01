@@ -43,6 +43,11 @@ desktop.ini
 *.log
 *.hprof
 
-# Agent settings. CLAUDE.md and planning/ are committed on purpose until Phase 8: cloud sessions read them.
+# AI working files: kept on the owner's PC, not part of the app.
 /.claude/
+/CLAUDE.md
+/planning/
+/tools/cloud/
+/.github/workflows/cloud-setup-check.yml
+/.ai-files-backup/
 __pycache__/
