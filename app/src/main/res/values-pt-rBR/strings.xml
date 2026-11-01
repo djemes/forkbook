@@ -186,7 +186,7 @@
     <string name="about_attribution_usda">Dados de alimentos do USDA FoodData Central (fdc.nal.usda.gov), Departamento de Agricultura dos EUA.</string>
     <string name="about_not_affiliated">O Forkbook não é afiliado nem endossado por Google, Anthropic, OpenAI, USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi ou qualquer site de receitas. Os nomes de produtos pertencem aos seus donos.</string>
     <string name="licenses_forkbook">Forkbook</string>
-    <string name="licenses_libraries">Bibliotecas</string>
+    <string name="licenses_libraries">Bibliotecas de código aberto</string>
 
     <!-- The agreement (FIRST-1). The terms themselves stay in English. -->
     <string name="agreement_title">Antes de começar</string>

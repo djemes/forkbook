@@ -99,7 +99,8 @@ fun SettingsScreen(
     LaunchedEffect(message) {
         val shown = message ?: return@LaunchedEffect
         onMessageShown()
-        snackbar.showSnackbar(resources.getString(shown))
+        // Not in this effect: clearing the message ends it, and the snackbar with it.
+        scope.launch { snackbar.showSnackbar(resources.getString(shown)) }
     }
     SettingsScaffold(title = stringResource(R.string.nav_settings), onBack = onBack, snackbarHostState = snackbar) {
         if (supportCard != null) {

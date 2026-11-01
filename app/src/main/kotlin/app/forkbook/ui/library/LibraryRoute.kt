@@ -155,7 +155,6 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
             message = pending.singleOrNull()?.let { resources.getString(R.string.library_deleted, it.title) }
                 ?: resources.getQuantityString(R.plurals.library_deleted_many, pending.size, pending.size),
             actionLabel = resources.getString(R.string.action_undo),
-            withDismissAction = true,
             duration = SnackbarDuration.Long,
         )
         if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoDelete() else viewModel.undo.undoExpired()

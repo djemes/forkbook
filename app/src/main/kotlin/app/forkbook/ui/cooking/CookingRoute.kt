@@ -137,7 +137,6 @@ fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel
                             val result = snackbar.showSnackbar(
                                 message = resources.getString(R.string.timer_cancelled, timer.label),
                                 actionLabel = resources.getString(R.string.action_undo),
-                                withDismissAction = true,
                                 duration = SnackbarDuration.Long,
                             )
                             if (result == SnackbarResult.ActionPerformed) viewModel.restoreTimer(timer)

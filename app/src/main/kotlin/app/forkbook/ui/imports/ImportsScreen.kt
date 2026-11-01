@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -142,10 +143,12 @@ fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewR
     val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(result.saved) {
         if (!result.saved) return@LaunchedEffect
         result.onSavedShown()
-        snackbar.showSnackbar(resources.getString(R.string.review_saved))
+        // Not in this effect: clearing the flag ends it, and the snackbar with it.
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.review_saved)) }
     }
     LaunchedEffect(result.discard) {
         result.discard?.let {
@@ -159,7 +162,6 @@ fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewR
         val shown = snackbar.showSnackbar(
             message = resources.getString(R.string.imports_discarded),
             actionLabel = resources.getString(R.string.action_undo),
-            withDismissAction = true,
             duration = SnackbarDuration.Long,
         )
         if (shown == SnackbarResult.ActionPerformed) viewModel.undoDiscard() else viewModel.undoExpired()

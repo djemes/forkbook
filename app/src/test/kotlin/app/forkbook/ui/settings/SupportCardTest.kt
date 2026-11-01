@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Density
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.Distribution
 import app.forkbook.GuideLinks
+import app.forkbook.R
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -88,6 +89,15 @@ class SupportCardTest {
         settings(darkTheme = true, fontScale = 2f)
         compose.onNodeWithText("Support on Ko-fi").assertIsDisplayed()
         compose.onNodeWithContentDescription("Hide the Ko-fi card").assertIsDisplayed()
+    }
+
+    @Test fun aToolsMessageStaysAfterItsCleared() {
+        compose.setContent {
+            var message by remember { mutableStateOf<Int?>(R.string.support_card_hidden) }
+            ForkbookTheme { SettingsScreen(onBack = {}, actions = SettingsActions(), message = message, onMessageShown = { message = null }) }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("Hidden. You can still support Forkbook from Settings › About.").assertIsDisplayed()
     }
 
     @Test fun noCardWithoutTheDonationLink() {

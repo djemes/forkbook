@@ -109,8 +109,8 @@
     <string name="cooking_use_clock_body">Tocar em um tempo inicia o timer no app Relógio do celular, não no Forkbook.</string>
     <string name="cooking_timer_options_note">Toque e segure um tempo em um passo para escolher para aquele timer.</string>
     <string name="nset_permission_off">As notificações do Forkbook estão desligadas nas configurações do Android.</string>
-    <string name="nset_timer_alarms_body">Som e vibração quando um timer termina</string>
-    <string name="nset_timer_countdown_body">O tempo restante, enquanto um timer corre</string>
+    <string name="nset_timer_alarms_body">Som e vibração quando um timer termina.</string>
+    <string name="nset_timer_countdown_body">O tempo restante, enquanto um timer corre.</string>
 
     <string name="onb_extras_title">Extras, se você quiser</string>
     <string name="onb_extras_body">Cada um é opcional. Configure agora ou quando quiser.</string>
