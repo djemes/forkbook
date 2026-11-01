@@ -22,6 +22,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowAlarmManager
 
 /** State transitions with the real database, AlarmManager and NotificationManager (Robolectric's). */
 @RunWith(AndroidJUnit4::class)
@@ -35,9 +36,13 @@ class TimerEngineTest {
     @Before fun setUp() {
         shadowOf(context).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         Channel.createAll(context)
+        ShadowAlarmManager.setCanScheduleExactAlarms(true)
     }
 
-    @After fun close() = t.close()
+    @After fun close() {
+        ShadowAlarmManager.reset()
+        t.close()
+    }
 
     private suspend fun timer(id: String): KitchenTimer? = engine.timers.first().firstOrNull { it.id == id }
 
@@ -193,6 +198,17 @@ class TimerEngineTest {
         assertThat(timer(timer.id)!!.state).isEqualTo(TimerState.RUNNING)
         engine.alarmFired(timer.id)
         assertThat(timer(timer.id)!!.state).isEqualTo(TimerState.RINGING)
+    }
+
+    /** Android 12 with the access off, or the play flavor: it rings, and possibly late. */
+    @Test fun withoutExactAlarmsTheTimerStillRings() = runTest {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false)
+        val timerAlarms = TimerAlarms(context)
+        assertThat(timerAlarms.canRingOnTime()).isFalse()
+        val timer = TimerEngine(t.db, timerAlarms, TimerNotifications(context)) { t.now }.start("Bake", null, null, 60_000L)
+        assertThat(alarms.scheduledAlarms).hasSize(1)
+        assertThat(context.getSystemService(AlarmManager::class.java).nextAlarmClock).isNull()
+        assertThat(timer(timer.id)!!.state).isEqualTo(TimerState.RUNNING)
     }
 
     @Test fun withoutNotificationPermissionTheTimerStillRuns() = runTest {

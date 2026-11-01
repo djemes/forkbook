@@ -37,7 +37,7 @@
     <string name="cooking_amount_counted">%1$s %2$s</string>
     <string name="cooking_amount_range">%1$s–%2$s</string>
     <string name="cooking_amount_about">≈ %1$s</string>
-    <string name="cooking_amount_weight">%1$s (≈ %2$s)</string>
+    <string name="cooking_amount_weight">(≈ %1$s)</string>
     <string name="amount_g">%1$s g</string>
     <string name="amount_kg">%1$s kg</string>
     <string name="amount_mg">%1$s mg</string>

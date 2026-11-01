@@ -64,28 +64,34 @@ private fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord
     }
 }
 
-/** The amount in words, marked "≈" when it went through a density (CK-8), with a counted item's weight when it's a fraction (CK-7). */
+/** The amount in words, marked "≈" when it went through a density (CK-8). */
 @Composable
 private fun amountText(amount: DisplayAmount, unitWord: String?): String {
     val locale = LocalConfiguration.current.locales[0]
     val low = number(amount.number, locale)
     val range = amount.numberMax?.let { stringResource(R.string.cooking_amount_range, low, number(it, locale)) } ?: low
     val text = withUnit(range, amount.numberMax?.value ?: amount.number.value, amount.unit, unitWord)
-    val approximate = if (amount.approximate) stringResource(R.string.cooking_amount_about, text) else text
-    val hint = amount.gramsHint ?: return approximate
-    return stringResource(R.string.cooking_amount_weight, approximate, stringResource(R.string.amount_g, Formats.number(Math.round(hint).toDouble(), locale)))
+    return if (amount.approximate) stringResource(R.string.cooking_amount_about, text) else text
 }
 
-/** The ingredient line in the cooking role: the amount in 600 (planning/DESIGN.md §3). */
+/** The ingredient line in the cooking role: the amount in 600, and a counted fraction's weight at the end (CK-7, planning/DESIGN.md §3). */
 @Composable
 fun cookingLineText(line: CookingLine): AnnotatedString {
+    val locale = LocalConfiguration.current.locales[0]
     val amount = line.amount?.let { amountText(it, line.unitWord) } ?: line.writtenAmount
+    val weight = line.amount?.gramsHint?.let {
+        stringResource(R.string.cooking_amount_weight, stringResource(R.string.amount_g, Formats.number(Math.round(it).toDouble(), locale)))
+    }
     return buildAnnotatedString {
         if (amount != null) {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(amount) }
             append(" ")
         }
         append(line.rest)
+        if (weight != null) {
+            append(" ")
+            append(weight)
+        }
     }
 }
 

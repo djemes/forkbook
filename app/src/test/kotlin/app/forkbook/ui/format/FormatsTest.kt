@@ -20,6 +20,20 @@ class FormatsTest {
         assertThat(Formats.duration(120, Locale.US)).doesNotContain("min")
     }
 
+    @Test fun timerLengths() {
+        assertThat(Formats.duration(25 * 60_000L, Locale.US)).isEqualTo("25 min")
+        assertThat(Formats.duration(45_000L, Locale.US)).isEqualTo("45 sec")
+        assertThat(Formats.duration(90 * 60_000L, Locale.US)).contains("1 hr")
+        assertThat(Formats.duration(90 * 60_000L, Locale.US)).contains("30 min")
+    }
+
+    @Test fun countdownsRoundUpSoTheyEndAtZero() {
+        assertThat(Formats.countdown(754_000L, Locale.US)).isEqualTo("12:34")
+        assertThat(Formats.countdown(1L, Locale.US)).isEqualTo("0:01")
+        assertThat(Formats.countdown(0L, Locale.US)).isEqualTo("0:00")
+        assertThat(Formats.countdown(3_900_000L, Locale.US)).isEqualTo("1:05:00")
+    }
+
     @Test fun numbersUseTheLocalesSeparators() {
         assertThat(Formats.number(2.0, Locale.US)).isEqualTo("2")
         assertThat(Formats.number(1.5, Locale.US)).isEqualTo("1.5")
