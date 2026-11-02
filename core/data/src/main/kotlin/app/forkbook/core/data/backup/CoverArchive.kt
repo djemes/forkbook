@@ -67,43 +67,50 @@ class CoverArchive @Inject constructor(
      */
     suspend fun read(input: InputStream): ArchiveContents = withContext(Dispatchers.IO) {
         discardStaged()
-        val stage = staging.apply { mkdirs() }
-        var json: String? = null
-        var manifest: String? = null
-        var secrets: String? = null
-        var count = 0
+        val reading = Reading(staging.apply { mkdirs() })
         try {
             ZipInputStream(input).use { zip ->
-                var total = 0L
                 var entries = 0
                 while (true) {
                     val entry = zip.nextEntry ?: break
                     if (++entries > MAX_ENTRIES) throw IOException("too many entries")
-                    when {
-                        entry.isDirectory -> Unit
-                        entry.name == JSON_NAME -> json = zip.readText(maxJsonBytes)
-                        entry.name == MANIFEST_NAME -> manifest = zip.readText(MAX_SMALL_BYTES)
-                        entry.name == SECRETS_NAME -> secrets = zip.readText(MAX_SMALL_BYTES)
-                        entry.name.startsWith(IMAGES_PREFIX) -> {
-                            val name = entry.name.removePrefix(IMAGES_PREFIX)
-                            // Only the "<uuid>.jpg" names Forkbook writes; anything else is skipped.
-                            if (CoverImageStore.isValidPath(CoverImageStore.DIR + "/" + name)) {
-                                val target = File(stage, name)
-                                if (!target.canonicalPath.startsWith(stage.canonicalPath + File.separator)) throw IOException("bad path")
-                                // Stops as soon as the limit is passed, so a crafted file can't fill the phone.
-                                target.outputStream().use { out -> total += zip.copyAtMost(out, maxImageBytes - total) }
-                                count++
-                            }
-                        }
-                    }
+                    if (!entry.isDirectory) zip.take(entry.name, reading)
                     zip.closeEntry()
                 }
             }
         } catch (e: IOException) {
-            stage.deleteRecursively()
+            reading.stage.deleteRecursively()
             throw e
         }
-        ArchiveContents(json ?: throw IOException("no $JSON_NAME in archive"), manifest, count, secrets)
+        ArchiveContents(reading.json ?: throw IOException("no $JSON_NAME in archive"), reading.manifest, reading.covers, reading.secrets)
+    }
+
+    /** What has been read so far, and the picture bytes staged against [maxImageBytes]. */
+    private class Reading(val stage: File) {
+        var json: String? = null
+        var manifest: String? = null
+        var secrets: String? = null
+        var covers = 0
+        var imageBytes = 0L
+    }
+
+    private fun ZipInputStream.take(name: String, reading: Reading) {
+        when {
+            name == JSON_NAME -> reading.json = readText(maxJsonBytes)
+            name == MANIFEST_NAME -> reading.manifest = readText(MAX_SMALL_BYTES)
+            name == SECRETS_NAME -> reading.secrets = readText(MAX_SMALL_BYTES)
+            name.startsWith(IMAGES_PREFIX) -> stageImage(name.removePrefix(IMAGES_PREFIX), reading)
+        }
+    }
+
+    /** Only the "<uuid>.jpg" names Forkbook writes; anything else is skipped, never written. */
+    private fun ZipInputStream.stageImage(name: String, reading: Reading) {
+        if (!CoverImageStore.isValidPath(CoverImageStore.DIR + "/" + name)) return
+        val target = File(reading.stage, name)
+        if (!target.canonicalPath.startsWith(reading.stage.canonicalPath + File.separator)) throw IOException("bad path")
+        // Stops as soon as the limit is passed, so a crafted file can't fill the phone.
+        target.outputStream().use { out -> reading.imageBytes += copyAtMost(out, maxImageBytes - reading.imageBytes) }
+        reading.covers++
     }
 
     /**

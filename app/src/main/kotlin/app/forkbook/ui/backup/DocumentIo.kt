@@ -60,6 +60,9 @@ class ContentResolverDocumentIo @Inject constructor(
 class BackupShares @Inject constructor(@param:ApplicationContext private val context: Context) {
     private val dir get() = File(context.cacheDir, DIR)
 
+    /** The file's content uri for the share sheet; tests swap it, since Robolectric can't map FileProvider roots on Windows. */
+    internal var uriFor: (File) -> Uri = { FileProvider.getUriForFile(context, context.packageName + AUTHORITY_SUFFIX, it) }
+
     suspend fun write(name: String, block: suspend (OutputStream) -> Unit): Uri = withContext(Dispatchers.IO) {
         dir.deleteRecursively()
         if (!dir.mkdirs()) throw IOException("share folder")
@@ -70,7 +73,7 @@ class BackupShares @Inject constructor(@param:ApplicationContext private val con
             file.delete()
             throw e
         }
-        FileProvider.getUriForFile(context, context.packageName + AUTHORITY_SUFFIX, file)
+        uriFor(file)
     }
 
     companion object {

@@ -93,6 +93,7 @@ interface BackupRepository {
  * Settings stay as they are on a Merge. Replace writes a safety copy to app storage first, then wipes and restores. The
  * search index is rebuilt for every recipe written.
  */
+@Suppress("TooManyFunctions") // Export, checking, two kinds of restore and their helpers belong together.
 @Singleton
 class RoomBackupRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,

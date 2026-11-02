@@ -5,13 +5,13 @@ Effective date: November 2, 2026.
 ## Summary
 
 - Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data.
-- Your data is stored on your phone.
+- Your data is stored on your phone, and in backup files you create.
 - Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below.
 - No ads, no analytics, no tracking.
 
 ## What Forkbook stores on your phone
 
-Your recipes, their cover photos, the foods you choose for them, the timers you start, the links, text, PDFs and page photos you import (a PDF is kept only until its pages are read, a page photo until the recipes from it are saved or discarded, and the text recognition for scanned pages and photos runs on your phone; photos never leave it), the AI services you set up and how much they were used, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+Your recipes, their cover photos, the foods you choose for them, the timers you start, the links, text, PDFs and page photos you import (a PDF is kept only until its pages are read, a page photo until the recipes from it are saved or discarded, and the text recognition for scanned pages and photos runs on your phone; photos never leave it), your shopping list, the AI services you set up and how much they were used, your settings, the API keys you enter, and the backup password you set. API keys and the backup password are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
 
 ## When data leaves your phone
 
@@ -21,12 +21,13 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - AI help is optional. Once you set up an AI service and allow it to receive recipes, Forkbook sends it the words of the recipe it is asked to read or change, such as a page's text or a post's caption, and, when you ask it for recipe ideas, to write a recipe or to adapt one, your request and the meal's targets (such as “at most 650 kcal”), directly from your phone with your key, to the service you chose: Google Gemini, Anthropic Claude, or a server you set up. Testing a service sends it a short test message. Forkbook never sends your weight, goals, age, sex, or health data to an AI service. That service's privacy policy and terms apply. Some free AI plans let the service use what you send to improve its products, and people may review it.
 - Find the full recipe opens a Google search for the post's title in your browser, and Find it on the web a Google search for an AI's recipe idea.
 - Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply.
+- Creating a backup writes your recipes, their cover photos, your shopping list, settings, AI services and API keys to a file, wherever you choose to save it: your phone, an SD card, a cloud folder you pick, or an app you share it with. That storage provider's or app's policy applies, if any.
 - Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
 
 ## Android permissions
 
 - Internet and network status: the online food searches and imports you ask for, and the AI services you set up; waiting for a connection before sending.
-- Biometric: unlocking saved API keys before showing or copying them.
+- Biometric: confirming it's you before showing or copying a saved API key or your backup password, and before saving a backup without encryption.
 - Notifications: a timer's countdown, its alarm when it ends, and word when an import is ready or needs a hand.
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
 - Background work: reading what you import while the app is closed.
@@ -39,7 +40,7 @@ Forkbook is intended for adults (18+) and isn't directed at children.
 
 ## Security
 
-Data is stored in the app's private storage on your device. API keys are encrypted with a key held by Android's secure keystore.
+Data is stored in the app's private storage on your device. API keys are encrypted with a key held by Android's secure keystore. Backups contain your data and your API keys. They are encrypted with the backup password you set, which only you have: without it, a backup can't be opened, by you or anyone else. If you choose to save a backup without encryption (Forkbook warns you first), anyone with the file can read it and use your API keys, so store it somewhere safe.
 
 ## Your choices
 

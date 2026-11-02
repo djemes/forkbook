@@ -248,6 +248,8 @@ class BackupViewModel @Inject constructor(
             shares.write(name) { out -> file.write(out, password.toCharArray()) }
         } catch (_: IOException) {
             null
+        } catch (_: IllegalArgumentException) { // FileProvider couldn't map the file.
+            null
         }
         if (uri != null) status.recordSaved(name, null)
         _state.update { it.copy(busy = false, share = uri, notice = if (uri == null) BackupNotice.SaveFailed else it.notice) }
@@ -280,7 +282,7 @@ class BackupViewModel @Inject constructor(
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) { // Room and file failures roll back: nothing changed.
+            } catch (@Suppress("TooGenericExceptionCaught") _: Exception) { // Room and file failures roll back: nothing changed.
                 if (hasStagedCovers) archive.discardStaged()
                 BackupDialog.RestoreFailed
             }

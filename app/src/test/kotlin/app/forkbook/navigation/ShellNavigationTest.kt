@@ -65,10 +65,10 @@ class ShellNavigationTest {
 
     @Test fun shoppingListIsOneTapFromTheLibrary() = opensAndComesBack(R.string.nav_shopping, R.string.shopping_empty_title)
 
-    @Test fun settingsIsOneTapFromTheLibrary() = opensAndComesBack(R.string.nav_settings, R.string.settings_help)
+    @Test fun settingsIsOneTapFromTheLibrary() = opensAndComesBack(R.string.nav_settings, R.string.settings_units)
 
     @Config(qualifiers = "w1280dp-h800dp-land-xhdpi")
-    @Test fun aTabletHasTheSameOneHome() = opensAndComesBack(R.string.nav_settings, R.string.settings_help)
+    @Test fun aTabletHasTheSameOneHome() = opensAndComesBack(R.string.nav_settings, R.string.settings_units)
 
     /** A tab or rail item would repeat these words as labels; the header has only icons. */
     @Test fun noBottomBarOrRail() {

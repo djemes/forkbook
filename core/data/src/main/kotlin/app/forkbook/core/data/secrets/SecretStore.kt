@@ -42,6 +42,7 @@ enum class SecretName {
  * keyset prefs (`secrets.xml`) are excluded from Android backup, so a restored phone starts with no keys.
  * Forkbook keeps its own keys; it never reads Forkcast's (SET-3).
  */
+@Suppress("TooManyFunctions") // One read and one write per kind of secret, plus the whole store for backups.
 class SecretStore(
     private val file: File,
     private val aeadProvider: () -> Aead,

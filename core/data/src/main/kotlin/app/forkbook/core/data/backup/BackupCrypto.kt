@@ -64,6 +64,7 @@ object BackupCrypto {
     }
 
     /** Reads the header from [input] and returns the decrypted stream; reads throw [BackupDecryptException]. */
+    @Suppress("ThrowsCount") // Each way a hostile header is refused is its own throw, as in Forkcast.
     fun decrypt(input: InputStream, password: CharArray): InputStream {
         val data = DataInputStream(input)
         val magic = ByteArray(MAGIC.size).also { data.readFully(it) }
