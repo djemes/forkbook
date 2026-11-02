@@ -1,0 +1,131 @@
+package app.forkbook.ui.backup
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import app.forkbook.R
+import app.forkbook.ui.common.DeviceAuth
+import app.forkbook.ui.common.NoScreenLockDialog
+import kotlinx.coroutines.launch
+
+/** Which password dialog is open: a first one, or a change. Phase 7.3 adds the first one asked by automatic backup. */
+enum class PasswordAsk { NEW, CHANGE }
+
+/**
+ * The backup password, as Forkcast's: set once, kept until changed or removed. Showing, copying, changing and removing
+ * it ask for the phone's unlock first (the same prompt as saved keys).
+ */
+@Composable
+fun BackupPasswordSectionRoute(
+    viewModel: BackupPasswordViewModel,
+    state: BackupPasswordUiState,
+    snackbar: SnackbarHostState,
+) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    var ask by rememberSaveable { mutableStateOf<PasswordAsk?>(null) }
+    var noLock by rememberSaveable { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
+    val title = stringResource(R.string.bpw_unlock_title)
+    val subtitle = stringResource(R.string.bpw_unlock_subtitle)
+    val unlocked: (() -> Unit) -> Unit = { then ->
+        if (!DeviceAuth.hasScreenLock(context)) noLock = true else DeviceAuth.authenticate(context, title, subtitle, onSuccess = then)
+    }
+    val copied = stringResource(R.string.bpw_copied)
+    val copy = rememberPasswordCopier { scope.launch { snackbar.showSnackbar(copied) } }
+
+    LaunchedEffect(state.changed) {
+        if (!state.changed) return@LaunchedEffect
+        viewModel.messageShown()
+        // Not in this effect: clearing the flag ends it, and the snackbar with it.
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.bpw_changed)) }
+    }
+
+    BackupPasswordSection(
+        hasPassword = state.status.hasPassword,
+        onSet = { ask = PasswordAsk.NEW },
+        onShow = { unlocked { viewModel.showPassword() } },
+        onChange = { unlocked { ask = PasswordAsk.CHANGE } },
+        onRemove = { unlocked { confirmRemove = true } },
+    )
+
+    if (noLock) NoScreenLockDialog(onDismiss = { noLock = false }, body = stringResource(R.string.bpw_no_lock))
+    state.shownPassword?.let { ShowPasswordDialog(it, onCopy = copy, onDismiss = viewModel::hidePassword) }
+    ask?.let { a ->
+        NewPasswordDialog(
+            title = stringResource(if (a == PasswordAsk.CHANGE) R.string.bpw_dialog_change else R.string.bpw_dialog_new),
+            body = if (a == PasswordAsk.CHANGE) stringResource(R.string.bpw_change_body) else null,
+            onDone = { pw ->
+                ask = null
+                if (a == PasswordAsk.CHANGE) viewModel.changePassword(pw) else viewModel.setPassword(pw)
+            },
+            onDismiss = { ask = null },
+            onCopy = copy,
+        )
+    }
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(R.string.bpw_remove_title)) },
+            text = { Text(stringResource(R.string.bpw_remove_body)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmRemove = false
+                    viewModel.removePassword()
+                }) {
+                    Text(stringResource(R.string.bpw_remove), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
+}
+
+@Composable
+fun BackupPasswordSection(
+    hasPassword: Boolean,
+    onSet: () -> Unit,
+    onShow: () -> Unit,
+    onChange: () -> Unit,
+    onRemove: () -> Unit,
+    working: Boolean = false,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.bpw_title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Text(stringResource(if (hasPassword) R.string.bpw_is_set else R.string.bpw_none), style = MaterialTheme.typography.bodyMedium)
+        if (!hasPassword) {
+            Button(onClick = onSet, enabled = !working, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bpw_set)) }
+        } else {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onShow, enabled = !working, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bpw_show)) }
+                OutlinedButton(onClick = onChange, enabled = !working, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.bpw_change)) }
+                TextButton(onClick = onRemove, enabled = !working, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.bpw_remove), color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+}

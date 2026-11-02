@@ -156,7 +156,7 @@
     <string name="settings_off_body">Packaged products, when you search in the food picker.</string>
     <string name="settings_youtube_key">YouTube Data API key</string>
     <string name="settings_youtube_key_body">Optional and free. Lets imports read a video’s description.</string>
-    <string name="settings_key_privacy">Keys are stored encrypted on this phone and never leave it except to the service they belong to.</string>
+    <string name="settings_key_privacy">Keys are stored encrypted on this phone. They leave it only for the service they belong to, and inside your backups, encrypted with your backup password.</string>
 
     <!-- Licenses: data sources -->
     <string name="licenses_data">Food data</string>

@@ -54,6 +54,7 @@ data class SettingsActions(
     val notifications: () -> Unit = {},
     val ai: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
+    val backup: () -> Unit = {},
     val appearance: () -> Unit = {},
     val language: () -> Unit = {},
     val help: () -> Unit = {},
@@ -131,6 +132,7 @@ fun SettingsScreen(
         Group(R.string.settings_group_connections)
         Item(R.string.settings_ai, R.string.settings_ai_summary, actions.ai)
         Item(R.string.settings_food_databases, R.string.settings_food_databases_summary, actions.foodDatabases)
+        Item(R.string.settings_backup_data, R.string.settings_backup_data_summary, actions.backup)
 
         Group(R.string.settings_group_app)
         Item(R.string.settings_notifications, R.string.settings_notifications_summary, actions.notifications)

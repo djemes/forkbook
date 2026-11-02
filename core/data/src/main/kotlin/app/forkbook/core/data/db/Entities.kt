@@ -22,9 +22,11 @@ import app.forkbook.core.model.Origin
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
 import app.forkbook.core.model.TimerState
+import kotlinx.serialization.Serializable
 
 // Tables of the user database (planning/ARCHITECTURE.md §3.1). Enums are stored by name.
 
+@Serializable
 @Entity(
     tableName = "recipe",
     indices = [Index("createdAt"), Index("lastCookedAt"), Index("isFavorite")],
@@ -77,6 +79,7 @@ data class RecipeEntity(
     @ColumnInfo(defaultValue = "NULL") val fatGPerServing: Double? = null,
 )
 
+@Serializable
 @Entity(
     tableName = "recipe_ingredient",
     foreignKeys = [ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE)],
@@ -103,6 +106,7 @@ data class IngredientEntity(
     val matchConfidence: Double?,
 )
 
+@Serializable
 @Entity(
     tableName = "recipe_step",
     foreignKeys = [ForeignKey(entity = RecipeEntity::class, parentColumns = ["id"], childColumns = ["recipeId"], onDelete = ForeignKey.CASCADE)],
@@ -116,6 +120,7 @@ data class StepEntity(
     val text: String,
 )
 
+@Serializable
 @Entity(tableName = "tag", indices = [Index(value = ["name", "kind"], unique = true)])
 data class TagEntity(
     @PrimaryKey val id: String,
@@ -123,6 +128,7 @@ data class TagEntity(
     val kind: TagKind,
 )
 
+@Serializable
 @Entity(
     tableName = "recipe_tag",
     primaryKeys = ["recipeId", "tagId"],
@@ -141,6 +147,7 @@ data class RecipeTagEntity(
  * Foods used by recipes, snapshotted so nutrition doesn't change under the user. Filled from Phase 2;
  * the table exists now so that phase starts from a stable schema.
  */
+@Serializable
 @Entity(tableName = "food_cache", indices = [Index(value = ["source", "sourceId"], unique = true)])
 data class FoodCacheEntity(
     @PrimaryKey val id: String,
@@ -157,6 +164,7 @@ data class FoodCacheEntity(
  * The food a normalized ingredient name was matched to, chosen or confirmed by the user (NUT-3), like
  * Forkcast's AI match cache. [foodId] is a `food_cache` id (`USDA_BUNDLED:170000`). Added in v2.
  */
+@Serializable
 @Entity(tableName = "ingredient_match_memory")
 data class MatchMemoryEntity(
     @PrimaryKey val key: String,

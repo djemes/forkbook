@@ -32,6 +32,7 @@ import app.forkbook.ui.ai.AiProfileEditViewModel
 import app.forkbook.ui.ai.AiSettingsRoute
 import app.forkbook.ui.ai.AiSetupRoute
 import app.forkbook.ui.ask.WriteRecipeRoute
+import app.forkbook.ui.backup.BackupRoute
 import app.forkbook.ui.cooking.CookingRoute
 import app.forkbook.ui.detail.DetailNav
 import app.forkbook.ui.detail.RecipeDetailRoute
@@ -96,6 +97,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object MealTargetsDestination
 @Serializable data object NotificationsDestination
 @Serializable data object FoodDatabasesDestination
+@Serializable data object BackupDestination
 @Serializable data object AiSettingsDestination
 @Serializable data object AiSetupDestination
 
@@ -413,6 +415,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
                 notifications = { navController.navigate(NotificationsDestination) },
                 ai = { navController.navigate(AiSettingsDestination) },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) },
+                backup = { navController.navigate(BackupDestination) },
                 appearance = { navController.navigate(AppearanceDestination) },
                 language = { navController.navigate(LanguageDestination) },
                 help = { navController.navigate(HelpDestination()) },
@@ -426,6 +429,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     composable<MealTargetsDestination> { MealTargetsRoute(onBack = back) }
     composable<NotificationsDestination> { NotificationsRoute(onBack = back) }
     composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }
+    composable<BackupDestination> { BackupRoute(onBack = back) }
     aiPages(navController, back)
     composable<AppearanceDestination> { AppearanceRoute(onBack = back) }
     composable<LanguageDestination> { LanguageRoute(onBack = back) }

@@ -28,6 +28,12 @@ enum class SecretName {
 
     /** YouTube Data API, for video descriptions in imports (SET-4, used from Phase 4). */
     YOUTUBE_API_KEY,
+
+    /**
+     * The backup password (Phase 7.2), as in Forkcast: every backup is encrypted with it. Per phone: never inside a
+     * backup file (BackupSecrets leaves it out), and never trimmed, so it opens exactly what it locked.
+     */
+    BACKUP_PASSWORD,
 }
 
 /**
@@ -70,9 +76,21 @@ class SecretStore(
     private suspend fun write(entry: String, value: String?) = withContext(io) {
         mutex.withLock {
             val all = readAll().toMutableMap()
-            if (value.isNullOrBlank()) all.remove(entry) else all[entry] = value.trim()
+            when {
+                value.isNullOrBlank() -> all.remove(entry)
+                entry == SecretName.BACKUP_PASSWORD.name -> all[entry] = value
+                else -> all[entry] = value.trim()
+            }
             persist(all)
         }
+    }
+
+    /** Every secret by its stored name, for a backup's `secrets.json` ([app.forkbook.core.data.backup.BackupSecrets]). */
+    internal suspend fun exportAll(): Map<String, String> = withContext(io) { mutex.withLock { readAll() } }
+
+    /** Replaces every secret (a restore). */
+    internal suspend fun replaceAll(values: Map<String, String>) = withContext(io) {
+        mutex.withLock { persist(values.filterValues { it.isNotBlank() }) }
     }
 
     /** Loads presence at startup. */

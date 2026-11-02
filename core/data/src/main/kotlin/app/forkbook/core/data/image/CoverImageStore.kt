@@ -70,8 +70,12 @@ class CoverImageStore @Inject constructor(
 
     private fun newName() = "${UUID.randomUUID()}.jpg"
 
-    private companion object {
+    companion object {
         const val DIR = "covers"
-        const val JPEG_QUALITY = 85
+        private const val JPEG_QUALITY = 85
+        private val PATH = Regex("^$DIR/[A-Za-z0-9-]{1,64}[.]jpg$")
+
+        /** A path this store writes, `covers/<uuid>.jpg`: what a restored recipe may point at, and nothing else. */
+        fun isValidPath(path: String): Boolean = PATH.matches(path)
     }
 }

@@ -60,6 +60,8 @@ abstract class ForkbookDatabase : RoomDatabase() {
 
     abstract fun shoppingDao(): ShoppingDao
 
+    abstract fun backupDao(): BackupDao
+
     companion object {
         const val FILE_NAME = "forkbook.db"
     }

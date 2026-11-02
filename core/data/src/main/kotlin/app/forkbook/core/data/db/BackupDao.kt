@@ -1,0 +1,112 @@
+package app.forkbook.core.data.db
+
+import androidx.room.Dao
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.Transaction
+import androidx.room.Upsert
+
+/**
+ * Whole-table access for backups (Phase 7.2), as Forkcast's `BackupDao`. Only what a backup holds: timers, the AI
+ * answer cache and imports are left out (planning/TECHNICAL_DECISIONS.md, 2026-11-02), and the search index is rebuilt
+ * from the recipes.
+ */
+@Suppress("TooManyFunctions") // One read, one write and one clear per table.
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM recipe") suspend fun recipes(): List<RecipeEntity>
+
+    @Query("SELECT * FROM recipe_ingredient") suspend fun ingredients(): List<IngredientEntity>
+
+    @Query("SELECT * FROM recipe_step") suspend fun steps(): List<StepEntity>
+
+    @Query("SELECT * FROM tag") suspend fun tags(): List<TagEntity>
+
+    @Query("SELECT * FROM recipe_tag") suspend fun recipeTags(): List<RecipeTagEntity>
+
+    @Query("SELECT * FROM food_cache") suspend fun foods(): List<FoodCacheEntity>
+
+    @Query("SELECT * FROM ingredient_match_memory") suspend fun matchMemory(): List<MatchMemoryEntity>
+
+    @Query("SELECT * FROM shopping_item") suspend fun shoppingItems(): List<ShoppingItemEntity>
+
+    @Query("SELECT * FROM shopping_aisle_memory") suspend fun aisleMemory(): List<AisleMemoryEntity>
+
+    @Query("SELECT * FROM ai_profile") suspend fun aiProfiles(): List<AiProfileEntity>
+
+    @Query("SELECT * FROM usage_record") suspend fun usageRecords(): List<UsageRecordEntity>
+
+    /** Cover files the recipes use now, relative to `filesDir`. */
+    @Query("SELECT DISTINCT coverImagePath FROM recipe WHERE coverImagePath IS NOT NULL")
+    suspend fun coverPaths(): List<String>
+
+    @Upsert suspend fun upsertRecipes(rows: List<RecipeEntity>)
+
+    @Upsert suspend fun upsertIngredients(rows: List<IngredientEntity>)
+
+    @Upsert suspend fun upsertSteps(rows: List<StepEntity>)
+
+    @Upsert suspend fun upsertTags(rows: List<TagEntity>)
+
+    @Upsert suspend fun upsertRecipeTags(rows: List<RecipeTagEntity>)
+
+    /** A snapshot is never replaced, so a restore can't change the nutrition of a recipe already here (rule 12). */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertFoods(rows: List<FoodCacheEntity>)
+
+    @Upsert suspend fun upsertMatchMemory(rows: List<MatchMemoryEntity>)
+
+    @Upsert suspend fun upsertShoppingItems(rows: List<ShoppingItemEntity>)
+
+    @Upsert suspend fun upsertAisleMemory(rows: List<AisleMemoryEntity>)
+
+    @Upsert suspend fun upsertAiProfiles(rows: List<AiProfileEntity>)
+
+    @Upsert suspend fun upsertUsageRecords(rows: List<UsageRecordEntity>)
+
+    @Insert suspend fun insertFts(rows: List<RecipeFtsEntity>)
+
+    @Query("DELETE FROM recipe_fts WHERE recipeId IN (:ids)") suspend fun deleteFts(ids: List<String>)
+
+    /** A recipe's lines, steps and tags, before a newer copy of it is written. */
+    @Query("DELETE FROM recipe_ingredient WHERE recipeId IN (:ids)") suspend fun deleteIngredientsOf(ids: List<String>)
+
+    @Query("DELETE FROM recipe_step WHERE recipeId IN (:ids)") suspend fun deleteStepsOf(ids: List<String>)
+
+    @Query("DELETE FROM recipe_tag WHERE recipeId IN (:ids)") suspend fun deleteRecipeTagsOf(ids: List<String>)
+
+    @Query("DELETE FROM tag WHERE id NOT IN (SELECT tagId FROM recipe_tag)") suspend fun deleteUnusedTags()
+
+    @Query("DELETE FROM recipe") suspend fun clearRecipes()
+
+    @Query("DELETE FROM tag") suspend fun clearTags()
+
+    @Query("DELETE FROM recipe_fts") suspend fun clearFts()
+
+    @Query("DELETE FROM food_cache") suspend fun clearFoods()
+
+    @Query("DELETE FROM ingredient_match_memory") suspend fun clearMatchMemory()
+
+    @Query("DELETE FROM shopping_item") suspend fun clearShoppingItems()
+
+    @Query("DELETE FROM shopping_aisle_memory") suspend fun clearAisleMemory()
+
+    @Query("DELETE FROM ai_profile") suspend fun clearAiProfiles()
+
+    @Query("DELETE FROM usage_record") suspend fun clearUsageRecords()
+
+    /** Everything a backup holds. Lines, steps and tag links go with their recipes (foreign keys cascade). */
+    @Transaction
+    suspend fun clearAll() {
+        clearRecipes()
+        clearTags()
+        clearFts()
+        clearFoods()
+        clearMatchMemory()
+        clearShoppingItems()
+        clearAisleMemory()
+        clearAiProfiles()
+        clearUsageRecords()
+    }
+}
