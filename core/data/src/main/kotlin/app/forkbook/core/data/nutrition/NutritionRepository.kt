@@ -18,8 +18,14 @@ import javax.inject.Singleton
 /** A recipe with every ingredient parsed, matched and weighed as far as possible, and the foods it uses. */
 data class ResolvedRecipe(val recipe: Recipe, val foods: Map<String, Food>)
 
-/** What the Library filters on (LIB-5): per serving, stored with the recipe. */
-data class NutritionSummary(val kcalPerServing: Double?, val proteinGPerServing: Double?, val status: NutritionStatus)
+/** What the Library filters on (LIB-5) and Ask limits (DSC-2): per serving, stored with the recipe. */
+data class NutritionSummary(
+    val kcalPerServing: Double?,
+    val proteinGPerServing: Double?,
+    val status: NutritionStatus,
+    val carbsGPerServing: Double? = null,
+    val fatGPerServing: Double? = null,
+)
 
 /**
  * The ingredient pipeline (planning/ARCHITECTURE.md §4): parse → match → grams → nutrients. Numbers only
@@ -157,6 +163,8 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
         kcalPerServing = result[NutrientKey.ENERGY_KCAL].amount,
         proteinGPerServing = result[NutrientKey.PROTEIN_G].amount,
         status = result.status,
+        carbsGPerServing = result[NutrientKey.CARBS_G].amount,
+        fatGPerServing = result[NutrientKey.FAT_G].amount,
     )
 
     private fun Ingredient.withParse(p: ParsedIngredient) = copy(

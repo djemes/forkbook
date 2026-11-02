@@ -36,22 +36,11 @@ import app.forkbook.ui.nutrition.statusLabel
  * TodayBudgetSheet.kt: a small section title, neutral wording ("Higher protein first"), numbers per serving.
  */
 
-/** Carbs and fat limits are read but not stored per recipe yet, so the Library can't apply them: no chip promises it. */
-private val SHOWN = setOf(
-    AskPartKind.KCAL_MAX,
-    AskPartKind.PROTEIN_MIN,
-    AskPartKind.TIME_MAX,
-    AskPartKind.CUISINE,
-    AskPartKind.MEAL,
-    AskPartKind.WITHOUT,
-    AskPartKind.SIMILAR,
-)
-
 /** What the request was understood as, one chip per part; × takes that part out of the text. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AskChips(ask: AskResults?, onRemove: (AskPart) -> Unit, modifier: Modifier = Modifier) {
-    val parts = ask?.request?.parts?.filter { it.kind in SHOWN }.orEmpty()
+    val parts = ask?.request?.parts.orEmpty()
     if (parts.isEmpty()) return
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         parts.forEach { part ->
@@ -76,8 +65,8 @@ private fun partLabel(part: AskPart): String {
     return when (part.kind) {
         AskPartKind.KCAL_MAX -> stringResource(R.string.ask_at_most, amountText(NutrientKey.ENERGY_KCAL, amount))
         AskPartKind.PROTEIN_MIN -> stringResource(R.string.ask_at_least_protein, amountText(NutrientKey.PROTEIN_G, amount))
-        AskPartKind.CARBS_MAX -> stringResource(R.string.ask_at_most, amountText(NutrientKey.CARBS_G, amount))
-        AskPartKind.FAT_MAX -> stringResource(R.string.ask_at_most, amountText(NutrientKey.FAT_G, amount))
+        AskPartKind.CARBS_MAX -> stringResource(R.string.ask_at_most_carbs, amountText(NutrientKey.CARBS_G, amount))
+        AskPartKind.FAT_MAX -> stringResource(R.string.ask_at_most_fat, amountText(NutrientKey.FAT_G, amount))
         AskPartKind.TIME_MAX -> stringResource(R.string.ask_at_most, Formats.duration(amount.toInt(), locale))
         AskPartKind.CUISINE, AskPartKind.MEAL -> words.replaceFirstChar { it.titlecase(locale) }
         AskPartKind.WITHOUT -> stringResource(R.string.ask_without, words)

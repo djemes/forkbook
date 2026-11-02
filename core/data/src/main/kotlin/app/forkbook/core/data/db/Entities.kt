@@ -72,6 +72,9 @@ data class RecipeEntity(
     @ColumnInfo(defaultValue = "0") val servingsEstimated: Boolean = false,
     /** v5 (Phase 4.6): "Save as default servings". Null is [servings]. */
     @ColumnInfo(defaultValue = "NULL") val preferredServings: Double? = null,
+    /** v9 (Phase 6.1): carbs and fat per serving, for the Ask bar's limits. Lower bounds when PARTIAL, as kcal. */
+    @ColumnInfo(defaultValue = "NULL") val carbsGPerServing: Double? = null,
+    @ColumnInfo(defaultValue = "NULL") val fatGPerServing: Double? = null,
 )
 
 @Entity(
@@ -193,6 +196,8 @@ data class RecipeSummaryRow(
     val lastCookedAt: Long?,
     val kcalPerServing: Double?,
     val proteinGPerServing: Double?,
+    val carbsGPerServing: Double?,
+    val fatGPerServing: Double?,
     val nutritionStatus: NutritionStatus?,
     val parentRecipeId: String?,
 )

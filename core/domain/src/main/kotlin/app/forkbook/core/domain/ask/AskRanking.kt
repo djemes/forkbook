@@ -44,21 +44,34 @@ object AskRanking {
     }
 
     private fun own(recipe: RecipeSummary, targets: MealTargets): AskFit? {
-        var portion = 1.0
-        targets.kcalMax?.let { max ->
-            val kcal = recipe.kcalPerServing?.takeIf { recipe.nutritionStatus == NutritionStatus.CALCULATED } ?: return null
-            if (kcal > max) {
-                portion = floor(max / kcal * PORTION_STEPS) / PORTION_STEPS
-                if (portion < SMALLEST_PORTION) return null
-            }
+        val portion = portion(recipe, targets.kcalMax) ?: return null
+        val calculated = recipe.nutritionStatus == NutritionStatus.CALCULATED
+        val known = calculated || recipe.nutritionStatus == NutritionStatus.PARTIAL
+        val fits = under(recipe.carbsGPerServing, targets.carbsMaxG, portion, calculated) &&
+            under(recipe.fatGPerServing, targets.fatMaxG, portion, calculated) &&
+            atLeast(recipe.proteinGPerServing, targets.proteinMinG, portion, known)
+        return when {
+            !fits -> null
+            portion < 1.0 -> AskFit.Portion(portion)
+            else -> AskFit.Whole
         }
-        targets.proteinMinG?.let { min ->
-            val known = recipe.nutritionStatus == NutritionStatus.CALCULATED || recipe.nutritionStatus == NutritionStatus.PARTIAL
-            val protein = recipe.proteinGPerServing?.takeIf { known } ?: return null
-            if (protein * portion < min) return null
-        }
-        return if (portion < 1.0) AskFit.Portion(portion) else AskFit.Whole
     }
+
+    /** The serving that keeps the calories under [max]: 1, ¾ or ½, or null when even half is over or unknown. */
+    private fun portion(recipe: RecipeSummary, max: Double?): Double? {
+        if (max == null) return 1.0
+        val kcal = recipe.kcalPerServing?.takeIf { recipe.nutritionStatus == NutritionStatus.CALCULATED } ?: return null
+        if (kcal <= max) return 1.0
+        return (floor(max / kcal * PORTION_STEPS) / PORTION_STEPS).takeIf { it >= SMALLEST_PORTION }
+    }
+
+    /** A limit: only a Calculated number is known to be under one (LIB-5), counted at the serving that fits. */
+    private fun under(amount: Double?, max: Double?, portion: Double, calculated: Boolean): Boolean =
+        max == null || (calculated && amount != null && amount * portion <= max)
+
+    /** A minimum: a partial number is a lower bound, so it can meet one. */
+    private fun atLeast(amount: Double?, min: Double?, portion: Double, known: Boolean): Boolean =
+        min == null || (known && amount != null && amount * portion >= min)
 
     /**
      * [candidates] are the Library's recipes after its filters, in the user's sort. [hits] holds, for each of the
@@ -76,7 +89,7 @@ object AskRanking {
     ): AskResults {
         val must = request.terms.indices.filterNot { request.terms[it].soft }
         val soft = request.terms.indices.filter { request.terms[it].soft }
-        val withTargets = request.targets.kcalMax != null || request.targets.proteinMinG != null
+        val withTargets = !request.targets.isEmpty
         val entries = candidates.mapIndexedNotNull { index, recipe ->
             if (recipe.id in excluded) return@mapIndexedNotNull null
             val matched = must.count { recipe.id in hits.getOrElse(it) { emptySet() } }

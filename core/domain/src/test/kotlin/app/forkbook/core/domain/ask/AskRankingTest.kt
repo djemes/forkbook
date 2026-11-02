@@ -16,10 +16,13 @@ class AskRankingTest {
         status: NutritionStatus? = NutritionStatus.CALCULATED,
         origin: Origin = Origin.MANUAL,
         parent: String? = null,
+        carbs: Double? = null,
+        fat: Double? = null,
     ) = RecipeSummary(
         id = id, title = id, coverImagePath = null, origin = origin, sourcePlatform = null, isFavorite = false,
         personalOnly = false, totalMin = null, servings = 4.0, cuisine = null, createdAt = 0, lastCookedAt = null,
         kcalPerServing = kcal, proteinGPerServing = protein, nutritionStatus = status, parentRecipeId = parent,
+        carbsGPerServing = carbs, fatGPerServing = fat,
     )
 
     private val target650 = MealTargets(kcalMax = 650.0)
@@ -46,6 +49,19 @@ class AskRankingTest {
         // A partial protein number is a lower bound, so it can meet a minimum.
         val partial = recipe("p", protein = 31.0, status = NutritionStatus.PARTIAL)
         assertThat(AskRanking.fit(partial, MealTargets(proteinMinG = 30.0))).isEqualTo(AskFit.Whole)
+    }
+
+    @Test fun carbsAndFatAreLimitsCountedAtTheSmallerServing() {
+        val lowCarb = MealTargets(carbsMaxG = 30.0)
+        assertThat(AskRanking.fit(recipe("a", carbs = 25.0), lowCarb)).isEqualTo(AskFit.Whole)
+        assertThat(AskRanking.fit(recipe("a", carbs = 45.0), lowCarb)).isNull()
+        // At ¾ of a serving, 36 g of carbs is 27 g.
+        val both = MealTargets(kcalMax = 600.0, carbsMaxG = 30.0)
+        assertThat(AskRanking.fit(recipe("a", kcal = 800.0, carbs = 36.0), both)).isEqualTo(AskFit.Portion(0.75))
+        // A partial number is a lower bound, so it can't be under a limit.
+        assertThat(AskRanking.fit(recipe("a", carbs = 10.0, status = NutritionStatus.PARTIAL), lowCarb)).isNull()
+        assertThat(AskRanking.fit(recipe("a", fat = 9.0), MealTargets(fatMaxG = 15.0))).isEqualTo(AskFit.Whole)
+        assertThat(AskRanking.fit(recipe("a", fat = null), MealTargets(fatMaxG = 15.0))).isNull()
     }
 
     @Test fun aLighterVersionThatFitsIsOffered() {

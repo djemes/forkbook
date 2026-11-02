@@ -34,6 +34,13 @@ interface NutritionDao {
     @Query("UPDATE recipe SET kcalPerServing = :kcal, proteinGPerServing = :protein, nutritionStatus = :status WHERE id = :id")
     suspend fun setSummary(id: String, kcal: Double?, protein: Double?, status: NutritionStatus)
 
+    @Query("UPDATE recipe SET carbsGPerServing = :carbs, fatGPerServing = :fat WHERE id = :id")
+    suspend fun setCarbsAndFat(id: String, carbs: Double?, fat: Double?)
+
+    /** Recipes calculated before v9 (Phase 6.1), which stored no carbs or fat. */
+    @Query("SELECT id FROM recipe WHERE nutritionStatus IN ('CALCULATED', 'PARTIAL') AND carbsGPerServing IS NULL AND fatGPerServing IS NULL")
+    suspend fun withoutCarbsAndFat(): List<String>
+
     /** Recipes never calculated (saved before v2). */
     @Query("SELECT id FROM recipe WHERE nutritionStatus IS NULL")
     suspend fun uncalculated(): List<String>

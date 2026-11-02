@@ -24,4 +24,17 @@ class NutritionUpkeep @Inject constructor(
             recipes.restore(nutrition.resolve(recipe, previous = recipe).recipe)
         }
     }
+
+    /**
+     * Adds carbs and fat per serving to recipes calculated before v9 (Phase 6.1), from their own food snapshots only:
+     * no matching and no edit (CLAUDE.md rule 12). A recipe whose foods have neither stays null and is looked at
+     * again next time, which is cheap and local.
+     */
+    suspend fun fillCarbsAndFat() {
+        for (id in dao.withoutCarbsAndFat()) {
+            val recipe = recipes.get(id) ?: continue
+            val summary = nutrition.summary(nutrition.calculate(recipe, nutrition.foodsFor(recipe)))
+            dao.setCarbsAndFat(id, summary.carbsGPerServing, summary.fatGPerServing)
+        }
+    }
 }

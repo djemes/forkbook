@@ -217,6 +217,59 @@ class ForkbookMigrationTest {
         }
     }
 
+    @Test fun migrate8To9() {
+        helper.createDatabase(DB, 8).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                    timesCooked, kcalPerServing, proteinGPerServing, nutritionStatus, servingsEstimated)
+                VALUES ('r1', 'Soup', 2.0, 0, 'MANUAL', 0, 0, 0, 10, 10, 0, 300.0, 12.0, 'CALCULATED', 0)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 9, true, ForkbookMigrations.MIGRATION_8_9).use { db ->
+            db.query("SELECT title, kcalPerServing, nutritionStatus, carbsGPerServing, fatGPerServing FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Soup")
+                assertThat(c.getDouble(1)).isEqualTo(300.0)
+                assertThat(c.getString(2)).isEqualTo("CALCULATED")
+                assertThat(c.isNull(3)).isTrue()
+                assertThat(c.isNull(4)).isTrue()
+            }
+        }
+    }
+
+    /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
+    @Test fun recipesFromBeforeV9GetCarbsAndFat() {
+        val t = TestDb()
+        try {
+            kotlinx.coroutines.runBlocking {
+                val saved = t.repository.save(
+                    app.forkbook.core.model.Recipe(
+                        id = "r1",
+                        title = "Milk",
+                        servings = 2.0,
+                        ingredients = listOf(app.forkbook.core.model.Ingredient("i1", "2 cups whole milk")),
+                    ),
+                )
+                val stored = t.db.recipeDao().recipe("r1")!!
+                val carbs = stored.carbsGPerServing!!
+                val fat = stored.fatGPerServing!!
+                // As a v8 database left it after the migration.
+                t.db.nutritionDao().setCarbsAndFat("r1", null, null)
+                app.forkbook.core.data.nutrition.NutritionUpkeep(t.db, t.repository, t.nutrition).fillCarbsAndFat()
+                val row = t.db.recipeDao().recipe("r1")!!
+                assertThat(row.carbsGPerServing).isEqualTo(carbs)
+                assertThat(row.fatGPerServing).isEqualTo(fat)
+                assertThat(row.updatedAt).isEqualTo(stored.updatedAt)
+                assertThat(t.repository.get("r1")!!.ingredients).isEqualTo(saved.ingredients)
+                assertThat(t.db.nutritionDao().withoutCarbsAndFat()).isEmpty()
+            }
+        } finally {
+            t.close()
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()
