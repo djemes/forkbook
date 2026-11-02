@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cookbooks from PDF and pasted text: the PDF tile, the Imports cards, the checklist (Phase 5.3). -->
+<resources>
+    <string name="add_pdf">PDF</string>
+
+    <!-- The cookbook's card in Imports -->
+    <string name="imports_reading_book">Reading the PDF</string>
+    <string name="imports_reading_book_opening">Opening it. You can leave the app.</string>
+    <string name="imports_reading_book_pages">Page %1$s of %2$s. You can leave the app.</string>
+    <plurals name="imports_book_found">
+        <item quantity="one">%1$d recipe found</item>
+        <item quantity="other">%1$d recipes found</item>
+    </plurals>
+    <string name="imports_book_found_in">In %1$s. Choose the ones to import.</string>
+    <string name="imports_book_found_body">Choose the ones to import.</string>
+    <string name="imports_book_untitled">A cookbook</string>
+    <string name="imports_book_ready">Ready to review: %1$s</string>
+    <string name="imports_book_reading">Still being read: %1$s</string>
+    <string name="imports_book_hand">Need a hand: %1$s</string>
+    <plurals name="imports_book_left">
+        <item quantity="one">%1$d more is on the checklist.</item>
+        <item quantity="other">%1$d more are on the checklist.</item>
+    </plurals>
+    <string name="imports_choose_recipes">Choose recipes</string>
+    <string name="imports_pdf_locked">This PDF is locked</string>
+    <string name="imports_pdf_locked_body">It has a password. Save a copy without the password in the app that made it, then import that copy.</string>
+    <string name="imports_pdf_unreadable">This PDF couldn\'t be read</string>
+    <string name="imports_pdf_unreadable_body">Forkbook couldn\'t open it, or found no words on its pages.</string>
+    <string name="imports_pdf_too_large">This PDF is too big</string>
+    <string name="imports_pdf_too_large_body">Forkbook reads PDFs of up to %1$s pages and %2$s MB. Save the part with the recipes as its own PDF and import that.</string>
+    <string name="imports_pdf_no_recipe">No recipes found in this PDF</string>
+    <string name="imports_pdf_no_recipe_body">Its text didn\'t read as recipes. You can paste a recipe\'s text instead.</string>
+    <string name="details_file">File: %1$s</string>
+
+    <!-- The checklist -->
+    <string name="book_choose_title">Choose recipes</string>
+    <string name="book_intro">These are the recipes Forkbook found. Untick any you don\'t want, then import the rest.</string>
+    <string name="book_name_label">Cookbook</string>
+    <string name="book_select_all">Select all</string>
+    <string name="book_select_none">Select none</string>
+    <string name="book_page">Page %1$s</string>
+    <string name="book_pages">Pages %1$s</string>
+    <string name="book_unsure">Might not be a recipe</string>
+    <string name="book_imported">Imported</string>
+    <plurals name="book_import">
+        <item quantity="one">Import %1$d recipe</item>
+        <item quantity="other">Import %1$d recipes</item>
+    </plurals>
+    <string name="book_import_none">Tick at least one recipe to import.</string>
+    <string name="book_gone">This cookbook isn\'t in Imports anymore.</string>
+
+    <!-- Help -->
+    <string name="help_q_import_cookbook">How do I import recipes from a cookbook?</string>
+    <string name="help_a_import_cookbook">Tap Add in the Library, then PDF, and pick the cookbook\'s PDF, or share the PDF to Forkbook from another app. You can also paste the text of several recipes at once. Forkbook reads the pages on your phone, scanned pages too, and lists the recipes it finds. Untick any you don\'t want and import the rest. Each recipe then waits in Imports for you to review and save. With an AI service set up, recipes the rules can\'t read go to it one at a time. Recipes from a cookbook are marked personal.</string>
+    <string name="help_q_import_pdf">Why won\'t my PDF import?</string>
+    <string name="help_a_import_pdf">A PDF locked with a password can\'t be opened: save a copy without the password and import that. A PDF with blurry or handwritten pages may have no words Forkbook can read. Forkbook reads PDFs of up to 1,000 pages and 200 MB, so for a bigger one, save the part with the recipes as its own PDF.</string>
+</resources>

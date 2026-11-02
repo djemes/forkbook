@@ -66,6 +66,7 @@ import app.forkbook.ui.ai.BackupModelCard
 import app.forkbook.ui.ai.aiErrorMessage
 import app.forkbook.ui.format.clockFormatter
 import app.forkbook.ui.format.formatEpoch
+import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.theme.ForkbookTheme
 import kotlinx.coroutines.delay
@@ -89,6 +90,8 @@ data class ImportActions(
     val onReviewWithoutAi: (String) -> Unit = {},
     val onAllow: (String) -> Unit = {},
     val onAddBackup: () -> Unit = {},
+    /** A cookbook's checklist (IMP-8). */
+    val onChooseRecipes: (String) -> Unit = {},
 )
 
 /**
@@ -98,7 +101,14 @@ data class ImportActions(
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun ImportCard(job: ImportJob, actions: ImportActions, ai: ImportAiState = ImportAiState(), discardable: Boolean = true) {
+@Suppress("LongParameterList") // The entry, what it can do, and what's around it.
+fun ImportCard(
+    job: ImportJob,
+    actions: ImportActions,
+    ai: ImportAiState = ImportAiState(),
+    discardable: Boolean = true,
+    book: BookProgress = BookProgress(),
+) {
     val stage = ImportStage.of(job)
     val colors = MaterialTheme.colorScheme
     val failed = stage is ImportStage.Failed
@@ -112,7 +122,7 @@ fun ImportCard(job: ImportJob, actions: ImportActions, ai: ImportAiState = Impor
             delay(TICK_MS)
         }
     }
-    val words = words(stage, job, now)
+    val words = words(stage, job, now, book)
     var paste by rememberSaveable { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     CompositionLocalProvider(LocalContentColor provides content) {
@@ -124,6 +134,10 @@ fun ImportCard(job: ImportJob, actions: ImportActions, ai: ImportAiState = Impor
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             ) {
+                // A cookbook's recipe says which one it is while it waits; once read, its title is the headline.
+                if (job.parentJobId != null && stage != ImportStage.Ready) {
+                    job.draft?.title?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(painterResource(words.icon), contentDescription = null)
                     Text(words.headline, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).semantics { heading() })
@@ -131,11 +145,15 @@ fun ImportCard(job: ImportJob, actions: ImportActions, ai: ImportAiState = Impor
                 }
                 words.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 if (stage == ImportStage.Working) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (stage is ImportStage.ReadingBook) ReadingProgress(stage)
                 stage.step?.let { Steps(it) }
                 if (stage is ImportStage.Failed && stage.tried.isNotEmpty()) Tried(stage.tried)
             }
             val problem = (stage as? ImportStage.Failed)?.problem ?: (stage as? ImportStage.NeedsText)?.problem
             if (stage == ImportStage.Ready) Wide(R.string.imports_review, primary = true) { actions.onReview(job.id) }
+            if (stage == ImportStage.Book && job.candidates.any { it.childId == null }) {
+                Wide(R.string.imports_choose_recipes, primary = true) { actions.onChooseRecipes(job.id) }
+            }
             if (job.aiStep != null && problem != ImportProblem.AI_NEEDS_PERMISSION && stage != ImportStage.Ready) {
                 AiFixes(job, stage, actions, ai, onPaste = { paste = true }, onOpen = { uri.openUri(job.input) })
             } else {
@@ -152,7 +170,8 @@ fun ImportCard(job: ImportJob, actions: ImportActions, ai: ImportAiState = Impor
                 ) {
                     Text(stringResource(R.string.imports_details), color = content)
                 }
-                (problem?.let { job.help(it) } ?: stage.waitHelp())?.let { HelpLink(it, color = content) }
+                (problem?.let { job.help(it) } ?: stage.waitHelp() ?: HelpEntry.IMPORT_COOKBOOK.takeIf { stage == ImportStage.Book })
+                    ?.let { HelpLink(it, color = content) }
                 if (discardable) {
                     TextButton(onClick = { actions.onDiscard(job.id) }, modifier = Modifier.heightIn(min = 48.dp)) {
                         Text(stringResource(R.string.imports_discard), color = content)
@@ -186,6 +205,17 @@ fun AiReviewBadge() {
             .border(1.dp, ForkbookTheme.colors.apricot, RoundedCornerShape(PERCENT_ROUND))
             .padding(horizontal = 6.dp, vertical = 1.dp),
     )
+}
+
+/** How far a PDF's pages are read: a filling line once the page count is known. */
+@Composable
+private fun ReadingProgress(stage: ImportStage.ReadingBook) {
+    val count = stage.count
+    if (count == null || count == 0) {
+        LinearProgressIndicator(Modifier.fillMaxWidth())
+    } else {
+        LinearProgressIndicator(progress = { stage.read.toFloat() / count }, modifier = Modifier.fillMaxWidth())
+    }
 }
 
 /** Determinate: which of the three steps it's on, with the steps named under the line, then "You can leave". */
@@ -321,8 +351,11 @@ private fun Fixes(job: ImportJob, problem: ImportProblem, actions: ImportActions
         }
         ImportProblem.NO_RECIPE, ImportProblem.NOT_A_PAGE -> {
             Wide(R.string.imports_paste_recipe, primary = true, onClick = onPaste)
-            Wide(R.string.imports_open_page, onClick = onOpen)
+            // A PDF has no page to open: it was read on the phone.
+            if (job.kind == ImportKind.URL) Wide(R.string.imports_open_page, onClick = onOpen)
         }
+        // Nothing to try again: the Help entry says what to do with the file.
+        ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE -> Unit
         ImportProblem.AI_NEEDS_PERMISSION -> {
             Wide(R.string.imports_allow, primary = true) { actions.onAllow(job.id) }
             if (job.canReviewWithoutAi) {
@@ -356,7 +389,11 @@ private fun Details(job: ImportJob) {
     val clock = clockFormatter(seconds = true)
     val small = MaterialTheme.typography.bodySmall
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val source = if (job.kind == ImportKind.URL) R.string.details_link else R.string.details_text
+        val source = when (job.kind) {
+            ImportKind.URL -> R.string.details_link
+            ImportKind.PDF -> R.string.details_file
+            ImportKind.TEXT -> R.string.details_text
+        }
         Text(res.getString(source, job.input), style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         if (job.attempts.isNotEmpty()) {
             Text(stringResource(R.string.details_requests), style = MaterialTheme.typography.labelLarge)

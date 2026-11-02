@@ -2,12 +2,16 @@ package app.forkbook
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.settings.ConsentRepository
+import app.forkbook.ui.imports.PDF_TYPE
+import app.forkbook.ui.imports.displayName
 import app.forkbook.ui.legal.Agreement
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
@@ -15,7 +19,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Forkbook in the share sheet (IMP-1). Saves what was shared to Imports at once, says so, and goes straight back to the
+ * Forkbook in the share sheet (IMP-1): links and text, and PDFs (IMP-8). Saves what was shared to Imports at once, says so, and goes straight back to the
  * app the user was in. Nothing is sent anywhere until the terms are accepted: before that, it opens the app instead.
  */
 @AndroidEntryPoint
@@ -41,10 +45,16 @@ class ShareActivity : ComponentActivity() {
 
     private fun take(shared: Intent?) {
         val text = shared?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        // A PDF (IMP-8): its bytes are copied before this activity ends, since the permission to read them ends with it.
+        val pdf = shared?.takeIf { it.type == PDF_TYPE }?.let { IntentCompat.getParcelableExtra(it, Intent.EXTRA_STREAM, Uri::class.java) }
         lifecycleScope.launch {
             val needsAgreement = Agreement.needsAcceptance(consent.agreement.first()?.version)
             when {
                 needsAgreement -> startActivity(Intent(this@ShareActivity, MainActivity::class.java))
+                pdf != null -> {
+                    imports.addPdf(contentResolver.displayName(pdf)) { contentResolver.openInputStream(pdf) }
+                    Toast.makeText(this@ShareActivity, R.string.share_saved, Toast.LENGTH_SHORT).show()
+                }
                 text.isEmpty() -> Toast.makeText(this@ShareActivity, R.string.share_nothing, Toast.LENGTH_SHORT).show()
                 else -> {
                     imports.add(text)

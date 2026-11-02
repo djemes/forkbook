@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Livros de receitas em PDF e texto colado: o bloco PDF, os cartões em Importações, a lista (Fase 5.3). -->
+<resources>
+    <string name="add_pdf">PDF</string>
+
+    <string name="imports_reading_book">Lendo o PDF</string>
+    <string name="imports_reading_book_opening">Abrindo. Você pode sair do app.</string>
+    <string name="imports_reading_book_pages">Página %1$s de %2$s. Você pode sair do app.</string>
+    <plurals name="imports_book_found">
+        <item quantity="one">%1$d receita encontrada</item>
+        <item quantity="many">%1$d receitas encontradas</item>
+        <item quantity="other">%1$d receitas encontradas</item>
+    </plurals>
+    <string name="imports_book_found_in">Em %1$s. Escolha quais importar.</string>
+    <string name="imports_book_found_body">Escolha quais importar.</string>
+    <string name="imports_book_untitled">Um livro de receitas</string>
+    <string name="imports_book_ready">Prontas para revisar: %1$s</string>
+    <string name="imports_book_reading">Ainda sendo lidas: %1$s</string>
+    <string name="imports_book_hand">Precisam de ajuda: %1$s</string>
+    <plurals name="imports_book_left">
+        <item quantity="one">Mais %1$d está na lista.</item>
+        <item quantity="many">Mais %1$d estão na lista.</item>
+        <item quantity="other">Mais %1$d estão na lista.</item>
+    </plurals>
+    <string name="imports_choose_recipes">Escolher receitas</string>
+    <string name="imports_pdf_locked">Este PDF está bloqueado</string>
+    <string name="imports_pdf_locked_body">Ele tem senha. Salve uma cópia sem a senha no app que o criou e importe essa cópia.</string>
+    <string name="imports_pdf_unreadable">Não foi possível ler este PDF</string>
+    <string name="imports_pdf_unreadable_body">O Forkbook não conseguiu abri-lo ou não encontrou palavras nas páginas.</string>
+    <string name="imports_pdf_too_large">Este PDF é grande demais</string>
+    <string name="imports_pdf_too_large_body">O Forkbook lê PDFs de até %1$s páginas e %2$s MB. Salve a parte com as receitas como um PDF separado e importe esse.</string>
+    <string name="imports_pdf_no_recipe">Nenhuma receita encontrada neste PDF</string>
+    <string name="imports_pdf_no_recipe_body">O texto dele não parece de receitas. Você pode colar o texto de uma receita.</string>
+    <string name="details_file">Arquivo: %1$s</string>
+
+    <string name="book_choose_title">Escolher receitas</string>
+    <string name="book_intro">Estas são as receitas que o Forkbook encontrou. Desmarque as que não quiser e importe as outras.</string>
+    <string name="book_name_label">Livro de receitas</string>
+    <string name="book_select_all">Marcar todas</string>
+    <string name="book_select_none">Desmarcar todas</string>
+    <string name="book_page">Página %1$s</string>
+    <string name="book_pages">Páginas %1$s</string>
+    <string name="book_unsure">Talvez não seja uma receita</string>
+    <string name="book_imported">Importada</string>
+    <plurals name="book_import">
+        <item quantity="one">Importar %1$d receita</item>
+        <item quantity="many">Importar %1$d receitas</item>
+        <item quantity="other">Importar %1$d receitas</item>
+    </plurals>
+    <string name="book_import_none">Marque pelo menos uma receita para importar.</string>
+    <string name="book_gone">Este livro de receitas não está mais em Importações.</string>
+
+    <string name="help_q_import_cookbook">Como importo receitas de um livro de receitas?</string>
+    <string name="help_a_import_cookbook">Toque em Adicionar na Biblioteca, depois em PDF, e escolha o PDF do livro, ou compartilhe o PDF com o Forkbook de outro app. Você também pode colar o texto de várias receitas de uma vez. O Forkbook lê as páginas no seu celular, inclusive páginas digitalizadas, e lista as receitas que encontrar. Desmarque as que não quiser e importe as outras. Cada receita fica esperando em Importações para você revisar e salvar. Com um serviço de IA configurado, as receitas que as regras não conseguem ler vão para ele uma de cada vez. Receitas de livros ficam marcadas como pessoais.</string>
+    <string name="help_q_import_pdf">Por que meu PDF não é importado?</string>
+    <string name="help_a_import_pdf">Um PDF bloqueado com senha não pode ser aberto: salve uma cópia sem a senha e importe essa. Um PDF com páginas borradas ou escritas à mão pode não ter palavras que o Forkbook consiga ler. O Forkbook lê PDFs de até 1.000 páginas e 200 MB; para um maior, salve a parte com as receitas como um PDF separado.</string>
+</resources>

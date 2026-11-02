@@ -99,8 +99,17 @@ object DraftRecipes {
             totalMinIsManual = draft.totalMin != null,
             cuisine = draft.cuisine,
             notes = listOfNotNull(draft.notes, draft.foundFrom?.let(foundFromLine)).joinToString("\n").ifEmpty { null },
-            origin = origin(draft.platform),
-            source = RecipeSource(platform = draft.platform, url = draft.sourceUrl, name = draft.siteName, author = draft.author),
+            origin = if (draft.cookbookTitle != null || draft.platform == SourcePlatform.PDF) Origin.IMPORTED_COOKBOOK else origin(draft.platform),
+            source = RecipeSource(
+                platform = draft.platform,
+                url = draft.sourceUrl,
+                name = draft.siteName,
+                author = draft.author,
+                cookbookTitle = draft.cookbookTitle,
+                cookbookPage = draft.cookbookPage,
+            ),
+            // A cookbook's recipe stays personal: it can never be shared anywhere public (LIB-7).
+            personalOnly = draft.cookbookTitle != null || draft.platform == SourcePlatform.PDF,
             statedNutritionJson = draft.statedNutritionJson,
             // The AI's food hints ride along until the line is first matched (NUT-3).
             ingredients = draft.ingredients.map {
@@ -159,7 +168,9 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                review.sourceName?.let { stringResource(R.string.review_from, it) } ?: stringResource(R.string.review_from_unknown),
+                cookbookSource(draft)?.let { stringResource(R.string.review_from, it) }
+                    ?: review.sourceName?.let { stringResource(R.string.review_from, it) }
+                    ?: stringResource(R.string.review_from_unknown),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -220,3 +231,9 @@ private fun gapText(gap: ReviewGap): Int = when (gap) {
 
 private const val YOU_WROTE_LINES = 3
 private val CORNER = 20.dp
+
+/** "The Weeknight Kitchen, page 12", as the recipe page names a cookbook source. */
+@Composable
+private fun cookbookSource(draft: RecipeDraft): String? = draft.cookbookTitle?.let { title ->
+    draft.cookbookPage?.let { stringResource(R.string.recipe_source_cookbook_page, title, it) } ?: title
+}

@@ -37,6 +37,7 @@ import app.forkbook.ui.editor.RecipeEditorRoute
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpRoute
 import app.forkbook.ui.help.LocalHelp
+import app.forkbook.ui.imports.CookbookChecklistRoute
 import app.forkbook.ui.imports.ImportsRoute
 import app.forkbook.ui.imports.ReviewResult
 import app.forkbook.ui.legal.PrivacyPolicyScreen
@@ -69,6 +70,9 @@ import kotlinx.serialization.Serializable
 /** Edit [recipeId], write a new recipe (both null), or review the import [importJob] (IMP-9). */
 @Serializable data class RecipeEditDestination(val recipeId: String? = null, val importJob: String? = null)
 @Serializable data object ImportsDestination
+
+/** A cookbook's checklist (IMP-8). */
+@Serializable data class CookbookDestination(val jobId: String)
 
 /**
  * Cooking mode, opened at [step] when a timer's notification leads back to it. [servings] is what the recipe page
@@ -276,6 +280,9 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
     importPages(navController)
+    composable<CookbookDestination> { entry ->
+        CookbookChecklistRoute(entry.toRoute<CookbookDestination>().jobId, onBack = { navController.popBackStack() })
+    }
     composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }
 }
 
@@ -287,6 +294,7 @@ private fun NavGraphBuilder.importPages(navController: NavHostController) {
         ImportsRoute(
             onBack = { navController.popBackStack() },
             onReview = { navController.navigate(RecipeEditDestination(importJob = it)) },
+            onChooseRecipes = { navController.navigate(CookbookDestination(it)) },
             result = ReviewResult(
                 saved = saved,
                 onSavedShown = { entry.savedStateHandle[REVIEW_SAVED] = false },

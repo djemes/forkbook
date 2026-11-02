@@ -81,6 +81,9 @@ class LibraryViewModel @Inject constructor(
 
     fun addImport(text: String) = viewModelScope.launch { intake.add(text) }
 
+    /** A picked PDF, copied into app storage before the picker's permission ends (IMP-8). */
+    fun addPdf(name: String?, open: () -> java.io.InputStream?) = viewModelScope.launch { intake.addPdf(name, open) }
+
     fun setFilters(filters: LibraryFilters) = query.update { it.copy(filters = filters) }
 
     fun clearSearchAndFilters() = query.update { LibraryQuery(sort = it.sort) }

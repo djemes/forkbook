@@ -47,6 +47,7 @@
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="text/plain" />
+                <data android:mimeType="application/pdf" />
             </intent-filter>
         </activity>
 
@@ -61,6 +62,13 @@
                 android:value="androidx.startup"
                 tools:node="remove" />
         </provider>
+
+        <!-- No telemetry (CLAUDE.md rule 5): ML Kit, which reads scanned cookbook pages, queues usage logs for
+             firebaselogging.googleapis.com through Google's datatransport. Without the backend discovery service no
+             backend is registered, so queued batches are deleted unsent. As Forkcast's manifest; ManifestPrivacyTest. -->
+        <service
+            android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:node="remove" />
 
         <!-- Shares one private cache folder with the camera app, for a cover photo it takes (LIB-6). -->
         <provider

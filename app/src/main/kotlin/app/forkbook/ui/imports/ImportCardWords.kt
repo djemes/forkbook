@@ -3,12 +3,15 @@ package app.forkbook.ui.imports
 import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import app.forkbook.R
 import app.forkbook.core.data.ai.AiErrorCodes
 import app.forkbook.core.model.AttemptRecord
+import app.forkbook.core.model.CookbookLimits
 import app.forkbook.core.model.ImportJob
+import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.ui.ai.aiErrorMessage
 import app.forkbook.ui.format.clockFormatter
@@ -19,12 +22,19 @@ import app.forkbook.ui.format.formatEpoch
 internal class CardWords(@param:DrawableRes val icon: Int, val headline: String, val body: String?)
 
 @Composable
-internal fun words(stage: ImportStage, job: ImportJob, now: Long): CardWords {
+internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProgress = BookProgress()): CardWords {
     val res = LocalResources.current
     val clock = clockFormatter()
     val waitIcon = R.drawable.ic_pause_circle
     return when (stage) {
         ImportStage.Working -> CardWords(R.drawable.ic_schedule, stringResource(R.string.imports_working), stringResource(R.string.imports_working_body))
+        is ImportStage.ReadingBook -> CardWords(
+            R.drawable.ic_picture_as_pdf,
+            stringResource(R.string.imports_reading_book),
+            stage.count?.let { stringResource(R.string.imports_reading_book_pages, count(minOf(stage.read + 1, it)), count(it)) }
+                ?: stringResource(R.string.imports_reading_book_opening),
+        )
+        ImportStage.Book -> bookWords(job, book, res)
         ImportStage.Starting -> CardWords(R.drawable.ic_auto_awesome, stringResource(R.string.imports_starting), stringResource(R.string.imports_starting_body))
         is ImportStage.Asking -> {
             val who = stage.service ?: stringResource(R.string.imports_the_ai)
@@ -70,7 +80,15 @@ private fun problemWords(problem: ImportProblem, job: ImportJob, res: Resources)
         ImportProblem.UNREACHABLE -> stringResource(R.string.imports_unreachable) to stringResource(R.string.imports_unreachable_body)
         ImportProblem.REFUSED -> stringResource(R.string.imports_refused) to stringResource(R.string.imports_refused_body)
         ImportProblem.NOT_A_PAGE -> stringResource(R.string.imports_not_a_page) to stringResource(R.string.imports_not_a_page_body)
-        ImportProblem.NO_RECIPE -> stringResource(R.string.imports_no_recipe) to stringResource(R.string.imports_no_recipe_body)
+        ImportProblem.NO_RECIPE -> if (job.kind == ImportKind.PDF) {
+            stringResource(R.string.imports_pdf_no_recipe) to stringResource(R.string.imports_pdf_no_recipe_body)
+        } else {
+            stringResource(R.string.imports_no_recipe) to stringResource(R.string.imports_no_recipe_body)
+        }
+        ImportProblem.PDF_LOCKED -> stringResource(R.string.imports_pdf_locked) to stringResource(R.string.imports_pdf_locked_body)
+        ImportProblem.PDF_UNREADABLE -> stringResource(R.string.imports_pdf_unreadable) to stringResource(R.string.imports_pdf_unreadable_body)
+        ImportProblem.PDF_TOO_LARGE -> stringResource(R.string.imports_pdf_too_large) to
+            stringResource(R.string.imports_pdf_too_large_body, count(CookbookLimits.MAX_PAGES), count(CookbookLimits.MAX_BYTES / BYTES_PER_MB))
         ImportProblem.CAPTION_HIDDEN -> stringResource(R.string.imports_caption_hidden) to stringResource(R.string.imports_caption_hidden_body)
         ImportProblem.POST_HAS_NO_RECIPE -> stringResource(R.string.imports_post_no_recipe) to stringResource(R.string.imports_post_no_recipe_body)
         ImportProblem.STOPPED -> stringResource(R.string.imports_stopped) to stringResource(R.string.imports_stopped_body)
@@ -83,6 +101,46 @@ private fun problemWords(problem: ImportProblem, job: ImportJob, res: Resources)
     }
     return CardWords(if (problem == ImportProblem.AI_FAILED || problem == ImportProblem.STOPPED) R.drawable.ic_error else R.drawable.ic_notifications, headline, body)
 }
+
+/** Where a cookbook's imported recipes are, from the Imports list. */
+data class BookProgress(val ready: Int = 0, val reading: Int = 0, val needHand: Int = 0) {
+    companion object {
+        fun of(children: List<ImportJob>) = BookProgress(
+            ready = children.count { ImportStage.of(it) == ImportStage.Ready },
+            reading = children.count { ImportStage.of(it).let { s -> s !is ImportStage.Failed && s !is ImportStage.NeedsText && s != ImportStage.Ready } },
+            needHand = children.count { ImportStage.of(it).let { s -> s is ImportStage.Failed || s is ImportStage.NeedsText } },
+        )
+    }
+}
+
+/**
+ * A cookbook's card: before the checklist, how many recipes were found; after, where its recipes are, one line each,
+ * since a line per count reads the same in every language.
+ */
+@Composable
+private fun bookWords(job: ImportJob, progress: BookProgress, res: Resources): CardWords {
+    val imported = job.candidates.mapNotNull { it.childId }
+    val left = job.candidates.size - imported.size
+    if (imported.isEmpty()) {
+        val n = job.candidates.size
+        return CardWords(
+            R.drawable.ic_menu_book,
+            res.getQuantityString(R.plurals.imports_book_found, n, n),
+            job.bookTitle?.let { stringResource(R.string.imports_book_found_in, it) } ?: stringResource(R.string.imports_book_found_body),
+        )
+    }
+    val lines = listOfNotNull(
+        progress.ready.takeIf { it > 0 }?.let { stringResource(R.string.imports_book_ready, count(it)) },
+        progress.reading.takeIf { it > 0 }?.let { stringResource(R.string.imports_book_reading, count(it)) },
+        progress.needHand.takeIf { it > 0 }?.let { stringResource(R.string.imports_book_hand, count(it)) },
+        left.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.imports_book_left, it, it) },
+    )
+    return CardWords(R.drawable.ic_menu_book, job.bookTitle ?: stringResource(R.string.imports_book_untitled), lines.joinToString("\n").ifEmpty { null })
+}
+
+/** Numbers in words go through the locale's formatter: "1,000" in English, "1.000" in Portuguese (CLAUDE.md rule 7). */
+@Composable
+internal fun count(n: Number): String = java.text.NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(n)
 
 /** "Gemini 3.8 Flash took too long (no answer in 1:15)", "Gemini 3.8 Flash: daily limit reached". Forkcast's words. */
 fun attemptReason(res: Resources, a: AttemptRecord): String {
@@ -109,6 +167,7 @@ fun elapsed(ms: Long): String {
 }
 
 private const val SERVER_ERROR = 500
+private const val BYTES_PER_MB = 1024 * 1024
 private const val BAD_REQUEST = 400
 private const val MS_PER_SECOND = 1000
 private const val SECONDS_PER_MINUTE = 60

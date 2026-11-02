@@ -36,6 +36,8 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     IMPORT_REFUSED(HelpTopic.IMPORTS, R.string.help_q_import_refused, R.string.help_a_import_refused),
     IMPORT_UNREACHABLE(HelpTopic.IMPORTS, R.string.help_q_import_unreachable, R.string.help_a_import_unreachable),
     IMPORT_NO_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_no_recipe, R.string.help_a_import_no_recipe),
+    IMPORT_COOKBOOK(HelpTopic.IMPORTS, R.string.help_q_import_cookbook, R.string.help_a_import_cookbook),
+    IMPORT_PDF(HelpTopic.IMPORTS, R.string.help_q_import_pdf, R.string.help_a_import_pdf),
     IMPORT_INSTAGRAM(HelpTopic.IMPORTS, R.string.help_q_import_instagram, R.string.help_a_import_instagram),
     IMPORT_FULL_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_full, R.string.help_a_import_full),
     IMPORT_AI(HelpTopic.IMPORTS, R.string.help_q_import_ai, R.string.help_a_import_ai),
