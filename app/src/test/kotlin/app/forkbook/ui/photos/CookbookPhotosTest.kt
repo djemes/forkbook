@@ -20,6 +20,7 @@ import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.imports.CookbookFiles
 import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.model.ImportKind
+import app.forkbook.testing.TestImages
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +54,7 @@ class CookbookPhotosTest {
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        TestImages.install()
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).allowMainThreadQueries().build()
     }
 

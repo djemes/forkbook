@@ -1,9 +1,5 @@
 package app.forkbook.screens
 
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
-import android.graphics.Paint
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,6 +20,7 @@ import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState
 import app.forkbook.ui.editor.RecipeEditorScreen
 import app.forkbook.ui.editor.ReviewState
+import app.forkbook.testing.TestImages
 import app.forkbook.ui.photos.CookbookPhotosScreen
 import app.forkbook.ui.photos.CookbookPhotosUiState
 import app.forkbook.ui.photos.PhotoStep
@@ -40,8 +37,9 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Cookbook page photos (Phase 5.4): the camera screen, the step after it, and the review with its photos. Coil's
- * pictures don't draw under Robolectric, so the photos show as their frames; the emulator check covers the pictures.
+ * Cookbook page photos (Phase 5.4): the camera screen, the step after it, and the review with its photos. Coil loads
+ * after the shot, so photos show as empty frames; [TestImages] keeps them from being decoded. The emulator check
+ * covers the pictures themselves.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -55,6 +53,7 @@ class PhotosScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
     private fun capture(file: String, window: String = size.window, fontScale: Float = 1f, content: @Composable () -> Unit) {
         RuntimeEnvironment.setQualifiers("$window-${if (night) "night" else "notnight"}-${size.density}")
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(fontScale)
+        TestImages.install()
         ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { it.setContent { ForkbookTheme(darkTheme = night) { content() } } }
             compose.waitForIdle()
@@ -63,23 +62,8 @@ class PhotosScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(1f)
     }
 
-    /** A page-like picture: paper with lines of print, so the shots show what a page photo looks like. */
-    private fun page(n: Int): File {
-        val file = File(ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "page-$n.jpg")
-        if (file.exists()) return file
-        val bitmap = Bitmap.createBitmap(PAGE_W, PAGE_H, Bitmap.Config.ARGB_8888)
-        Canvas(bitmap).apply {
-            drawColor(Color.rgb(245, 240, 228))
-            val ink = Paint().apply { color = Color.rgb(60, 50, 40) }
-            drawRect(60f, 70f, 420f, 110f, ink)
-            for (line in 0 until 18) {
-                val y = 160f + line * 34f
-                drawRect(60f, y, if (line % 4 == 3) 300f else 540f, y + 12f, ink)
-            }
-        }
-        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        return file
-    }
+    /** A page photo's path: [TestImages] draws it without reading the file. */
+    private fun page(n: Int) = File(ApplicationProvider.getApplicationContext<android.content.Context>().cacheDir, "page-$n.jpg")
 
     private val shots get() = List(3) { Uri.fromFile(page(it)) }
 
@@ -128,8 +112,6 @@ class PhotosScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
     }
 
     companion object {
-        private const val PAGE_W = 600
-        private const val PAGE_H = 800
 
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} night={1}")
