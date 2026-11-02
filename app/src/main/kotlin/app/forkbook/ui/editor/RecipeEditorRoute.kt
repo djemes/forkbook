@@ -122,6 +122,8 @@ fun RecipeEditorRoute(
             onOpenDuplicate = { leaving { onOpenRecipe(it) } },
             onImportAnyway = viewModel::importAnyway,
             onCorrect = { viewModel.correct(it, locale) },
+            onMakeServings = { viewModel.makeServings(it, locale) },
+            onFit = { viewModel.fit(locale) },
             correction = viewModel.ai.actions(),
         ),
         ai = ai,

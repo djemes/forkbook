@@ -59,28 +59,7 @@ fun AiOptionalPage(off: Boolean, onSetUp: () -> Unit, onTurnOn: () -> Unit, onNo
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 24.dp, vertical = 8.dp),
             ) {
-                Icon(
-                    painterResource(R.drawable.ic_auto_awesome),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(48.dp),
-                )
-                Text(
-                    stringResource(if (off) R.string.ai_off_title else R.string.ai_optional_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() },
-                )
-                if (off) {
-                    Text(stringResource(R.string.ai_off_body), style = MaterialTheme.typography.bodyLarge)
-                } else {
-                    Text(stringResource(R.string.ai_optional_body), style = MaterialTheme.typography.bodyLarge)
-                    Text(stringResource(R.string.ai_optional_needs), style = MaterialTheme.typography.bodyLarge)
-                }
-                Text(
-                    stringResource(R.string.ai_optional_without),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                AiOptionalBody(off)
             }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(16.dp)) {
                 Button(onClick = if (off) onTurnOn else onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
@@ -92,4 +71,31 @@ fun AiOptionalPage(off: Boolean, onSetUp: () -> Unit, onTurnOn: () -> Unit, onNo
             }
         }
     }
+}
+
+/** The explainer's words, for the page and for a sheet that needs AI (the Ideas sheet). */
+@Composable
+fun AiOptionalBody(off: Boolean) {
+    Icon(
+        painterResource(R.drawable.ic_auto_awesome),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(48.dp),
+    )
+    Text(
+        stringResource(if (off) R.string.ai_off_title else R.string.ai_optional_title),
+        style = MaterialTheme.typography.headlineSmall,
+        modifier = Modifier.semantics { heading() },
+    )
+    if (off) {
+        Text(stringResource(R.string.ai_off_body), style = MaterialTheme.typography.bodyLarge)
+    } else {
+        Text(stringResource(R.string.ai_optional_body), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.ai_optional_needs), style = MaterialTheme.typography.bodyLarge)
+    }
+    Text(
+        stringResource(R.string.ai_optional_without),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }

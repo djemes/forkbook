@@ -148,3 +148,11 @@ internal fun rowNutrition(recipe: RecipeSummary): String? {
         NutritionStatus.UNAVAILABLE, null -> null
     }
 }
+
+/**
+ * Forkcast's "few results": fewer than [FEW_MATCHES] recipes match every word of the request (and fit its targets), so
+ * the AI's ideas move to the top.
+ */
+internal fun fewMatches(recipes: List<RecipeSummary>, ask: AskResults?): Boolean = (ask?.fullMatches ?: recipes.size) < FEW_MATCHES
+
+private const val FEW_MATCHES = 3

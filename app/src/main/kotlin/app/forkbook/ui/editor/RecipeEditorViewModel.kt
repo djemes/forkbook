@@ -13,6 +13,8 @@ import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.domain.ask.AimCheck
+import app.forkbook.core.domain.ask.AimChecks
 import app.forkbook.core.domain.nutrition.NutritionCalculator
 import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
@@ -20,6 +22,7 @@ import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
+import app.forkbook.ui.format.Formats
 import app.forkbook.ui.imports.ImportAiActions
 import app.forkbook.ui.imports.ImportAiState
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -60,8 +63,10 @@ data class EditorUiState(
     val review: ReviewState? = null,
     /** Each ingredient's food and weight while reviewing, by ingredient id: null means it needs a food (IMP-9). */
     val lineMatches: Map<String, LineMatch?> = emptyMap(),
-    /** "Correct it" is running: the import's status card shows in place of the form until the answer comes. */
+    /** "Correct it" or "Make it fit" is running: the import's status card shows in place of the form until the answer comes. */
     val correcting: ImportJob? = null,
+    /** A written recipe against the meal targets it was written for (DSC-4); null when it had none or nothing is known yet. */
+    val aimCheck: AimCheck? = null,
 ) {
     val canSave: Boolean get() = loaded && !saving && form.title.isNotBlank() && correcting == null
 }
@@ -165,6 +170,25 @@ class RecipeEditorViewModel @Inject constructor(
         }
     }
 
+    /**
+     * "Make it fit" (DSC-4): the form as it is goes to the AI with the targets it misses, and comes back changed. Its
+     * status shows here until then, as with "Correct it".
+     */
+    fun fit(locale: Locale) {
+        val current = _state.value
+        val review = current.review ?: return
+        val misses = current.aimCheck?.misses?.map { it.key }?.toSet().orEmpty()
+        if (misses.isEmpty() || current.correcting != null) return
+        viewModelScope.launch {
+            val draft = DraftRecipes.toDraft(current.form.toRecipe(base, locale, ::newRecipeId), review.draft)
+            imports.fit(review.jobId, draft, misses)
+            follow(review.jobId, locale)
+        }
+    }
+
+    /** "Make 5 servings": the same recipe split into more servings, on the form; nothing is sent (DSC-4). */
+    fun makeServings(servings: Int, locale: Locale) = edit { it.copy(servings = Formats.number(servings.toDouble(), locale)) }
+
     /** Until the import is ready again: then its new draft replaces the form, which was sent with the correction. */
     private fun follow(jobId: String, locale: Locale) {
         following?.cancel()
@@ -194,9 +218,11 @@ class RecipeEditorViewModel @Inject constructor(
                 val resolved = nutrition.resolve(draft, previous = base, persist = false)
                 val result = nutrition.calculate(resolved.recipe, resolved.foods)
                 _state.update { state ->
+                    val aim = state.review?.draft?.aim
                     state.copy(
                         nutrition = result,
                         lineMatches = if (state.review == null) emptyMap() else lineMatches(resolved.recipe, resolved.foods),
+                        aimCheck = aim?.let { AimChecks.check(it.targets, result.perServing, resolved.recipe.servings) },
                     )
                 }
             }

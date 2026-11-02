@@ -16,9 +16,16 @@ import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
+import app.forkbook.core.model.RecipeAim
+import app.forkbook.core.network.ai.AdaptInput
+import app.forkbook.core.network.ai.AdaptRecipeTask
+import app.forkbook.core.network.ai.AdaptedRecipe
 import app.forkbook.core.network.ai.AiChain
 import app.forkbook.core.network.ai.AiError
 import app.forkbook.core.network.ai.AiTask
+import app.forkbook.core.network.ai.WriteInput
+import app.forkbook.core.network.ai.WriteRecipeTask
+import app.forkbook.core.network.ai.WrittenRecipe
 import app.forkbook.core.network.ai.FindSourceInput
 import app.forkbook.core.network.ai.FindSourceTask
 import app.forkbook.core.network.ai.NormalizeIngredientsTask
@@ -206,15 +213,24 @@ class ImportRunner @Inject constructor(
         }
         val tries = row.tries + 1
         patch(row.id) { it.copy(tries = tries, phase = ImportPhase.SENDING, phaseSince = clock.now(), activeService = null) }
-        val run: AiRun<Any> = if (step == AiStep.FIND_SOURCE) {
-            runTask(row, FindSourceTask, FindSourceInput(row.aiInput.orEmpty(), base.title, base.author))
-        } else {
-            runTask(row, ParseRecipeTask, parseInput(step, row, base))
+        val aim = base.aim ?: RecipeAim()
+        val run: AiRun<Any> = when (step) {
+            AiStep.FIND_SOURCE -> runTask(row, FindSourceTask, FindSourceInput(row.aiInput.orEmpty(), base.title, base.author))
+            AiStep.WRITE -> runTask(row, WriteRecipeTask, WriteInput(row.aiInput.orEmpty(), aim.targets, aim.maxMinutes, base.language))
+            AiStep.FIT -> runTask(row, AdaptRecipeTask, AdaptInput(base, aim.targets, aim.maxMinutes, decodeMisses(row.correction), base.language))
+            else -> runTask(row, ParseRecipeTask, parseInput(step, row, base))
         }
         if (discarded(row.id)) return@coroutineScope
         val current = (dao.job(row.id) ?: return@coroutineScope).cleared()
-        // A search for the full recipe is an extra: without an answer, the post's own words make the search.
-        val withoutAi: suspend () -> Unit = { apply(current.copy(aiStep = null), ImportPipeline.fallback(step, base)) }
+        // A search for the full recipe is an extra: without an answer, the post's own words make the search. A recipe
+        // to write has nothing to fall back on: it says no AI service could take it.
+        val withoutAi: suspend () -> Unit = {
+            if (step == AiStep.WRITE) {
+                fail(current.copy(aiError = AiErrorCodes.NO_SERVICE))
+            } else {
+                apply(current.copy(aiStep = null, correction = null), ImportPipeline.fallback(step, base))
+            }
+        }
         when (run) {
             AiRun.Off, AiRun.NotSetUp -> withoutAi()
             is AiRun.NeedsConsent ->
@@ -231,6 +247,8 @@ class ImportRunner @Inject constructor(
                     apply(current.copy(aiStep = null), ImportOutcome.NeedsInput(ImportProblem.POST_HAS_NO_RECIPE, found))
                 }
                 is ParsedRecipe -> parsed(current, step, base, value, service = run.profile?.name ?: run.model)
+                is WrittenRecipe -> ready(current, ImportPipeline.written(base, value.draft, service = run.profile?.name ?: run.model))
+                is AdaptedRecipe -> ready(current, ImportPipeline.fitted(base, value.draft, value.changes, service = run.profile?.name ?: run.model))
                 else -> withoutAi()
             }
         }

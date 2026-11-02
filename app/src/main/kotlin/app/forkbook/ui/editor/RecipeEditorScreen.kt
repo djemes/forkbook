@@ -86,6 +86,9 @@ data class EditorActions(
     val onImportAnyway: () -> Unit = {},
     /** "Correct it", with the user's words. */
     val onCorrect: (String) -> Unit = {},
+    /** "Make 5 servings" and "Make it fit" for a written recipe (DSC-4). */
+    val onMakeServings: (Int) -> Unit = {},
+    val onFit: () -> Unit = {},
     /** The status card's actions while a correction runs. */
     val correction: ImportActions = ImportActions(),
 )
@@ -174,7 +177,11 @@ fun RecipeEditorScreen(
             ) {
                 state.review?.let { review ->
                     if (review.photos.isNotEmpty()) item(key = "photos") { PagePhotos(review.photos) }
-                    item(key = "review") { ReviewNotes(review, actions.onOpenDuplicate, actions.onImportAnyway) }
+                    item(key = "review") {
+                        // Hidden while "Make it fit" runs: what it would fix is on its way.
+                        val check = state.aimCheck.takeIf { state.correcting == null }
+                        ReviewNotes(review, actions.onOpenDuplicate, actions.onImportAnyway, AimActions(check, actions.onMakeServings, actions.onFit))
+                    }
                 }
                 // While "Correct it" runs, its status takes the form's place, as on Forkcast's review.
                 state.correcting?.let { job ->

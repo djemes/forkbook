@@ -66,6 +66,14 @@ data class RecipeDraft(
     /** The cookbook this came from and its page, "12" or "14–15" (IMP-8): such a recipe is personal-only. */
     val cookbookTitle: String? = null,
     val cookbookPage: String? = null,
+    /** Set for a recipe an AI wrote (DSC-4): saved as [Origin.AI_GENERATED]. Null: from its source, as before. */
+    val origin: Origin? = null,
+    /** The meal targets and time it was written for, for review's check (DSC-4). */
+    val aim: RecipeAim? = null,
+    /** The language an AI was asked to write in, a BCP-47 tag ("pt-BR"); saved as the recipe's. */
+    val language: String? = null,
+    /** What "Make it fit" changed, one line each ("200 g ricotta → 250 g part-skim ricotta"). */
+    val changes: List<String> = emptyList(),
 ) {
     /** Enough to cook from. */
     val isRecipe: Boolean get() = !title.isNullOrBlank() && ingredients.isNotEmpty() && steps.isNotEmpty()
@@ -79,6 +87,9 @@ enum class ImportKind {
 
     /** Photos of a cookbook's pages (IMP-8, Phase 5.4), kept in app storage until the recipes from them are done. */
     IMAGE,
+
+    /** A recipe an AI writes from a request or an idea (DSC-4, Phase 6.2): [ImportJob.input] is the request. */
+    WRITE,
     ;
 
     /** A cookbook whose pages Forkbook reads on the phone. */
@@ -174,6 +185,12 @@ enum class AiStep {
 
     /** A search for the full recipe behind a post (IMP-7). */
     FIND_SOURCE,
+
+    /** A recipe written from a request or an idea (DSC-4). */
+    WRITE,
+
+    /** "Make it fit": the draft again, changed to meet its meal targets (DSC-4). */
+    FIT,
 }
 
 /** Where a running AI request is, for the status card's labeled steps. Stored by enum name. */

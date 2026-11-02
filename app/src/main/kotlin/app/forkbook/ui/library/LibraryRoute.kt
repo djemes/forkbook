@@ -28,14 +28,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.data.notify.OpenExtra
+import app.forkbook.ui.ai.AiConsentSheet
+import app.forkbook.ui.ask.IdeasActions
+import app.forkbook.ui.ask.IdeasEvent
+import app.forkbook.ui.ask.IdeasSheet
+import app.forkbook.ui.ask.IdeasViewModel
 import app.forkbook.ui.detail.RecipeDetailRoute
+import app.forkbook.ui.imports.ImportLinks
+import java.net.URLEncoder
 import app.forkbook.ui.imports.AddActions
 import app.forkbook.ui.imports.AddSheet
 import app.forkbook.ui.imports.PDF_TYPE
@@ -63,6 +72,10 @@ data class HomeNav(
     /** A launcher shortcut, once it has reached the Library (NAV-5). */
     val shortcut: String? = null,
     val onShortcutHandled: () -> Unit = {},
+    /** The Write page for what the Ask bar holds (DSC-4). */
+    val write: (String) -> Unit = {},
+    /** The AI setup guide, from the Ideas sheet's explainer. */
+    val setUpAi: () -> Unit = {},
 )
 
 /** Where the Add button has got to. */
@@ -79,13 +92,14 @@ fun showsTwoPanes(): Boolean = calculatePaneScaffoldDirective(currentWindowAdapt
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
+fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), ideas: IdeasViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // Only for the pane layout: the open recipe is `selected`, and Back is the NavHost's.
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val twoPanes = showsTwoPanes()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<AddStep?>(null) }
     var focusSearch by remember { mutableIntStateOf(0) }
@@ -141,6 +155,8 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
         }
         null -> Unit
     }
+
+    IdeasLayer(ideas, nav)
 
     LaunchedEffect(nav.shortcut) {
         when (nav.shortcut) {
@@ -215,6 +231,8 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
             viewModel.delete(it)
         },
         onCreate = { adding = AddStep.SHEET },
+        onIdeas = { ideas.open(it, language) },
+        onWrite = nav.write,
         onImports = nav.imports,
         onShopping = nav.shopping,
         onSettings = nav.settings,
@@ -248,6 +266,39 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
             }
         },
     )
+}
+
+/**
+ * "Get ideas" over the Library (DSC-3): the Ideas sheet, or first the permission sheet for the service it would go to.
+ * "Write this recipe" goes to Imports, where it's written; "Find it on the web" opens a search in a Custom Tab.
+ */
+@Composable
+private fun IdeasLayer(ideas: IdeasViewModel, nav: HomeNav) {
+    val state by ideas.state.collectAsStateWithLifecycle()
+    val consent by ideas.askConsent.collectAsStateWithLifecycle()
+    val uri = LocalUriHandler.current
+    LaunchedEffect(ideas) {
+        ideas.event.collect { if (it is IdeasEvent.Writing) nav.imports() }
+    }
+    val asking = consent
+    val current = state
+    when {
+        asking != null -> AiConsentSheet(asking.provider, asking.baseUrl, onAllow = ideas::allow, onNotNow = ideas::close)
+        current != null -> IdeasSheet(
+            current,
+            IdeasActions(
+                onWrite = ideas::write,
+                onFind = { uri.openUri(ImportLinks.SEARCH + URLEncoder.encode(it.query, "UTF-8")) },
+                onRetry = ideas::retry,
+                onSetUpAi = {
+                    ideas.close()
+                    nav.setUpAi()
+                },
+                onTurnOnAi = { ideas.turnOn() },
+                onDismiss = ideas::close,
+            ),
+        )
+    }
 }
 
 @Composable

@@ -134,9 +134,19 @@ fun ImportCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             ) {
-                // A cookbook's recipe says which one it is while it waits; once read, its title is the headline.
-                if (job.parentJobId != null && stage != ImportStage.Ready) {
-                    job.draft?.title?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                // A cookbook's recipe, or a recipe being written, says which one it is while it waits; once read, its
+                // title is the headline.
+                if (stage != ImportStage.Ready) {
+                    val which = if (job.kind == ImportKind.WRITE) job.input else job.draft?.title?.takeIf { job.parentJobId != null }
+                    which?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Icon(painterResource(words.icon), contentDescription = null)
@@ -266,7 +276,7 @@ private fun AiFixes(job: ImportJob, stage: ImportStage, actions: ImportActions, 
     }
     if (job.canReviewWithoutAi) {
         Wide(R.string.imports_review_without_ai) { actions.onReviewWithoutAi(job.id) }
-    } else {
+    } else if (job.kind == ImportKind.URL) {
         Wide(R.string.imports_paste_recipe, onClick = onPaste)
         Wide(R.string.imports_open_page, onClick = onOpen)
     }
@@ -394,6 +404,7 @@ private fun Details(job: ImportJob) {
             ImportKind.PDF -> res.getString(R.string.details_file, job.input)
             ImportKind.TEXT -> res.getString(R.string.details_text, job.input)
             ImportKind.IMAGE -> (job.pageCount ?: 0).let { res.getQuantityString(R.plurals.details_photos, it, it) }
+            ImportKind.WRITE -> res.getString(R.string.details_request, job.input)
         }
         Text(source, style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         if (job.attempts.isNotEmpty()) {

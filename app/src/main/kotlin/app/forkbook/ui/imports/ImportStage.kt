@@ -106,13 +106,16 @@ sealed interface ImportStage {
     }
 }
 
-/** Whether the AI step's words can go to review as they are: a caption, a paste, a correction. A page's text can't. */
+/**
+ * Whether the AI step's words can go to review as they are: a caption, a paste, a correction, or a written recipe not
+ * yet made to fit. A page's text can't, and a recipe still to be written has nothing to review.
+ */
 val ImportJob.canReviewWithoutAi: Boolean
-    get() = aiStep != null && aiStep != AiStep.PARSE_PAGE && aiStep != AiStep.FIND_SOURCE
+    get() = aiStep != null && aiStep != AiStep.PARSE_PAGE && aiStep != AiStep.FIND_SOURCE && aiStep != AiStep.WRITE
 
-/** Whether "Edit and retry" makes sense: words the user can see and fix, not a whole page. */
+/** Whether "Edit and retry" makes sense: words the user can see and fix (a request included), not a whole page. */
 val ImportJob.canEditWords: Boolean
-    get() = aiStep == AiStep.PARSE_TEXT || aiStep == AiStep.PARSE_CAPTION || aiStep == AiStep.FILL
+    get() = aiStep == AiStep.PARSE_TEXT || aiStep == AiStep.PARSE_CAPTION || aiStep == AiStep.FILL || aiStep == AiStep.WRITE
 
 /** A stored error code back as the error it was, for its words and its Help entry. Forkcast's `errorFromCode`. */
 fun aiErrorFromCode(code: String?, detail: String?): AiError? = when (code) {

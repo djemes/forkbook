@@ -4,12 +4,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -28,18 +32,23 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.domain.ask.AimCheck
 import app.forkbook.core.model.DraftField
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
+import app.forkbook.ui.ask.AimLine
 import app.forkbook.ui.imports.AiReviewBadge
+import app.forkbook.ui.nutrition.amountText
 import java.io.File
 
 /** One thing the import couldn't fill in, in the words the review screen uses (IMP-9). */
@@ -103,7 +112,8 @@ object DraftRecipes {
             totalMinIsManual = draft.totalMin != null,
             cuisine = draft.cuisine,
             notes = listOfNotNull(draft.notes, draft.foundFrom?.let(foundFromLine)).joinToString("\n").ifEmpty { null },
-            origin = if (draft.cookbookTitle != null || draft.platform?.isCookbook == true) Origin.IMPORTED_COOKBOOK else origin(draft.platform),
+            language = draft.language,
+            origin = draft.origin ?: if (draft.cookbookTitle != null || draft.platform?.isCookbook == true) Origin.IMPORTED_COOKBOOK else origin(draft.platform),
             source = RecipeSource(
                 platform = draft.platform,
                 url = draft.sourceUrl,
@@ -163,16 +173,18 @@ object DraftRecipes {
  * AI read it: `AI·review`, who read it, what it filled in, and what the user wrote (Forkcast's "You wrote").
  */
 @Composable
-fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImportAnyway: () -> Unit) {
+fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImportAnyway: () -> Unit, aim: AimActions = AimActions()) {
     val colors = MaterialTheme.colorScheme
     val draft = review.draft
+    val written = draft.origin == Origin.AI_GENERATED
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(CORNER)).padding(16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                cookbookSource(draft)?.let { stringResource(R.string.review_from, it) }
+                (if (written) stringResource(R.string.review_written) else null)
+                    ?: cookbookSource(draft)?.let { stringResource(R.string.review_from, it) }
                     ?: review.sourceName?.let { stringResource(R.string.review_from, it) }
                     ?: stringResource(if (draft.platform == SourcePlatform.PHOTO) R.string.review_from_photos else R.string.review_from_unknown),
                 style = MaterialTheme.typography.titleSmall,
@@ -180,7 +192,7 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
             )
             if (draft.aiService != null) AiReviewBadge()
         }
-        draft.aiService?.let { Text(stringResource(R.string.review_read_by, it), style = MaterialTheme.typography.bodyMedium) }
+        draft.aiService?.let { Text(stringResource(if (written) R.string.review_written_by else R.string.review_read_by, it), style = MaterialTheme.typography.bodyMedium) }
         if (review.photos.isNotEmpty()) {
             Text(stringResource(R.string.review_photos_check), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
@@ -196,7 +208,9 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
             )
         }
         review.gaps.forEach { Text(stringResource(gapText(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
-        draft.userText?.takeIf { draft.aiService != null }?.let { YouWrote(it) }
+        draft.userText?.takeIf { draft.aiService != null }?.let { YouWrote(it, asked = written) }
+        draft.aim?.let { AimNotes(it, aim) }
+        if (draft.changes.isNotEmpty()) Changes(draft.changes)
         review.duplicateId?.let { id ->
             Text(stringResource(R.string.review_duplicate), style = MaterialTheme.typography.bodyLarge)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -209,10 +223,10 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
 
 /** What the user pasted, for reference: three lines, the rest a tap away. */
 @Composable
-private fun YouWrote(text: String) {
+private fun YouWrote(text: String, asked: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     Text(
-        stringResource(R.string.review_you_wrote, text.trim()),
+        stringResource(if (asked) R.string.review_you_asked else R.string.review_you_wrote, text.trim()),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = if (open) Int.MAX_VALUE else YOU_WROTE_LINES,
@@ -220,6 +234,55 @@ private fun YouWrote(text: String) {
         modifier = Modifier.heightIn(min = 48.dp).clickable(onClickLabel = stringResource(if (open) R.string.details_hide else R.string.details_show)) { open = !open },
     )
 }
+
+/** What review can do about a written recipe's meal targets (DSC-4). [check] is null until its nutrition is worked out. */
+data class AimActions(
+    val check: AimCheck? = null,
+    val onMakeServings: (Int) -> Unit = {},
+    val onFit: () -> Unit = {},
+)
+
+/**
+ * What it was written for, and how the calculated recipe meets it, in neutral words ("170 kcal over this meal's target",
+ * planning/DESIGN.md §16). When it misses: the same pot in more servings (local), or "Make it fit" (one AI call).
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AimNotes(target: RecipeAim, actions: AimActions) {
+    val colors = MaterialTheme.colorScheme
+    AimLine(target, color = colors.onSurface)
+    val check = actions.check ?: return
+    if (check.fits) Text(stringResource(R.string.review_aim_fits), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+    check.misses.forEach { miss ->
+        val amount = amountText(miss.key, miss.by)
+        val words = when (miss.key) {
+            NutrientKey.PROTEIN_G -> stringResource(R.string.review_under_protein, amount)
+            NutrientKey.CARBS_G -> stringResource(R.string.review_over_carbs, amount)
+            NutrientKey.FAT_G -> stringResource(R.string.review_over_fat, amount)
+            else -> stringResource(R.string.review_over_kcal, amount)
+        }
+        Text(words, style = MaterialTheme.typography.bodyMedium)
+    }
+    if (check.misses.isNotEmpty()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            check.servingsThatFit?.let { n ->
+                OutlinedButton(onClick = { actions.onMakeServings(n) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(pluralStringResource(R.plurals.review_make_servings, n, n))
+                }
+            }
+            Button(onClick = actions.onFit, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.review_make_fit)) }
+        }
+    }
+}
+
+/** "What changed" after "Make it fit": the AI's own list, one line each. */
+@Composable
+private fun Changes(changes: List<String>) {
+    Text(stringResource(R.string.review_changes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+    changes.forEach { Text(BULLET + it, style = MaterialTheme.typography.bodyMedium) }
+}
+
+private const val BULLET = "• "
 
 private fun fieldName(field: DraftField): Int = when (field) {
     DraftField.TITLE -> R.string.review_field_title

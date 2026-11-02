@@ -17,6 +17,9 @@ import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.NutrientKey
+import app.forkbook.core.model.Origin
+import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
 import kotlinx.coroutines.flow.Flow
@@ -113,6 +116,15 @@ class ImportRepository @Inject constructor(
         val job = dao.job(id) ?: return
         if (correction.isBlank()) return
         ask(job.copy(draftJson = encode(draft), correction = correction.trim()), AiStep.CORRECT, job.aiInput.orEmpty())
+    }
+
+    /**
+     * "Make it fit" (DSC-4): the draft as it is on the form goes to an AI with the targets it [misses], and comes back
+     * changed to meet them. Like "Correct it", the review follows it until it's ready again.
+     */
+    suspend fun fit(id: String, draft: RecipeDraft, misses: Set<NutrientKey>) {
+        val job = dao.job(id) ?: return
+        ask(job.copy(draftJson = encode(draft), correction = encodeMisses(misses)), AiStep.FIT, job.aiInput.orEmpty())
     }
 
     /** "Find the full recipe" opened: the next link shared in the next half hour belongs to this post (IMP-7). */
@@ -364,6 +376,31 @@ class ImportIntake @Inject constructor(
     }
 
     /**
+     * "Write this recipe" and the Write page (DSC-4): an AI writes a recipe for [request], aimed at [aim], in
+     * [language]. It runs as an import, so it gets the status card, waits for a connection or a limit, and ends in review
+     * with its nutrition calculated on the phone. Only the user's tap starts it (CLAUDE.md rule 3).
+     */
+    suspend fun addWrite(request: String, aim: RecipeAim, language: String?): String {
+        val now = clock.now()
+        val words = request.trim()
+        val draft = RecipeDraft(origin = Origin.AI_GENERATED, aim = aim.takeUnless { it.isEmpty }, language = language, userText = words)
+        val job = ImportJobEntity(
+            id = UUID.randomUUID().toString(),
+            createdAt = now,
+            kind = ImportKind.WRITE,
+            input = words,
+            status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK,
+            draftJson = encode(draft),
+            aiStep = AiStep.WRITE,
+            aiInput = words,
+            runStartedAt = now,
+        )
+        dao.upsert(job)
+        scheduler.schedule(0L)
+        return job.id
+    }
+
+    /**
      * A PDF from the file picker or the share sheet (IMP-8): copied into app storage at once, since the permission to
      * read it doesn't last, then read in the background with no connection needed. [name] is the file's, for the
      * cookbook's title. One too big to take on says so in Imports.
@@ -453,6 +490,12 @@ internal fun encodeCandidates(candidates: List<CookbookCandidate>): String = Dra
 
 internal fun decodeCandidates(json: String): List<CookbookCandidate> =
     runCatching { DraftJson.decodeFromString(CandidatesSerializer, json) }.getOrDefault(emptyList())
+
+/** The targets "Make it fit" names, kept in the job's correction field between the tap and the run: "ENERGY_KCAL,PROTEIN_G". */
+internal fun encodeMisses(misses: Set<NutrientKey>): String = misses.joinToString(",") { it.name }
+
+internal fun decodeMisses(text: String?): Set<NutrientKey> =
+    text.orEmpty().split(',').mapNotNull { name -> NutrientKey.entries.firstOrNull { it.name == name.trim() } }.toSet()
 
 internal fun encode(draft: RecipeDraft): String = DraftJson.encodeToString(RecipeDraft.serializer(), draft)
 
