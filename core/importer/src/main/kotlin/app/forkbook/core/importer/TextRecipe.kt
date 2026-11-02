@@ -30,9 +30,13 @@ object TextRecipe {
         if (lines.isEmpty()) return null
         val found = byHeadings(lines) ?: byShape(lines) ?: return null
         if (found.ingredients.size < MIN_INGREDIENTS || found.steps.isEmpty()) return null
+        val times = RecipeTimes.read(text)
         return RecipeDraft(
             title = title ?: found.title,
             servings = SERVES.find(text)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it > 0 },
+            prepMin = times.prepMin,
+            cookMin = times.cookMin,
+            totalMin = times.totalMin,
             ingredients = found.ingredients.map { DraftIngredient(clean(it)) },
             steps = found.steps.map { DraftStep(clean(it)) },
         )

@@ -21,6 +21,7 @@
         <item quantity="one">%1$d more is on the checklist.</item>
         <item quantity="other">%1$d more are on the checklist.</item>
     </plurals>
+    <string name="imports_book_in_turn">A cookbook\'s recipes go to AI one at a time. It runs when its turn comes and the phone is online.</string>
     <string name="imports_choose_recipes">Choose recipes</string>
     <string name="imports_pdf_locked">This PDF is locked</string>
     <string name="imports_pdf_locked_body">It has a password. Save a copy without the password in the app that made it, then import that copy.</string>

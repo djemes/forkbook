@@ -63,6 +63,7 @@ import app.forkbook.ui.nutrition.PickerActions
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
 import app.forkbook.ui.recipe.PersonalMarker
+import app.forkbook.ui.recipe.cookbookSource
 
 data class DetailActions(
     val onBack: (() -> Unit)? = null,
@@ -321,7 +322,7 @@ private fun Source(recipe: Recipe) {
     val s = recipe.source
     val uri = LocalUriHandler.current
     val lines = listOfNotNull(
-        s.cookbookTitle?.let { title -> s.cookbookPage?.let { stringResource(R.string.recipe_source_cookbook_page, title, it) } ?: title },
+        s.cookbookTitle?.let { cookbookSource(it, s.cookbookPage) },
         s.name,
         s.author?.let { stringResource(R.string.recipe_source_author, it) },
     )

@@ -82,6 +82,7 @@
     <string name="recipe_time_cook">Cook %1$s</string>
     <!-- %1$s is a cookbook title, %2$s a page number. -->
     <string name="recipe_source_cookbook_page">%1$s, page %2$s</string>
+    <string name="recipe_source_cookbook_pages">%1$s, pages %2$s</string>
     <string name="recipe_source_author">By %1$s</string>
     <!-- Title of a duplicated recipe; %1$s is the original title. -->
     <string name="recipe_copy_title">%1$s (copy)</string>

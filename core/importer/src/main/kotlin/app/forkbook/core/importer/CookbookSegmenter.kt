@@ -133,7 +133,8 @@ object CookbookSegmenter {
             ?: own.first().text.take(TextRecipe.MAX_TITLE)
         val ingredients = span.block.count { kinds[it] == LineKind.INGREDIENT }
         val hasSteps = (span.block.last + 1 until end).any { kinds[it].isStep }
-        val sure = span.title?.strong == true && ingredients >= MIN_INGREDIENTS && hasSteps && TextRecipe.read(text, title) != null
+        // Sure is about being a recipe, not about the rules reading it: an AI can read what they can't.
+        val sure = span.title?.strong == true && ingredients >= MIN_INGREDIENTS && hasSteps
         return FoundRecipe(
             title = title,
             firstPage = own.firstNotNullOfOrNull { it.page },

@@ -160,7 +160,16 @@ object Cookbooks {
         val found = TextRecipe.read(text, base.title)
         return when {
             found != null -> ImportOutcome.Ready(
-                base.copy(title = found.title ?: base.title, servings = found.servings, ingredients = found.ingredients, steps = found.steps, notes = null),
+                base.copy(
+                    title = found.title ?: base.title,
+                    servings = found.servings,
+                    prepMin = found.prepMin,
+                    cookMin = found.cookMin,
+                    totalMin = found.totalMin,
+                    ingredients = found.ingredients,
+                    steps = found.steps,
+                    notes = null,
+                ),
             )
             text.length <= MAX_AI_CHARS -> ImportOutcome.NeedsAi(AiStep.PARSE_TEXT, text, base)
             else -> ImportOutcome.Failed(ImportProblem.NO_RECIPE)

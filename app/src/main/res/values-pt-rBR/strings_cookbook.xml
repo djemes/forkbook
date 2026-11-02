@@ -22,6 +22,7 @@
         <item quantity="many">Mais %1$d estão na lista.</item>
         <item quantity="other">Mais %1$d estão na lista.</item>
     </plurals>
+    <string name="imports_book_in_turn">As receitas de um livro vão para a IA uma de cada vez. Esta roda quando chegar a vez dela e o celular estiver online.</string>
     <string name="imports_choose_recipes">Escolher receitas</string>
     <string name="imports_pdf_locked">Este PDF está bloqueado</string>
     <string name="imports_pdf_locked_body">Ele tem senha. Salve uma cópia sem a senha no app que o criou e importe essa cópia.</string>

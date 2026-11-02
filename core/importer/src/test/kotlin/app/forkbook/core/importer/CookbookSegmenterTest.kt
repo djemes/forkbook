@@ -32,6 +32,8 @@ class CookbookSegmenterTest {
         assertThat(soup.lastPage).isEqualTo(4)
         val read = checkNotNull(TextRecipe.read(soup.text, soup.title))
         assertThat(read.servings).isEqualTo(4.0)
+        assertThat(read.prepMin).isEqualTo(15)
+        assertThat(read.cookMin).isEqualTo(50)
         assertThat(read.ingredients.map { it.text }).contains("1 kg ripe tomatoes, halved")
         // Wrapped lines are joined, so a step is one step.
         assertThat(read.steps.first().text).startsWith("Heat the oven to 200°C.")
@@ -89,6 +91,8 @@ class CookbookSegmenterTest {
         """.trimIndent()
         val found = CookbookSegmenter.split(text)
         assertThat(found.map { it.title }).containsExactly("Pancakes", "Easy Guacamole").inOrder()
+        // Recipes, both, though the rules can't read the second's one-line method: an AI can.
+        assertThat(found.all { it.sure }).isTrue()
         assertThat(found.all { it.firstPage == null }).isTrue()
         assertThat(found[0].text).doesNotContain("avocado")
     }

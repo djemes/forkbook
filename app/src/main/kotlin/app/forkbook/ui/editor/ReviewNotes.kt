@@ -234,6 +234,4 @@ private val CORNER = 20.dp
 
 /** "The Weeknight Kitchen, page 12", as the recipe page names a cookbook source. */
 @Composable
-private fun cookbookSource(draft: RecipeDraft): String? = draft.cookbookTitle?.let { title ->
-    draft.cookbookPage?.let { stringResource(R.string.recipe_source_cookbook_page, title, it) } ?: title
-}
+private fun cookbookSource(draft: RecipeDraft): String? = draft.cookbookTitle?.let { app.forkbook.ui.recipe.cookbookSource(it, draft.cookbookPage) }

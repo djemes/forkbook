@@ -35,7 +35,12 @@ internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProg
                 ?: stringResource(R.string.imports_reading_book_opening),
         )
         ImportStage.Book -> bookWords(job, book, res)
-        ImportStage.Starting -> CardWords(R.drawable.ic_auto_awesome, stringResource(R.string.imports_starting), stringResource(R.string.imports_starting_body))
+        ImportStage.Starting -> CardWords(
+            R.drawable.ic_auto_awesome,
+            stringResource(R.string.imports_starting),
+            // A cookbook's recipes take turns (ImportPolicy.BATCH_PACE_MS).
+            stringResource(if (job.parentJobId != null) R.string.imports_book_in_turn else R.string.imports_starting_body),
+        )
         is ImportStage.Asking -> {
             val who = stage.service ?: stringResource(R.string.imports_the_ai)
             val headline = when {
