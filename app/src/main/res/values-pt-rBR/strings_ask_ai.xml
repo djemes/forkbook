@@ -44,4 +44,36 @@
     </plurals>
     <string name="review_make_fit">Ajustar às metas</string>
     <string name="review_changes">O que mudou</string>
+
+    <!-- Adaptar (Fase 6.3, DSC-5) -->
+    <string name="adapt_title">Adaptar esta receita</string>
+    <string name="adapt_how">Como ela deve mudar?</string>
+    <string name="adapt_lighter">Mais leve</string>
+    <string name="adapt_protein">Mais proteína</string>
+    <string name="adapt_carbs">Menos carboidratos</string>
+    <string name="adapt_vegetarian">Vegetariana</string>
+    <string name="adapt_have">Usar o que eu tenho</string>
+    <string name="adapt_have_field">O que você tem?</string>
+    <string name="adapt_have_hint">ex.: sobrecoxa de frango, espinafre, arroz</string>
+    <string name="adapt_kcal">Caber numa meta de calorias</string>
+    <string name="adapt_kcal_field">Calorias por porção (kcal)</string>
+    <string name="adapt_kj_field">Energia por porção (kJ)</string>
+    <string name="adapt_kcal_error">Digite um valor para uma porção.</string>
+    <string name="adapt_own">Com as minhas palavras</string>
+    <string name="adapt_own_field">O que você mudaria?</string>
+    <string name="adapt_own_hint">ex.: sem forno, sem lactose ou para duas pessoas</string>
+    <string name="adapt_action">Adaptar</string>
+    <string name="adapt_note">Do conhecimento da própria IA. O Forkbook calcula a nutrição a partir de bancos de alimentos, e você revisa a nova receita antes de salvar. A original fica como está.</string>
+
+    <string name="details_adapt">Adaptando: %1$s</string>
+    <string name="imports_ready_adapted_body">Adaptada por %1$s. Confira antes de salvar.</string>
+
+    <string name="review_adapted">Adaptada pela IA</string>
+    <string name="review_adapted_by">Adaptada por %1$s. Confira antes de salvar.</string>
+    <string name="review_adapted_from">Da sua receita “%1$s”, que fica como está. Esta é salva como uma receita nova.</string>
+    <string name="review_asked_goal">Você pediu: %1$s</string>
+    <string name="review_you_have">Você tem: “%1$s”</string>
+    <string name="review_per_serving">Uma porção, antes → depois</string>
+    <string name="review_before_after">%1$s → %2$s</string>
+    <string name="review_before_after_spoken">%1$s: %2$s antes, %3$s depois</string>
 </resources>

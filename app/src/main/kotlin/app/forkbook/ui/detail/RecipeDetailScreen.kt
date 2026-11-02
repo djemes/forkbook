@@ -71,6 +71,8 @@ data class DetailActions(
     val onStartCooking: () -> Unit = {},
     val onToggleFavorite: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
+    /** "Adapt…": the Adapt sheet (DSC-5). */
+    val onAdapt: () -> Unit = {},
     val onDelete: () -> Unit = {},
     val onBasis: (NutritionBasis) -> Unit = {},
     /** The servings slider moved (Phase 4.6). */
@@ -123,6 +125,14 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                                     onClick = {
                                         menu = false
                                         actions.onEdit()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_adapt)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_auto_awesome), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onAdapt()
                                     },
                                 )
                                 DropdownMenuItem(
