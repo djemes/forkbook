@@ -29,11 +29,12 @@ class ImportWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val runner: ImportRunner,
-    private val scheduler: ImportScheduler,
+    private val scheduler: WorkManagerImportScheduler,
 ) : CoroutineWorker(context, params) {
 
+    // Only itself: waking the book reader from here would wake this worker back (NFR-5).
     override suspend fun doWork(): Result {
-        runner.runDue()?.let { scheduler.schedule(it) }
+        runner.runDue()?.let { scheduler.scheduleImports(it) }
         return Result.success()
     }
 }
@@ -51,16 +52,33 @@ class CookbookWorker @AssistedInject constructor(
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        val hadBooks = runner.hasBooks()
         val start = System.currentTimeMillis()
-        var more = runner.readBooks()
+        var more = hadBooks && runner.readBooks()
         while (more && System.currentTimeMillis() - start < RUN_MS) more = runner.readBooks()
-        if (more) scheduler.scheduleBooks() else scheduler.schedule(0L)
+        when (next(hadBooks, more)) {
+            Next.BOOKS -> scheduler.scheduleBooks()
+            Next.IMPORTS -> scheduler.scheduleImports(0L)
+            Next.NOTHING -> Unit
+        }
         return Result.success()
     }
 
-    private companion object {
+    enum class Next { BOOKS, IMPORTS, NOTHING }
+
+    companion object {
         /** Well inside WorkManager's ten minutes, so the system never stops a run halfway through a page. */
-        const val RUN_MS = 5 * 60_000L
+        private const val RUN_MS = 5 * 60_000L
+
+        /**
+         * What runs after a pass: more pages, or the queue for what the read books found, or nothing at all when there
+         * was no book. Handing over with no book used to wake both workers every few seconds, for good.
+         */
+        fun next(hadBooks: Boolean, more: Boolean): Next = when {
+            more -> Next.BOOKS
+            hadBooks -> Next.IMPORTS
+            else -> Next.NOTHING
+        }
     }
 }
 
@@ -71,12 +89,17 @@ class CookbookWorker @AssistedInject constructor(
 @Singleton
 class WorkManagerImportScheduler @Inject constructor(@ApplicationContext private val context: Context) : ImportScheduler {
     override suspend fun schedule(delayMs: Long) {
+        scheduleImports(delayMs)
+        scheduleBooks()
+    }
+
+    /** The queue's worker alone. */
+    suspend fun scheduleImports(delayMs: Long) {
         val request = OneTimeWorkRequestBuilder<ImportWorker>()
             .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
         enqueue(WORK_NAME, request)
-        scheduleBooks()
     }
 
     suspend fun scheduleBooks() = enqueue(BOOKS_NAME, OneTimeWorkRequestBuilder<CookbookWorker>().build())

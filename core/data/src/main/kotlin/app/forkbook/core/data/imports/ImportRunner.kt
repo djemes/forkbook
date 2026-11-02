@@ -81,6 +81,9 @@ class ImportRunner @Inject constructor(
      * Reads the next pages of each cookbook waiting to be read, on the phone, with or without a connection (CLAUDE.md
      * rule 11). True while pages are left. A book with all its pages read gets its checklist, or is read as one recipe.
      */
+    /** Whether a cookbook is waiting to be read. */
+    suspend fun hasBooks(): Boolean = dao.unfinished().any { it.readingBook }
+
     suspend fun readBooks(): Boolean {
         dao.unfinished().filter { it.readingBook }.forEach { readBook(it) }
         return dao.unfinished().any { it.readingBook }
