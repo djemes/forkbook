@@ -9,6 +9,7 @@
     <!-- What a request is aimed at, per serving: "≤ 650 kcal · ≥ 30 g protein" -->
     <string name="aim_separator">" · "</string>
     <string name="aim_line">Aimed at %1$s a serving</string>
+    <string name="aim_line_time">Aimed at %1$s a serving and %2$s</string>
     <string name="aim_time">Aimed at %1$s</string>
 
     <!-- The Ideas sheet -->

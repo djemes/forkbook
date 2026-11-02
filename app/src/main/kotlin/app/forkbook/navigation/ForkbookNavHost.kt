@@ -31,6 +31,7 @@ import app.forkbook.ui.ai.AiProfileEditRoute
 import app.forkbook.ui.ai.AiProfileEditViewModel
 import app.forkbook.ui.ai.AiSettingsRoute
 import app.forkbook.ui.ai.AiSetupRoute
+import app.forkbook.ui.ask.WriteRecipeRoute
 import app.forkbook.ui.cooking.CookingRoute
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.editor.RecipeEditorRoute
@@ -71,6 +72,9 @@ import kotlinx.serialization.Serializable
 /** Edit [recipeId], write a new recipe (both null), or review the import [importJob] (IMP-9). */
 @Serializable data class RecipeEditDestination(val recipeId: String? = null, val importJob: String? = null)
 @Serializable data object ImportsDestination
+
+/** "Write it with AI" (DSC-4), Forkcast's Describe: [text] is what the Ask bar held. */
+@Serializable data class WriteRecipeDestination(val text: String? = null)
 
 /** A cookbook's checklist (IMP-8). */
 @Serializable data class CookbookDestination(val jobId: String)
@@ -262,6 +266,8 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 onDeleteHandled = { entry.savedStateHandle[DELETE_RECIPE] = null },
                 shortcut = shortcut,
                 onShortcutHandled = { entry.savedStateHandle[SHORTCUT] = null },
+                write = { navController.navigate(WriteRecipeDestination(it)) { launchSingleTop = true } },
+                setUpAi = { navController.navigate(AiSetupDestination) { launchSingleTop = true } },
             ),
         )
     }
@@ -284,6 +290,20 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
+    composable<WriteRecipeDestination> {
+        WriteRecipeRoute(
+            onBack = { navController.popBackStack() },
+            // Queued: to Imports, where it's written; Back from there goes to the Library.
+            onQueued = {
+                navController.navigate(ImportsDestination) {
+                    popUpTo<WriteRecipeDestination> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+            // Over the Write page, so finishing the guide lands back on it (Forkcast's photo screen).
+            onSetUpAi = { navController.navigate(AiSetupDestination) },
+        )
+    }
     importPages(navController)
     composable<CookbookPhotosDestination> {
         CookbookPhotosRoute(

@@ -65,6 +65,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     AI_CONNECTION(HelpTopic.AI, R.string.help_q_ai_connection, R.string.help_a_ai_connection),
     AI_ODD_ANSWER(HelpTopic.AI, R.string.help_q_ai_odd, R.string.help_a_ai_odd),
     AI_COST(HelpTopic.AI, R.string.help_q_ai_cost, R.string.help_a_ai_cost),
+    AI_IDEAS(HelpTopic.AI, R.string.help_q_ai_ideas, R.string.help_a_ai_ideas),
 
     PRIVACY_DATA(HelpTopic.PRIVACY, R.string.help_q_privacy_data, R.string.help_a_privacy_data),
     PRIVACY_KEYS(HelpTopic.PRIVACY, R.string.help_q_privacy_keys, R.string.help_a_privacy_keys),

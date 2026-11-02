@@ -67,6 +67,8 @@ import app.forkbook.R
 import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibrarySort
+import app.forkbook.ui.ask.AskAiCard
+import app.forkbook.ui.ask.AskAiOffer
 import app.forkbook.ui.theme.Motion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -88,6 +90,10 @@ data class LibraryActions(
     val onFavoriteSelected: () -> Unit = {},
     val onDeleteSelected: () -> Unit = {},
     val onDelete: (String) -> Unit = {},
+    /** "Get ideas from AI" for what the Ask bar holds (DSC-3). */
+    val onIdeas: (String) -> Unit = {},
+    /** "Write it with AI" for what the Ask bar holds (DSC-4). */
+    val onWrite: (String) -> Unit = {},
 )
 
 /** The Library, the one home (NAV-1): header, search, filters, sort, then the recipes as a list or grid (LIB-4, LIB-5, NAV-2). */
@@ -154,12 +160,20 @@ fun LibraryScreen(
             val ask = state.ask?.takeIf { it.request == typed }
             AskChips(ask, { setText(AskParser.remove(text, it)) }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
             ControlsRow(state, actions, onShowFilters = { showFilters = true })
+            // What the Library can't answer, the AI can (DSC-3, DSC-4): offered for any request, never while selecting.
+            val request = text.trim()
+            val offer = remember(request, actions) {
+                request.takeIf { it.isNotEmpty() }?.let { AskAiOffer(it, onIdeas = { actions.onIdeas(it) }, onWrite = { actions.onWrite(it) }) }
+            }?.takeIf { !state.isSelecting }
             when {
                 !state.loaded -> Unit
-                state.recipes.isEmpty() && state.isNarrowed -> NoMatches(clear)
+                state.recipes.isEmpty() && state.isNarrowed -> Column {
+                    offer?.let { AskAiCard(it, Modifier.padding(horizontal = 16.dp)) }
+                    NoMatches(clear)
+                }
                 state.recipes.isEmpty() -> FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
-                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask)
-                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask)
+                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer)
+                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer)
             }
         }
     }

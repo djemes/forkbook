@@ -156,13 +156,13 @@
     <string name="ai_err_no_consent">%1$s ainda não tem permissão para receber receitas. Permita em Configurações › Serviços de IA.</string>
 
     <string name="ai_optional_title">Configurar IA (opcional)</string>
-    <string name="ai_optional_body">O Forkbook pode usar IA para ler uma receita que as regras dele não conseguem, como uma página de livro de receitas ou a legenda de um post. Para isso, ele usa um serviço de IA que você conecta com a sua própria conta.</string>
+    <string name="ai_optional_body">O Forkbook pode usar IA para ler uma receita que as regras dele não conseguem, como uma página de livro de receitas ou a legenda de um post, e para sugerir e escrever receitas para o que você pedir. Para isso, ele usa um serviço de IA que você conecta com a sua própria conta.</string>
     <string name="ai_optional_needs">Do que precisa: uma conta Google gratuita (ou uma conta paga na Anthropic) e uns 5 minutos.</string>
     <string name="ai_optional_without">Todo o resto funciona sem IA: sites de receitas, suas próprias receitas, nutrição e o modo de cozinhar.</string>
     <string name="ai_optional_set_up">Configurar agora</string>
     <string name="ai_optional_not_now">Agora não</string>
     <string name="ai_off_title">A ajuda da IA está desligada</string>
-    <string name="ai_off_body">Você desligou a ajuda da IA. Ligue para a IA ler receitas que as regras do Forkbook não conseguem.</string>
+    <string name="ai_off_body">Você desligou a ajuda da IA. Ligue para a IA ler receitas que as regras do Forkbook não conseguem, e sugerir e escrever receitas para você.</string>
     <string name="ai_off_turn_on">Ligar</string>
 
     <string name="ai_name_claude">Claude</string>
@@ -261,7 +261,7 @@
 
     <string name="consent_title">Permitir que %1$s receba receitas?</string>
     <string name="consent_sent_title">O que é enviado</string>
-    <string name="consent_sent">O texto das receitas que você pedir para ele ler, como o texto de uma página ou a legenda de um post.</string>
+    <string name="consent_sent">O texto das receitas que você pedir para ele ler ou mudar, como o texto de uma página ou a legenda de um post, e o que você pedir, com as metas da refeição, como “≤ 650 kcal”.</string>
     <string name="consent_never_title">Nunca é enviado</string>
     <string name="consent_never">Seu peso, metas, idade, sexo, dados de saúde e qualquer outra coisa sobre você.</string>
     <string name="consent_who_title">Quem recebe</string>

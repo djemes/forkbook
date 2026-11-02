@@ -34,6 +34,7 @@ import androidx.compose.material3.SwipeToDismissBoxState
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,9 @@ import app.forkbook.R
 import app.forkbook.core.domain.ask.AskFit
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.RecipeSummary
+import app.forkbook.ui.ask.AskAiButtons
+import app.forkbook.ui.ask.AskAiCard
+import app.forkbook.ui.ask.AskAiOffer
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
@@ -64,9 +68,13 @@ internal fun RecipeList(
     selectedId: String?,
     selection: Set<String>,
     ask: AskResults? = null,
+    aiOffer: AskAiOffer? = null,
 ) {
     val state = rememberLazyListState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    // The card is added above results already on screen: bring it into view, as Forkcast's search does.
+    val few = aiOffer != null && fewMatches(recipes, ask)
+    LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
     val sections = askSections(recipes, ask)
     val title = ask?.let { askTitle(it) }
     val subtitle = ask?.let { askSubtitle(it) }
@@ -76,6 +84,7 @@ internal fun RecipeList(
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = FAB_CLEARANCE),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (few) item(key = "ask-ai-top") { AskAiCard(aiOffer!!, Modifier.padding(horizontal = 8.dp)) }
         if (title != null) item(key = "ask-title") { AskTitle(title, subtitle, Modifier.padding(horizontal = 8.dp)) }
         sections.forEachIndexed { index, section ->
             if (index > 0) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
@@ -94,8 +103,17 @@ internal fun RecipeList(
                 }
             }
         }
+        if (aiOffer != null && !few) item(key = "ask-ai-end") { AskAiButtons(aiOffer, Modifier.padding(horizontal = 8.dp)) }
     }
 }
+
+/**
+ * Forkcast's "few results": fewer than [FEW_MATCHES] recipes match every word of the request (and fit its targets), so
+ * the AI's ideas move to the top.
+ */
+internal fun fewMatches(recipes: List<RecipeSummary>, ask: AskResults?): Boolean = (ask?.fullMatches ?: recipes.size) < FEW_MATCHES
+
+private const val FEW_MATCHES = 3
 
 /** The recipes matching every word, then the ones matching some ("Partly matching"). */
 private fun askSections(recipes: List<RecipeSummary>, ask: AskResults?): List<List<RecipeSummary>> {
@@ -236,9 +254,11 @@ private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, selection: Set<String>, ask: AskResults? = null) {
+internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, selection: Set<String>, ask: AskResults? = null, aiOffer: AskAiOffer? = null) {
     val state = rememberLazyGridState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    val few = aiOffer != null && fewMatches(recipes, ask)
+    LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
     val sections = askSections(recipes, ask)
     val title = ask?.let { askTitle(it) }
     val subtitle = ask?.let { askSubtitle(it) }
@@ -251,6 +271,7 @@ internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, s
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (few) item(key = "ask-ai-top", span = { GridItemSpan(maxLineSpan) }) { AskAiCard(aiOffer!!) }
         if (title != null) item(key = "ask-title", span = { GridItemSpan(maxLineSpan) }) { AskTitle(title, subtitle) }
         sections.forEachIndexed { index, section ->
             if (index > 0) item(key = "ask-partly", span = { GridItemSpan(maxLineSpan) }) { AskSectionTitle(partly) }
@@ -258,6 +279,7 @@ internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, s
                 GridCard(recipe, ask?.fits?.get(recipe.id), recipe.id in selection, selection.isNotEmpty(), actions, Modifier.animateItem())
             }
         }
+        if (aiOffer != null && !few) item(key = "ask-ai-end", span = { GridItemSpan(maxLineSpan) }) { AskAiButtons(aiOffer) }
     }
 }
 

@@ -208,7 +208,7 @@ internal fun fullRecipeSearch(job: ImportJob): String {
 private const val RECIPE_WORD = "recipe"
 
 /** One place for outside addresses (CLAUDE.md, "the same goes for guide URLs"). */
-internal object ImportLinks {
+object ImportLinks {
     const val SEARCH = "https://www.google.com/search?q="
 }
 

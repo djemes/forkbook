@@ -6,8 +6,9 @@
     <string name="ask_ai_write">Escrever com a IA</string>
 
     <string name="aim_separator">" · "</string>
-    <string name="aim_line">Pensada para %1$s por porção</string>
-    <string name="aim_time">Pensada para %1$s</string>
+    <string name="aim_line">Meta por porção: %1$s</string>
+    <string name="aim_line_time">Meta por porção: %1$s; tempo: %2$s</string>
+    <string name="aim_time">Tempo: %1$s</string>
 
     <string name="ideas_title">Ideias</string>
     <string name="ideas_for">Para “%1$s”</string>

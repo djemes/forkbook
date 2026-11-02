@@ -164,13 +164,13 @@
 
     <!-- "Set up AI (optional)": a path that needs AI, with none set up -->
     <string name="ai_optional_title">Set up AI (optional)</string>
-    <string name="ai_optional_body">Forkbook can use AI to read a recipe its own rules can\'t, like a cookbook page or a post\'s caption. For that it uses an AI service that you connect with your own account.</string>
+    <string name="ai_optional_body">Forkbook can use AI to read a recipe its own rules can\'t, like a cookbook page or a post\'s caption, and to suggest and write recipes for what you ask. For that it uses an AI service that you connect with your own account.</string>
     <string name="ai_optional_needs">What it takes: a free Google account (or a paid Anthropic account) and about 5 minutes.</string>
     <string name="ai_optional_without">Everything else works without it: recipe websites, your own recipes, nutrition and cooking.</string>
     <string name="ai_optional_set_up">Set up now</string>
     <string name="ai_optional_not_now">Not now</string>
     <string name="ai_off_title">AI help is off</string>
-    <string name="ai_off_body">You turned off AI help. Turn it on to let AI read recipes Forkbook\'s own rules can\'t.</string>
+    <string name="ai_off_body">You turned off AI help. Turn it on to let AI read recipes Forkbook\'s own rules can\'t, and suggest and write recipes for you.</string>
     <string name="ai_off_turn_on">Turn on</string>
 
     <!-- Short service names in sentences ("Gemini rejected the key") -->
@@ -273,7 +273,7 @@
     <!-- Permission, per recipient -->
     <string name="consent_title">Allow %1$s to receive recipes?</string>
     <string name="consent_sent_title">What\'s sent</string>
-    <string name="consent_sent">The words of the recipes you ask it to read, such as a web page\'s text or a post\'s caption.</string>
+    <string name="consent_sent">The words of the recipes you ask it to read or change, such as a web page\'s text or a post\'s caption, and what you ask it for, with the meal\'s targets, such as “≤ 650 kcal”.</string>
     <string name="consent_never_title">Never sent</string>
     <string name="consent_never">Your weight, goals, age, sex, health data, and anything else about you.</string>
     <string name="consent_who_title">Who receives it</string>
