@@ -68,6 +68,7 @@
              backend is registered, so queued batches are deleted unsent. As Forkcast's manifest; ManifestPrivacyTest. -->
         <service
             android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery"
+            tools:ignore="MissingClass"
             tools:node="remove" />
 
         <!-- Shares one private cache folder with the camera app, for a cover photo it takes (LIB-6). -->

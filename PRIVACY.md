@@ -1,6 +1,6 @@
 # Forkbook — Privacy Policy
 
-Effective date: November 1, 2026.
+Effective date: November 2, 2026.
 
 ## Summary
 
@@ -11,7 +11,7 @@ Effective date: November 1, 2026.
 
 ## What Forkbook stores on your phone
 
-Your recipes, their cover photos, the foods you choose for them, the timers you start, the links and text you import, the AI services you set up and how much they were used, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+Your recipes, their cover photos, the foods you choose for them, the timers you start, the links, text and PDFs you import (a PDF is kept only until its pages are read, and the text recognition for scanned pages runs on your phone), the AI services you set up and how much they were used, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
 
 ## When data leaves your phone
 

@@ -52,6 +52,7 @@ data class LibraryUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+@Suppress("TooManyFunctions") // One function per thing the Library can do: search, filter, select, add, delete, undo.
 class LibraryViewModel @Inject constructor(
     library: LibraryRepository,
     private val recipes: RecipeRepository,

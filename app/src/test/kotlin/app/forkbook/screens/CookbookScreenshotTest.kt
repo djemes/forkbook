@@ -81,7 +81,10 @@ class CookbookScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize,
 
     /** After "Import": the book's card, one recipe ready, one waiting its turn for an AI. */
     private val batch = listOf(
-        ImportJob("c1", STARTED + 2, ImportKind.TEXT, "…", status = ImportStatus.QUEUED, parentJobId = "b", aiStep = AiStep.PARSE_TEXT, draft = RecipeDraft(title = "Chicken Noodle Soup")),
+        ImportJob(
+            "c1", STARTED + 2, ImportKind.TEXT, "…", status = ImportStatus.QUEUED, parentJobId = "b", aiStep = AiStep.PARSE_TEXT,
+            draft = RecipeDraft(title = "Chicken Noodle Soup"),
+        ),
         ImportJob(
             "c0", STARTED + 1, ImportKind.TEXT, "…", status = ImportStatus.READY_FOR_REVIEW, parentJobId = "b",
             draft = RecipeDraft(title = "Roasted Tomato Soup", cookbookTitle = "The Weeknight Kitchen", cookbookPage = "4"),

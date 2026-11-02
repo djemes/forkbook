@@ -81,7 +81,9 @@ class ImportQueueTest {
     private val discards = ImportDiscards(t.db, { scheduled += it }, t.covers, notifications, t.books)
     private val intake = ImportIntake(t.db, { scheduled += it }, { online }, ai, t.books) { t.now }
     private val pipeline = ImportPipeline(pages, SocialClient(http) { null })
-    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications, ai, { false }, t.books, { _, _, _ -> BookRead.Unreadable }) { t.now }
+    private val runner = ImportRunner(
+        t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications, ai, { false }, t.books, { _, _, _ -> BookRead.Unreadable },
+    ) { t.now }
 
     @Before fun setUp() {
         shadowOf(t.context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
