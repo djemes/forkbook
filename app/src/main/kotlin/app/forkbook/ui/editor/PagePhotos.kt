@@ -57,6 +57,8 @@ fun PagePhotos(files: List<File>, modifier: Modifier = Modifier) {
             model = files.first(),
             contentDescription = stringResource(R.string.review_photo, 1),
             contentScale = ContentScale.Crop,
+            // A page is read from the top: its title and first lines stay in the crop (Forkcast centers a meal).
+            alignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(FIRST_RATIO)

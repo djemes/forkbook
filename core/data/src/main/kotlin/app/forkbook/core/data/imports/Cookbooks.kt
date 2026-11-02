@@ -54,6 +54,7 @@ fun interface CookbookReader {
  * text, and each found recipe's text. A whole book's text is too big for a database row.
  */
 @Singleton
+@Suppress("TooManyFunctions") // One function per file a cookbook keeps, for a PDF and for photos.
 class CookbookFiles @Inject constructor(@ApplicationContext context: Context) {
     private val root = File(context.filesDir, "cookbooks")
 
