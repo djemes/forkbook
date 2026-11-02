@@ -51,6 +51,12 @@ class SearchSpeedTest {
         assertThat(rare.map { it.id }).containsExactly("r777")
         assertThat(t.library.library(LibraryQuery("garlic")).size).isGreaterThan(100)
         assertThat(times[RUNS / 2].inWholeMilliseconds).isLessThan(100)
+
+        // The Ask bar (Phase 6): several terms, a time limit and a calorie target, over the same recipes.
+        val ask = LibraryQuery("quick garlic and ginger, 650 kcal, Asian")
+        repeat(3) { t.library.results(ask) }
+        val askTimes = (1..RUNS).map { measureTime { t.library.results(ask) } }.sorted()
+        assertThat(askTimes[RUNS / 2].inWholeMilliseconds).isLessThan(100)
     }
 
     private companion object {

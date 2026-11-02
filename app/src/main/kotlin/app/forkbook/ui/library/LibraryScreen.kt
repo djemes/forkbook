@@ -41,12 +41,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -62,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.forkbook.R
+import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.ui.theme.Motion
@@ -98,6 +101,19 @@ fun LibraryScreen(
     focusSearch: Int = 0,
 ) {
     var showFilters by remember { mutableStateOf(false) }
+    // The typed text lives here, as in Forkcast's search: the ViewModel's copy arrives a frame late, and fast typing
+    // then lost or reordered letters. Every change of the text goes through here first.
+    var text by rememberSaveable { mutableStateOf(state.query.text) }
+    val setText: (String) -> Unit = {
+        text = it
+        actions.onText(it)
+    }
+    // After the process was recreated, the ViewModel starts empty while the field still holds its text.
+    LaunchedEffect(Unit) { if (text != state.query.text) actions.onText(text) }
+    val clear = {
+        text = ""
+        actions.onClear()
+    }
     // A tap adds to a selection in progress; otherwise it opens the recipe.
     val rowActions = actions.copy(onOpen = if (state.isSelecting) actions.onToggleSelected else actions.onOpen)
 
@@ -132,14 +148,18 @@ fun LibraryScreen(
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            SearchField(state.query.text, actions.onText, focusSearch, Modifier.padding(horizontal = 16.dp))
+            SearchField(text, setText, focusSearch, Modifier.padding(horizontal = 16.dp))
+            // A chip's × takes its part out of the text (the ranges are the text's while the chips show).
+            val typed = remember(text) { AskParser.parse(text) }
+            val ask = state.ask?.takeIf { it.request == typed }
+            AskChips(ask, { setText(AskParser.remove(text, it)) }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
             ControlsRow(state, actions, onShowFilters = { showFilters = true })
             when {
                 !state.loaded -> Unit
-                state.recipes.isEmpty() && state.isNarrowed -> NoMatches(actions.onClear)
+                state.recipes.isEmpty() && state.isNarrowed -> NoMatches(clear)
                 state.recipes.isEmpty() -> FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
-                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection)
-                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection)
+                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask)
+                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask)
             }
         }
     }
@@ -225,6 +245,16 @@ private fun SearchField(text: String, onText: (String) -> Unit, focusRequest: In
         focus.requestFocus()
         keyboard?.show()
     }
+    var focused by remember { mutableStateOf(false) }
+    Column(modifier) {
+        AskField(text, onText, focus, onFocused = { focused = it })
+        // Forkcast's search hint: what the field can take, while it's empty and in use.
+        if (focused && text.isEmpty()) AskHint(Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp))
+    }
+}
+
+@Composable
+private fun AskField(text: String, onText: (String) -> Unit, focus: FocusRequester, onFocused: (Boolean) -> Unit) {
     TextField(
         value = text,
         onValueChange = onText,
@@ -246,7 +276,7 @@ private fun SearchField(text: String, onText: (String) -> Unit, focusRequest: In
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
-        modifier = modifier.fillMaxWidth().heightIn(min = 56.dp).focusRequester(focus),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).focusRequester(focus).onFocusChanged { onFocused(it.isFocused) },
     )
 }
 

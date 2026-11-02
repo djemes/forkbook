@@ -191,7 +191,14 @@ data class RecipeSummaryRow(
     val cuisine: String?,
     val createdAt: Long,
     val lastCookedAt: Long?,
+    val kcalPerServing: Double?,
+    val proteinGPerServing: Double?,
+    val nutritionStatus: NutritionStatus?,
+    val parentRecipeId: String?,
 )
+
+/** A recipe's id and one ingredient's parsed name, for "similar to …" (DSC-2). */
+data class IngredientNameRow(val recipeId: String, val name: String)
 
 data class RecipeWithRows(
     @Embedded val recipe: RecipeEntity,

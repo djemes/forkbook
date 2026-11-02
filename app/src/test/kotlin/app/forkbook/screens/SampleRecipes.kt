@@ -9,6 +9,7 @@ import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MatchStatus
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.Nutrients
+import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
@@ -112,6 +113,15 @@ object SampleRecipes {
         problems = mapOf(FoodSource.USDA to OnlineProblem.RATE_LIMITED),
     )
 
+    /** Per-serving numbers for the Library's rows: kcal, protein, status. */
+    private val rowNumbers = mapOf(
+        "curry" to Triple(548.0, 42.0, NutritionStatus.CALCULATED),
+        "bread" to Triple(180.0, 6.0, NutritionStatus.CALCULATED),
+        "salad" to Triple(310.0, 9.0, NutritionStatus.PARTIAL),
+        "pasta" to Triple(560.0, 41.0, NutritionStatus.CALCULATED),
+        "tacos" to Triple(820.0, 38.0, NutritionStatus.CALCULATED),
+    )
+
     private fun summary(recipe: Recipe) = RecipeSummary(
         id = recipe.id,
         title = recipe.title,
@@ -125,6 +135,10 @@ object SampleRecipes {
         cuisine = recipe.cuisine,
         createdAt = 0,
         lastCookedAt = null,
+        kcalPerServing = rowNumbers[recipe.id]?.first,
+        proteinGPerServing = rowNumbers[recipe.id]?.second,
+        nutritionStatus = rowNumbers[recipe.id]?.third,
+        parentRecipeId = recipe.parentRecipeId,
     )
 
     val library: List<RecipeSummary> = listOf(

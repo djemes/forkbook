@@ -23,6 +23,13 @@ interface RecipeDao {
     @RawQuery
     suspend fun summaries(query: SupportSQLiteQuery): List<RecipeSummaryRow>
 
+    /** Recipe ids, from [LibrarySql.ftsIds]. */
+    @RawQuery
+    suspend fun ids(query: SupportSQLiteQuery): List<String>
+
+    @Query("SELECT recipe_ingredient.recipeId, recipe_ingredient.name FROM recipe_ingredient JOIN recipe ON recipe.id = recipe_ingredient.recipeId WHERE recipe.isDraft = 0")
+    suspend fun ingredientNames(): List<IngredientNameRow>
+
     @Query("SELECT DISTINCT cuisine FROM recipe WHERE cuisine IS NOT NULL AND isDraft = 0")
     fun observeCuisines(): Flow<List<String>>
 

@@ -70,6 +70,9 @@ import app.forkbook.ui.imports.ImportsScreen
 import app.forkbook.ui.legal.AgreementScreen
 import app.forkbook.ui.legal.PrivacyPolicyScreen
 import app.forkbook.ui.legal.TermsScreen
+import app.forkbook.core.domain.ask.AskParser
+import app.forkbook.core.domain.ask.AskRanking
+import app.forkbook.core.model.LibraryQuery
 import app.forkbook.ui.library.LibraryActions
 import app.forkbook.ui.library.LibraryFilters
 import app.forkbook.ui.library.LibraryScreen
@@ -180,6 +183,23 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
             LibraryActions(),
             remember { SnackbarHostState() },
         )
+    }
+
+    /** The Ask bar (Phase 6.1): what it understood as chips, what fits, and one recipe at a smaller serving. */
+    private val askState: LibraryUiState
+        get() {
+            val text = "under 650 kcal, 25 g protein"
+            val ranked = AskRanking.rank(AskParser.parse(text), SampleRecipes.library, emptyList())
+            return libraryState.copy(query = LibraryQuery(text), recipes = ranked.recipes, ask = ranked)
+        }
+
+    @Test fun libraryAsk() = capture("${name}_library_ask") {
+        LibraryWithDetail(askState, DetailUiState(loaded = true, recipe = SampleRecipes.curry))
+    }
+
+    @Test fun libraryAskLargeText() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_library_ask_font200", fontScale = 2f) { LibraryScreen(askState, LibraryActions(), remember { SnackbarHostState() }) }
     }
 
     @Test fun language() = capture("${name}_language") { LanguageScreen(listOf("en", "pt-BR"), current = null, onBack = {}, onPick = {}) }

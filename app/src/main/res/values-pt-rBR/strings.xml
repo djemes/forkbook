@@ -15,8 +15,21 @@
     <string name="list_separator">" · "</string>
 
     <!-- Library -->
-    <string name="library_search_hint">Buscar receitas</string>
+    <string name="library_search_hint">Peça uma receita…</string>
     <string name="library_search_clear">Limpar busca</string>
+    <string name="ask_examples">Tente “650 kcal, frango, asiática”, “jantar rápido” ou “parecido com minha lasanha”.</string>
+    <string name="ask_fits_title">O que cabe em %1$s</string>
+    <string name="ask_protein_first">Mais proteína primeiro</string>
+    <string name="ask_partly">Combinam em parte</string>
+    <string name="ask_fits_at">Cabe em %1$s de porção</string>
+    <string name="ask_fits_lighter">Cabe na versão mais leve</string>
+    <string name="ask_at_most">≤ %1$s</string>
+    <string name="ask_at_least_protein">≥ %1$s de proteína</string>
+    <string name="ask_without">Sem %1$s</string>
+    <string name="ask_similar">Parecido com %1$s</string>
+    <string name="ask_remove">Remover “%1$s”</string>
+    <string name="library_row_nutrition">%1$s · %2$s de proteína</string>
+    <string name="library_row_status">%1$s · %2$s</string>
     <string name="library_filters">Filtros</string>
     <string name="library_filters_count">Filtros (%1$d)</string>
     <string name="library_show_grid">Mostrar em grade</string>
