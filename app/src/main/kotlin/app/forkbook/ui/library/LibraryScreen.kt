@@ -89,6 +89,8 @@ data class LibraryActions(
     val onClearSelection: () -> Unit = {},
     val onFavoriteSelected: () -> Unit = {},
     val onDeleteSelected: () -> Unit = {},
+    /** "Add to shopping list" for everything selected (SHOP-1). */
+    val onShopSelected: () -> Unit = {},
     val onDelete: (String) -> Unit = {},
     /** "Get ideas from AI" for what the Ask bar holds (DSC-3). */
     val onIdeas: (String) -> Unit = {},
@@ -156,7 +158,7 @@ fun LibraryScreen(
         Column(Modifier.padding(padding).fillMaxSize()) {
             SearchField(text, setText, focusSearch, Modifier.padding(horizontal = 16.dp))
             // A chip's × takes its part out of the text (the ranges are the text's while the chips show).
-            val typed = remember(text) { AskParser.parse(text) }
+            val typed = remember(text, state.query.words) { AskParser.parse(text, state.query.words) }
             val ask = state.ask?.takeIf { it.request == typed }
             AskChips(ask, { setText(AskParser.remove(text, it)) }, Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp))
             ControlsRow(state, actions, onShowFilters = { showFilters = true })
@@ -237,6 +239,9 @@ private fun SelectionBar(state: LibraryUiState, actions: LibraryActions) {
                 painterResource(if (all) R.drawable.ic_star else R.drawable.ic_star_outline),
                 stringResource(if (all) R.string.recipe_favorite_remove else R.string.recipe_favorite_add),
             )
+        }
+        IconButton(onClick = actions.onShopSelected) {
+            Icon(painterResource(R.drawable.ic_add_shopping_cart), stringResource(R.string.shopping_add_to_list))
         }
         IconButton(onClick = actions.onDeleteSelected) {
             Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.recipe_delete))

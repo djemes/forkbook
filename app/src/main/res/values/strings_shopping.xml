@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shopping list (Phase 7.1, SHOP-1, SHOP-2). -->
+<resources>
+    <string name="shopping_add_to_list">Add to shopping list</string>
+    <!-- The result repeats the button's verb (planning/DESIGN.md §16). -->
+    <string name="shopping_added">Added to shopping list</string>
+    <string name="shopping_nothing_added">No ingredients to add.</string>
+    <!-- Under the sheet's title: "Onion soup · 6 servings". -->
+    <string name="shopping_sheet_recipe">%1$s · %2$s</string>
+    <string name="shopping_sheet_hint">Untick what you already have.</string>
+    <plurals name="shopping_add_count">
+        <item quantity="one">Add %1$d item</item>
+        <item quantity="other">Add %1$d items</item>
+    </plurals>
+    <string name="shopping_pick_one">Tick at least one ingredient to add.</string>
+    <string name="shopping_add_item">Add item</string>
+    <string name="shopping_edit_item">Edit item</string>
+    <string name="shopping_item_label">Item</string>
+    <string name="shopping_save">Save</string>
+    <string name="shopping_your_items">Your items</string>
+    <string name="shopping_clear_checked">Clear checked</string>
+    <string name="shopping_delete">Delete item</string>
+    <plurals name="shopping_selected_count">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="shopping_deleted">Deleted “%1$s”</string>
+    <plurals name="shopping_deleted_many">
+        <item quantity="one">Deleted %1$d item</item>
+        <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <plurals name="shopping_cleared">
+        <item quantity="one">Cleared %1$d checked item</item>
+        <item quantity="other">Cleared %1$d checked items</item>
+    </plurals>
+    <!-- How the list is organized (the chip under the top bar). -->
+    <string name="shopping_view_recipe">By recipe</string>
+    <string name="shopping_view_aisle">By aisle</string>
+    <string name="shopping_view_a_to_z">A to Z</string>
+    <string name="shopping_view_added">Order added</string>
+    <string name="shopping_move">Move to aisle</string>
+    <string name="shopping_move_title">Move to aisle</string>
+    <!-- "Moved to Dairy and eggs" -->
+    <string name="shopping_moved">Moved to %1$s</string>
+    <string name="aisle_produce">Fruit and vegetables</string>
+    <string name="aisle_meat_fish">Meat and fish</string>
+    <string name="aisle_dairy_eggs">Dairy and eggs</string>
+    <string name="aisle_bakery">Bakery</string>
+    <string name="aisle_pantry">Pantry</string>
+    <string name="aisle_spices">Spices and seasonings</string>
+    <string name="aisle_frozen">Frozen</string>
+    <string name="aisle_drinks">Drinks</string>
+    <string name="aisle_other">Other</string>
+</resources>

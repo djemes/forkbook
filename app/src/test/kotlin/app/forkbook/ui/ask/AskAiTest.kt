@@ -81,7 +81,7 @@ class AskAiTest {
         imports = ImportRepository(db, {}, { true }, notifications, ai, CookbookFiles(context)) { 1_000L }
         val intake = ImportIntake(db, {}, { true }, ai, CookbookFiles(context)) { 1_000L }
         runBlocking { repos.recipes.save(Recipe(id = "stew", title = "Beef stew", steps = listOf(Step("s", "Cook.")))) }
-        library = LibraryViewModel(LibraryRepository(db), repos.recipes, imports, intake, SavedStateHandle())
+        library = LibraryViewModel(LibraryRepository(db), repos.recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
         consent = ConsentRepository(DevicePrefs(context)) { 0L }
         ideas = IdeasViewModel(ai, repos.settings, consent, intake)
     }

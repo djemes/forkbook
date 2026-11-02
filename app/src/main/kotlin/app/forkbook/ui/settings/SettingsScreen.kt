@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 data class SettingsActions(
     val units: () -> Unit = {},
     val cooking: () -> Unit = {},
+    val mealTargets: () -> Unit = {},
     val notifications: () -> Unit = {},
     val ai: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
@@ -125,6 +126,7 @@ fun SettingsScreen(
         Group(R.string.settings_group_cooking, divider = false)
         Item(R.string.settings_units, R.string.settings_units_summary, actions.units)
         Item(R.string.settings_cooking, R.string.settings_cooking_summary, actions.cooking)
+        Item(R.string.settings_meal_targets, R.string.settings_meal_targets_summary, actions.mealTargets)
 
         Group(R.string.settings_group_connections)
         Item(R.string.settings_ai, R.string.settings_ai_summary, actions.ai)

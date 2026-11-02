@@ -24,3 +24,30 @@ data class MealTargets(
 data class RecipeAim(val targets: MealTargets = MealTargets(), val maxMinutes: Int? = null) {
     val isEmpty: Boolean get() = targets.isEmpty && maxMinutes == null
 }
+
+/**
+ * Settings › Meal targets (SET-5): what Ask's words mean when they come without a number ("light", "high protein",
+ * "low carb", "low fat", "quick"). Null keeps the default; a number is the user's own. kcal, grams and minutes (rule 13).
+ */
+@Serializable
+data class MealTargetWords(
+    val lightKcal: Double? = null,
+    val highProteinG: Double? = null,
+    val lowCarbG: Double? = null,
+    val lowFatG: Double? = null,
+    val quickMinutes: Int? = null,
+) {
+    val light: Double get() = lightKcal ?: LIGHT_KCAL
+    val highProtein: Double get() = highProteinG ?: HIGH_PROTEIN_G
+    val lowCarb: Double get() = lowCarbG ?: LOW_CARB_G
+    val lowFat: Double get() = lowFatG ?: LOW_FAT_G
+    val quick: Int get() = quickMinutes ?: QUICK_MINUTES
+
+    companion object {
+        const val LIGHT_KCAL = 500.0
+        const val HIGH_PROTEIN_G = 30.0
+        const val LOW_CARB_G = 30.0
+        const val LOW_FAT_G = 15.0
+        const val QUICK_MINUTES = 30
+    }
+}

@@ -21,6 +21,7 @@ import app.forkbook.ui.ask.AdaptSheet
 import app.forkbook.ui.ask.AdaptViewModel
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.PickerActions
+import app.forkbook.ui.shopping.AddToShoppingSheet
 import kotlinx.coroutines.launch
 
 /** Where a recipe page can go besides the recipe itself: Adapt's queue and AI setup (DSC-5). */
@@ -58,6 +59,7 @@ fun RecipeDetailRoute(
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.toggleFavorite()
                 }
+                DetailEvent.AddedToShopping -> launch { snackbar.showSnackbar(resources.getString(R.string.shopping_added)) }
                 is DetailEvent.DefaultServingsSaved -> launch {
                     val servings = resources.getQuantityString(
                         R.plurals.recipe_servings,
@@ -69,6 +71,7 @@ fun RecipeDetailRoute(
             }
         }
     }
+    var addingToShopping by rememberSaveable(id) { mutableStateOf(false) }
     RecipeDetailScreen(
         state = state,
         snackbar = snackbar,
@@ -86,6 +89,7 @@ fun RecipeDetailRoute(
                 savedServings = it
             },
             onSaveDefaultServings = { viewModel.servings.saveDefault() },
+            onAddToShopping = { addingToShopping = true },
             onChooseFood = { viewModel.openPicker(it) },
             picker = PickerActions(
                 onQuery = viewModel::setQuery,
@@ -96,6 +100,19 @@ fun RecipeDetailRoute(
             ),
         ),
     )
+    val recipe = state.recipe
+    if (addingToShopping && recipe != null) {
+        AddToShoppingSheet(
+            recipe,
+            state.servings,
+            state.lines,
+            onAdd = {
+                addingToShopping = false
+                viewModel.addToShopping(it)
+            },
+            onDismiss = { addingToShopping = false },
+        )
+    }
     AdaptLayer(adapt, nav)
 }
 

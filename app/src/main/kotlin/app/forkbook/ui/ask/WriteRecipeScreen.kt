@@ -125,7 +125,7 @@ fun WriteRecipeScreen(state: WriteUiState, actions: WriteActions) {
                     },
                     label = { Text(stringResource(R.string.write_field)) },
                     placeholder = { Text(stringResource(R.string.write_hint)) },
-                    supportingText = aimText(remember(text) { AskParser.parse(text).aim })?.let { aim -> { Text(aim) } },
+                    supportingText = aimText(remember(text, state.words) { AskParser.parse(text, state.words).aim })?.let { aim -> { Text(aim) } },
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     minLines = 3,
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),

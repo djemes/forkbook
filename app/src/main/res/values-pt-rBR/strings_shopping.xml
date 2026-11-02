@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A lista de compras (Fase 7.1, SHOP-1, SHOP-2). -->
+<resources>
+    <string name="shopping_add_to_list">Adicionar à lista de compras</string>
+    <string name="shopping_added">Adicionado à lista de compras</string>
+    <string name="shopping_nothing_added">Nenhum ingrediente para adicionar.</string>
+    <string name="shopping_sheet_recipe">%1$s · %2$s</string>
+    <string name="shopping_sheet_hint">Desmarque o que você já tem.</string>
+    <plurals name="shopping_add_count">
+        <item quantity="one">Adicionar %1$d item</item>
+        <item quantity="many">Adicionar %1$d itens</item>
+        <item quantity="other">Adicionar %1$d itens</item>
+    </plurals>
+    <string name="shopping_pick_one">Marque pelo menos um ingrediente para adicionar.</string>
+    <string name="shopping_add_item">Adicionar item</string>
+    <string name="shopping_edit_item">Editar item</string>
+    <string name="shopping_item_label">Item</string>
+    <string name="shopping_save">Salvar</string>
+    <string name="shopping_your_items">Seus itens</string>
+    <string name="shopping_clear_checked">Limpar marcados</string>
+    <string name="shopping_delete">Excluir item</string>
+    <plurals name="shopping_selected_count">
+        <item quantity="one">%1$d selecionado</item>
+        <item quantity="many">%1$d selecionados</item>
+        <item quantity="other">%1$d selecionados</item>
+    </plurals>
+    <string name="shopping_deleted">“%1$s” excluído</string>
+    <plurals name="shopping_deleted_many">
+        <item quantity="one">%1$d item excluído</item>
+        <item quantity="many">%1$d itens excluídos</item>
+        <item quantity="other">%1$d itens excluídos</item>
+    </plurals>
+    <plurals name="shopping_cleared">
+        <item quantity="one">%1$d item marcado removido</item>
+        <item quantity="many">%1$d itens marcados removidos</item>
+        <item quantity="other">%1$d itens marcados removidos</item>
+    </plurals>
+    <string name="shopping_view_recipe">Por receita</string>
+    <string name="shopping_view_aisle">Por seção</string>
+    <string name="shopping_view_a_to_z">De A a Z</string>
+    <string name="shopping_view_added">Ordem de adição</string>
+    <string name="shopping_move">Mover para a seção</string>
+    <string name="shopping_move_title">Mover para a seção</string>
+    <string name="shopping_moved">Movido para %1$s</string>
+    <string name="aisle_produce">Hortifrúti</string>
+    <string name="aisle_meat_fish">Carnes e peixes</string>
+    <string name="aisle_dairy_eggs">Laticínios e ovos</string>
+    <string name="aisle_bakery">Padaria</string>
+    <string name="aisle_pantry">Mercearia</string>
+    <string name="aisle_spices">Temperos</string>
+    <string name="aisle_frozen">Congelados</string>
+    <string name="aisle_drinks">Bebidas</string>
+    <string name="aisle_other">Outros</string>
+</resources>

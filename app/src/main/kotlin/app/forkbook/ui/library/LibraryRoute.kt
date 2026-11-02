@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -45,12 +46,13 @@ import app.forkbook.ui.ask.IdeasViewModel
 import app.forkbook.ui.detail.DetailNav
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.imports.ImportLinks
-import java.net.URLEncoder
 import app.forkbook.ui.imports.AddActions
 import app.forkbook.ui.imports.AddSheet
 import app.forkbook.ui.imports.PDF_TYPE
 import app.forkbook.ui.imports.PasteTextDialog
 import app.forkbook.ui.imports.displayName
+import kotlinx.coroutines.launch
+import java.net.URLEncoder
 
 /** Where the Library can go, and what the rest of the app asks of it. */
 data class HomeNav(
@@ -104,6 +106,7 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), id
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<AddStep?>(null) }
     var focusSearch by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
 
     BackHandler(enabled = state.isSelecting) { viewModel.clearSelection() }
 
@@ -226,6 +229,13 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), id
         onDeleteSelected = {
             if (selected in state.selection) selected = null
             viewModel.deleteSelected()
+        },
+        onShopSelected = {
+            viewModel.addSelectedToShopping { added ->
+                scope.launch {
+                    snackbar.showSnackbar(resources.getString(if (added > 0) R.string.shopping_added else R.string.shopping_nothing_added))
+                }
+            }
         },
         onDelete = {
             if (selected == it) selected = null

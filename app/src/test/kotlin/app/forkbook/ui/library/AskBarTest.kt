@@ -60,7 +60,7 @@ class AskBarTest {
             add(repos, "pad", "Pad thai", "Thai", "chicken breast", 820.0, 38.0)
             add(repos, "stew", "Beef stew", "French", "beef", 600.0, 35.0)
         }
-        viewModel = LibraryViewModel(LibraryRepository(db), repos.recipes, imports, intake, SavedStateHandle())
+        viewModel = LibraryViewModel(LibraryRepository(db), repos.recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
     }
 
     @Suppress("LongParameterList")

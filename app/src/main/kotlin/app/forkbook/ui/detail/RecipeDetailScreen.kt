@@ -78,6 +78,8 @@ data class DetailActions(
     /** The servings slider moved (Phase 4.6). */
     val onServings: (Double) -> Unit = {},
     val onSaveDefaultServings: () -> Unit = {},
+    /** "Add to shopping list": the sheet with this recipe's lines (SHOP-1). */
+    val onAddToShopping: () -> Unit = {},
     /** Opens the match picker for one ingredient (NUT-3). */
     val onChooseFood: (String) -> Unit = {},
     val picker: PickerActions = PickerActions(),

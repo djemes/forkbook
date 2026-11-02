@@ -11,6 +11,7 @@ import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.domain.ask.aim
 import app.forkbook.core.model.AiProfile
 import app.forkbook.core.model.AiRecipient
+import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.RecipeAim
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
@@ -35,12 +36,14 @@ data class WriteUiState(
     /** No enabled service may receive recipes yet: the first in the order, asked before the field shows (Forkcast's way). */
     val askPermission: AiProfile? = null,
     val submitting: Boolean = false,
+    /** What Ask's words mean without a number (Settings › Meal targets). */
+    val words: MealTargetWords = MealTargetWords(),
 ) {
     /** An AI can write this; otherwise the page explains AI instead. */
     val aiReady: Boolean get() = aiEnabled && hasProfile
 
     /** What the words ask a recipe to meet, read by the Ask bar's rules, sent as fields (planning/ARCHITECTURE.md §7). */
-    val aim: RecipeAim get() = AskParser.parse(text).aim
+    val aim: RecipeAim get() = AskParser.parse(text, words).aim
 
     val canWrite: Boolean get() = text.isNotBlank() && aiReady && askPermission == null && !submitting
 
@@ -72,6 +75,7 @@ class WriteRecipeViewModel @Inject constructor(
         d.copy(
             loaded = true,
             aiEnabled = app.ai.enabled,
+            words = app.mealTargets,
             hasProfile = enabled.isNotEmpty(),
             askPermission = enabled.firstOrNull().takeIf { enabled.none { AiRecipient.of(it) in consents } },
         )

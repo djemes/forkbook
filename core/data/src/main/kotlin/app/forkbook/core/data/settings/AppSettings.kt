@@ -4,6 +4,8 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import app.forkbook.core.model.EnergyUnit
+import app.forkbook.core.model.MealTargetWords
+import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.UnitSystem
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.SerializationException
@@ -30,6 +32,10 @@ data class AppSettings(
     val cooking: CookingSettings = CookingSettings(),
     val notifications: NotificationSettings = NotificationSettings(),
     val ai: AiSettings = AiSettings(),
+    /** Settings › Meal targets (SET-5): what Ask's words mean without a number. */
+    val mealTargets: MealTargetWords = MealTargetWords(),
+    /** How the shopping list is organized: the last view picked. */
+    val shoppingView: ShoppingView = ShoppingView.BY_RECIPE,
 )
 
 /** Settings › AI services (SET-3), as in Forkcast. Profiles live in the database; keys in the encrypted store. */

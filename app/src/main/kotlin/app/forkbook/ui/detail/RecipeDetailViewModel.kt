@@ -7,6 +7,7 @@ import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.data.shopping.ShoppingRepository
 import app.forkbook.core.domain.cooking.CookingLine
 import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.domain.ingredient.IngredientLineParser
@@ -71,16 +72,21 @@ sealed interface DetailEvent {
     data class Unfavorited(val title: String) : DetailEvent
 
     data class DefaultServingsSaved(val servings: Double) : DetailEvent
+
+    /** "Added to shopping list" (SHOP-1). */
+    data object AddedToShopping : DetailEvent
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = RecipeDetailViewModel.Factory::class)
+@Suppress("TooManyFunctions") // One function per thing the page does: favorite, duplicate, servings, matching, shopping.
 class RecipeDetailViewModel @AssistedInject constructor(
     @Assisted private val recipeId: String,
     private val recipes: RecipeRepository,
     private val nutrition: NutritionRepository,
     private val foods: FoodRepository,
     private val settings: SettingsRepository,
+    private val shopping: ShoppingRepository,
     record: CookingRecord,
 ) : ViewModel() {
 
@@ -129,6 +135,15 @@ class RecipeDetailViewModel @AssistedInject constructor(
 
     private val eventChannel = Channel<DetailEvent>(Channel.BUFFERED)
     val events = eventChannel.receiveAsFlow()
+
+    /** The ticked lines, at the servings the page shows (SHOP-1). */
+    fun addToShopping(picked: Set<String>) {
+        val current = state.value
+        val recipe = current.recipe ?: return
+        viewModelScope.launch {
+            if (shopping.addFromRecipe(recipe, picked, current.servings) > 0) eventChannel.send(DetailEvent.AddedToShopping)
+        }
+    }
 
     /** Taking it out of the favorites offers Undo, as Forkcast does. */
     fun toggleFavorite() {

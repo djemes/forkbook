@@ -39,17 +39,18 @@ class LibraryViewModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var db: ForkbookDatabase
     private lateinit var recipes: RecipeRepository
+    private lateinit var repos: TestRepositories
     private lateinit var viewModel: LibraryViewModel
 
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
-        val repos = TestRepositories(context, db)
+        repos = TestRepositories(context, db)
         recipes = repos.recipes
         val notifications = ImportNotifications(context, Notifier(context), repos.settings)
         val imports = ImportRepository(db, {}, { true }, notifications, NoAi, CookbookFiles(context)) { 1_000L }
         val intake = ImportIntake(db, {}, { true }, NoAi, CookbookFiles(context)) { 1_000L }
-        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, intake, SavedStateHandle())
+        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
     }
 
     @After fun tearDown() {

@@ -11,6 +11,7 @@ import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.domain.ask.aim
 import app.forkbook.core.model.AiProfile
 import app.forkbook.core.model.AiRecipient
+import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.network.ai.AiError
 import app.forkbook.core.network.ai.IdeasInput
@@ -20,9 +21,12 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -64,6 +68,9 @@ class IdeasViewModel @Inject constructor(
 
     private val _state = MutableStateFlow<IdeasUiState?>(null)
 
+    /** What Ask's words mean without a number (Settings › Meal targets), read before the sheet can open. */
+    private val words = settings.settings.map { it.mealTargets }.stateIn(viewModelScope, SharingStarted.Eagerly, MealTargetWords())
+
     /** Null while the sheet is closed. */
     val state: StateFlow<IdeasUiState?> = _state.asStateFlow()
 
@@ -81,7 +88,7 @@ class IdeasViewModel @Inject constructor(
     fun open(request: String, language: String?) {
         val text = request.trim()
         if (text.isEmpty()) return
-        _state.value = IdeasUiState(text, AskParser.parse(text).aim, language, IdeasPhase.Asking())
+        _state.value = IdeasUiState(text, AskParser.parse(text, words.value).aim, language, IdeasPhase.Asking())
         ask()
     }
 

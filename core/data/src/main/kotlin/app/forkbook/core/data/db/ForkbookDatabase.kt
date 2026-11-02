@@ -7,6 +7,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.forkbook.core.model.AiStep
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportPhase
@@ -25,7 +26,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 9,
+    version = 10,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -41,9 +42,11 @@ import app.forkbook.core.model.TimerState
         AiProfileEntity::class,
         UsageRecordEntity::class,
         AiResultCacheEntity::class,
+        ShoppingItemEntity::class,
+        AisleMemoryEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class)
+@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class, ShoppingConverters::class)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
 
@@ -54,6 +57,8 @@ abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun importDao(): ImportDao
 
     abstract fun aiDao(): AiDao
+
+    abstract fun shoppingDao(): ShoppingDao
 
     companion object {
         const val FILE_NAME = "forkbook.db"
@@ -196,9 +201,25 @@ object ForkbookMigrations {
         }
     }
 
+    /** v10 (Phase 7.1, SHOP-1, SHOP-2): the shopping list, and the aisles the user moved foods to. */
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `shopping_item` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, `scale` REAL NOT NULL, " +
+                    "`grams` REAL, `recipeId` TEXT, `recipeTitle` TEXT, `checked` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_shopping_item_position` ON `shopping_item` (`position`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `shopping_aisle_memory` (`key` TEXT NOT NULL, `aisle` TEXT NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            )
+        }
+    }
+
     /** Every migration, oldest first. */
     val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */
@@ -236,6 +257,13 @@ class TimerConverters {
     @TypeConverter fun fromTimerState(value: TimerState): String = value.name
 
     @TypeConverter fun toTimerState(value: String): TimerState = TimerState.entries.firstOrNull { it.name == value } ?: TimerState.DONE
+}
+
+/** Aisles (v10), stored by name; an unknown name reads as Other. */
+class ShoppingConverters {
+    @TypeConverter fun fromAisle(value: Aisle): String = value.name
+
+    @TypeConverter fun toAisle(value: String): Aisle = Aisle.entries.firstOrNull { it.name == value } ?: Aisle.OTHER
 }
 
 /** Import enums (v4), stored by name like the rest. An unknown status reads as failed, so nothing runs by surprise. */

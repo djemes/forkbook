@@ -11,6 +11,7 @@ import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.data.shopping.ShoppingRepository
 import app.forkbook.core.network.HttpClientFactory
 import app.forkbook.core.network.OffClient
 import app.forkbook.core.network.UsdaClient
@@ -24,6 +25,7 @@ class TestRepositories(context: Context, db: ForkbookDatabase, now: () -> Long =
     val foods = FoodRepository(foodDb(context), db, UsdaClient(http) { null }, OffClient(http), settings, now)
     val nutrition = NutritionRepository(foods)
     val recipes = RecipeRepository(db, CoverImageStore(context), now, nutrition)
+    val shopping = ShoppingRepository(db, recipes, now)
 
     companion object {
         private var shared: FoodDatabase? = null

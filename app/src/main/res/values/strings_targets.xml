@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Meal targets (Phase 7.1, SET-5), Forkcast's Daily targets page. -->
+<resources>
+    <string name="settings_meal_targets">Meal targets</string>
+    <string name="settings_meal_targets_summary">What “light” or “high protein” means when you ask</string>
+    <string name="targets_body">When you ask for a recipe without a number, like “something light” or “high protein”, these are used, per serving. A number you type always wins. Custom ones stay until you reset them.</string>
+    <string name="targets_section_nutrition">Per serving</string>
+    <string name="targets_section_time">Time</string>
+    <string name="targets_word_light">Light</string>
+    <string name="targets_word_high_protein">High protein</string>
+    <string name="targets_word_low_carb">Low carb</string>
+    <string name="targets_word_low_fat">Low fat</string>
+    <string name="targets_word_quick">Quick</string>
+    <string name="targets_measure_time">Total time</string>
+    <!-- "Energy · Limit" -->
+    <string name="targets_measure_kind">%1$s · %2$s</string>
+    <!-- "Energy · Limit · Default 500 kcal" -->
+    <string name="targets_with_default">%1$s · %2$s</string>
+    <string name="targets_goal">Goal</string>
+    <string name="targets_limit">Limit</string>
+    <string name="targets_custom">custom</string>
+    <string name="targets_default">Default %1$s</string>
+    <string name="targets_amount">Amount</string>
+    <string name="targets_save">Save</string>
+    <string name="targets_reset">Reset to default</string>
+    <string name="targets_invalid">Enter a number from %1$s to %2$s.</string>
+    <string name="targets_kind_goal">a goal to reach</string>
+    <string name="targets_kind_limit">a limit to stay under</string>
+    <!-- "Energy is a limit to stay under." -->
+    <string name="targets_kind_line">%1$s is %2$s.</string>
+    <string name="targets_unit_kcal">kcal</string>
+    <string name="targets_unit_kj">kJ</string>
+    <string name="targets_unit_g">g</string>
+    <string name="targets_unit_min">min</string>
+</resources>
