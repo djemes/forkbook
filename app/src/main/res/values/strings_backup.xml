@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings › Backup & data (Phase 7.2), Forkcast's words. "Restore", not "import": imports are recipes from the web. -->
+<resources>
+    <string name="settings_backup_data">Backup &amp; data</string>
+    <string name="settings_backup_data_summary">Backup password, backups and restore</string>
+
+    <string name="backup_ok">OK</string>
+    <string name="backup_working">Working…</string>
+    <string name="backup_title">Backups</string>
+    <string name="backup_contents">Every backup holds everything: your recipes and their pictures, the shopping list, settings, and AI services with their keys. Imports still in progress or waiting for review aren\'t included.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_share">Back up and share</string>
+    <string name="backup_needs_password">Set a backup password first. Backups are always encrypted with it.</string>
+    <string name="backup_needs_password_short">Needs a backup password</string>
+    <string name="backup_share_title">Share a backup</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_save_failed">Couldn\'t save the file. Try another location.</string>
+    <string name="backup_none_yet">No backup yet.</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_last_details">Last backup: %1$s · %2$s</string>
+    <string name="backup_detail_separator">" · "</string>
+    <string name="backup_naming">Backup files are named by date and time, for example %1$s. Copies without encryption end in _unencrypted.</string>
+
+    <string name="backup_unencrypted">Back up without encryption</string>
+    <string name="backup_unencrypted_title">Back up without encryption?</string>
+    <string name="backup_unencrypted_body">This file is not encrypted. It includes your API keys and all your data in readable form: recipes and their pictures, the shopping list, settings and AI services. Anyone with the file can see and use them.</string>
+    <string name="backup_unencrypted_continue">I understand, continue</string>
+    <string name="backup_unencrypted_unlock">To save a backup without encryption</string>
+    <string name="backup_unencrypted_no_lock">Set a screen lock on this phone first. Forkbook asks for it before saving a backup anyone could read.</string>
+
+    <string name="backup_restore_title">Restore</string>
+    <string name="backup_restore">Restore from a backup…</string>
+    <string name="backup_restore_safety">Undo the last replace</string>
+    <string name="backup_restore_safety_body">Forkbook saved a copy of your data before the last replace. Opening it shows the same restore choices.</string>
+
+    <string name="backup_password">Password</string>
+    <string name="backup_unlock_title">This backup has a password</string>
+    <string name="backup_unlock_body">Type the password it was saved with.</string>
+    <string name="backup_unlock_wrong">Wrong password, or the file was changed.</string>
+    <string name="backup_unlock">Open</string>
+
+    <string name="backup_preview_title">Restore this backup?</string>
+    <string name="backup_preview_safety_title">Restore the safety copy?</string>
+    <string name="backup_preview_made">Made %1$s by Forkbook %2$s</string>
+    <string name="backup_preview_recipes">Recipes: %1$d</string>
+    <string name="backup_preview_shopping">Shopping list items: %1$d</string>
+    <string name="backup_preview_ai_services">AI services: %1$d</string>
+    <string name="backup_preview_keys">Saved keys: %1$d</string>
+    <string name="backup_preview_covers">Recipe pictures: %1$d</string>
+    <string name="backup_preview_no_covers">No recipe pictures in this file.</string>
+    <string name="backup_preview_choices">Merge adds what\'s new and keeps whichever copy was edited last. Replace deletes everything on this phone first.</string>
+    <string name="backup_ai_servers">AI servers named in this file: %1$s. AI services that use them arrive turned off; turn one on in Settings › AI services only if you know whose server it is.</string>
+    <string name="backup_merge">Merge</string>
+    <string name="backup_replace_ellipsis">Replace…</string>
+
+    <string name="backup_replace_title">Replace everything?</string>
+    <string name="backup_replace_body">Everything on this phone will be deleted and replaced with the backup, including settings. A safety copy of your current data is saved first, so you can undo this from Backup &amp; data.</string>
+    <string name="backup_replace">Replace</string>
+
+    <string name="backup_done_title">Restore finished</string>
+    <string name="backup_done_merge">Added %1$d, updated %2$d, already up to date %3$d.</string>
+    <plurals name="backup_done_replace">
+        <item quantity="one">Restored %1$d record. A safety copy of your previous data was saved.</item>
+        <item quantity="other">Restored %1$d records. A safety copy of your previous data was saved.</item>
+    </plurals>
+
+    <string name="backup_rejected_title">Can\'t restore this file</string>
+    <string name="backup_rejected_newer">This backup was made by a newer version of Forkbook. Update the app, then try again.</string>
+    <string name="backup_rejected_older">This backup was made by an older version of Forkbook that this version can\'t restore.</string>
+    <string name="backup_rejected_other">This file isn\'t a Forkbook backup.</string>
+    <string name="backup_rejected_unreadable">This file couldn\'t be read. It may be damaged or not a Forkbook backup.</string>
+    <string name="backup_read_failed">Couldn\'t open the file.</string>
+    <string name="backup_restore_failed">The restore didn\'t finish, so nothing was changed.</string>
+
+    <!-- The backup password -->
+    <string name="bpw_title">Backup password</string>
+    <string name="bpw_none">Not set. Backups need a password: it encrypts them, so only you can open them.</string>
+    <string name="bpw_is_set">Set. Every backup is encrypted with it.</string>
+    <string name="bpw_set">Set a backup password</string>
+    <string name="bpw_show">Show</string>
+    <string name="bpw_change">Change</string>
+    <string name="bpw_remove">Remove</string>
+    <string name="bpw_copy">Copy</string>
+    <string name="bpw_copied">Password copied</string>
+    <string name="bpw_save">Save</string>
+    <string name="bpw_unlock_title">Confirm it\'s you</string>
+    <string name="bpw_unlock_subtitle">To see or change your backup password</string>
+    <string name="bpw_no_lock">Set a screen lock on this phone first. Forkbook asks for it before showing or changing your backup password.</string>
+    <string name="bpw_dialog_new">Set a backup password</string>
+    <string name="bpw_dialog_change">Change the backup password</string>
+    <string name="bpw_dialog_show">Your backup password</string>
+    <string name="bpw_field">Password</string>
+    <string name="bpw_field_again">Type it again</string>
+    <string name="bpw_generate">Generate a strong password</string>
+    <string name="bpw_save_note">Save it in your password manager. If you lose this phone, it\'s the only way to open your backups.</string>
+    <plurals name="bpw_min">
+        <item quantity="one">At least %1$d character</item>
+        <item quantity="other">At least %1$d characters</item>
+    </plurals>
+    <string name="bpw_mismatch">The two don\'t match</string>
+    <string name="bpw_strength_weak">Weak</string>
+    <string name="bpw_strength_fair">Fair</string>
+    <string name="bpw_strength_good">Good</string>
+    <string name="bpw_strength_strong">Strong</string>
+    <string name="bpw_strength_label">Password strength: %1$s</string>
+    <string name="bpw_change_body">Backups you make from now on use the new password. Files you already saved keep the old one.</string>
+    <string name="bpw_changed">Password changed</string>
+    <string name="bpw_remove_title">Remove the backup password?</string>
+    <string name="bpw_remove_body">Back up now and Back up and share stop working until you set a password again. Backups you already have still open with the password they were made with.</string>
+    <string name="bpw_keep_title">Use this password on this phone?</string>
+    <string name="bpw_keep_body">Backups this phone makes will be encrypted with the password you just typed.</string>
+    <string name="bpw_keep_yes">Use it</string>
+    <string name="bpw_keep_no">Not now</string>
+</resources>

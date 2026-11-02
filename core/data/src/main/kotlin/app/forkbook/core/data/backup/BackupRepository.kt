@@ -1,0 +1,326 @@
+package app.forkbook.core.data.backup
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.room.withTransaction
+import app.forkbook.core.data.Clock
+import app.forkbook.core.data.db.BackupDao
+import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.db.RecipeEntity
+import app.forkbook.core.data.db.TagEntity
+import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.recipe.toFts
+import app.forkbook.core.data.recipe.toModel
+import app.forkbook.core.data.settings.AppSettings
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
+import java.time.DateTimeException
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
+import javax.inject.Inject
+import javax.inject.Named
+import javax.inject.Singleton
+
+/** The app's version name, provided by the app module. */
+const val APP_VERSION = "appVersion"
+
+enum class ImportMode { MERGE, REPLACE }
+
+enum class RejectReason { UNREADABLE, NOT_FORKBOOK, NEWER_VERSION, OLD_VERSION }
+
+/** What the file holds, for the restore preview. */
+data class BackupCounts(
+    val recipes: Int,
+    val shoppingItems: Int,
+    val aiServices: Int,
+)
+
+data class BackupPreview(
+    val exportedAt: Instant?,
+    val appVersion: String,
+    val counts: BackupCounts,
+    /** Servers the file's own AI services point at ([ImportedAiServers]); they arrive turned off. */
+    val aiServers: List<String> = emptyList(),
+)
+
+sealed interface ParsedBackup {
+    data class Ok(val export: ForkbookExport, val preview: BackupPreview) : ParsedBackup
+
+    data class Rejected(val reason: RejectReason) : ParsedBackup
+}
+
+/** Counted in recipes, shopping list items and AI services: what people recognize as theirs. */
+data class ImportSummary(
+    val mode: ImportMode,
+    /** New to this phone. */
+    val added: Int,
+    /** Replaced an older copy. */
+    val updated: Int,
+    /** Skipped because this phone's copy is the same or newer (Merge only). */
+    val unchanged: Int,
+)
+
+/** The backup's data, checked and restored (Forkcast SPEC §4.11). */
+interface BackupRepository {
+    suspend fun export(): ForkbookExport
+
+    suspend fun exportJson(): String = BackupJson.encodeToString(ForkbookExport.serializer(), export())
+
+    fun parse(text: String): ParsedBackup
+
+    suspend fun import(export: ForkbookExport, mode: ImportMode): ImportSummary
+
+    /** The covers recipes use now (`covers/<name>.jpg`): after a restore, the staged ones among them are kept. */
+    suspend fun coversInUse(): List<String>
+
+    /** The newest safety copy taken before a Replace, or null if there is none. */
+    suspend fun readSafetyBackup(): String?
+}
+
+/**
+ * Forkcast's backup import, for recipes. Merge moves a recipe with its lines, steps and tags, and the newest edit wins
+ * (owner, 2026-11-02); the shopping list, remembered matches and aisles, and AI services merge row by row the same way.
+ * Settings stay as they are on a Merge. Replace writes a safety copy to app storage first, then wipes and restores. The
+ * search index is rebuilt for every recipe written.
+ */
+@Suppress("TooManyFunctions") // Export, checking, two kinds of restore and their helpers belong together.
+@Singleton
+class RoomBackupRepository @Inject constructor(
+    @param:ApplicationContext private val context: Context,
+    private val db: ForkbookDatabase,
+    private val settings: DataStore<AppSettings>,
+    private val clock: Clock,
+    @param:Named(APP_VERSION) private val appVersion: String,
+) : BackupRepository {
+    private val dao: BackupDao = db.backupDao()
+    private val recipeDao = db.recipeDao()
+
+    /** Where times are read, for the export's time zone and the safety copy's name; tests set it. */
+    internal var zone: ZoneId = ZoneId.systemDefault()
+
+    private val safetyDir get() = File(context.filesDir, SAFETY_DIR)
+
+    override suspend fun export(): ForkbookExport = db.withTransaction {
+        ForkbookExport(
+            appVersion = appVersion,
+            exportedAt = Instant.ofEpochMilli(clock.now()).truncatedTo(ChronoUnit.SECONDS).toString(),
+            timeZone = zone.id,
+            recipes = dao.recipes(),
+            ingredients = dao.ingredients(),
+            steps = dao.steps(),
+            tags = dao.tags(),
+            recipeTags = dao.recipeTags(),
+            foods = dao.foods(),
+            matchMemory = dao.matchMemory(),
+            shoppingItems = dao.shoppingItems(),
+            aisleMemory = dao.aisleMemory(),
+            aiProfiles = dao.aiProfiles(),
+            usageRecords = dao.usageRecords(),
+        )
+    }.copy(settings = settings.data.first())
+
+    override fun parse(text: String): ParsedBackup {
+        val root = try {
+            BackupJson.parseToJsonElement(text).jsonObject
+        } catch (_: IllegalArgumentException) { // includes SerializationException
+            return ParsedBackup.Rejected(RejectReason.UNREADABLE)
+        }
+        if (root.string("app") != ForkbookExport.APP) return ParsedBackup.Rejected(RejectReason.NOT_FORKBOOK)
+        val version = root["schemaVersion"]?.jsonPrimitive?.intOrNull
+            ?: return ParsedBackup.Rejected(RejectReason.UNREADABLE)
+        if (version > ForkbookExport.SCHEMA_VERSION) return ParsedBackup.Rejected(RejectReason.NEWER_VERSION)
+        if (version < ForkbookExport.OLDEST_IMPORTED) return ParsedBackup.Rejected(RejectReason.OLD_VERSION)
+        val export = try {
+            BackupJson.decodeFromJsonElement(ForkbookExport.serializer(), root)
+        } catch (_: IllegalArgumentException) {
+            return ParsedBackup.Rejected(RejectReason.UNREADABLE)
+        } catch (_: DateTimeException) {
+            return ParsedBackup.Rejected(RejectReason.UNREADABLE)
+        }
+        if (!consistent(export)) return ParsedBackup.Rejected(RejectReason.UNREADABLE)
+        // A cover is a file name in the covers folder; anything else never enters the database.
+        val safe = export.copy(
+            recipes = export.recipes.map { r -> r.copy(coverImagePath = r.coverImagePath?.takeIf(CoverImageStore::isValidPath)) },
+        )
+        return ParsedBackup.Ok(safe, preview(safe))
+    }
+
+    override suspend fun import(export: ForkbookExport, mode: ImportMode): ImportSummary = when (mode) {
+        ImportMode.REPLACE -> replace(export)
+        ImportMode.MERGE -> merge(export)
+    }
+
+    override suspend fun coversInUse(): List<String> = dao.coverPaths()
+
+    override suspend fun readSafetyBackup(): String? = withContext(Dispatchers.IO) {
+        safetyDir.listFiles { f -> f.name.endsWith(".json") }?.maxByOrNull { it.name }?.readText()
+    }
+
+    private suspend fun replace(export: ForkbookExport): ImportSummary {
+        writeSafetyBackup()
+        db.withTransaction {
+            val aiProfiles = ImportedAiServers.guard(export.aiProfiles, dao.aiProfiles())
+            dao.clearAll()
+            dao.upsertTags(export.tags)
+            dao.upsertRecipes(export.recipes)
+            dao.upsertIngredients(export.ingredients)
+            dao.upsertSteps(export.steps)
+            dao.upsertRecipeTags(export.recipeTags)
+            dao.insertFoods(export.foods)
+            dao.upsertMatchMemory(export.matchMemory)
+            dao.upsertShoppingItems(export.shoppingItems)
+            dao.upsertAisleMemory(export.aisleMemory)
+            dao.upsertAiProfiles(aiProfiles)
+            dao.upsertUsageRecords(export.usageRecords)
+            reindex(export.recipes.map { it.id })
+        }
+        export.settings?.let { imported -> settings.updateData { imported } }
+        val restored = export.recipes.size + export.shoppingItems.size + export.aiProfiles.count { it.deletedAt == null }
+        return ImportSummary(ImportMode.REPLACE, added = restored, updated = 0, unchanged = 0)
+    }
+
+    /** Settings are kept as they are on a merge; they have no edit times to compare. */
+    private suspend fun merge(export: ForkbookExport): ImportSummary {
+        val tally = Tally()
+        db.withTransaction {
+            mergeRecipes(export, tally)
+            dao.insertFoods(export.foods)
+            dao.upsertMatchMemory(newer(dao.matchMemory(), export.matchMemory, { it.key }, { it.updatedAt }, null))
+            dao.upsertShoppingItems(newer(dao.shoppingItems(), export.shoppingItems, { it.id }, { it.updatedAt }, tally))
+            dao.upsertAisleMemory(newer(dao.aisleMemory(), export.aisleMemory, { it.key }, { it.updatedAt }, null))
+            val localProfiles = dao.aiProfiles()
+            val profiles = newer(localProfiles, export.aiProfiles, { it.id }, { it.updatedAt }, null)
+            // Counted among the services people see; deleted ones (kept for Undo) travel too, uncounted.
+            newer(localProfiles, export.aiProfiles.filter { it.deletedAt == null }, { it.id }, { it.updatedAt }, tally)
+            dao.upsertAiProfiles(ImportedAiServers.guard(profiles, localProfiles))
+            dao.upsertUsageRecords(newer(dao.usageRecords(), export.usageRecords, { it.id }, { it.updatedAt }, null))
+        }
+        return ImportSummary(ImportMode.MERGE, tally.added, tally.updated, tally.unchanged)
+    }
+
+    /**
+     * A recipe moves with its lines, steps and tags: when the file's copy is newer, this phone's lines, steps and tag
+     * links are replaced by the file's. Tags join this phone's tags of the same name and kind.
+     */
+    private suspend fun mergeRecipes(export: ForkbookExport, tally: Tally) {
+        val incoming = newer(dao.recipes(), export.recipes, { it.id }, { it.updatedAt }, tally)
+        if (incoming.isEmpty()) return
+        val ids = incoming.map(RecipeEntity::id)
+        val idSet = ids.toSet()
+        dao.deleteIngredientsOf(ids)
+        dao.deleteStepsOf(ids)
+        dao.deleteRecipeTagsOf(ids)
+        dao.upsertRecipes(incoming)
+        dao.upsertIngredients(export.ingredients.filter { it.recipeId in idSet })
+        dao.upsertSteps(export.steps.filter { it.recipeId in idSet })
+        val tagIds = localTagIds(export.tags)
+        dao.upsertRecipeTags(
+            export.recipeTags.filter { it.recipeId in idSet }
+                .mapNotNull { link -> tagIds[link.tagId]?.let { link.copy(tagId = it) } }
+                .distinct(),
+        )
+        dao.deleteUnusedTags()
+        reindex(ids)
+    }
+
+    /** The file's tag id → this phone's tag of the same name (any case) and kind, added when there's none. */
+    private suspend fun localTagIds(tags: List<TagEntity>): Map<String, String> {
+        val local = dao.tags().associateBy { it.kind to it.name.trim().lowercase() }.toMutableMap()
+        val added = mutableListOf<TagEntity>()
+        val map = tags.associate { tag ->
+            val key = tag.kind to tag.name.trim().lowercase()
+            val match = local[key] ?: tag.copy(name = tag.name.trim()).also {
+                local[key] = it
+                added += it
+            }
+            tag.id to match.id
+        }
+        dao.upsertTags(added)
+        return map
+    }
+
+    /** Rewrites the search rows of [ids] from what's stored now, as RecipeRepository does on every save. */
+    private suspend fun reindex(ids: List<String>) {
+        ids.chunked(SQL_CHUNK).forEach { chunk ->
+            dao.deleteFts(chunk)
+            dao.insertFts(
+                chunk.mapNotNull { id ->
+                    recipeDao.recipe(id)?.toModel(recipeDao.ingredients(id), recipeDao.steps(id), recipeDao.tags(id))?.toFts()
+                },
+            )
+        }
+    }
+
+    /** Rows of [incoming] new here or edited later than this phone's copy. [tally] counts them when given. */
+    private fun <T> newer(local: List<T>, incoming: List<T>, key: (T) -> String, updatedAt: (T) -> Long, tally: Tally?): List<T> {
+        val existing = local.associateBy(key)
+        return incoming.filter { row ->
+            val mine = existing[key(row)]
+            when {
+                mine == null -> true.also { tally?.added++ }
+                updatedAt(row) > updatedAt(mine) -> true.also { tally?.updated++ }
+                else -> false.also { tally?.unchanged++ }
+            }
+        }
+    }
+
+    private suspend fun writeSafetyBackup() = withContext(Dispatchers.IO) {
+        val dir = safetyDir.apply { mkdirs() }
+        val stamp = FILE_STAMP.format(Instant.ofEpochMilli(clock.now()).atZone(zone))
+        File(dir, "forkbook-before-replace-$stamp.json").writeText(exportJson())
+        dir.listFiles { f -> f.name.endsWith(".json") }
+            ?.sortedByDescending { it.name }
+            ?.drop(KEEP_SAFETY_BACKUPS)
+            ?.forEach { it.delete() }
+    }
+
+    private class Tally(var added: Int = 0, var updated: Int = 0, var unchanged: Int = 0)
+
+    companion object {
+        /** App-private, and left out of Android backup (it duplicates the database). */
+        const val SAFETY_DIR = "safety-backups"
+        private const val KEEP_SAFETY_BACKUPS = 3
+        private const val SQL_CHUNK = 500
+        private val FILE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
+    }
+}
+
+/** Export JSON: every field written (including nulls), unknown fields ignored on read. */
+val BackupJson = Json {
+    encodeDefaults = true
+    explicitNulls = true
+    ignoreUnknownKeys = true
+    prettyPrint = true
+}
+
+private fun JsonObject.string(name: String): String? = runCatching { get(name)?.jsonPrimitive?.content }.getOrNull()
+
+/** Every line, step and tag link belongs to a recipe in the file, and every link to a tag in it; else the file was changed. */
+private fun consistent(export: ForkbookExport): Boolean {
+    val recipes = export.recipes.map { it.id }.toSet()
+    val tags = export.tags.map { it.id }.toSet()
+    return export.ingredients.all { it.recipeId in recipes } &&
+        export.steps.all { it.recipeId in recipes } &&
+        export.recipeTags.all { it.recipeId in recipes && it.tagId in tags }
+}
+
+internal fun preview(export: ForkbookExport): BackupPreview = BackupPreview(
+    exportedAt = runCatching { Instant.parse(export.exportedAt) }.getOrNull(),
+    appVersion = export.appVersion,
+    counts = BackupCounts(
+        recipes = export.recipes.size,
+        shoppingItems = export.shoppingItems.size,
+        aiServices = export.aiProfiles.count { it.deletedAt == null },
+    ),
+    aiServers = ImportedAiServers.names(export.aiProfiles),
+)

@@ -57,6 +57,8 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.hilt.android)
     implementation(libs.tink.android)
+    // Argon2id for backup passwords (BackupCrypto), as Forkcast.
+    implementation(libs.bouncycastle.prov)
     ksp(libs.hilt.compiler)
     api(libs.androidx.work.runtime)
     implementation(libs.hilt.work)

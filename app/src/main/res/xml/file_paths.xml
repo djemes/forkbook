@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the camera capture folder is ever shared (with the camera app, for one photo). -->
+<!-- Only these cache folders are ever shared: the camera capture (with the camera app, for one photo) and the latest
+     encrypted backup from Back up and share. -->
 <paths>
     <cache-path name="camera" path="camera/" />
+    <cache-path name="share" path="share/" />
 </paths>

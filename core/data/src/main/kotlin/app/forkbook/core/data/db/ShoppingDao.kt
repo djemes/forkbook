@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Upsert
 import app.forkbook.core.model.Aisle
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
 /**
  * One line on the shopping list (SHOP-1, SHOP-2; planning/ARCHITECTURE.md §3.1). [text] is the recipe's line as written,
@@ -15,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
  * shown, with [grams] (the line's weight at the recipe's servings) for counted fractions. An item typed or edited by the
  * user has scale 1. [recipeTitle] keeps the group's heading after the recipe is deleted.
  */
+@Serializable
 @Entity(tableName = "shopping_item", indices = [Index("position")])
 data class ShoppingItemEntity(
     @PrimaryKey val id: String,
@@ -30,6 +32,7 @@ data class ShoppingItemEntity(
 )
 
 /** Where the user moved a food on the shopping list, by [Aisles.key][app.forkbook.core.domain.shopping.Aisles.key]: it wins over the rules' guess. */
+@Serializable
 @Entity(tableName = "shopping_aisle_memory")
 data class AisleMemoryEntity(
     @PrimaryKey val key: String,

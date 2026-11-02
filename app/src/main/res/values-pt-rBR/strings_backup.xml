@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Configurações › Backup e dados (Fase 7.2), com as palavras do Forkcast. "Restaurar", não "importar": importar é trazer receitas da web. -->
+<resources>
+    <string name="settings_backup_data">Backup e dados</string>
+    <string name="settings_backup_data_summary">Senha dos backups, backups e restauração</string>
+
+    <string name="backup_ok">OK</string>
+    <string name="backup_working">Trabalhando…</string>
+    <string name="backup_title">Backups</string>
+    <string name="backup_contents">Todo backup guarda tudo: suas receitas e as fotos delas, a lista de compras, as configurações e os serviços de IA com as chaves. Importações ainda em andamento ou esperando revisão não entram.</string>
+    <string name="backup_now">Fazer backup agora</string>
+    <string name="backup_share">Fazer backup e compartilhar</string>
+    <string name="backup_needs_password">Defina primeiro uma senha dos backups. Os backups são sempre criptografados com ela.</string>
+    <string name="backup_needs_password_short">Precisa de uma senha dos backups</string>
+    <string name="backup_share_title">Compartilhar um backup</string>
+    <string name="backup_saved">Backup salvo</string>
+    <string name="backup_save_failed">Não foi possível salvar o arquivo. Tente outro local.</string>
+    <string name="backup_none_yet">Nenhum backup ainda.</string>
+    <string name="backup_last">Último backup: %1$s</string>
+    <string name="backup_last_details">Último backup: %1$s · %2$s</string>
+    <string name="backup_detail_separator">" · "</string>
+    <string name="backup_naming">Os arquivos de backup têm a data e a hora no nome, por exemplo %1$s. Cópias sem criptografia terminam em _unencrypted.</string>
+
+    <string name="backup_unencrypted">Fazer backup sem criptografia</string>
+    <string name="backup_unencrypted_title">Fazer backup sem criptografia?</string>
+    <string name="backup_unencrypted_body">Este arquivo não é criptografado. Ele inclui suas chaves de API e todos os seus dados de forma legível: receitas e as fotos delas, a lista de compras, configurações e serviços de IA. Qualquer pessoa com o arquivo pode ver e usar tudo isso.</string>
+    <string name="backup_unencrypted_continue">Entendi, continuar</string>
+    <string name="backup_unencrypted_unlock">Para salvar um backup sem criptografia</string>
+    <string name="backup_unencrypted_no_lock">Defina primeiro um bloqueio de tela neste celular. O Forkbook pede o desbloqueio antes de salvar um backup que qualquer pessoa poderia ler.</string>
+
+    <string name="backup_restore_title">Restaurar</string>
+    <string name="backup_restore">Restaurar de um backup…</string>
+    <string name="backup_restore_safety">Desfazer a última substituição</string>
+    <string name="backup_restore_safety_body">O Forkbook salvou uma cópia dos seus dados antes da última substituição. Abri-la mostra as mesmas opções de restauração.</string>
+
+    <string name="backup_password">Senha</string>
+    <string name="backup_unlock_title">Este backup tem senha</string>
+    <string name="backup_unlock_body">Digite a senha com que ele foi salvo.</string>
+    <string name="backup_unlock_wrong">Senha errada, ou o arquivo foi alterado.</string>
+    <string name="backup_unlock">Abrir</string>
+
+    <string name="backup_preview_title">Restaurar este backup?</string>
+    <string name="backup_preview_safety_title">Restaurar a cópia de segurança?</string>
+    <string name="backup_preview_made">Feito em %1$s pelo Forkbook %2$s</string>
+    <string name="backup_preview_recipes">Receitas: %1$d</string>
+    <string name="backup_preview_shopping">Itens da lista de compras: %1$d</string>
+    <string name="backup_preview_ai_services">Serviços de IA: %1$d</string>
+    <string name="backup_preview_keys">Chaves salvas: %1$d</string>
+    <string name="backup_preview_covers">Fotos de receitas: %1$d</string>
+    <string name="backup_preview_no_covers">Nenhuma foto de receita neste arquivo.</string>
+    <string name="backup_preview_choices">Mesclar adiciona o que é novo e mantém a cópia editada por último. Substituir apaga tudo neste celular primeiro.</string>
+    <string name="backup_ai_servers">Servidores de IA citados neste arquivo: %1$s. Os serviços de IA que os usam chegam desativados; ative um em Configurações › Serviços de IA só se você souber de quem é o servidor.</string>
+    <string name="backup_merge">Mesclar</string>
+    <string name="backup_replace_ellipsis">Substituir…</string>
+
+    <string name="backup_replace_title">Substituir tudo?</string>
+    <string name="backup_replace_body">Tudo neste celular será excluído e trocado pelo backup, incluindo as configurações. Uma cópia de segurança dos seus dados atuais é salva antes, então dá para desfazer em Backup e dados.</string>
+    <string name="backup_replace">Substituir</string>
+
+    <string name="backup_done_title">Restauração concluída</string>
+    <string name="backup_done_merge">Adicionados %1$d, atualizados %2$d, já em dia %3$d.</string>
+    <plurals name="backup_done_replace">
+        <item quantity="one">%1$d registro restaurado. Uma cópia de segurança dos dados anteriores foi salva.</item>
+        <item quantity="many">%1$d registros restaurados. Uma cópia de segurança dos dados anteriores foi salva.</item>
+        <item quantity="other">%1$d registros restaurados. Uma cópia de segurança dos dados anteriores foi salva.</item>
+    </plurals>
+
+    <string name="backup_rejected_title">Não dá para restaurar este arquivo</string>
+    <string name="backup_rejected_newer">Este backup foi feito por uma versão mais nova do Forkbook. Atualize o app e tente de novo.</string>
+    <string name="backup_rejected_older">Este backup foi feito por uma versão antiga do Forkbook que esta versão não consegue restaurar.</string>
+    <string name="backup_rejected_other">Este arquivo não é um backup do Forkbook.</string>
+    <string name="backup_rejected_unreadable">Não foi possível ler este arquivo. Ele pode estar danificado ou não ser um backup do Forkbook.</string>
+    <string name="backup_read_failed">Não foi possível abrir o arquivo.</string>
+    <string name="backup_restore_failed">A restauração não terminou, então nada foi alterado.</string>
+
+    <!-- A senha dos backups -->
+    <string name="bpw_title">Senha dos backups</string>
+    <string name="bpw_none">Não definida. Os backups precisam de uma senha: ela os criptografa, então só você consegue abri-los.</string>
+    <string name="bpw_is_set">Definida. Todo backup é criptografado com ela.</string>
+    <string name="bpw_set">Definir uma senha</string>
+    <string name="bpw_show">Mostrar</string>
+    <string name="bpw_change">Trocar</string>
+    <string name="bpw_remove">Remover</string>
+    <string name="bpw_copy">Copiar</string>
+    <string name="bpw_copied">Senha copiada</string>
+    <string name="bpw_save">Salvar</string>
+    <string name="bpw_unlock_title">Confirme que é você</string>
+    <string name="bpw_unlock_subtitle">Para ver ou trocar a senha dos backups</string>
+    <string name="bpw_no_lock">Defina primeiro um bloqueio de tela neste celular. O Forkbook pede o desbloqueio antes de mostrar ou trocar a senha dos backups.</string>
+    <string name="bpw_dialog_new">Definir a senha dos backups</string>
+    <string name="bpw_dialog_change">Trocar a senha dos backups</string>
+    <string name="bpw_dialog_show">Sua senha dos backups</string>
+    <string name="bpw_field">Senha</string>
+    <string name="bpw_field_again">Digite de novo</string>
+    <string name="bpw_generate">Gerar uma senha forte</string>
+    <string name="bpw_save_note">Guarde-a no seu gerenciador de senhas. Se você perder este celular, ela é a única forma de abrir seus backups.</string>
+    <plurals name="bpw_min">
+        <item quantity="one">Pelo menos %1$d caractere</item>
+        <item quantity="many">Pelo menos %1$d caracteres</item>
+        <item quantity="other">Pelo menos %1$d caracteres</item>
+    </plurals>
+    <string name="bpw_mismatch">As duas não são iguais</string>
+    <string name="bpw_strength_weak">Fraca</string>
+    <string name="bpw_strength_fair">Razoável</string>
+    <string name="bpw_strength_good">Boa</string>
+    <string name="bpw_strength_strong">Forte</string>
+    <string name="bpw_strength_label">Força da senha: %1$s</string>
+    <string name="bpw_change_body">Os backups que você fizer daqui em diante usam a nova senha. Arquivos que você já salvou continuam com a antiga.</string>
+    <string name="bpw_changed">Senha trocada</string>
+    <string name="bpw_remove_title">Remover a senha dos backups?</string>
+    <string name="bpw_remove_body">Fazer backup agora e Fazer backup e compartilhar deixam de funcionar até você definir uma senha de novo. Os backups que você já tem continuam abrindo com a senha com que foram feitos.</string>
+    <string name="bpw_keep_title">Usar esta senha neste celular?</string>
+    <string name="bpw_keep_body">Os backups que este celular fizer serão criptografados com a senha que você acabou de digitar.</string>
+    <string name="bpw_keep_yes">Usar</string>
+    <string name="bpw_keep_no">Agora não</string>
+</resources>

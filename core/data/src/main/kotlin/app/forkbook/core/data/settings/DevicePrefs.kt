@@ -13,8 +13,8 @@ import javax.inject.Singleton
 
 /**
  * State that belongs to this phone only: never in backups or Android backup (`device.xml` is excluded in
- * the backup rules), so a restored or new phone starts clean. AI consent lives here (Phase 5.1); later phases add the
- * backup folder and dismissed prompts, as in Forkcast.
+ * the backup rules), so a restored or new phone starts clean. AI consent lives here (Phase 5.1), and the last backup
+ * (Phase 7.2); Phase 7.3 adds the backup folder and dismissed prompts, as in Forkcast.
  */
 data class DeviceState(
     /** The Terms of Use and Disclaimer accepted on this phone, null = not yet. */
@@ -24,7 +24,12 @@ data class DeviceState(
     val supportCardHiddenAt: Long? = null,
     /** AI recipient ([app.forkbook.core.model.AiRecipient]) → when the user allowed it to receive recipes (epoch ms). */
     val aiConsents: Map<String, Long> = emptyMap(),
+    /** The last backup this phone made or saved, for Backup & data's status line. */
+    val lastBackup: LastBackup? = null,
 )
+
+/** When a backup was made, its file name, where it went (a folder's name, from Phase 7.3) and its size, if known. */
+data class LastBackup(val at: Long, val name: String, val place: String?, val sizeBytes: Long?)
 
 @Singleton
 class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
@@ -42,6 +47,10 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putOrRemove(SUPPORT_HIDDEN_MAJOR, next.supportCardHiddenAtMajor?.toLong())
             putOrRemove(SUPPORT_HIDDEN_AT, next.supportCardHiddenAt)
             putStringSet(AI_CONSENTS, next.aiConsents.map { (recipient, at) -> "$at$SEP$recipient" }.toSet())
+            putOrRemove(LAST_AT, next.lastBackup?.at)
+            putOrRemove(LAST_NAME, next.lastBackup?.name)
+            putOrRemove(LAST_PLACE, next.lastBackup?.place)
+            putOrRemove(LAST_SIZE, next.lastBackup?.sizeBytes)
         }
         _state.value = next
     }
@@ -66,6 +75,9 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             val at = entry.substringBefore(SEP).toLongOrNull() ?: return@mapNotNull null
             entry.substringAfter(SEP) to at
         }.toMap(),
+        lastBackup = long(LAST_AT)?.let { at ->
+            LastBackup(at, prefs.getString(LAST_NAME, null).orEmpty(), prefs.getString(LAST_PLACE, null), long(LAST_SIZE))
+        },
     )
 
     companion object {
@@ -77,6 +89,10 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val SUPPORT_HIDDEN_MAJOR = "supportCardHiddenAtMajor"
         private const val SUPPORT_HIDDEN_AT = "supportCardHiddenAt"
         private const val AI_CONSENTS = "aiConsents"
+        private const val LAST_AT = "lastBackupAt"
+        private const val LAST_NAME = "lastBackupName"
+        private const val LAST_PLACE = "lastBackupPlace"
+        private const val LAST_SIZE = "lastBackupSize"
 
         /** Between the time and the recipient in [AI_CONSENTS] entries; recipients never contain it. */
         private const val SEP = "|"

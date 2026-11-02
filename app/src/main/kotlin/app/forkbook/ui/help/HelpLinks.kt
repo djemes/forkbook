@@ -1,5 +1,6 @@
 package app.forkbook.ui.help
 
+import app.forkbook.core.data.backup.RejectReason
 import app.forkbook.core.data.settings.CheckFailure
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.core.network.ai.AiError
@@ -42,5 +43,10 @@ object HelpLinks {
         CheckFailure.MODEL -> HelpEntry.AI_MODEL
         CheckFailure.NETWORK -> HelpEntry.AI_CONNECTION
         CheckFailure.OTHER, null -> HelpEntry.AI_ODD_ANSWER
+    }
+
+    /** A backup that can't be restored, as in Forkcast. */
+    fun restore(reason: RejectReason): HelpEntry = when (reason) {
+        RejectReason.UNREADABLE, RejectReason.NOT_FORKBOOK, RejectReason.NEWER_VERSION, RejectReason.OLD_VERSION -> HelpEntry.BACKUP_RESTORE_FAILED
     }
 }

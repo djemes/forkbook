@@ -147,7 +147,7 @@
     <string name="settings_off_body">Produtos embalados, quando você busca na escolha de alimentos.</string>
     <string name="settings_youtube_key">Chave da YouTube Data API</string>
     <string name="settings_youtube_key_body">Opcional e gratuita. Permite que as importações leiam a descrição de um vídeo.</string>
-    <string name="settings_key_privacy">As chaves ficam guardadas com criptografia neste celular e só saem dele para o serviço a que pertencem.</string>
+    <string name="settings_key_privacy">As chaves ficam guardadas com criptografia neste celular. Só saem dele para o serviço a que pertencem e dentro dos seus backups, criptografadas com a senha dos backups.</string>
 
     <!-- Licenses: data sources -->
     <string name="licenses_data">Dados de alimentos</string>

@@ -10,8 +10,10 @@ import androidx.room.Upsert
 import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.TierLabel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
 
 /** An entry in Settings › AI services' "Use in this order" list, as in Forkcast. The key is stored encrypted elsewhere. */
+@Serializable
 @Entity(tableName = "ai_profile", indices = [Index("sortOrder")])
 data class AiProfileEntity(
     @PrimaryKey val id: String,
@@ -31,6 +33,7 @@ data class AiProfileEntity(
 )
 
 /** Requests and tokens per profile per day (the Pacific day for Gemini), as in Forkcast. Monthly totals are sums. */
+@Serializable
 @Entity(tableName = "usage_record", indices = [Index("day"), Index(value = ["day", "profileId", "model"], unique = true)])
 data class UsageRecordEntity(
     @PrimaryKey val id: String,

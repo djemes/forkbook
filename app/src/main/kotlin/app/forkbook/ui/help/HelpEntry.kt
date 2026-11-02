@@ -3,7 +3,7 @@ package app.forkbook.ui.help
 import androidx.annotation.StringRes
 import app.forkbook.R
 
-/** Help's groups, in the order the page lists them (HELP-1). Backups and updates join with their phases. */
+/** Help's groups, in the order the page lists them (HELP-1), as Forkcast's. Updates join with their phase. */
 enum class HelpTopic(@StringRes val title: Int) {
     GETTING_STARTED(R.string.help_topic_start),
     RECIPES(R.string.help_topic_recipes),
@@ -11,6 +11,7 @@ enum class HelpTopic(@StringRes val title: Int) {
     NUTRITION(R.string.help_topic_nutrition),
     COOKING(R.string.help_topic_cooking),
     AI(R.string.help_topic_ai),
+    BACKUP(R.string.help_topic_backup),
     PRIVACY(R.string.help_topic_privacy),
     GLOSSARY(R.string.help_topic_glossary),
 }
@@ -67,6 +68,12 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     AI_COST(HelpTopic.AI, R.string.help_q_ai_cost, R.string.help_a_ai_cost),
     AI_IDEAS(HelpTopic.AI, R.string.help_q_ai_ideas, R.string.help_a_ai_ideas),
     AI_ADAPT(HelpTopic.AI, R.string.help_q_ai_adapt, R.string.help_a_ai_adapt),
+
+    BACKUP_HOW(HelpTopic.BACKUP, R.string.help_q_backup_how, R.string.help_a_backup_how),
+    BACKUP_NEW_PHONE(HelpTopic.BACKUP, R.string.help_q_backup_phone, R.string.help_a_backup_phone),
+    BACKUP_RESTORE_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_restore, R.string.help_a_backup_restore),
+    BACKUP_PASSWORD(HelpTopic.BACKUP, R.string.help_q_backup_password, R.string.help_a_backup_password),
+    BACKUP_SAVE_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_save, R.string.help_a_backup_save),
 
     PRIVACY_DATA(HelpTopic.PRIVACY, R.string.help_q_privacy_data, R.string.help_a_privacy_data),
     PRIVACY_KEYS(HelpTopic.PRIVACY, R.string.help_q_privacy_keys, R.string.help_a_privacy_keys),
