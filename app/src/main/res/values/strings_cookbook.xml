@@ -52,7 +52,7 @@
 
     <!-- Help -->
     <string name="help_q_import_cookbook">How do I import recipes from a cookbook?</string>
-    <string name="help_a_import_cookbook">Tap Add in the Library, then PDF, and pick the cookbook\'s PDF, or share the PDF to Forkbook from another app. You can also paste the text of several recipes at once. Forkbook reads the pages on your phone, scanned pages too, and lists the recipes it finds. Untick any you don\'t want and import the rest. Each recipe then waits in Imports for you to review and save. With an AI service set up, recipes the rules can\'t read go to it one at a time. Recipes from a cookbook are marked personal.</string>
+    <string name="help_a_import_cookbook">Tap Add in the Library, then PDF to pick the cookbook\'s PDF or Photo to photograph its pages, or share a PDF or photos to Forkbook from another app. You can also paste the text of several recipes at once. Forkbook reads the pages on your phone, scanned pages and photos too, and lists the recipes it finds. Untick any you don\'t want and import the rest. Each recipe then waits in Imports for you to review and save. With an AI service set up, recipes the rules can\'t read go to it one at a time. Recipes from a cookbook are marked personal.</string>
     <string name="help_q_import_pdf">Why won\'t my PDF import?</string>
     <string name="help_a_import_pdf">A PDF locked with a password can\'t be opened: save a copy without the password and import that. A PDF with blurry or handwritten pages may have no words Forkbook can read. Forkbook reads PDFs of up to 1,000 pages and 200 MB, so for a bigger one, save the part with the recipes as its own PDF.</string>
 </resources>

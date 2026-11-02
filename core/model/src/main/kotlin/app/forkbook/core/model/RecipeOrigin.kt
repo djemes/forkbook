@@ -19,4 +19,8 @@ enum class SourcePlatform {
     PDF,
     TEXT,
     PHOTO,
+    ;
+
+    /** A cookbook's PDF or page photos: such a recipe is personal-only (LIB-7). */
+    val isCookbook: Boolean get() = this == PDF || this == PHOTO
 }

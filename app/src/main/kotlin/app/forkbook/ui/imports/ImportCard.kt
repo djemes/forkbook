@@ -355,7 +355,7 @@ private fun Fixes(job: ImportJob, problem: ImportProblem, actions: ImportActions
             if (job.kind == ImportKind.URL) Wide(R.string.imports_open_page, onClick = onOpen)
         }
         // Nothing to try again: the Help entry says what to do with the file.
-        ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE -> Unit
+        ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE, ImportProblem.PHOTOS_UNREADABLE -> Unit
         ImportProblem.AI_NEEDS_PERMISSION -> {
             Wide(R.string.imports_allow, primary = true) { actions.onAllow(job.id) }
             if (job.canReviewWithoutAi) {
@@ -390,11 +390,12 @@ private fun Details(job: ImportJob) {
     val small = MaterialTheme.typography.bodySmall
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         val source = when (job.kind) {
-            ImportKind.URL -> R.string.details_link
-            ImportKind.PDF -> R.string.details_file
-            ImportKind.TEXT -> R.string.details_text
+            ImportKind.URL -> res.getString(R.string.details_link, job.input)
+            ImportKind.PDF -> res.getString(R.string.details_file, job.input)
+            ImportKind.TEXT -> res.getString(R.string.details_text, job.input)
+            ImportKind.IMAGE -> (job.pageCount ?: 0).let { res.getQuantityString(R.plurals.details_photos, it, it) }
         }
-        Text(res.getString(source, job.input), style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
+        Text(source, style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         if (job.attempts.isNotEmpty()) {
             Text(stringResource(R.string.details_requests), style = MaterialTheme.typography.labelLarge)
             job.attempts.asReversed().forEach { a ->

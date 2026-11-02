@@ -48,6 +48,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         ImportKind.TEXT -> fromText(job.input)
         // A PDF is read by [ImportRunner.readBooks]; one here has lost its pages.
         ImportKind.PDF -> ImportOutcome.Failed(ImportProblem.PDF_UNREADABLE)
+        ImportKind.IMAGE -> ImportOutcome.Failed(ImportProblem.PHOTOS_UNREADABLE)
         ImportKind.URL -> when (SourceClassifier.classify(job.input)) {
             null -> ImportOutcome.Failed(ImportProblem.NOT_A_PAGE)
             SourcePlatform.TIKTOK -> tiktok(job.input)

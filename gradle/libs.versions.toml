@@ -31,6 +31,7 @@ javaxInject = "1"
 tink = "1.24.0"
 # Argon2id for backup passwords, as in Forkcast; 1.86 of 2026-09-11 is the newest
 bouncycastle = "1.86"
+# Cookbook page photos (Phase 5.4), as Forkcast. Checked 2026-11-02: newest stable, of 2026-08-26 (1.7.0 is a release candidate).
 camerax = "1.6.2"
 mlkitText = "16.0.1"
 work = "2.12.0"

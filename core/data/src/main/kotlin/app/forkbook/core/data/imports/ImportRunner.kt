@@ -89,8 +89,7 @@ class ImportRunner @Inject constructor(
     private suspend fun readBook(row: ImportJobEntity) {
         val reading = row.copy(status = ImportStatus.FETCHING, nextTryAt = null, problem = null)
         dao.upsert(reading)
-        val file = books.pdf(row.id)
-        val read = if (file.exists()) reader.read(file, row.pagesRead, Cookbooks.PAGES_PER_RUN) else BookRead.Unreadable
+        val read = if (row.kind == ImportKind.IMAGE) readPhotos(row) else readPdf(row)
         if (discarded(row.id)) return
         when (read) {
             is BookRead.Pages -> {
@@ -99,14 +98,29 @@ class ImportRunner @Inject constructor(
                 if (done.pagesRead < read.pageCount && read.texts.isNotEmpty()) dao.upsert(done.copy(status = ImportStatus.QUEUED)) else bookRead(done)
             }
             BookRead.Locked -> bookFailed(reading, ImportProblem.PDF_LOCKED)
-            BookRead.Unreadable -> bookFailed(reading, ImportProblem.PDF_UNREADABLE)
+            BookRead.Unreadable -> bookFailed(reading, unreadable(row))
             BookRead.TooLarge -> bookFailed(reading, ImportProblem.PDF_TOO_LARGE)
         }
     }
 
+    private suspend fun readPdf(row: ImportJobEntity): BookRead {
+        val file = books.pdf(row.id)
+        return if (file.exists()) reader.read(file, row.pagesRead, Cookbooks.PAGES_PER_RUN) else BookRead.Unreadable
+    }
+
+    /** Page photos, a few at a time like a PDF's pages, each read by text recognition. */
+    private suspend fun readPhotos(row: ImportJobEntity): BookRead {
+        val photos = books.photos(row.id)
+        if (photos.isEmpty()) return BookRead.Unreadable
+        return BookRead.Pages(photos.size, photos.drop(row.pagesRead).take(Cookbooks.PAGES_PER_RUN).map { reader.readPhoto(it) })
+    }
+
+    private fun unreadable(row: ImportJobEntity) = if (row.kind == ImportKind.IMAGE) ImportProblem.PHOTOS_UNREADABLE else ImportProblem.PDF_UNREADABLE
+
     /**
      * Every page read: the PDF goes (its text is what's needed), and the recipes are found by rules. Two or more make
-     * the checklist; one, or none in a short text, is read as one recipe, by the rules or an AI as any paste is.
+     * the checklist; one, or none in a short text, is read as one recipe, by the rules or an AI as any paste is. Page
+     * photos stay, for the review, until the recipes from them are saved or discarded.
      */
     private suspend fun bookRead(row: ImportJobEntity) {
         val pages = books.pages(row.id)
@@ -121,11 +135,12 @@ class ImportRunner @Inject constructor(
                 dao.upsert(ready)
                 notifications.candidates(ready.toModel())
             }
-            all.count(Char::isLetter) < MIN_BOOK_LETTERS -> bookFailed(row, ImportProblem.PDF_UNREADABLE)
+            all.count(Char::isLetter) < MIN_BOOK_LETTERS -> bookFailed(row, unreadable(row))
             else -> {
                 val one = found.singleOrNull()
                 val text = one?.text ?: all
-                when (val outcome = Cookbooks.read(text, Cookbooks.base(row.bookTitle, one, SourcePlatform.PDF, text))) {
+                val platform = if (row.kind == ImportKind.IMAGE) SourcePlatform.PHOTO else SourcePlatform.PDF
+                when (val outcome = Cookbooks.read(text, Cookbooks.base(row.bookTitle, one, platform, text))) {
                     // The AI reads it on the next run that has a connection.
                     is ImportOutcome.NeedsAi -> dao.upsert(
                         row.copy(status = ImportStatus.QUEUED, aiStep = outcome.step, aiInput = outcome.text, draftJson = encode(outcome.base), tries = 0),
@@ -400,9 +415,9 @@ class ImportRunner @Inject constructor(
     }
 }
 
-/** A PDF whose pages are still being read, by [ImportRunner.readBooks]. */
+/** A PDF or page photos still being read, by [ImportRunner.readBooks]. */
 internal val ImportJobEntity.readingBook: Boolean
-    get() = kind == ImportKind.PDF && candidatesJson == null && draftJson == null && aiStep == null
+    get() = kind.isBook && candidatesJson == null && draftJson == null && aiStep == null
 
 /** The run's passing state gone: no step on screen, no service being asked, no one-off choices left. */
 internal fun ImportJobEntity.cleared() = copy(

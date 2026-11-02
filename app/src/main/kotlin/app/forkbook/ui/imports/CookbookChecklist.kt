@@ -49,6 +49,7 @@ import androidx.lifecycle.viewModelScope
 import app.forkbook.R
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.model.CookbookCandidate
+import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
@@ -72,6 +73,8 @@ data class ChecklistState(
     val candidates: List<CookbookCandidate> = emptyList(),
     val picked: Set<Int> = emptySet(),
     val importing: Boolean = false,
+    /** Found in page photos: their numbers are the photos', not the book's pages. */
+    val photos: Boolean = false,
 ) {
     /** Recipes not imported yet: the ones the ticks are about. */
     val open: List<Int> get() = candidates.indices.filter { candidates[it].childId == null }
@@ -93,7 +96,13 @@ class CookbookChecklistViewModel @AssistedInject constructor(
             } else {
                 // Ticked by default, except what might not be a recipe.
                 val picked = job.candidates.indices.filter { job.candidates[it].sure && job.candidates[it].childId == null }.toSet()
-                ChecklistState(loaded = true, bookTitle = job.bookTitle.orEmpty(), candidates = job.candidates, picked = picked)
+                ChecklistState(
+                    loaded = true,
+                    bookTitle = job.bookTitle.orEmpty(),
+                    candidates = job.candidates,
+                    picked = picked,
+                    photos = job.kind == ImportKind.IMAGE,
+                )
             }
         }
     }
@@ -197,7 +206,7 @@ fun CookbookChecklistScreen(state: ChecklistState, onBack: () -> Unit, actions: 
                     }
                 }
                 itemsIndexed(state.candidates, key = { i, _ -> "c$i" }) { i, candidate ->
-                    CandidateRow(candidate, checked = i in state.picked || candidate.childId != null, onToggle = { actions.onToggle(i) })
+                    CandidateRow(candidate, state.photos, checked = i in state.picked || candidate.childId != null, onToggle = { actions.onToggle(i) })
                 }
             }
         }
@@ -205,7 +214,7 @@ fun CookbookChecklistScreen(state: ChecklistState, onBack: () -> Unit, actions: 
 }
 
 @Composable
-private fun CandidateRow(candidate: CookbookCandidate, checked: Boolean, onToggle: () -> Unit) {
+private fun CandidateRow(candidate: CookbookCandidate, photos: Boolean, checked: Boolean, onToggle: () -> Unit) {
     val imported = candidate.childId != null
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
@@ -220,7 +229,16 @@ private fun CandidateRow(candidate: CookbookCandidate, checked: Boolean, onToggl
         Column(Modifier.weight(1f)) {
             Text(candidate.title, style = MaterialTheme.typography.bodyLarge, color = if (imported) muted else MaterialTheme.colorScheme.onSurface)
             val lines = listOfNotNull(
-                candidate.pages?.let { stringResource(if (it.contains('–')) R.string.book_pages else R.string.book_page, it) },
+                candidate.pages?.let { pages ->
+                    val many = pages.contains('–')
+                    stringResource(
+                        when {
+                            photos -> if (many) R.string.book_photos else R.string.book_photo
+                            else -> if (many) R.string.book_pages else R.string.book_page
+                        },
+                        pages,
+                    )
+                },
                 stringResource(R.string.book_imported).takeIf { imported },
                 stringResource(R.string.book_unsure).takeIf { !candidate.sure && !imported },
             )

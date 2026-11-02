@@ -213,6 +213,11 @@ dependencies {
     implementation(libs.hilt.lifecycle.viewmodel.compose)
 
     implementation(libs.coil.compose)
+    // Cookbook page photos (IMP-8): a live camera view, as Forkcast's photo screen.
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.compose)
     implementation(libs.reorderable)
     implementation(libs.aboutlibraries.compose.m3)
 

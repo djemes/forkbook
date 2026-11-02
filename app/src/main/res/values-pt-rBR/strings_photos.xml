@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fotos de páginas de livros de receitas: o bloco Foto, a câmera, o cartão em Importações, a revisão (Fase 5.4). -->
+<resources>
+    <string name="add_photo">Foto</string>
+
+    <string name="photo_framing_hint">Enquadre a página inteira, plana e com boa luz.</string>
+    <string name="photo_shutter">Tirar foto</string>
+    <string name="photo_gallery">Escolher da galeria</string>
+    <string name="photo_remove">Remover a foto %1$d</string>
+    <string name="photo_count">%1$s de %2$s fotos</string>
+    <string name="photo_next">Próximo</string>
+    <string name="photo_camera_needed">O Forkbook precisa da câmera para fotografar páginas de livros de receitas. Você também pode escolher fotos da galeria.</string>
+    <string name="photo_allow_camera">Permitir câmera</string>
+    <string name="photo_unreadable">Uma das fotos não pôde ser lida. Talvez não seja uma imagem, ou é grande demais. Remova-a e escolha outra.</string>
+
+    <string name="photos_title">Fotos do livro de receitas</string>
+    <string name="photos_intro">O Forkbook lê as páginas no seu celular e lista as receitas que encontrar.</string>
+    <string name="photos_book_supporting">Opcional. Fica salvo como a fonte de cada receita.</string>
+    <string name="photos_your_books">Livros na sua Biblioteca</string>
+    <string name="photos_read">Ler as páginas</string>
+
+    <string name="imports_reading_photos">Lendo as fotos</string>
+    <string name="imports_reading_photos_pages">Foto %1$s de %2$s. Você pode sair do app.</string>
+    <string name="imports_photos_unreadable">Não foi possível ler estas fotos</string>
+    <string name="imports_photos_unreadable_body">O Forkbook não conseguiu abri-las ou não encontrou palavras nelas.</string>
+    <string name="imports_photos_no_recipe">Nenhuma receita encontrada nestas fotos</string>
+    <string name="imports_photos_no_recipe_body">O texto delas não parece de receitas. Você pode colar o texto de uma receita.</string>
+    <plurals name="details_photos">
+        <item quantity="one">%1$d foto de página</item>
+        <item quantity="many">%1$d fotos de páginas</item>
+        <item quantity="other">%1$d fotos de páginas</item>
+    </plurals>
+    <string name="book_photo">Foto %1$s</string>
+    <string name="book_photos">Fotos %1$s</string>
+
+    <string name="review_photo">Foto da página %1$d</string>
+    <string name="review_photo_open">Abrir foto</string>
+    <string name="review_photo_close">Fechar foto</string>
+    <string name="review_from_photos">De fotos de um livro de receitas</string>
+    <string name="review_photos_check">Confira as quantidades nas fotos: o reconhecimento de texto pode lê-las errado.</string>
+
+    <string name="help_q_import_photos">Por que minhas fotos não são importadas?</string>
+    <string name="help_a_import_photos">O Forkbook lê as palavras de uma foto no seu celular. Fotografe cada página plana, bem de cima, com boa luz, com a página inteira na imagem e sem a sombra do celular sobre ela. Páginas borradas, escuras ou escritas à mão podem não ter palavras que ele consiga ler. Você pode adicionar até 10 fotos de cada vez. Se uma foto não puder ser lida, remova e escolha outra: talvez não seja uma imagem, ou seja grande demais. As fotos ficam no seu celular até as receitas delas serem salvas ou descartadas.</string>
+    <string name="help_q_camera">A câmera não abre</string>
+    <string name="help_a_camera">O Forkbook pede a câmera só quando você fotografa páginas de livros de receitas. Se você recusou, toque em Permitir câmera. Se o Android não perguntar mais, o mesmo botão abre a página do Forkbook nas configurações do Android, onde você pode permitir a câmera em Permissões. Você também pode escolher fotos da galeria.</string>
+</resources>
