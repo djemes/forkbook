@@ -68,6 +68,35 @@ class NutritionPipelineTest {
         assertThat(result[NutrientKey.ENERGY_KCAL].status).isEqualTo(NutritionStatus.PARTIAL)
     }
 
+    /** NUT-3: an import's AI hint is tried only after the database, and its amount is marked as an estimate. */
+    @Test fun anAiHintMatchesWhatTheDatabaseCouldnt() = runBlocking {
+        val line = Ingredient("r-0", "2 scoops mystery powder", aiName = "wheat flour, white, all-purpose", aiGrams = 60.0)
+        val saved = repo.save(Recipe(id = "r", title = "r", servings = 1.0, ingredients = listOf(line)))
+        val stored = saved.ingredients.single()
+        assertThat(stored.foodId).isEqualTo("${FoodSource.USDA_BUNDLED}:168894")
+        assertThat(stored.grams).isEqualTo(60.0)
+        assertThat(stored.gramsSource).isEqualTo(GramsSource.AI_ESTIMATE)
+        assertThat(stored.matchStatus).isEqualTo(MatchStatus.ESTIMATED_AMOUNT)
+        // The hint isn't stored, but the food and the estimate stay while the line's text does.
+        val again = repo.save(repo.get("r")!!).ingredients.single()
+        assertThat(again.grams).isEqualTo(60.0)
+        assertThat(again.foodId).isEqualTo(stored.foodId)
+    }
+
+    @Test fun theDatabaseWinsOverAnAiHint() = runBlocking {
+        val line = Ingredient("r-0", "2 cups whole milk", aiName = "cheese, cheddar", aiGrams = 999.0)
+        val stored = repo.save(Recipe(id = "r", title = "r", servings = 1.0, ingredients = listOf(line))).ingredients.single()
+        assertThat(stored.gramsSource).isEqualTo(GramsSource.USDA_PORTION)
+        assertThat(t.foods.food(stored.foodId!!)!!.name).contains("Milk")
+    }
+
+    @Test fun onlyLinesTheDatabaseCantPlaceNeedAHint() = runBlocking {
+        assertThat(t.nutrition.needsHint("1 cup xyzzy powder")).isTrue()
+        assertThat(t.nutrition.needsHint("2 scoops all-purpose flour")).isTrue()
+        assertThat(t.nutrition.needsHint("2 cups whole milk")).isFalse()
+        assertThat(t.nutrition.needsHint("salt, to taste")).isFalse()
+    }
+
     @Test fun choosingAFoodIsRememberedAndKept() = runBlocking {
         val saved = repo.save(recipe("r", 1.0, "1 cup onion, chopped"))
         val sweet = t.foods.searchLocal("sweet onion").first { it.name.startsWith("Onions, sweet") }

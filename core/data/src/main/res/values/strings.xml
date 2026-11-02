@@ -12,4 +12,5 @@
     <string name="channel_imports">Imports</string>
     <string name="import_ready">Ready to review</string>
     <string name="import_needs_hand">An import needs a hand</string>
+    <string name="import_key_problem">An AI key was rejected. Check it in Settings › AI services.</string>
 </resources>

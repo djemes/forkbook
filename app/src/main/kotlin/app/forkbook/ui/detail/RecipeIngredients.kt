@@ -144,7 +144,12 @@ private fun MatchLine(line: LineNutrition) {
 private fun weightText(line: LineNutrition): String {
     val locale = LocalConfiguration.current.locales[0]
     val grams = stringResource(R.string.unit_g, NutrientText.number(line.grams ?: 0.0, NutrientUnit.G, locale))
-    return if (line.gramsSource == GramsSource.USER) stringResource(R.string.ingredient_weight_yours, grams) else grams
+    return when (line.gramsSource) {
+        GramsSource.USER -> stringResource(R.string.ingredient_weight_yours, grams)
+        // An AI's guess at the amount, until the user types the weight (NUT-4, CLAUDE.md rule 2).
+        GramsSource.AI_ESTIMATE -> stringResource(R.string.ingredient_weight_estimate, grams)
+        else -> grams
+    }
 }
 
 private val MIN_TOUCH_HEIGHT = 48.dp

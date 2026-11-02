@@ -55,16 +55,15 @@ class AiRunner @Inject constructor(
     private val settings: SettingsRepository,
     private val consent: ConsentRepository,
     private val clock: Clock,
-) {
-    /** [only] is "Try with another service"; [ignoreCooldown] is "Retry now". */
-    @Suppress("LongParameterList") // AiChain.run's options, passed through.
-    suspend fun <I, O> run(
+) : AiTasks {
+    override suspend fun <I, O> run(
         task: AiTask<I, O>,
         input: I,
-        only: String? = null,
-        ignoreCooldown: Boolean = false,
-        onAttempt: suspend (AiProfile) -> Unit = {},
-        onResult: suspend (AiChain.Attempt) -> Unit = {},
+        only: String?,
+        ignoreCooldown: Boolean,
+        onAttempt: suspend (AiProfile) -> Unit,
+        onResult: suspend (AiChain.Attempt) -> Unit,
+        onSent: (() -> Unit)?,
     ): AiRun<O> {
         if (!settings.settings.first().ai.enabled) return AiRun.Off
         val profiles = ai.profilesNow()
@@ -79,7 +78,7 @@ class AiRunner @Inject constructor(
             profiles = allowed,
             now = Instant.ofEpochMilli(clock.now()),
             providerFor = ai::providerFor,
-            requestFor = { p -> task.request(input, p.model) },
+            requestFor = { p -> task.request(input, p.model, onSent) },
             only = only,
             ignoreCooldown = ignoreCooldown,
             onAttempt = onAttempt,
@@ -96,6 +95,12 @@ class AiRunner @Inject constructor(
             is AiChain.Outcome.Failure -> AiRun.Failed(outcome)
         }
     }
+
+    /**
+     * Whether a task could run: AI help is on and a service is set up. A service still waiting for permission counts,
+     * since the run then asks for it.
+     */
+    override suspend fun available(): Boolean = settings.settings.first().ai.enabled && ai.profilesNow().any { it.enabled }
 
     private suspend fun <O> cached(task: AiTask<*, O>, key: String): AiRun<O>? {
         val hit = dao.cached(key) ?: return null

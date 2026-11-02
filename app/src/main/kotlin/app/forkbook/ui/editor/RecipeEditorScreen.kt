@@ -40,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +60,9 @@ import app.forkbook.R
 import app.forkbook.core.domain.EditorRow
 import app.forkbook.ui.common.DiscardChangesDialog
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.imports.ImportActions
+import app.forkbook.ui.imports.ImportAiState
+import app.forkbook.ui.imports.ImportCard
 import app.forkbook.ui.nutrition.NutritionPerServingCard
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
@@ -80,6 +84,10 @@ data class EditorActions(
     val onDiscardImport: () -> Unit = {},
     val onOpenDuplicate: (String) -> Unit = {},
     val onImportAnyway: () -> Unit = {},
+    /** "Correct it", with the user's words. */
+    val onCorrect: (String) -> Unit = {},
+    /** The status card's actions while a correction runs. */
+    val correction: ImportActions = ImportActions(),
 )
 
 /**
@@ -95,6 +103,7 @@ fun RecipeEditorScreen(
     askDiscard: Boolean = false,
     onDismissDiscard: () -> Unit = {},
     onConfirmDiscard: () -> Unit = {},
+    ai: ImportAiState = ImportAiState(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val form = state.form
@@ -166,10 +175,16 @@ fun RecipeEditorScreen(
                 state.review?.let { review ->
                     item(key = "review") { ReviewNotes(review, actions.onOpenDuplicate, actions.onImportAnyway) }
                 }
+                // While "Correct it" runs, its status takes the form's place, as on Forkcast's review.
+                state.correcting?.let { job ->
+                    item(key = "correcting") { ImportCard(job, actions.correction, ai, discardable = false) }
+                    return@LazyColumn
+                }
+                val aiRows = state.review?.aiRows.orEmpty()
                 item(key = "basics") { Basics(form, errors, state.importingCover, actions) }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
-                rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches)
+                rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches, aiRows = aiRows)
                 item(key = "ingredients-add") {
                     AddButtons(
                         R.string.editor_add_ingredient,
@@ -194,7 +209,7 @@ fun RecipeEditorScreen(
                 }
 
                 item(key = "steps-title") { SectionTitle(stringResource(R.string.recipe_steps)) }
-                rows(form.steps, reorder, isStep = true, actions = actions)
+                rows(form.steps, reorder, isStep = true, actions = actions, aiRows = aiRows)
                 item(key = "steps-add") {
                     AddButtons(
                         R.string.editor_add_step,
@@ -214,6 +229,7 @@ fun RecipeEditorScreen(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                     )
                 }
+                if (state.review?.draft?.aiService != null) item(key = "correct") { CorrectField(actions.onCorrect) }
             }
         }
     }
@@ -404,21 +420,63 @@ private fun <T> LazyListScope.rows(
     isStep: Boolean,
     actions: EditorActions,
     matches: Map<String, LineMatch?> = emptyMap(),
+    aiRows: Map<String, String> = emptyMap(),
 ) {
     var number = 0
     val numbers = rows.map { if (it is EditorRow.Item) ++number else 0 }
     items(rows.size, key = { rows[it].key }) { index ->
         val row = rows[index]
         ReorderableItem(reorder, key = row.key) {
-            val ingredient = ((row as? EditorRow.Item)?.value as? IngredientDraft)?.id
-            val note: (@Composable () -> Unit)? = if (ingredient != null && matches.containsKey(ingredient)) {
-                { MatchNote(matches[ingredient]) }
+            val value = (row as? EditorRow.Item)?.value
+            val ingredient = (value as? IngredientDraft)?.id
+            val (id, text) = when (value) {
+                is IngredientDraft -> value.id to value.text
+                is StepDraft -> value.id to value.text
+                else -> null to null
+            }
+            // An AI's line is marked while it reads as the AI wrote it (IMP-9).
+            val byAi = id != null && aiRows[id] == text
+            val matched = ingredient != null && matches.containsKey(ingredient)
+            val note: (@Composable () -> Unit)? = if (byAi || matched) {
+                {
+                    Column {
+                        if (byAi) Text(stringResource(R.string.review_line_ai))
+                        if (matched) MatchNote(matches[ingredient])
+                    }
+                }
             } else {
                 null
             }
             EditorRowField(row, numbers[index], isStep, actions, Modifier.draggableHandle(), note)
         }
     }
+}
+
+/**
+ * "Correct it" (Forkcast's field): what's wrong, in the user's words, sent with the form as it is. Send sits inside the
+ * field, so it stays above the keyboard with the text.
+ */
+@Composable
+private fun CorrectField(onSend: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf("") }
+    OutlinedTextField(
+        value = text,
+        onValueChange = { text = it },
+        label = { Text(stringResource(R.string.review_correct)) },
+        placeholder = { Text(stringResource(R.string.review_correct_hint)) },
+        minLines = 2,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+        trailingIcon = {
+            TextButton(
+                enabled = text.isNotBlank(),
+                onClick = {
+                    onSend(text)
+                    text = ""
+                },
+            ) { Text(stringResource(R.string.review_send)) }
+        },
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+    )
 }
 
 /** While reviewing an import: the food a line matched, or that it needs one (IMP-9). */
@@ -428,7 +486,12 @@ private fun MatchNote(match: LineMatch?) {
     if (match == null) {
         Text(stringResource(R.string.ingredient_needs_food))
     } else {
-        val weight = match.grams?.let { stringResource(R.string.unit_g, Formats.number(Math.round(it).toDouble(), locale)) } ?: stringResource(R.string.ingredient_needs_amount)
+        val grams = match.grams?.let { stringResource(R.string.unit_g, Formats.number(Math.round(it).toDouble(), locale)) }
+        val weight = when {
+            grams == null -> stringResource(R.string.ingredient_needs_amount)
+            match.estimated -> stringResource(R.string.ingredient_weight_estimate, grams)
+            else -> grams
+        }
         Text(stringResource(R.string.ingredient_match, match.food, weight))
     }
 }

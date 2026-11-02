@@ -75,11 +75,12 @@ class ImportQueueTest {
     }
     private val notifications = ImportNotifications(t.context, notifier, t.settings)
     private val manager = shadowOf(t.context.getSystemService(NotificationManager::class.java))
-    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications) { t.now }
+    private val ai = FakeAi()
+    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications, ai) { t.now }
     private val discards = ImportDiscards(t.db, { scheduled += it }, t.covers, notifications)
-    private val intake = ImportIntake(t.db, { scheduled += it }, { online }) { t.now }
+    private val intake = ImportIntake(t.db, { scheduled += it }, { online }, ai) { t.now }
     private val pipeline = ImportPipeline(pages, SocialClient(http) { null })
-    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications) { t.now }
+    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications, ai, { false }) { t.now }
 
     @Before fun setUp() {
         shadowOf(t.context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

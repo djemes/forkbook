@@ -1,19 +1,21 @@
 package app.forkbook.core.data.imports
 
 import app.forkbook.core.data.Clock
+import app.forkbook.core.data.ai.AiTasks
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.importer.Duplicates
-import app.forkbook.core.importer.ImportPolicy
 import app.forkbook.core.importer.TextLinks
+import app.forkbook.core.model.AiStep
+import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
-import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.RecipeDraft
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
@@ -34,11 +36,13 @@ fun interface OnlineCheck {
  * phone is offline. [ImportRunner] does the work; this is what the screens and the share target use.
  */
 @Singleton
+@Suppress("TooManyFunctions") // One function per thing the Imports card and the review can do, as Forkcast's estimate repository.
 class ImportRepository @Inject constructor(
     db: ForkbookDatabase,
     private val scheduler: ImportScheduler,
     private val online: OnlineCheck,
     private val notifications: ImportNotifications,
+    private val ai: AiTasks,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -46,20 +50,45 @@ class ImportRepository @Inject constructor(
     /** What's in the queue, newest first. */
     val jobs: Flow<List<ImportJob>> = dao.observeActive().map { rows -> rows.map { it.toModel() } }
 
+    /** One entry as it changes, for the review while "Correct it" runs. */
+    fun observe(id: String): Flow<ImportJob?> = dao.observe(id).map { it?.toModel() }
+
     suspend fun job(id: String): ImportJob? = dao.job(id)?.toModel()
 
-    /** The caption or recipe text a user pasted for a post or a page that needed it (IMP-5). */
+    /**
+     * The caption or recipe text a user pasted for a post or a page that needed it (IMP-5). What the rules can read goes
+     * to review now; otherwise an AI reads it, when one is set up, and without one the words go to review as they are.
+     */
     suspend fun provideText(id: String, text: String) {
         val job = dao.job(id) ?: return
         val known = job.toModel().draft ?: RecipeDraft(sourceUrl = job.input.takeIf { job.kind == ImportKind.URL })
         val draft = ImportPipeline.withText(text, known)
-        dao.upsert(job.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(draft), problem = null))
+        if (ImportPipeline.rulesRead(text) || !ai.available()) {
+            dao.upsert(job.cleared().copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(draft), problem = null, aiStep = null))
+        } else {
+            ask(job.copy(draftJson = encode(draft)), AiStep.PARSE_TEXT, text)
+        }
     }
 
-    /** "Use what's there": the post's words go to review as they are (IMP-7, the fallback). */
+    /**
+     * "Use what's there" (IMP-7): with AI, a recipe built from the post's words, with what it adds marked; without, the
+     * words go to review as they are.
+     */
     suspend fun useWhatsThere(id: String) {
         val job = dao.job(id) ?: return
-        dao.upsert(job.copy(status = ImportStatus.READY_FOR_REVIEW, problem = null))
+        val words = job.toModel().draft?.notes
+        if (words.isNullOrBlank() || !ai.available()) {
+            dao.upsert(job.cleared().copy(status = ImportStatus.READY_FOR_REVIEW, problem = null, aiStep = null))
+        } else {
+            ask(job, AiStep.FILL, words)
+        }
+    }
+
+    /** "Correct it" (Forkcast's follow-up): the draft as it is on the form, read again with the user's words. */
+    suspend fun correct(id: String, draft: RecipeDraft, correction: String) {
+        val job = dao.job(id) ?: return
+        if (correction.isBlank()) return
+        ask(job.copy(draftJson = encode(draft), correction = correction.trim()), AiStep.CORRECT, job.aiInput.orEmpty())
     }
 
     /** "Find the full recipe" opened: the next link shared in the next half hour belongs to this post (IMP-7). */
@@ -68,11 +97,29 @@ class ImportRepository @Inject constructor(
         dao.upsert(job.copy(findingSince = clock.now()))
     }
 
-    suspend fun retry(id: String) {
+    /** "Retry now": a fresh run, the services' pauses ignored once. An AI step is asked again with the same words. */
+    suspend fun retry(id: String) = restart(id) { it.copy(ignoreCooldown = true, onlyServiceId = null) }
+
+    /** "Try with another service": a fresh run on that one alone, even if it's paused. */
+    suspend fun retryWith(id: String, serviceId: String) = restart(id) { it.copy(onlyServiceId = serviceId, ignoreCooldown = true) }
+
+    /** "Edit and retry": the words sent change, as Forkcast's "Edit description and retry". */
+    suspend fun editAndRetry(id: String, text: String) {
+        if (text.isBlank()) return
+        restart(id) { row ->
+            val draft = row.toModel().draft
+            row.copy(aiInput = text.trim(), ignoreCooldown = true, onlyServiceId = null, draftJson = draft?.copy(userText = text.trim())?.let(::encode) ?: row.draftJson)
+        }
+    }
+
+    /**
+     * "Review without AI", Forkcast's "Log manually instead": what the import found goes to review now, and the AI step
+     * goes. Only for words that can go to review as they are (a caption, a paste, a correction).
+     */
+    suspend fun reviewWithoutAi(id: String) {
         val job = dao.job(id) ?: return
-        val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
-        dao.upsert(job.copy(status = status, problem = null, tries = 0, nextTryAt = null))
-        scheduler.schedule(0L)
+        dao.upsert(job.cleared().copy(status = ImportStatus.READY_FOR_REVIEW, problem = null, aiStep = null, correction = null, nextTryAt = null))
+        notifications.clear(id)
     }
 
     /** Edits kept for later ("Save as draft", IMP-9): the entry stays in Imports. */
@@ -89,7 +136,7 @@ class ImportRepository @Inject constructor(
 
     /**
      * Whenever the app comes to the front, and after a restart or an app update: anything left unfinished gets its work
-     * back, and a retry Doze held back runs now.
+     * back, and a retry Doze held back runs now. One past the 25-hour cap is stopped when the worker reaches it.
      */
     suspend fun recover() {
         val now = clock.now()
@@ -99,6 +146,27 @@ class ImportRepository @Inject constructor(
         scheduler.schedule((next - now).coerceAtLeast(0L))
     }
 
+    /** Queues [step] for [job] with [text] to send. */
+    private suspend fun ask(job: ImportJobEntity, step: AiStep, text: String) {
+        val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
+        dao.upsert(
+            job.cleared().copy(
+                status = status, problem = null, aiStep = step, aiInput = text, tries = 0, nextTryAt = null, runStartedAt = clock.now(),
+            ),
+        )
+        notifications.clear(job.id)
+        scheduler.schedule(0L)
+    }
+
+    private suspend fun restart(id: String, change: (ImportJobEntity) -> ImportJobEntity) {
+        val job = dao.job(id) ?: return
+        // A run in progress would be cut off mid-request, already counted by the service: let it finish.
+        if (job.status == ImportStatus.FETCHING) return
+        val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
+        dao.upsert(change(job.cleared()).copy(status = status, problem = null, tries = 0, nextTryAt = null, runStartedAt = clock.now()))
+        notifications.clear(id)
+        scheduler.schedule(0L)
+    }
 }
 
 /** Discard with Undo (Forkcast's rule for anything destructive): two steps, like a recipe's delete, restore and forget. */
@@ -122,22 +190,24 @@ class ImportDiscards @Inject constructor(
     /** Undo for [discard]: as it was, and back to work if it was waiting. */
     suspend fun restore(job: ImportJob) {
         val row = dao.job(job.id) ?: return
-        dao.upsert(row.copy(status = job.status, nextTryAt = job.nextTryAt))
-        if (job.status in WAITING) scheduler.schedule(0L)
+        // A run the discard cut short starts again rather than showing a step nothing is doing.
+        val status = if (job.status == ImportStatus.FETCHING) ImportStatus.QUEUED else job.status
+        dao.upsert(row.copy(status = status, nextTryAt = job.nextTryAt, phase = null, activeService = null))
+        if (status in WAITING) scheduler.schedule(0L)
     }
 
     /** The Undo went away: nothing of the discarded entry stays. */
     suspend fun forget(id: String) {
         val job = dao.job(id)?.takeIf { it.status == ImportStatus.DISCARDED } ?: return
         job.toModel().draft?.coverPath?.let { covers.delete(it) }
-        dao.upsert(job.copy(draftJson = null))
+        dao.upsert(job.copy(draftJson = null, aiInput = null))
     }
 
     /** At the start of a process, when no Undo can still be on offer: what one left behind when the app closed. */
     suspend fun forgetDiscarded() = dao.discardedWithDrafts().forEach { forget(it) }
 
     private companion object {
-        val WAITING = setOf(ImportStatus.QUEUED, ImportStatus.WAITING_NETWORK, ImportStatus.FETCHING)
+        val WAITING = setOf(ImportStatus.QUEUED, ImportStatus.WAITING_NETWORK, ImportStatus.FETCHING, ImportStatus.WAITING_AI_QUOTA)
     }
 }
 
@@ -147,6 +217,7 @@ class ImportIntake @Inject constructor(
     db: ForkbookDatabase,
     private val scheduler: ImportScheduler,
     private val online: OnlineCheck,
+    private val ai: AiTasks,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -170,16 +241,28 @@ class ImportIntake @Inject constructor(
             input = url,
             status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK,
             linkedJobId = post?.id,
+            runStartedAt = now,
         )
         dao.upsert(job)
         scheduler.schedule(0L)
         return job.id
     }
 
+    /**
+     * Pasted text needs no network for the rules, so it's read at once. When they find no recipe and an AI is set up,
+     * it reads the text in the background; otherwise the words go to review as they are.
+     */
     private suspend fun addText(text: String): String {
-        val job = ImportJobEntity(id = UUID.randomUUID().toString(), createdAt = clock.now(), kind = ImportKind.TEXT, input = text, status = ImportStatus.QUEUED)
+        val now = clock.now()
+        val job = ImportJobEntity(id = UUID.randomUUID().toString(), createdAt = now, kind = ImportKind.TEXT, input = text, status = ImportStatus.QUEUED, runStartedAt = now)
         val outcome = ImportPipeline.fromText(text) as ImportOutcome.Ready
-        dao.upsert(job.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(outcome.draft)))
+        if (ImportPipeline.rulesRead(text) || !ai.available()) {
+            dao.upsert(job.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(outcome.draft)))
+        } else {
+            val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
+            dao.upsert(job.copy(status = status, draftJson = encode(outcome.draft.copy(userText = text)), aiStep = AiStep.PARSE_TEXT, aiInput = text))
+            scheduler.schedule(0L)
+        }
         return job.id
     }
 
@@ -189,94 +272,19 @@ class ImportIntake @Inject constructor(
     }
 }
 
-/**
- * The background side of the queue, from the worker: takes what's due, one at a time, and says when to run next. Each
- * outcome schedules its own next try, so the screen can say when (Forkcast's `EstimatePolicy`).
- */
-@Singleton
-class ImportRunner @Inject constructor(
-    db: ForkbookDatabase,
-    private val pipeline: ImportPipeline,
-    private val pictures: DraftPictures,
-    private val online: OnlineCheck,
-    private val notifications: ImportNotifications,
-    private val clock: Clock,
-) {
-    private val dao = db.importDao()
-
-    /**
-     * Runs everything due once, and returns the delay until the next try, or null when nothing is waiting. What's
-     * waiting for a connection comes back after [OFFLINE_RECHECK_MS]; the work itself won't start until there is one.
-     */
-    suspend fun runDue(): Long? {
-        dao.unfinished().filter { (it.nextTryAt ?: 0L) <= clock.now() }.forEach { run(it) }
-        val left = dao.unfinished()
-        if (left.isEmpty()) return null
-        val next = left.mapNotNull { it.nextTryAt }.minOrNull() ?: return OFFLINE_RECHECK_MS
-        return (next - clock.now()).coerceAtLeast(0L)
-    }
-
-    private suspend fun run(row: ImportJobEntity) {
-        val fetching = row.copy(status = ImportStatus.FETCHING, nextTryAt = null)
-        dao.upsert(fetching)
-        val outcome = pipeline.run(fetching.toModel())
-        if (discarded(row.id)) return
-        when (outcome) {
-            is ImportOutcome.Ready -> ready(fetching, outcome.draft)
-            is ImportOutcome.NeedsInput -> {
-                dao.upsert(fetching.copy(status = ImportStatus.NEEDS_INPUT, problem = outcome.problem, draftJson = outcome.draft?.let(::encode)))
-                notifications.needsHand(fetching.toModel())
-            }
-            is ImportOutcome.Failed -> {
-                dao.upsert(fetching.copy(status = ImportStatus.FAILED, problem = outcome.problem))
-                notifications.needsHand(fetching.toModel())
-            }
-            ImportOutcome.TryAgain -> tryAgain(fetching)
-        }
-    }
-
-    private suspend fun ready(row: ImportJobEntity, found: RecipeDraft) {
-        val linked = row.linkedJobId?.let { dao.job(it) }
-        val draft = found.copy(
-            coverPath = found.imageUrl?.let { pictures.save(it) },
-            foundFrom = found.foundFrom ?: linked?.input,
-        )
-        if (discarded(row.id)) {
-            draft.coverPath?.let { pictures.delete(it) }
-            return
-        }
-        dao.upsert(row.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(draft), problem = null))
-        // The post led here: it has done its job, and this entry carries its link.
-        linked?.let { dao.upsert(it.copy(status = ImportStatus.DISCARDED)) }
-        notifications.ready(row.toModel(), draft.title)
-    }
-
-    /** Discard can land during a fetch. What the fetch brought back must not undo it. */
-    private suspend fun discarded(id: String) = dao.job(id)?.status != ImportStatus.FETCHING
-
-    private suspend fun tryAgain(row: ImportJobEntity) {
-        val now = clock.now()
-        when {
-            !online.isOnline() -> dao.upsert(row.copy(status = ImportStatus.WAITING_NETWORK))
-            row.tries + 1 >= ImportPolicy.MAX_TRIES -> {
-                dao.upsert(row.copy(status = ImportStatus.FAILED, problem = ImportProblem.UNREACHABLE, tries = row.tries + 1))
-                notifications.needsHand(row.toModel())
-            }
-            else -> dao.upsert(row.copy(status = ImportStatus.QUEUED, tries = row.tries + 1, nextTryAt = now + ImportPolicy.backoffMs(row.tries + 1)))
-        }
-    }
-
-    private companion object {
-        const val OFFLINE_RECHECK_MS = 30_000L
-    }
-}
-
 private val DraftJson = Json {
     ignoreUnknownKeys = true
     encodeDefaults = false
 }
 
+private val AttemptsSerializer = ListSerializer(AttemptRecord.serializer())
+
 internal fun encode(draft: RecipeDraft): String = DraftJson.encodeToString(RecipeDraft.serializer(), draft)
+
+internal fun encodeAttempts(attempts: List<AttemptRecord>): String = DraftJson.encodeToString(AttemptsSerializer, attempts)
+
+/** An unreadable log reads as empty: it's for troubleshooting, never worth failing over. */
+internal fun decodeAttempts(json: String): List<AttemptRecord> = runCatching { DraftJson.decodeFromString(AttemptsSerializer, json) }.getOrDefault(emptyList())
 
 internal fun ImportJobEntity.toModel() = ImportJob(
     id = id,
@@ -291,6 +299,15 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     nextTryAt = nextTryAt,
     linkedJobId = linkedJobId,
     resultRecipeId = resultRecipeId,
+    aiStep = aiStep,
+    attempts = decodeAttempts(attemptsJson),
+    runStartedAt = runStartedAt,
+    phase = phase,
+    phaseSince = phaseSince,
+    activeService = activeService,
+    aiError = aiError,
+    aiErrorDetail = aiErrorDetail,
+    aiErrorService = aiErrorService,
 )
 
 /** Is this draft already in the library (IMP-10)? */

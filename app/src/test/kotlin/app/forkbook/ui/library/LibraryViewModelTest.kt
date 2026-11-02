@@ -16,6 +16,7 @@ import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.Recipe
+import app.forkbook.NoAi
 import app.forkbook.testing.TestRepositories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -45,8 +46,8 @@ class LibraryViewModelTest {
         val repos = TestRepositories(context, db)
         recipes = repos.recipes
         val notifications = ImportNotifications(context, Notifier(context), repos.settings)
-        val imports = ImportRepository(db, {}, { true }, notifications) { 1_000L }
-        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }) { 1_000L }, SavedStateHandle())
+        val imports = ImportRepository(db, {}, { true }, notifications, NoAi) { 1_000L }
+        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }, NoAi) { 1_000L }, SavedStateHandle())
     }
 
     @After fun tearDown() {

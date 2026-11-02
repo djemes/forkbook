@@ -86,6 +86,13 @@ data class Ingredient(
     val foodId: String? = null,
     val matchStatus: MatchStatus? = null,
     val matchConfidence: Double? = null,
+    /**
+     * An AI's food name and gram estimate from the import (NUT-3), used when the line is first matched and only when
+     * the food database and the rules can't do it. Not stored: once matched, the food and weight are.
+     */
+    val aiName: String? = null,
+    val aiQuery: String? = null,
+    val aiGrams: Double? = null,
 )
 
 /** One step. Timers and ingredient links are derived from [text] at runtime, never stored. */

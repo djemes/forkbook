@@ -105,6 +105,9 @@ internal sealed interface OpenRequest {
 
     data object Imports : OpenRequest
 
+    /** A rejected key stopped an import: the fix is there, as in Forkcast. */
+    data object AiSettings : OpenRequest
+
     /** Over the Library, which opens the link dialog or the search field. */
     data class Shortcut(val name: String) : OpenRequest
 
@@ -116,6 +119,7 @@ internal sealed interface OpenRequest {
                 parts.size == 2 && parts[0] == "review" -> Review(parts[1])
                 parts.size == 2 && parts[0] == "import" -> Imports
                 open == OpenExtra.IMPORTS -> Imports
+                open == OpenExtra.AI_SETTINGS -> AiSettings
                 open == OpenExtra.ADD_LINK || open == OpenExtra.SEARCH -> Shortcut(open)
                 else -> null
             }
@@ -175,6 +179,7 @@ fun ForkbookNavHost(
                 navController.navigate(RecipeEditDestination(importJob = open.jobId))
             }
             OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
+            OpenRequest.AiSettings -> navController.navigate(AiSettingsDestination) { launchSingleTop = true }
             is OpenRequest.Shortcut -> {
                 navController.popBackStack<LibraryDestination>(inclusive = false)
                 library.savedStateHandle[SHORTCUT] = open.name

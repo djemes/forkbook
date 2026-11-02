@@ -34,7 +34,7 @@ class FoodRepository @Inject constructor(
     private val bundled = BundledFoods(foodDb.foodDao())
     private val dao = db.nutritionDao()
 
-    enum class Via { MEMORY, SYNONYM, SEARCH }
+    enum class Via { MEMORY, SYNONYM, SEARCH, AI_HINT }
 
     data class Match(val food: Food, val confidence: Double, val via: Via)
 
@@ -52,6 +52,19 @@ class FoodRepository @Inject constructor(
     private suspend fun synonym(name: String): Match? = IngredientNames.lookupKeys(name).firstNotNullOfOrNull { k ->
         bundled.synonym(k)
     }?.let { Match(it, SYNONYM_CONFIDENCE, Via.SYNONYM) }
+
+    /**
+     * The food for an AI's database-style name ("wheat flour, white, all-purpose", NUT-3): a confident match as for any
+     * name, else the best-ranked food whose name holds every word the AI gave. The AI names; the numbers stay USDA's.
+     */
+    suspend fun matchAiName(name: String): Match? {
+        match(name)?.let { return it }
+        val words = IngredientNames.searchWords(name).toSet()
+        if (words.isEmpty()) return null
+        return bundled.ranked(name, AI_HINT_CANDIDATES)
+            .firstOrNull { (food, _) -> IngredientNames.searchWords(food.name).toSet().containsAll(words) }
+            ?.let { Match(it.first, AI_HINT_CONFIDENCE, Via.AI_HINT) }
+    }
 
     /** Bundled foods for the match picker, best first. */
     suspend fun searchLocal(query: String, limit: Int = PICKER_RESULTS): List<Food> = bundled.ranked(query, limit).map { it.first }
@@ -101,6 +114,8 @@ class FoodRepository @Inject constructor(
         /** Below this, an automatic match is worse than asking the user. Tuned on the common-ingredient test. */
         const val AUTO_MATCH_CONFIDENCE = 0.45
         private const val SYNONYM_CONFIDENCE = 0.95
+        private const val AI_HINT_CONFIDENCE = 0.6
+        private const val AI_HINT_CANDIDATES = 10
         private const val PICKER_RESULTS = 25
     }
 }

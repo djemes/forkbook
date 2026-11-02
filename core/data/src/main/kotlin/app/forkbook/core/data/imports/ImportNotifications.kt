@@ -29,8 +29,22 @@ class ImportNotifications @Inject constructor(
     suspend fun needsHand(job: ImportJob) =
         post(job, context.getString(R.string.import_needs_hand), job.input, OpenExtra.imports(job.id))
 
+    /**
+     * Every AI service was turned away or has a rejected key: the fix is in Settings › AI services, so the tap opens it,
+     * as Forkcast's key-problem notification does.
+     */
+    suspend fun keyProblem() {
+        if (notifier.appInForeground() || !settings.settings.first().notifications.importsEnabled) return
+        notifier.post(Channel.IMPORTS, KEY_PROBLEM_ID, context.getString(R.string.import_needs_hand), context.getString(R.string.import_key_problem), OpenExtra.aiSettings())
+    }
+
     /** The item was dealt with in the app: what's left would lead nowhere. */
     fun clear(id: String) = notifier.cancel(id)
+
+    private companion object {
+        /** One notification for every import a key problem stops, as Forkcast has one. */
+        const val KEY_PROBLEM_ID = "ai-key-problem"
+    }
 
     private suspend fun post(job: ImportJob, title: String, text: String, open: String) {
         if (notifier.appInForeground() || !settings.settings.first().notifications.importsEnabled) return

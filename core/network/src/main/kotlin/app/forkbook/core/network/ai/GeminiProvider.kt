@@ -111,7 +111,7 @@ class GeminiProvider(
         }
         putJsonObject("generation_config") {
             thinkingLevel?.let { put("thinking_level", it) }
-            put("max_output_tokens", maxOutputTokens)
+            put("max_output_tokens", request.outputCap(maxOutputTokens))
         }
         put("store", false)
     }

@@ -81,7 +81,7 @@ class OpenAiCompatProvider(
     /** Visible for the privacy test (no body or health data in requests). */
     fun requestBody(request: AiRequest<*>, strict: Boolean = true): JsonObject = buildJsonObject {
         put("model", request.model)
-        put("max_tokens", maxOutputTokens)
+        put("max_tokens", request.outputCap(maxOutputTokens))
         val system = if (strict) request.system else request.system + "\n\nReturn JSON matching this JSON Schema:\n" + request.schema
         putJsonArray("messages") {
             addJsonObject {

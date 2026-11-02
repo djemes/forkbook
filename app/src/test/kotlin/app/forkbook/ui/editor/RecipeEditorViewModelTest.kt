@@ -14,6 +14,9 @@ import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Notifier
+import app.forkbook.core.data.settings.ConsentRepository
+import app.forkbook.core.data.settings.DevicePrefs
+import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.domain.EditorRow
@@ -21,6 +24,8 @@ import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Recipe
+import app.forkbook.NoAi
+import app.forkbook.testAiRepository
 import app.forkbook.testing.TestRepositories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +61,7 @@ class RecipeEditorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private val imports by lazy { ImportRepository(db, {}, { true }, ImportNotifications(context, Notifier(context), repos.settings)) { 1_000L } }
+    private val imports by lazy { ImportRepository(db, {}, { true }, ImportNotifications(context, Notifier(context), repos.settings), NoAi) { 1_000L } }
 
     private fun viewModel(recipeId: String? = null, importJob: String? = null) = RecipeEditorViewModel(
         SavedStateHandle(
@@ -70,6 +75,8 @@ class RecipeEditorViewModelTest {
         repos.nutrition,
         imports,
         DuplicateFinder(db),
+        testAiRepository(context, repos.settings),
+        ConsentRepository(DevicePrefs(context)) { 0L },
     )
 
     private suspend fun ReceiveTurbine<EditorUiState>.await(predicate: (EditorUiState) -> Boolean): EditorUiState {
@@ -167,7 +174,7 @@ class RecipeEditorViewModelTest {
     }
 
     private suspend fun importedJob(text: String = "Soup\nIngredients\n1 cup lentils\n2 carrots\nMethod\nSimmer until the lentils are soft."): String =
-        ImportIntake(db, {}, { true }) { 1_000L }.add(text)
+        ImportIntake(db, {}, { true }, NoAi) { 1_000L }.add(text)
 
     @Test fun `review opens on what the import found, and Save makes it a recipe and clears the queue`() = runTest {
         val job = importedJob()
@@ -197,6 +204,28 @@ class RecipeEditorViewModelTest {
         assertThat(vm.events.first()).isEqualTo(EditorEvent.Closed)
         assertThat(imports.job(job)!!.draft!!.title).isEqualTo("Better soup")
         assertThat(imports.job(job)!!.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+    }
+
+    @Test fun `Correct it sends the form with the words, shows the status, then shows the answer`() = runTest {
+        val job = importedJob()
+        // Read by an AI, so review offers Correct it.
+        imports.saveDraft(job, imports.job(job)!!.draft!!.copy(aiService = "Gemini"))
+        val vm = viewModel(importJob = job)
+        vm.load(Locale.US)
+        vm.state.first { it.loaded }
+        vm.edit { it.copy(title = "Lentil soup") }
+        vm.correct("It serves 6", Locale.US)
+        val waiting = vm.state.first { it.correcting != null }
+        assertThat(waiting.canSave).isFalse()
+        val sent = imports.job(job)!!
+        assertThat(sent.aiStep).isEqualTo(AiStep.CORRECT)
+        assertThat(sent.draft!!.title).isEqualTo("Lentil soup")
+
+        // The answer comes back: the form shows it, and Save works again.
+        imports.saveDraft(job, sent.draft!!.copy(servings = 6.0))
+        val answered = vm.state.first { it.correcting == null && it.form.servings == "6" }
+        assertThat(answered.form.title).isEqualTo("Lentil soup")
+        assertThat(answered.canSave).isTrue()
     }
 
     @Test fun `Discard leaves the entry for Imports to discard, with Undo there`() = runTest {

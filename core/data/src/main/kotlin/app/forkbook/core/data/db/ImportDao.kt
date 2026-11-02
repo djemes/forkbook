@@ -18,8 +18,11 @@ interface ImportDao {
     @Query("SELECT * FROM import_job WHERE id = :id")
     suspend fun job(id: String): ImportJobEntity?
 
+    @Query("SELECT * FROM import_job WHERE id = :id")
+    fun observe(id: String): Flow<ImportJobEntity?>
+
     /** Waiting for the worker, oldest first. FETCHING is here for a run the system ended. */
-    @Query("SELECT * FROM import_job WHERE status IN ('QUEUED', 'WAITING_NETWORK', 'FETCHING') ORDER BY createdAt")
+    @Query("SELECT * FROM import_job WHERE status IN ('QUEUED', 'WAITING_NETWORK', 'FETCHING', 'WAITING_AI_QUOTA') ORDER BY createdAt")
     suspend fun unfinished(): List<ImportJobEntity>
 
     @Query("SELECT id FROM import_job WHERE status = 'DISCARDED' AND draftJson IS NOT NULL")

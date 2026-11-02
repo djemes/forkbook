@@ -43,7 +43,32 @@ class DuplicatesTest {
 
 class ImportPolicyTest {
     @Test fun eachTryWaitsLonger() {
-        assertThat(ImportPolicy.backoffMs(1)).isLessThan(ImportPolicy.backoffMs(2))
-        assertThat(ImportPolicy.backoffMs(2)).isLessThan(ImportPolicy.backoffMs(3))
+        assertThat(ImportPolicy.backoffMs(1)).isEqualTo(30_000L)
+        assertThat(ImportPolicy.backoffMs(2)).isEqualTo(120_000L)
+        assertThat(ImportPolicy.backoffMs(3)).isEqualTo(300_000L)
+    }
+
+    /** Forkcast's `EstimatePolicy`: three tries inside a quarter of an hour, and no wait past 25 hours. */
+    @Test fun triesStopAtThreeOrAfterAQuarterOfAnHour() {
+        assertThat(ImportPolicy.canRetryTransient(2, runStartMs = 0, nowMs = 60_000)).isTrue()
+        assertThat(ImportPolicy.canRetryTransient(3, runStartMs = 0, nowMs = 60_000)).isFalse()
+        assertThat(ImportPolicy.canRetryTransient(1, runStartMs = 0, nowMs = 15 * 60_000L)).isFalse()
+        assertThat(ImportPolicy.pastHardCap(0, 25 * 60 * 60_000L)).isFalse()
+        assertThat(ImportPolicy.pastHardCap(0, 25 * 60 * 60_000L + 1)).isTrue()
+    }
+}
+
+class RecipeLikenessTest {
+    @Test fun amountsOrAHeadingLookLikeARecipe() {
+        assertThat(TextRecipe.looksLikeRecipe("Ingredients\nflour, eggs and milk")).isTrue()
+        assertThat(TextRecipe.looksLikeRecipe("2 cups flour\n3 eggs\nmix and bake")).isTrue()
+        assertThat(TextRecipe.looksLikeRecipe("Mix 200g of flour with 100 ml milk and bake until golden.")).isTrue()
+        assertThat(TextRecipe.looksLikeRecipe("Misture 2 xícaras de farinha e 1 colher de fermento.")).isTrue()
+    }
+
+    @Test fun aPostAboutFoodIsntARecipe() {
+        assertThat(TextRecipe.looksLikeRecipe("Best ramen in town!! 🍜 #foodie #tokyo")).isFalse()
+        assertThat(TextRecipe.looksLikeRecipe("Made this 3 times this week, recipe on my blog")).isFalse()
+        assertThat(TextRecipe.looksLikeRecipe("")).isFalse()
     }
 }
