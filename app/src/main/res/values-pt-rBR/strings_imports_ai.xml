@@ -44,6 +44,7 @@
     <string name="attempt_rejected">%1$s recusou a requisição (HTTP %2$d)</string>
 
     <string name="details_link">Link: %1$s</string>
+    <string name="details_text">Texto: %1$s</string>
     <string name="details_requests">Requisições, mais recentes primeiro</string>
     <string name="details_request_line">%1$s · %2$s (%3$s) · %4$s · %5$s</string>
     <string name="details_retry_after">pediu para esperar %1$s</string>

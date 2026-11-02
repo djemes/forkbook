@@ -60,6 +60,7 @@ import app.forkbook.core.data.ai.BackupOffer
 import app.forkbook.core.model.AiProfile
 import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.ImportJob
+import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.ui.ai.BackupModelCard
 import app.forkbook.ui.ai.aiErrorMessage
@@ -355,7 +356,8 @@ private fun Details(job: ImportJob) {
     val clock = clockFormatter(seconds = true)
     val small = MaterialTheme.typography.bodySmall
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(res.getString(R.string.details_link, job.input), style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
+        val source = if (job.kind == ImportKind.URL) R.string.details_link else R.string.details_text
+        Text(res.getString(source, job.input), style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         if (job.attempts.isNotEmpty()) {
             Text(stringResource(R.string.details_requests), style = MaterialTheme.typography.labelLarge)
             job.attempts.asReversed().forEach { a ->
