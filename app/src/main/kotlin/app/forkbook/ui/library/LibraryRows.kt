@@ -84,7 +84,12 @@ internal fun RecipeList(
         sections.forEachIndexed { index, section ->
             if (index > 0) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
             items(section, key = { it.id }) { recipe ->
-                SwipeToDelete(stringResource(R.string.recipe_delete), enabled = selection.isEmpty(), onDelete = { actions.onDelete(recipe.id) }, modifier = Modifier.animateItem()) {
+                SwipeToDelete(
+                    stringResource(R.string.recipe_delete),
+                    enabled = selection.isEmpty(),
+                    onDelete = { actions.onDelete(recipe.id) },
+                    modifier = Modifier.animateItem(),
+                ) {
                     RecipeRow(
                         recipe,
                         fit = ask?.fits?.get(recipe.id),

@@ -79,6 +79,7 @@ sealed interface DetailEvent {
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel(assistedFactory = RecipeDetailViewModel.Factory::class)
+@Suppress("TooManyFunctions") // One function per thing the page does: favorite, duplicate, servings, matching, shopping.
 class RecipeDetailViewModel @AssistedInject constructor(
     @Assisted private val recipeId: String,
     private val recipes: RecipeRepository,
