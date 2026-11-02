@@ -57,10 +57,12 @@ class AskLibraryTest {
         add("teriyaki", "Chicken teriyaki bowl", listOf("300 g chicken thighs", "rice", "soy sauce"), kcal = 548.0, protein = 42.0, cuisine = "Japanese", totalMin = 35)
         add("pad", "Pad thai", listOf("rice noodles", "200 g chicken breast", "peanuts"), kcal = 820.0, protein = 38.0, cuisine = "Thai", totalMin = 30)
         add("curry", "Green curry", listOf("chicken", "coconut milk"), kcal = 1600.0, protein = 40.0, cuisine = "Thai", totalMin = 45)
-        add("lasagna", "Lasagna", listOf("lasagna noodles", "ricotta cheese", "ground beef", "tomato sauce"), kcal = 900.0, protein = 45.0, cuisine = "Italian", totalMin = 90)
+        val lasagna = listOf("lasagna noodles", "ricotta cheese", "ground beef", "tomato sauce")
+        add("lasagna", "Lasagna", lasagna, kcal = 900.0, protein = 45.0, cuisine = "Italian", totalMin = 90)
         add("ziti", "Baked ziti", listOf("ziti", "ricotta cheese", "ground beef", "tomato sauce"), kcal = 700.0, protein = 35.0, cuisine = "Italian", totalMin = 60)
         add("cake", "Carrot cake", listOf("flour", "sugar", "carrots", "eggs"), kcal = 450.0, protein = 6.0, totalMin = 80)
-        add("light", "Lighter lasagna", listOf("lasagna noodles", "part-skim ricotta", "turkey"), kcal = 560.0, protein = 41.0, cuisine = "Italian", origin = Origin.AI_ADAPTED, parent = "lasagna")
+        val lighter = listOf("lasagna noodles", "part-skim ricotta", "turkey")
+        add("light", "Lighter lasagna", lighter, kcal = 560.0, protein = 41.0, cuisine = "Italian", origin = Origin.AI_ADAPTED, parent = "lasagna")
     }
 
     @Test fun theRoadmapsExampleFindsLibraryMatchesWithNoAi() = runTest {

@@ -190,46 +190,37 @@ object AskParser {
             var i = 0
             while (i < tokens.size) {
                 val used = phraseAt(tokens, i)
-                if (used > 0) {
-                    i += used
-                    continue
-                }
-                val word = AskWords.fold(tokens[i].value)
-                val searchable = word.length > 1 && word !in AskWords.STOP && !word.all(Char::isDigit)
-                if (searchable) {
-                    val term = AskTerm(listOf(AskWords.stem(word)))
-                    if (term !in terms) terms += term
-                }
-                i++
+                if (used == 0) word(AskWords.fold(tokens[i].value))
+                i += maxOf(used, 1)
             }
         }
 
-        /** How many tokens from [start] make a cuisine or meal, or 0. */
+        private fun word(word: String) {
+            val searchable = word.length > 1 && word !in AskWords.STOP && !word.all(Char::isDigit)
+            val term = AskTerm(listOf(AskWords.stem(word)))
+            if (searchable && term !in terms) terms += term
+        }
+
+        /** How many tokens from [start] make a cuisine or meal, longest first, or 0. */
         private fun phraseAt(tokens: List<MatchResult>, start: Int): Int {
-            for (n in minOf(AskWords.LONGEST, tokens.size - start) downTo 1) {
-                val run = tokens.subList(start, start + n)
-                val adjacent = run.zipWithNext().all { (a, b) -> JOINER.matches(text.substring(a.range.last + 1, b.range.first)) }
-                if (!adjacent) continue
-                val phrase = run.joinToString(" ") { AskWords.fold(it.value) }
-                val (kind, id) = AskWords.PHRASES[phrase] ?: continue
-                val range = run.first().range.first..run.last().range.last
-                val typed = text.substring(range.first, range.last + 1)
-                if (kind == AskWords.Kind.CUISINE) {
-                    val term = AskTerm(AskWords.cuisineWords(id))
-                    if (term !in terms) {
-                        terms += term
-                        parts += AskPart(AskPartKind.CUISINE, range, words = typed)
-                    }
-                } else {
-                    val term = AskTerm(AskWords.MEALS.getValue(id), soft = true)
-                    if (term !in terms) {
-                        terms += term
-                        parts += AskPart(AskPartKind.MEAL, range, words = typed)
-                    }
-                }
-                return n
+            val n = (minOf(AskWords.LONGEST, tokens.size - start) downTo 1).firstOrNull { phrase(tokens.subList(start, start + it)) != null } ?: return 0
+            val run = tokens.subList(start, start + n)
+            val (kind, id) = phrase(run) ?: return 0
+            val range = run.first().range.first..run.last().range.last
+            val typed = text.substring(range.first, range.last + 1)
+            val cuisine = kind == AskWords.Kind.CUISINE
+            val term = if (cuisine) AskTerm(AskWords.cuisineWords(id)) else AskTerm(AskWords.MEALS.getValue(id), soft = true)
+            if (term !in terms) {
+                terms += term
+                parts += AskPart(if (cuisine) AskPartKind.CUISINE else AskPartKind.MEAL, range, words = typed)
             }
-            return 0
+            return n
+        }
+
+        /** What a run of adjacent tokens names, if anything. */
+        private fun phrase(run: List<MatchResult>): Pair<AskWords.Kind, String>? {
+            val adjacent = run.zipWithNext().all { (a, b) -> JOINER.matches(text.substring(a.range.last + 1, b.range.first)) }
+            return if (adjacent) AskWords.PHRASES[run.joinToString(" ") { AskWords.fold(it.value) }] else null
         }
 
         private fun claim(range: IntRange): Boolean {
