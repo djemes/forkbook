@@ -49,6 +49,8 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         // A PDF is read by [ImportRunner.readBooks]; one here has lost its pages.
         ImportKind.PDF -> ImportOutcome.Failed(ImportProblem.PDF_UNREADABLE)
         ImportKind.IMAGE -> ImportOutcome.Failed(ImportProblem.PHOTOS_UNREADABLE)
+        // A written recipe is only ever an AI step; one here has lost it.
+        ImportKind.WRITE -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
         ImportKind.URL -> when (SourceClassifier.classify(job.input)) {
             null -> ImportOutcome.Failed(ImportProblem.NOT_A_PAGE)
             SourcePlatform.TIKTOK -> tiktok(job.input)
@@ -162,6 +164,10 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             AiStep.PARSE_PAGE -> ImportOutcome.Failed(ImportProblem.NO_RECIPE)
             AiStep.PARSE_CAPTION, AiStep.FIND_SOURCE -> ImportOutcome.NeedsInput(ImportProblem.POST_HAS_NO_RECIPE, base)
             AiStep.PARSE_TEXT, AiStep.FILL, AiStep.CORRECT -> ImportOutcome.Ready(base)
+            // Nothing was written: there's nothing to review. [ImportRunner] says why.
+            AiStep.WRITE -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
+            // The recipe goes back to review as it was.
+            AiStep.FIT -> ImportOutcome.Ready(base)
         }
 
         /**
@@ -187,6 +193,30 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
                 aiFilled = read.aiFilled.filterNot { it == DraftField.TITLE && aiTitle == null },
             )
         }
+
+        /** A recipe an AI wrote, on top of what the job knew: its request, aim and language stay; the recipe is the AI's. */
+        fun written(base: RecipeDraft, written: RecipeDraft, service: String): RecipeDraft = base.copy(
+            title = written.title,
+            description = written.description,
+            servings = written.servings,
+            prepMin = written.prepMin,
+            cookMin = written.cookMin,
+            totalMin = written.totalMin,
+            cuisine = written.cuisine,
+            ingredients = written.ingredients,
+            steps = written.steps,
+            notes = written.notes,
+            aiService = service,
+            changes = emptyList(),
+        )
+
+        /** "Make it fit": the changed recipe in place of the old, with what changed. Everything else stays. */
+        fun fitted(base: RecipeDraft, adapted: RecipeDraft, changes: List<String>, service: String): RecipeDraft =
+            written(base, adapted, service).copy(
+                title = adapted.title ?: base.title,
+                description = adapted.description ?: base.description,
+                changes = changes,
+            )
 
         /** Text the user gave for a post that didn't say enough: it joins what's known about the post. */
         fun withText(text: String, known: RecipeDraft?): RecipeDraft {

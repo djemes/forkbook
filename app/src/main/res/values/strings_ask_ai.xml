@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ideas and Write from the Ask bar (Phase 6.2, DSC-3, DSC-4). -->
+<resources>
+    <!-- Under the Ask results, Forkcast's "Describe it to AI" -->
+    <string name="ask_ai_body">Not finding it? The AI can suggest ideas for “%1$s”, or write the recipe.</string>
+    <string name="ask_ai_ideas">Get ideas from AI</string>
+    <string name="ask_ai_write">Write it with AI</string>
+
+    <!-- What a request is aimed at, per serving: "≤ 650 kcal · ≥ 30 g protein" -->
+    <string name="aim_separator">" · "</string>
+    <string name="aim_line">Aimed at %1$s a serving</string>
+    <string name="aim_time">Aimed at %1$s</string>
+
+    <!-- The Ideas sheet -->
+    <string name="ideas_title">Ideas</string>
+    <string name="ideas_for">For “%1$s”</string>
+    <string name="ideas_asking">Getting ideas from %1$s…</string>
+    <string name="ideas_by">Ideas by %1$s</string>
+    <string name="ideas_about">about %1$s</string>
+    <string name="ideas_write">Write this recipe</string>
+    <string name="ideas_find">Find it on the web</string>
+    <string name="ideas_note">From the AI’s own knowledge, not a web search. A recipe it writes gets its nutrition from food databases, and you review it before it’s saved.</string>
+    <string name="ideas_failed">No ideas this time</string>
+    <string name="ideas_write_queued">Writing “%1$s”. It’s in Imports.</string>
+
+    <!-- The Write page, Forkcast's Describe -->
+    <string name="write_title">Write a recipe</string>
+    <string name="write_field">What would you like to cook?</string>
+    <string name="write_hint">e.g. a 650 kcal chicken dinner with Asian flavors, or homemade beef ramen</string>
+    <string name="write_action">Write</string>
+    <string name="write_note">From the AI’s own knowledge, not a web search. Forkbook calculates the nutrition from food databases, and you review the recipe before it’s saved.</string>
+
+    <!-- An import an AI writes -->
+    <string name="details_request">Asked for: %1$s</string>
+    <string name="imports_ready_written_body">Written by %1$s. Check it before you save.</string>
+
+    <!-- Review of a written recipe -->
+    <string name="review_written">Written by AI</string>
+    <string name="review_written_by">Written by %1$s. Check it before you save.</string>
+    <string name="review_you_asked">You asked for: “%1$s”</string>
+    <string name="review_aim_fits">It fits this meal’s targets.</string>
+    <string name="review_over_kcal">%1$s over this meal’s target.</string>
+    <string name="review_over_carbs">%1$s carbs over this meal’s target.</string>
+    <string name="review_over_fat">%1$s fat over this meal’s target.</string>
+    <string name="review_under_protein">%1$s protein under this meal’s target.</string>
+    <plurals name="review_make_servings">
+        <item quantity="one">Make %1$d serving</item>
+        <item quantity="other">Make %1$d servings</item>
+    </plurals>
+    <string name="review_make_fit">Make it fit</string>
+    <string name="review_changes">What changed</string>
+
+</resources>

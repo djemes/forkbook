@@ -81,7 +81,9 @@ internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProg
         ImportStage.Ready -> CardWords(
             R.drawable.ic_check_circle,
             job.draft?.title ?: stringResource(R.string.imports_ready_untitled),
-            job.draft?.aiService?.let { stringResource(R.string.imports_ready_ai_body, it) } ?: stringResource(R.string.imports_ready_body),
+            job.draft?.aiService?.let {
+                stringResource(if (job.kind == ImportKind.WRITE) R.string.imports_ready_written_body else R.string.imports_ready_ai_body, it)
+            } ?: stringResource(R.string.imports_ready_body),
         )
         is ImportStage.NeedsText -> problemWords(stage.problem, job, res)
         is ImportStage.Failed -> problemWords(stage.problem, job, res)

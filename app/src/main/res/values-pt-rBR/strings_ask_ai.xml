@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ideias e Escrever, a partir da barra de pedidos (Fase 6.2, DSC-3, DSC-4). -->
+<resources>
+    <string name="ask_ai_body">Não encontrou? A IA pode sugerir ideias para “%1$s” ou escrever a receita.</string>
+    <string name="ask_ai_ideas">Pedir ideias à IA</string>
+    <string name="ask_ai_write">Escrever com a IA</string>
+
+    <string name="aim_separator">" · "</string>
+    <string name="aim_line">Pensada para %1$s por porção</string>
+    <string name="aim_time">Pensada para %1$s</string>
+
+    <string name="ideas_title">Ideias</string>
+    <string name="ideas_for">Para “%1$s”</string>
+    <string name="ideas_asking">Buscando ideias com %1$s…</string>
+    <string name="ideas_by">Ideias de %1$s</string>
+    <string name="ideas_about">cerca de %1$s</string>
+    <string name="ideas_write">Escrever esta receita</string>
+    <string name="ideas_find">Procurar na web</string>
+    <string name="ideas_note">Vem do conhecimento da própria IA, não de uma busca na web. A receita que ela escrever tem a nutrição calculada a partir de bancos de alimentos, e você revisa antes de salvar.</string>
+    <string name="ideas_failed">Nenhuma ideia desta vez</string>
+    <string name="ideas_write_queued">Escrevendo “%1$s”. Está em Importações.</string>
+
+    <string name="write_title">Escrever uma receita</string>
+    <string name="write_field">O que você gostaria de cozinhar?</string>
+    <string name="write_hint">ex.: um jantar de frango com sabores asiáticos de 650 kcal, ou lámen de carne caseiro</string>
+    <string name="write_action">Escrever</string>
+    <string name="write_note">Vem do conhecimento da própria IA, não de uma busca na web. O Forkbook calcula a nutrição a partir de bancos de alimentos, e você revisa a receita antes de salvar.</string>
+
+    <string name="details_request">Pedido: %1$s</string>
+    <string name="imports_ready_written_body">Escrita por %1$s. Confira antes de salvar.</string>
+
+    <string name="review_written">Escrita pela IA</string>
+    <string name="review_written_by">Escrita por %1$s. Confira antes de salvar.</string>
+    <string name="review_you_asked">Você pediu: “%1$s”</string>
+    <string name="review_aim_fits">Cabe nas metas desta refeição.</string>
+    <string name="review_over_kcal">%1$s acima da meta desta refeição.</string>
+    <string name="review_over_carbs">%1$s de carboidratos acima da meta desta refeição.</string>
+    <string name="review_over_fat">%1$s de gordura acima da meta desta refeição.</string>
+    <string name="review_under_protein">%1$s de proteína abaixo da meta desta refeição.</string>
+    <plurals name="review_make_servings">
+        <item quantity="one">Fazer %1$d porção</item>
+        <item quantity="many">Fazer %1$d porções</item>
+        <item quantity="other">Fazer %1$d porções</item>
+    </plurals>
+    <string name="review_make_fit">Ajustar às metas</string>
+    <string name="review_changes">O que mudou</string>
+</resources>
