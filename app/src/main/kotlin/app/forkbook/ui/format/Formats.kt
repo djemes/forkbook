@@ -4,6 +4,7 @@ import android.icu.text.MeasureFormat
 import android.icu.util.Measure
 import android.icu.util.MeasureUnit
 import android.icu.util.ULocale
+import app.forkbook.core.domain.units.KitchenNumber
 import java.text.NumberFormat
 import java.text.ParsePosition
 import java.util.Locale
@@ -44,6 +45,20 @@ object Formats {
         val minutes = seconds % SECONDS_PER_HOUR / MINUTES_PER_HOUR
         val rest = seconds % MINUTES_PER_HOUR
         return if (hours > 0) "%d:%02d:%02d".format(locale, hours, minutes, rest) else "%d:%02d".format(locale, minutes, rest)
+    }
+
+    private val VULGAR = mapOf(
+        (1 to 2) to "½", (1 to 3) to "⅓", (2 to 3) to "⅔", (1 to 4) to "¼", (3 to 4) to "¾", (1 to 8) to "⅛", (3 to 8) to "⅜", (5 to 8) to "⅝", (7 to 8) to "⅞",
+    )
+
+    /** A kitchen number as a cook reads it: "1½", "¼", "250", "1,5". */
+    fun kitchen(n: KitchenNumber, locale: Locale): String {
+        val fraction = VULGAR[n.numerator to n.denominator]
+        return when {
+            !n.isFraction || fraction == null -> number(n.value, locale)
+            n.whole == 0 -> fraction
+            else -> number(n.whole.toDouble(), locale) + fraction
+        }
     }
 
     /** Up to two decimals, the locale's separators: "2", "1.5", "1,5". */

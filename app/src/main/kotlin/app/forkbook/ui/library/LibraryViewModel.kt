@@ -7,6 +7,9 @@ import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.domain.ask.AskParser
+import app.forkbook.core.domain.ask.AskPart
+import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
@@ -42,6 +45,8 @@ data class LibraryUiState(
     val importCount: Int = 0,
     /** Long-pressed recipes (LIB-10), only those the search still shows. */
     val selection: Set<String> = emptySet(),
+    /** How the recipes answer what the Ask bar holds (DSC-2); null while it's empty. */
+    val ask: AskResults? = null,
 ) {
     val isNarrowed: Boolean get() = query.text.isNotBlank() || query.filters.activeCount > 0
     val isSelecting: Boolean get() = selection.isNotEmpty()
@@ -66,11 +71,11 @@ class LibraryViewModel @Inject constructor(
     private val selected = savedState.getStateFlow(KEY_SELECTION, ArrayList<String>())
     private val layout = savedState.getStateFlow(KEY_LAYOUT, LibraryLayout.LIST)
 
-    private val results = query.flatMapLatest { library.observeLibrary(it) }
+    private val results = query.flatMapLatest { library.observeResults(it) }
     private val choices = combine(library.observeCuisines(), library.observeTags()) { cuisines, tags -> cuisines to tags }
 
-    private val page = combine(query, results, choices, layout, undo.deleted) { q, list, (cuisines, tags), layout, undo ->
-        LibraryUiState(q, list, loaded = true, layout = layout, cuisines = cuisines, tags = tags, pendingUndo = undo)
+    private val page = combine(query, results, choices, layout, undo.deleted) { q, found, (cuisines, tags), layout, undo ->
+        LibraryUiState(q, found.recipes, loaded = true, layout = layout, cuisines = cuisines, tags = tags, pendingUndo = undo, ask = found.ask)
     }
 
     val state: StateFlow<LibraryUiState> = combine(page, imports.jobs, selected, undo.unfavorited) { state, jobs, picked, off ->
@@ -79,6 +84,9 @@ class LibraryViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     fun setText(text: String) = query.update { it.copy(text = text) }
+
+    /** A chip's ×: that part of the request leaves the text (DSC-1). */
+    fun removeAskPart(part: AskPart) = query.update { it.copy(text = AskParser.remove(it.text, part)) }
 
     fun addImport(text: String) = viewModelScope.launch { intake.add(text) }
 

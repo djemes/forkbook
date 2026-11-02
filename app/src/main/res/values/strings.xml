@@ -18,8 +18,24 @@
     <string name="list_separator">" · "</string>
 
     <!-- Library -->
-    <string name="library_search_hint">Search recipes</string>
+    <string name="library_search_hint">Ask for a recipe…</string>
     <string name="library_search_clear">Clear search</string>
+    <!-- Ask (Phase 6.1, DSC-1, DSC-2): read by rules, no AI. -->
+    <string name="ask_examples">Try “650 kcal, chicken, Asian”, “quick dinner” or “similar to my lasagna”.</string>
+    <string name="ask_fits_title">What fits in %1$s</string>
+    <string name="ask_protein_first">Higher protein first</string>
+    <string name="ask_partly">Partly matching</string>
+    <string name="ask_fits_at">Fits at %1$s serving</string>
+    <string name="ask_fits_lighter">Fits with the lighter version</string>
+    <string name="ask_at_most">≤ %1$s</string>
+    <string name="ask_at_least_protein">≥ %1$s protein</string>
+    <string name="ask_without">Without %1$s</string>
+    <string name="ask_similar">Similar to %1$s</string>
+    <string name="ask_remove">Remove “%1$s”</string>
+    <!-- A Library row's numbers per serving: "548 kcal · 42 g protein". -->
+    <string name="library_row_nutrition">%1$s · %2$s protein</string>
+    <!-- A Library row's number with its status: "at least 310 kcal · Partial". -->
+    <string name="library_row_status">%1$s · %2$s</string>
     <string name="library_filters">Filters</string>
     <string name="library_filters_count">Filters (%1$d)</string>
     <string name="library_show_grid">Show as grid</string>

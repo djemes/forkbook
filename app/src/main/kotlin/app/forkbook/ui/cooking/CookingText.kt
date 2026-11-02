@@ -24,19 +24,7 @@ import app.forkbook.core.model.MeasureUnit
 import app.forkbook.ui.format.Formats
 import java.util.Locale
 
-private val VULGAR = mapOf(
-    (1 to 2) to "½", (1 to 3) to "⅓", (2 to 3) to "⅔", (1 to 4) to "¼", (3 to 4) to "¾", (1 to 8) to "⅛", (3 to 8) to "⅜", (5 to 8) to "⅝", (7 to 8) to "⅞",
-)
-
-/** "1½", "¼", "250", "1,5". */
-private fun number(n: KitchenNumber, locale: Locale): String {
-    val fraction = VULGAR[n.numerator to n.denominator]
-    return when {
-        !n.isFraction || fraction == null -> Formats.number(n.value, locale)
-        n.whole == 0 -> fraction
-        else -> Formats.number(n.whole.toDouble(), locale) + fraction
-    }
-}
+private fun number(n: KitchenNumber, locale: Locale): String = Formats.kitchen(n, locale)
 
 /** A number and unit, "2 cups" or "250 g", in the app's language. Counted units keep the recipe's own word. */
 @Composable

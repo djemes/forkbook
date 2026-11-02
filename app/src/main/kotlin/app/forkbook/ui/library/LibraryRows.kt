@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -49,32 +50,65 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.domain.ask.AskFit
+import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
 
 @Composable
-internal fun RecipeList(recipes: List<RecipeSummary>, actions: LibraryActions, selectedId: String?, selection: Set<String>) {
+internal fun RecipeList(
+    recipes: List<RecipeSummary>,
+    actions: LibraryActions,
+    selectedId: String?,
+    selection: Set<String>,
+    ask: AskResults? = null,
+) {
     val state = rememberLazyListState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    val sections = askSections(recipes, ask)
+    val title = ask?.let { askTitle(it) }
+    val subtitle = ask?.let { askSubtitle(it) }
+    val partly = stringResource(R.string.ask_partly)
     LazyColumn(
         state = state,
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = FAB_CLEARANCE),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(recipes, key = { it.id }) { recipe ->
-            SwipeToDelete(enabled = selection.isEmpty(), onDelete = { actions.onDelete(recipe.id) }, modifier = Modifier.animateItem()) {
-                RecipeRow(
-                    recipe,
-                    open = recipe.id == selectedId,
-                    selecting = selection.isNotEmpty(),
-                    selected = recipe.id in selection,
-                    onClick = { actions.onOpen(recipe.id) },
-                    onLongClick = { actions.onToggleSelected(recipe.id) },
-                    onDelete = { actions.onDelete(recipe.id) },
-                )
+        if (title != null) item(key = "ask-title") { AskTitle(title, subtitle, Modifier.padding(horizontal = 8.dp)) }
+        sections.forEachIndexed { index, section ->
+            if (index > 0) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
+            items(section, key = { it.id }) { recipe ->
+                SwipeToDelete(enabled = selection.isEmpty(), onDelete = { actions.onDelete(recipe.id) }, modifier = Modifier.animateItem()) {
+                    RecipeRow(
+                        recipe,
+                        fit = ask?.fits?.get(recipe.id),
+                        open = recipe.id == selectedId,
+                        selecting = selection.isNotEmpty(),
+                        selected = recipe.id in selection,
+                        onClick = { actions.onOpen(recipe.id) },
+                        onLongClick = { actions.onToggleSelected(recipe.id) },
+                        onDelete = { actions.onDelete(recipe.id) },
+                    )
+                }
             }
+        }
+    }
+}
+
+/** The recipes matching every word, then the ones matching some ("Partly matching"). */
+private fun askSections(recipes: List<RecipeSummary>, ask: AskResults?): List<List<RecipeSummary>> {
+    val full = ask?.fullMatches ?: return listOf(recipes)
+    return if (full in 1 until recipes.size) listOf(recipes.take(full), recipes.drop(full)) else listOf(recipes)
+}
+
+@Composable
+private fun AskTitle(title: String, subtitle: String?, modifier: Modifier = Modifier) {
+    Column(modifier) {
+        AskSectionTitle(title)
+        subtitle?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
         }
     }
 }
@@ -129,6 +163,7 @@ private fun SwipeToDelete(enabled: Boolean, onDelete: () -> Unit, modifier: Modi
 @Composable
 private fun RecipeRow(
     recipe: RecipeSummary,
+    fit: AskFit?,
     open: Boolean,
     selecting: Boolean,
     selected: Boolean,
@@ -165,6 +200,7 @@ private fun RecipeRow(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            Numbers(recipe, fit)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OriginBadge(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
                 recipe.totalMin?.let { TimeLabel(it) }
@@ -181,6 +217,13 @@ private fun RecipeRow(
     }
 }
 
+/** Per serving (planning/DESIGN.md §5), and how it fits the Ask bar's targets. Each line wraps rather than cut a number. */
+@Composable
+private fun Numbers(recipe: RecipeSummary, fit: AskFit?) {
+    rowNutrition(recipe)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    fitText(fit)?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface) }
+}
+
 /** Forkcast's mark: color is never the only sign of what's selected. */
 @Composable
 private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
@@ -192,13 +235,14 @@ private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, selection: Set<String>) {
+internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, selection: Set<String>, ask: AskResults? = null) {
     val state = rememberLazyGridState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
-    val deleteLabel = stringResource(R.string.recipe_delete)
-    val selectLabel = stringResource(R.string.library_select)
+    val sections = askSections(recipes, ask)
+    val title = ask?.let { askTitle(it) }
+    val subtitle = ask?.let { askSubtitle(it) }
+    val partly = stringResource(R.string.ask_partly)
     LazyVerticalGrid(
         state = state,
         columns = GridCells.Adaptive(minSize = 160.dp),
@@ -207,56 +251,68 @@ internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, s
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
-        items(recipes, key = { it.id }) { recipe ->
-            val selected = recipe.id in selection
-            Column(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier
-                    .animateItem()
-                    .combinedClickable(
-                        role = Role.Button,
-                        onClick = { actions.onOpen(recipe.id) },
-                        onLongClick = { actions.onToggleSelected(recipe.id) },
-                        onLongClickLabel = selectLabel,
-                    )
-                    .semantics {
-                        this.selected = selected
-                        customActions = listOf(CustomAccessibilityAction(deleteLabel) { actions.onDelete(recipe.id); true })
-                    },
-            ) {
-                Box {
-                    CoverImage(recipe.coverImagePath, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
-                    if (recipe.isFavorite) {
-                        Icon(
-                            painterResource(R.drawable.ic_star),
-                            contentDescription = stringResource(R.string.recipe_favorite_on),
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp),
-                        )
-                    }
-                    if (selection.isNotEmpty()) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(8.dp)
-                                .size(28.dp)
-                                .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
-                        ) { SelectionMark(selected) }
-                    }
-                }
-                Text(
-                    recipe.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OriginBadge(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
-                    recipe.totalMin?.let { TimeLabel(it) }
-                }
+        if (title != null) item(key = "ask-title", span = { GridItemSpan(maxLineSpan) }) { AskTitle(title, subtitle) }
+        sections.forEachIndexed { index, section ->
+            if (index > 0) item(key = "ask-partly", span = { GridItemSpan(maxLineSpan) }) { AskSectionTitle(partly) }
+            items(section, key = { it.id }) { recipe ->
+                GridCard(recipe, ask?.fits?.get(recipe.id), recipe.id in selection, selection.isNotEmpty(), actions, Modifier.animateItem())
             }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+@Suppress("LongParameterList") // A card's state and its actions.
+private fun GridCard(recipe: RecipeSummary, fit: AskFit?, selected: Boolean, selecting: Boolean, actions: LibraryActions, modifier: Modifier = Modifier) {
+    val deleteLabel = stringResource(R.string.recipe_delete)
+    val selectLabel = stringResource(R.string.library_select)
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .combinedClickable(
+                role = Role.Button,
+                onClick = { actions.onOpen(recipe.id) },
+                onLongClick = { actions.onToggleSelected(recipe.id) },
+                onLongClickLabel = selectLabel,
+            )
+            .semantics {
+                this.selected = selected
+                customActions = listOf(CustomAccessibilityAction(deleteLabel) { actions.onDelete(recipe.id); true })
+            },
+    ) {
+        Box {
+            CoverImage(recipe.coverImagePath, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
+            if (recipe.isFavorite) {
+                Icon(
+                    painterResource(R.drawable.ic_star),
+                    contentDescription = stringResource(R.string.recipe_favorite_on),
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp),
+                )
+            }
+            if (selecting) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .size(28.dp)
+                        .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape),
+                ) { SelectionMark(selected) }
+            }
+        }
+        Text(
+            recipe.title,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Numbers(recipe, fit)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OriginBadge(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
+            recipe.totalMin?.let { TimeLabel(it) }
         }
     }
 }

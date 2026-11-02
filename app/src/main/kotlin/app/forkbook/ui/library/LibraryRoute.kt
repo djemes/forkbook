@@ -198,6 +198,7 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
 
     val actions = LibraryActions(
         onText = viewModel::setText,
+        onRemoveAskPart = viewModel::removeAskPart,
         onFilters = viewModel::setFilters,
         onClear = viewModel::clearSearchAndFilters,
         onSort = viewModel::setSort,
