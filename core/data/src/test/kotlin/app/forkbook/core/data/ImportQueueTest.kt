@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.data.imports.BookRead
 import app.forkbook.core.data.imports.DraftPictures
 import app.forkbook.core.data.imports.DuplicateFinder
 import app.forkbook.core.data.imports.ImportDiscards
@@ -76,11 +77,11 @@ class ImportQueueTest {
     private val notifications = ImportNotifications(t.context, notifier, t.settings)
     private val manager = shadowOf(t.context.getSystemService(NotificationManager::class.java))
     private val ai = FakeAi()
-    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications, ai) { t.now }
-    private val discards = ImportDiscards(t.db, { scheduled += it }, t.covers, notifications)
-    private val intake = ImportIntake(t.db, { scheduled += it }, { online }, ai) { t.now }
+    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications, ai, t.books) { t.now }
+    private val discards = ImportDiscards(t.db, { scheduled += it }, t.covers, notifications, t.books)
+    private val intake = ImportIntake(t.db, { scheduled += it }, { online }, ai, t.books) { t.now }
     private val pipeline = ImportPipeline(pages, SocialClient(http) { null })
-    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications, ai, { false }) { t.now }
+    private val runner = ImportRunner(t.db, pipeline, DraftPictures(pages, t.covers), { online }, notifications, ai, { false }, t.books, { _, _, _ -> BookRead.Unreadable }) { t.now }
 
     @Before fun setUp() {
         shadowOf(t.context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

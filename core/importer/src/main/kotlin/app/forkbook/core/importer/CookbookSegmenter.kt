@@ -22,7 +22,7 @@ object CookbookSegmenter {
     private val PAGE_NUMBER = Regex("""(?i)^(?:page|p\.|pág(?:ina)?\.?)?\s*[-–—|·•\s]*\d{1,4}[-–—|·•\s]*$""")
     private val TIME = Regex(
         """(?i)^\W*(?:prep(?:aration)?(?: time)?|cook(?:ing)?(?: time)?|bake|baking|ready in|total(?: time)?|active|takes|time|chill|rest|""" +
-            """preparo|tempo(?: de preparo)?|cozimento|forno|pronto em)\b.{0,50}\d.*$""",
+            """preparo|tempo(?: de preparo)?|cozimento|forno|pronto em)\b\s*(?:time)?\s*[:·-]?\s*(?:about\s+|cerca de\s+)?\d.*$""",
     )
     private val YIELD = Regex("""(?i)^\W*(?:serves?|servings?|makes|yields?|for \d|rende|rendimento|porç(?:ão|ões)|\d+\s+(?:servings|porções))\b.{0,40}$""")
     private val DOT_LEADER = Regex("""\.{4,}|…{2,}""")
@@ -96,9 +96,8 @@ object CookbookSegmenter {
 
     private fun headerKey(line: String) = line.lowercase().replace(Regex("""[\d\s|·•–—-]+"""), " ").trim()
 
-    /** Never taken for a header: a heading or an ingredient that happens to start several pages. */
-    private fun protectedLine(line: String) =
-        line.length <= MAX_HEADING && (TextRecipe.INGREDIENTS.matches(line) || TextRecipe.STEPS.matches(line)) || TextRecipe.readsAsIngredient(line)
+    /** Only a short line that's nothing else can be a header: never a heading, an ingredient, a step or a sentence. */
+    private fun protectedLine(line: String) = kind(line) != Kind.OTHER
 
     /**
      * Joins the lines a page wrapped: a line that reaches the page's right margin, followed by one that starts in
@@ -140,7 +139,8 @@ object CookbookSegmenter {
     }
 
     private fun kind(line: String): Kind = when {
-        line.length <= SENTENCE_CHARS && TIME.matches(line) -> Kind.TIME
+        // "Cook 15 min" is a time; "Cook 5 minutes, stirring." is a step.
+        line.length <= SENTENCE_CHARS && TIME.matches(line) && !SENTENCE_END.containsMatchIn(line) -> Kind.TIME
         line.length <= SENTENCE_CHARS && YIELD.matches(line) -> Kind.YIELD
         line.length <= MAX_HEADING && TextRecipe.INGREDIENTS.matches(line) -> Kind.INGREDIENTS_HEADING
         line.length <= MAX_HEADING && TextRecipe.STEPS.matches(line) -> Kind.STEPS_HEADING
@@ -250,7 +250,10 @@ object CookbookSegmenter {
     private fun found(lines: List<Line>, kinds: List<Kind>, span: Span, end: Int): FoundRecipe {
         val own = lines.subList(span.start, end)
         val text = own.joinToString("\n") { it.text }
-        val title = span.title?.text ?: TextRecipe.firstLine(text) ?: text.take(TextRecipe.MAX_TITLE)
+        // No title of its own: its first line that isn't a heading, a yield or an amount.
+        val title = span.title?.text
+            ?: (span.start until end).firstOrNull { kinds[it] == Kind.OTHER || kinds[it] == Kind.SENTENCE }?.let { lines[it].text.take(TextRecipe.MAX_TITLE) }
+            ?: own.first().text.take(TextRecipe.MAX_TITLE)
         val ingredients = (span.block).count { kinds[it] == Kind.INGREDIENT }
         val hasSteps = (span.block.last + 1 until end).any { kinds[it].isStep }
         val sure = span.title?.strong == true && ingredients >= MIN_INGREDIENTS && hasSteps && TextRecipe.read(text, title) != null

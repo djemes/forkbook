@@ -61,7 +61,7 @@ class RecipeEditorViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private val imports by lazy { ImportRepository(db, {}, { true }, ImportNotifications(context, Notifier(context), repos.settings), NoAi) { 1_000L } }
+    private val imports by lazy { ImportRepository(db, {}, { true }, ImportNotifications(context, Notifier(context), repos.settings), NoAi, app.forkbook.core.data.imports.CookbookFiles(context)) { 1_000L } }
 
     private fun viewModel(recipeId: String? = null, importJob: String? = null) = RecipeEditorViewModel(
         SavedStateHandle(
@@ -174,7 +174,7 @@ class RecipeEditorViewModelTest {
     }
 
     private suspend fun importedJob(text: String = "Soup\nIngredients\n1 cup lentils\n2 carrots\nMethod\nSimmer until the lentils are soft."): String =
-        ImportIntake(db, {}, { true }, NoAi) { 1_000L }.add(text)
+        ImportIntake(db, {}, { true }, NoAi, app.forkbook.core.data.imports.CookbookFiles(context)) { 1_000L }.add(text)
 
     @Test fun `review opens on what the import found, and Save makes it a recipe and clears the queue`() = runTest {
         val job = importedJob()

@@ -25,7 +25,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 7,
+    version = 8,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -169,8 +169,24 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v8 (Phase 5.3, cookbooks): a cookbook's recipes, the cookbook a recipe came from, its title, and how far its pages
+     * have been read, on `import_job`. Existing entries are links and texts, with none of these.
+     */
+    val MIGRATION_7_8 = object : Migration(7, 8) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                "`candidatesJson` TEXT",
+                "`parentJobId` TEXT",
+                "`bookTitle` TEXT",
+                "`pagesRead` INTEGER NOT NULL DEFAULT 0",
+                "`pageCount` INTEGER",
+            ).forEach { db.execSQL("ALTER TABLE `import_job` ADD COLUMN $it") }
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */

@@ -6,6 +6,7 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -37,7 +38,36 @@ class ImportWorker @AssistedInject constructor(
     }
 }
 
-/** One queue at a time, needing a connection. */
+/**
+ * Reads cookbooks' pages on the phone (IMP-8), with no connection needed (CLAUDE.md rule 11), a few pages at a time so
+ * a long book stays inside a worker's time. Then the queue's own worker takes over for anything an AI is to read.
+ */
+@HiltWorker
+class CookbookWorker @AssistedInject constructor(
+    @Assisted context: Context,
+    @Assisted params: WorkerParameters,
+    private val runner: ImportRunner,
+    private val scheduler: WorkManagerImportScheduler,
+) : CoroutineWorker(context, params) {
+
+    override suspend fun doWork(): Result {
+        val start = System.currentTimeMillis()
+        var more = runner.readBooks()
+        while (more && System.currentTimeMillis() - start < RUN_MS) more = runner.readBooks()
+        if (more) scheduler.scheduleBooks() else scheduler.schedule(0L)
+        return Result.success()
+    }
+
+    private companion object {
+        /** Well inside WorkManager's ten minutes, so the system never stops a run halfway through a page. */
+        const val RUN_MS = 5 * 60_000L
+    }
+}
+
+/**
+ * Two queues of work: the imports, needing a connection, and the reading of cookbooks' pages, needing none. Every
+ * schedule starts both; the book reader ends at once when there's no book to read.
+ */
 @Singleton
 class WorkManagerImportScheduler @Inject constructor(@ApplicationContext private val context: Context) : ImportScheduler {
     override suspend fun schedule(delayMs: Long) {
@@ -45,15 +75,23 @@ class WorkManagerImportScheduler @Inject constructor(@ApplicationContext private
             .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .build()
+        enqueue(WORK_NAME, request)
+        scheduleBooks()
+    }
+
+    suspend fun scheduleBooks() = enqueue(BOOKS_NAME, OneTimeWorkRequestBuilder<CookbookWorker>().build())
+
+    private suspend fun enqueue(name: String, request: OneTimeWorkRequest) {
         val manager = WorkManager.getInstance(context)
         // Behind a worker that's running, so it can't cancel it. Otherwise in place of one still waiting: behind that
         // one, a retry or a return to the app would wait as long as Doze holds it.
-        val running = withContext(Dispatchers.IO) { manager.getWorkInfosForUniqueWork(WORK_NAME).get() }.any { it.state == WorkInfo.State.RUNNING }
-        manager.enqueueUniqueWork(WORK_NAME, if (running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE, request)
+        val running = withContext(Dispatchers.IO) { manager.getWorkInfosForUniqueWork(name).get() }.any { it.state == WorkInfo.State.RUNNING }
+        manager.enqueueUniqueWork(name, if (running) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.REPLACE, request)
     }
 
     private companion object {
         const val WORK_NAME = "imports"
+        const val BOOKS_NAME = "cookbooks"
     }
 }
 

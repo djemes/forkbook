@@ -13,4 +13,26 @@
     <string name="import_ready">Pronto para revisar</string>
     <string name="import_needs_hand">Uma importação precisa de ajuda</string>
     <string name="import_key_problem">Uma chave de IA foi recusada. Confira em Configurações › Serviços de IA.</string>
+    <string name="book_found_title">Receitas encontradas</string>
+    <plurals name="book_found_in">
+        <item quantity="one">%1$d receita encontrada em %2$s. Escolha quais importar.</item>
+        <item quantity="many">%1$d receitas encontradas em %2$s. Escolha quais importar.</item>
+        <item quantity="other">%1$d receitas encontradas em %2$s. Escolha quais importar.</item>
+    </plurals>
+    <plurals name="book_found">
+        <item quantity="one">%1$d receita encontrada. Escolha quais importar.</item>
+        <item quantity="many">%1$d receitas encontradas. Escolha quais importar.</item>
+        <item quantity="other">%1$d receitas encontradas. Escolha quais importar.</item>
+    </plurals>
+    <string name="book_untitled">Um livro de receitas</string>
+    <plurals name="book_done_ready">
+        <item quantity="one">%1$d receita está pronta para revisar.</item>
+        <item quantity="many">%1$d receitas estão prontas para revisar.</item>
+        <item quantity="other">%1$d receitas estão prontas para revisar.</item>
+    </plurals>
+    <plurals name="book_done_hand">
+        <item quantity="one">%1$d precisa de ajuda.</item>
+        <item quantity="many">%1$d precisam de ajuda.</item>
+        <item quantity="other">%1$d precisam de ajuda.</item>
+    </plurals>
 </resources>

@@ -192,6 +192,31 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v7 → v8 adds the cookbook fields to `import_job`: an entry keeps everything and is no cookbook. */
+    @Test fun migrate7To8() {
+        helper.createDatabase(DB, 7).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO import_job (id, createdAt, kind, input, status, draftJson, tries, aiStep, aiInput, attemptsJson, ignoreCooldown)
+                VALUES ('j1', 10, 'TEXT', 'Soup', 'WAITING_AI_QUOTA', '{"title":"Soup"}', 2, 'PARSE_TEXT', 'Soup', '[]', 0)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 8, true, ForkbookMigrations.MIGRATION_7_8).use { db ->
+            db.query("SELECT status, draftJson, aiStep, candidatesJson, parentJobId, bookTitle, pagesRead, pageCount FROM import_job").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("WAITING_AI_QUOTA")
+                assertThat(c.getString(1)).isEqualTo("""{"title":"Soup"}""")
+                assertThat(c.getString(2)).isEqualTo("PARSE_TEXT")
+                assertThat(c.isNull(3)).isTrue()
+                assertThat(c.isNull(4)).isTrue()
+                assertThat(c.isNull(5)).isTrue()
+                assertThat(c.getInt(6)).isEqualTo(0)
+                assertThat(c.isNull(7)).isTrue()
+            }
+        }
+    }
+
     /** After the migration, a v1 recipe's nutrition is calculated once, offline. */
     @Test fun v1RecipesGetTheirNutritionCalculated() {
         val t = TestDb()

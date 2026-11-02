@@ -29,6 +29,25 @@ class ImportNotifications @Inject constructor(
     suspend fun needsHand(job: ImportJob) =
         post(job, context.getString(R.string.import_needs_hand), job.input, OpenExtra.imports(job.id))
 
+    /** A cookbook's recipes are found: the checklist is in Imports. */
+    suspend fun candidates(job: ImportJob) {
+        val n = job.candidates.size
+        val res = context.resources
+        val text = job.bookTitle?.let { res.getQuantityString(R.plurals.book_found_in, n, n, it) } ?: res.getQuantityString(R.plurals.book_found, n, n)
+        post(job, context.getString(R.string.book_found_title), text, OpenExtra.imports(job.id))
+    }
+
+    /** The last of a cookbook's recipes is read: one notification for them all, under the cookbook's id. */
+    suspend fun bookDone(book: ImportJob, ready: Int, needHand: Int) {
+        val res = context.resources
+        val text = listOfNotNull(
+            res.getQuantityString(R.plurals.book_done_ready, ready, ready).takeIf { ready > 0 },
+            res.getQuantityString(R.plurals.book_done_hand, needHand, needHand).takeIf { needHand > 0 },
+        ).joinToString(" ")
+        if (text.isEmpty()) return
+        post(book, book.bookTitle ?: context.getString(R.string.book_untitled), text, OpenExtra.imports(book.id))
+    }
+
     /**
      * Every AI service was turned away or has a rejected key: the fix is in Settings › AI services, so the tap opens it,
      * as Forkcast's key-problem notification does.

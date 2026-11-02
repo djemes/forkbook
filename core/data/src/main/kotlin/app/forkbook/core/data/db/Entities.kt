@@ -259,4 +259,11 @@ data class ImportJobEntity(
     val aiError: String? = null,
     val aiErrorDetail: String? = null,
     val aiErrorService: String? = null,
+    /** [app.forkbook.core.model.CookbookCandidate]s as JSON, once a cookbook's recipes are found (v8). */
+    val candidatesJson: String? = null,
+    /** The cookbook this recipe was found in. */
+    val parentJobId: String? = null,
+    val bookTitle: String? = null,
+    @ColumnInfo(defaultValue = "0") val pagesRead: Int = 0,
+    val pageCount: Int? = null,
 )

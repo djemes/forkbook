@@ -77,10 +77,11 @@ class ImportAiTest {
     private val manager = shadowOf(t.context.getSystemService(NotificationManager::class.java))
     private val ai = FakeAi().apply { isAvailable = true }
     private var needsHint: (String) -> Boolean = { false }
-    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications, ai) { t.now }
-    private val intake = ImportIntake(t.db, { scheduled += it }, { online }, ai) { t.now }
+    private val queue = ImportRepository(t.db, { scheduled += it }, { online }, notifications, ai, t.books) { t.now }
+    private val intake = ImportIntake(t.db, { scheduled += it }, { online }, ai, t.books) { t.now }
     private val runner = ImportRunner(
         t.db, ImportPipeline(pages, SocialClient(http) { null }), DraftPictures(pages, t.covers), { online }, notifications, ai, { needsHint(it) },
+        t.books, { _, _, _ -> app.forkbook.core.data.imports.BookRead.Unreadable },
     ) { t.now }
 
     @Before fun setUp() {

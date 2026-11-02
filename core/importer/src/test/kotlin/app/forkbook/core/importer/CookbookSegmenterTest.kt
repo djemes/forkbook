@@ -107,6 +107,15 @@ class CookbookSegmenterTest {
         assertThat(CookbookSegmenter.split(listOf(BookPage(1, ""), BookPage(2, "  ")))).isEmpty()
     }
 
+    /** Lines a book repeats at a page's edge are headers only when they're nothing else: never a yield or a step. */
+    @Test fun repeatedStepsAndYieldsArentHeaders() {
+        fun recipe(title: String) = "$title\nServes 4\nIngredients\n200 g flour\n2 eggs\nMethod\n1. Mix everything.\n2. Bake for 20 minutes."
+        val pages = listOf("Lemon Cake", "Pea Soup", "Fish Pie").mapIndexed { i, title -> BookPage(i + 1, recipe(title)) }
+        val found = CookbookSegmenter.split(pages)
+        assertThat(found.map { it.title }).containsExactly("Lemon Cake", "Pea Soup", "Fish Pie").inOrder()
+        assertThat(found.all { it.sure && it.text.contains("Serves 4") && it.text.contains("2. Bake") }).isTrue()
+    }
+
     @Test fun anIngredientsBlockWithNoTitleAboveIsUnsure() {
         val text = "2 cups flour\n1 tsp salt\n1 cup water\nMix and knead for ten minutes, then rest the dough."
         val found = CookbookSegmenter.split(text)

@@ -63,16 +63,19 @@ data class RecipeDraft(
     val searchQuery: String? = null,
     /** What the user pasted for this import, for "You wrote" in review. */
     val userText: String? = null,
+    /** The cookbook this came from and its page, "12" or "14–15" (IMP-8): such a recipe is personal-only. */
+    val cookbookTitle: String? = null,
+    val cookbookPage: String? = null,
 ) {
     /** Enough to cook from. */
     val isRecipe: Boolean get() = !title.isNullOrBlank() && ingredients.isNotEmpty() && steps.isNotEmpty()
 }
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */
-enum class ImportKind { URL, TEXT }
+enum class ImportKind { URL, TEXT, PDF }
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */
-enum class ImportStatus { QUEUED, FETCHING, WAITING_NETWORK, NEEDS_INPUT, READY_FOR_REVIEW, SAVED, FAILED, DISCARDED, WAITING_AI_QUOTA }
+enum class ImportStatus { QUEUED, FETCHING, WAITING_NETWORK, NEEDS_INPUT, READY_FOR_REVIEW, SAVED, FAILED, DISCARDED, WAITING_AI_QUOTA, CANDIDATES_READY }
 
 /** Why an import stopped or needs a hand. Stored by enum name; each has its words and a Help entry in the app. */
 enum class ImportProblem {
@@ -102,6 +105,37 @@ enum class ImportProblem {
 
     /** It waited past the 25-hour cap and was stopped (Forkcast's `EstimatePolicy`). */
     STOPPED,
+
+    /** The PDF is locked with a password. */
+    PDF_LOCKED,
+
+    /** The PDF couldn't be opened, or no text could be read on its pages, not even by text recognition. */
+    PDF_UNREADABLE,
+
+    /** The PDF is bigger than Forkbook reads ([CookbookLimits]). */
+    PDF_TOO_LARGE,
+}
+
+/** How much of a PDF Forkbook takes on. */
+object CookbookLimits {
+    const val MAX_BYTES = 200L * 1024 * 1024
+    const val MAX_PAGES = 1_000
+}
+
+/**
+ * A recipe found in a cookbook, as its checklist shows it (IMP-8). Its text is kept in a file beside the queue, not in
+ * the database row, since a whole book's worth would be too big for one. [childId]: the import made for it.
+ */
+@Serializable
+data class CookbookCandidate(
+    val title: String,
+    val firstPage: Int? = null,
+    val lastPage: Int? = null,
+    val sure: Boolean = true,
+    val childId: String? = null,
+) {
+    /** "12", or "14–15" when it runs onto the next page. Digits and a dash read the same in every language. */
+    val pages: String? get() = firstPage?.let { first -> if (lastPage != null && lastPage != first) "$first–$lastPage" else "$first" }
 }
 
 /** What an import is asking an AI to do next. Stored by enum name; add new ones at the end. */
@@ -186,7 +220,19 @@ data class ImportJob(
     val aiErrorDetail: String? = null,
     /** The service that gave [aiError], by name. */
     val aiErrorService: String? = null,
+    /** The recipes a cookbook holds, once found (IMP-8). */
+    val candidates: List<CookbookCandidate> = emptyList(),
+    /** The cookbook this recipe was found in. */
+    val parentJobId: String? = null,
+    /** A cookbook's title: the PDF's name until the user changes it. */
+    val bookTitle: String? = null,
+    val pagesRead: Int = 0,
+    val pageCount: Int? = null,
 ) {
+    /** A PDF whose pages are still being read. */
+    val readingBook: Boolean get() = kind == ImportKind.PDF && candidates.isEmpty() && draft == null && aiStep == null
+
+
     /** The run's start, for an entry older than the field. */
     val runStart: Long get() = runStartedAt ?: createdAt
 }

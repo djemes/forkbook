@@ -46,8 +46,8 @@ class LibraryViewModelTest {
         val repos = TestRepositories(context, db)
         recipes = repos.recipes
         val notifications = ImportNotifications(context, Notifier(context), repos.settings)
-        val imports = ImportRepository(db, {}, { true }, notifications, NoAi) { 1_000L }
-        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }, NoAi) { 1_000L }, SavedStateHandle())
+        val imports = ImportRepository(db, {}, { true }, notifications, NoAi, app.forkbook.core.data.imports.CookbookFiles(context)) { 1_000L }
+        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }, NoAi, app.forkbook.core.data.imports.CookbookFiles(context)) { 1_000L }, SavedStateHandle())
     }
 
     @After fun tearDown() {
