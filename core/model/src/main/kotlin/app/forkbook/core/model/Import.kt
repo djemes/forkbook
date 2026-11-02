@@ -72,8 +72,13 @@ data class RecipeDraft(
     val aim: RecipeAim? = null,
     /** The language an AI was asked to write in, a BCP-47 tag ("pt-BR"); saved as the recipe's. */
     val language: String? = null,
-    /** What "Make it fit" changed, one line each ("200 g ricotta → 250 g part-skim ricotta"). */
+    /** What "Make it fit" or Adapt changed, one line each ("200 g ricotta → 250 g part-skim ricotta"). */
     val changes: List<String> = emptyList(),
+    /** For an adapted recipe (DSC-5): the recipe it was adapted from, saved as its parent, and that recipe's title then. */
+    val parentRecipeId: String? = null,
+    val parentTitle: String? = null,
+    /** What Adapt was asked to do. */
+    val adaptGoal: AdaptGoal? = null,
 ) {
     /** Enough to cook from. */
     val isRecipe: Boolean get() = !title.isNullOrBlank() && ingredients.isNotEmpty() && steps.isNotEmpty()
@@ -90,6 +95,9 @@ enum class ImportKind {
 
     /** A recipe an AI writes from a request or an idea (DSC-4, Phase 6.2): [ImportJob.input] is the request. */
     WRITE,
+
+    /** A recipe an AI adapts (DSC-5, Phase 6.3): [ImportJob.input] is the original's title. */
+    ADAPT,
     ;
 
     /** A cookbook whose pages Forkbook reads on the phone. */
@@ -191,7 +199,21 @@ enum class AiStep {
 
     /** "Make it fit": the draft again, changed to meet its meal targets (DSC-4). */
     FIT,
+
+    /** "Adapt…": a saved recipe, changed toward the goal the user picked (DSC-5). */
+    ADAPT,
 }
+
+/** What "Adapt…" can ask for (DSC-5). Stored by enum name in a draft's JSON, so never rename an entry; add new ones at the end. */
+@Serializable
+enum class AdaptPreset { LIGHTER, HIGHER_PROTEIN, FEWER_CARBS, VEGETARIAN, USE_WHAT_I_HAVE, CALORIE_TARGET, OWN_WORDS }
+
+/**
+ * One Adapt request. [words]: what the user has, for [AdaptPreset.USE_WHAT_I_HAVE], or their own words, for
+ * [AdaptPreset.OWN_WORDS]. A calorie target travels in the draft's [RecipeAim], like any meal target.
+ */
+@Serializable
+data class AdaptGoal(val preset: AdaptPreset, val words: String? = null)
 
 /** Where a running AI request is, for the status card's labeled steps. Stored by enum name. */
 enum class ImportPhase { SENDING, WAITING, MATCHING }

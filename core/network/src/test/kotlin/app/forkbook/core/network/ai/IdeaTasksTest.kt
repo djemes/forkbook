@@ -1,5 +1,7 @@
 package app.forkbook.core.network.ai
 
+import app.forkbook.core.model.AdaptGoal
+import app.forkbook.core.model.AdaptPreset
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.MealTargets
@@ -116,6 +118,30 @@ class IdeaTasksTest {
         assertThat(text).contains("Meal targets per serving: at most 650 kcal; at least 30 g protein\n")
         assertThat(text).contains("What the app calculated per serving: over the calorie target; under the protein target\n")
         assertThat(text).endsWith("Recipe:\n<<<\nTitle: Lasagna\nServings: 4.0\nIngredients:\n- 500 g ricotta\nSteps:\n1. Bake.\n>>>")
+    }
+
+    @Test fun adaptSendsThePresetAsWordsAndKeepsTheRecipesLanguage() {
+        val recipe = RecipeDraft(title = "Lasanha", ingredients = listOf(DraftIngredient("500 g ricota")), steps = listOf(DraftStep("Asse.")))
+        val text = AdaptRecipeTask.userText(AdaptInput(recipe, goal = AdaptGoal(AdaptPreset.VEGETARIAN)))
+        // No language given: the recipe keeps its own, as the system prompt says.
+        assertThat(text).startsWith("Goal: make it vegetarian: no meat, poultry, fish or seafood")
+        assertThat(text).doesNotContain("Language:")
+        assertThat(text).doesNotContain("Meal targets")
+    }
+
+    @Test fun adaptSendsTheUsersWordsBetweenTheirOwnMarks() {
+        val recipe = RecipeDraft(title = "Lasagna", ingredients = listOf(DraftIngredient("500 g ricotta")), steps = listOf(DraftStep("Bake.")))
+        val have = AdaptRecipeTask.userText(AdaptInput(recipe, goal = AdaptGoal(AdaptPreset.USE_WHAT_I_HAVE, "  cottage cheese, spinach ")))
+        assertThat(have).contains("Goal: make it with what the user has, changing the recipe as little as that needs. What they have:\n[[[\ncottage cheese, spinach\n]]]\n")
+        val own = AdaptRecipeTask.userText(AdaptInput(recipe, goal = AdaptGoal(AdaptPreset.OWN_WORDS, "x".repeat(400))))
+        assertThat(own).contains("Goal: change it as the user asks.\n[[[\n" + "x".repeat(AdaptRecipeTask.MAX_WORDS) + "\n]]]\n")
+        assertThat(AdaptRecipeTask.system).contains("between [[[ and ]]]")
+    }
+
+    @Test fun aCalorieTargetGoesAsAMealTarget() {
+        val recipe = RecipeDraft(title = "Lasagna", ingredients = listOf(DraftIngredient("500 g ricotta")), steps = listOf(DraftStep("Bake.")))
+        val text = AdaptRecipeTask.userText(AdaptInput(recipe, MealTargets(kcalMax = 500.0), goal = AdaptGoal(AdaptPreset.CALORIE_TARGET)))
+        assertThat(text).startsWith("Goal: make it fit the calorie target below.\nMeal targets per serving: at most 500 kcal\n")
     }
 
     @Test fun readsAnAdaptedRecipeAndItsChanges() {

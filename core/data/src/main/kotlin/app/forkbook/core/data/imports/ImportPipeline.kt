@@ -4,13 +4,21 @@ import app.forkbook.core.importer.PostText
 import app.forkbook.core.importer.RecipePage
 import app.forkbook.core.importer.SourceClassifier
 import app.forkbook.core.importer.TextRecipe
+import app.forkbook.core.model.AdaptGoal
 import app.forkbook.core.model.AiStep
+import app.forkbook.core.model.DraftIngredient
+import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.DraftField
 import app.forkbook.core.model.ImportProblem
+import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
+import app.forkbook.core.model.TagKind
+import app.forkbook.core.network.ai.AdaptRecipeTask
 import app.forkbook.core.network.Fetched
 import app.forkbook.core.network.PageClient
 import app.forkbook.core.network.PostInfo
@@ -49,8 +57,8 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         // A PDF is read by [ImportRunner.readBooks]; one here has lost its pages.
         ImportKind.PDF -> ImportOutcome.Failed(ImportProblem.PDF_UNREADABLE)
         ImportKind.IMAGE -> ImportOutcome.Failed(ImportProblem.PHOTOS_UNREADABLE)
-        // A written recipe is only ever an AI step; one here has lost it.
-        ImportKind.WRITE -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
+        // A written or adapted recipe is only ever an AI step; one here has lost it.
+        ImportKind.WRITE, ImportKind.ADAPT -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
         ImportKind.URL -> when (SourceClassifier.classify(job.input)) {
             null -> ImportOutcome.Failed(ImportProblem.NOT_A_PAGE)
             SourcePlatform.TIKTOK -> tiktok(job.input)
@@ -168,6 +176,8 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             AiStep.WRITE -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
             // The recipe goes back to review as it was.
             AiStep.FIT -> ImportOutcome.Ready(base)
+            // Nothing was changed: the original is already in the Library. [ImportRunner] says why.
+            AiStep.ADAPT -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
         }
 
         /**
@@ -210,13 +220,57 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             changes = emptyList(),
         )
 
-        /** "Make it fit": the changed recipe in place of the old, with what changed. Everything else stays. */
-        fun fitted(base: RecipeDraft, adapted: RecipeDraft, changes: List<String>, service: String): RecipeDraft =
-            written(base, adapted, service).copy(
+        /**
+         * "Make it fit" and Adapt: the changed recipe in place of the old, with what changed added to what changed
+         * before (a second "Make it fit" after Adapt lists both). What the AI left out stays as it was.
+         */
+        fun fitted(base: RecipeDraft, adapted: RecipeDraft, changes: List<String>, service: String): RecipeDraft {
+            val timed = adapted.prepMin != null || adapted.cookMin != null || adapted.totalMin != null
+            val times = if (timed) adapted else base
+            return written(base, adapted, service).copy(
                 title = adapted.title ?: base.title,
                 description = adapted.description ?: base.description,
-                changes = changes,
+                prepMin = times.prepMin,
+                cookMin = times.cookMin,
+                totalMin = times.totalMin,
+                cuisine = adapted.cuisine ?: base.cuisine,
+                notes = adapted.notes ?: base.notes,
+                changes = (base.changes + changes).distinct().take(AdaptRecipeTask.MAX_CHANGES),
             )
+        }
+
+        /**
+         * What Adapt starts from (DSC-5): the saved [recipe] as a draft, saved as a new `AI-adapted` recipe linked to it.
+         * The source stays the original's, so a cookbook's recipe stays personal (LIB-7); the source's own numbers stay
+         * with the original. [coverPath] is a copy of its cover, the draft's own.
+         */
+        fun adaptBase(recipe: Recipe, goal: AdaptGoal, aim: RecipeAim?, coverPath: String?): RecipeDraft = RecipeDraft(
+            title = recipe.title,
+            description = recipe.description,
+            servings = recipe.servings.takeUnless { recipe.servingsEstimated },
+            yieldText = recipe.yieldText,
+            prepMin = recipe.prepMin,
+            cookMin = recipe.cookMin,
+            totalMin = recipe.totalMin.takeIf { recipe.totalMinIsManual },
+            cuisine = recipe.cuisine,
+            keywords = recipe.tags.filter { it.kind == TagKind.TAG }.map { it.name },
+            ingredients = recipe.ingredients.map { DraftIngredient(it.originalText, it.groupLabel) },
+            steps = recipe.steps.map { DraftStep(it.text, it.sectionLabel) },
+            notes = recipe.notes,
+            coverPath = coverPath,
+            author = recipe.source.author,
+            siteName = recipe.source.name,
+            sourceUrl = recipe.source.url,
+            platform = recipe.source.platform,
+            cookbookTitle = recipe.source.cookbookTitle,
+            cookbookPage = recipe.source.cookbookPage,
+            origin = Origin.AI_ADAPTED,
+            aim = aim?.takeUnless { it.isEmpty },
+            language = recipe.language,
+            parentRecipeId = recipe.id,
+            parentTitle = recipe.title,
+            adaptGoal = goal,
+        )
 
         /** Text the user gave for a post that didn't say enough: it joins what's known about the post. */
         fun withText(text: String, known: RecipeDraft?): RecipeDraft {

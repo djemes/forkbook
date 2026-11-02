@@ -217,15 +217,16 @@ class ImportRunner @Inject constructor(
         val run: AiRun<Any> = when (step) {
             AiStep.FIND_SOURCE -> runTask(row, FindSourceTask, FindSourceInput(row.aiInput.orEmpty(), base.title, base.author))
             AiStep.WRITE -> runTask(row, WriteRecipeTask, WriteInput(row.aiInput.orEmpty(), aim.targets, aim.maxMinutes, base.language))
-            AiStep.FIT -> runTask(row, AdaptRecipeTask, AdaptInput(base, aim.targets, aim.maxMinutes, decodeMisses(row.correction), base.language))
+            AiStep.FIT -> runTask(row, AdaptRecipeTask, AdaptInput(base, aim.targets, aim.maxMinutes, decodeMisses(row.correction), base.language, base.adaptGoal))
+            AiStep.ADAPT -> runTask(row, AdaptRecipeTask, AdaptInput(base, aim.targets, aim.maxMinutes, language = base.language, goal = base.adaptGoal))
             else -> runTask(row, ParseRecipeTask, parseInput(step, row, base))
         }
         if (discarded(row.id)) return@coroutineScope
         val current = (dao.job(row.id) ?: return@coroutineScope).cleared()
         // A search for the full recipe is an extra: without an answer, the post's own words make the search. A recipe
-        // to write has nothing to fall back on: it says no AI service could take it.
+        // to write or adapt has nothing to fall back on: it says no AI service could take it.
         val withoutAi: suspend () -> Unit = {
-            if (step == AiStep.WRITE) {
+            if (step == AiStep.WRITE || step == AiStep.ADAPT) {
                 fail(current.copy(aiError = AiErrorCodes.NO_SERVICE))
             } else {
                 apply(current.copy(aiStep = null, correction = null), ImportPipeline.fallback(step, base))
