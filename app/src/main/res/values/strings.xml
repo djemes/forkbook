@@ -29,6 +29,8 @@
     <string name="ask_fits_lighter">Fits with the lighter version</string>
     <string name="ask_at_most">≤ %1$s</string>
     <string name="ask_at_least_protein">≥ %1$s protein</string>
+    <string name="ask_at_most_carbs">≤ %1$s carbs</string>
+    <string name="ask_at_most_fat">≤ %1$s fat</string>
     <string name="ask_without">Without %1$s</string>
     <string name="ask_similar">Similar to %1$s</string>
     <string name="ask_remove">Remove “%1$s”</string>

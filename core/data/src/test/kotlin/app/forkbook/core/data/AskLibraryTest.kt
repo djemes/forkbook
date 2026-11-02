@@ -34,6 +34,7 @@ class AskLibraryTest {
         totalMin: Int? = null,
         origin: Origin = Origin.MANUAL,
         parent: String? = null,
+        carbs: Double? = null,
     ) {
         t.repository.save(
             Recipe(
@@ -49,13 +50,16 @@ class AskLibraryTest {
         )
         // The bundled database's own numbers don't matter here: set the ones each test reads.
         t.db.nutritionDao().setSummary(id, kcal, protein, if (kcal != null) NutritionStatus.CALCULATED else NutritionStatus.UNAVAILABLE)
+        t.db.nutritionDao().setCarbsAndFat(id, carbs, null)
     }
 
     private suspend fun ask(text: String, filters: LibraryFilters = LibraryFilters()) = t.library.results(LibraryQuery(text, filters))
 
     private suspend fun seed() {
-        add("teriyaki", "Chicken teriyaki bowl", listOf("300 g chicken thighs", "rice", "soy sauce"), kcal = 548.0, protein = 42.0, cuisine = "Japanese", totalMin = 35)
-        add("pad", "Pad thai", listOf("rice noodles", "200 g chicken breast", "peanuts"), kcal = 820.0, protein = 38.0, cuisine = "Thai", totalMin = 30)
+        val teriyaki = listOf("300 g chicken thighs", "rice", "soy sauce")
+        add("teriyaki", "Chicken teriyaki bowl", teriyaki, kcal = 548.0, protein = 42.0, cuisine = "Japanese", totalMin = 35, carbs = 60.0)
+        val pad = listOf("rice noodles", "200 g chicken breast", "peanuts")
+        add("pad", "Pad thai", pad, kcal = 820.0, protein = 38.0, cuisine = "Thai", totalMin = 30, carbs = 32.0)
         add("curry", "Green curry", listOf("chicken", "coconut milk"), kcal = 1600.0, protein = 40.0, cuisine = "Thai", totalMin = 45)
         val lasagna = listOf("lasagna noodles", "ricotta cheese", "ground beef", "tomato sauce")
         add("lasagna", "Lasagna", lasagna, kcal = 900.0, protein = 45.0, cuisine = "Italian", totalMin = 90)
@@ -82,6 +86,14 @@ class AskLibraryTest {
         assertThat(lighter.recipes.map { it.id }).containsExactly("lasagna", "light").inOrder()
         assertThat(lighter.ask!!.fits).containsExactly("lasagna", AskFit.Lighter("light"))
         assertThat(ask("lasagna, 600 kcal, 44 g protein").recipes).isEmpty()
+    }
+
+    @Test fun lowCarbAppliesToTheLibrary() = runTest {
+        seed()
+        // Pad thai's 32 g is under 30 g at ¾ of a serving; the teriyaki bowl's 60 g is over at the serving that fits its calories.
+        val r = ask("low carb chicken, 650 kcal")
+        assertThat(r.recipes.map { it.id }).containsExactly("pad")
+        assertThat(r.ask!!.request.parts.map { it.kind }).contains(app.forkbook.core.domain.ask.AskPartKind.CARBS_MAX)
     }
 
     @Test fun partialMatchesComeAfterTheFullOnes() = runTest {

@@ -17,6 +17,8 @@ data class RecipeSummary(
     /** Per serving, as last calculated: a lower bound when [nutritionStatus] is PARTIAL. */
     val kcalPerServing: Double? = null,
     val proteinGPerServing: Double? = null,
+    val carbsGPerServing: Double? = null,
+    val fatGPerServing: Double? = null,
     val nutritionStatus: NutritionStatus? = null,
     /** The recipe this was adapted or duplicated from. */
     val parentRecipeId: String? = null,

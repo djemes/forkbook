@@ -74,8 +74,7 @@ class LibraryRepository @Inject constructor(db: ForkbookDatabase) {
         val asked = if (title != null && similar == null) request.copy(terms = request.terms + AskParser.wordTerms(title)) else request
         val hits = asked.terms.map { idsFor(it) }
         val excluded = asked.without.flatMapTo(HashSet()) { idsFor(it) }
-        val withTargets = asked.targets.kcalMax != null || asked.targets.proteinMinG != null
-        val adapted = if (withTargets) dao.summaries(LibrarySql.adapted().toQuery()).map { it.toModel() } else emptyList()
+        val adapted = if (!asked.targets.isEmpty) dao.summaries(LibrarySql.adapted().toQuery()).map { it.toModel() } else emptyList()
         return AskRanking.rank(asked, candidates, hits, excluded, adapted, similar)
     }
 

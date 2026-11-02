@@ -46,7 +46,10 @@ class ForkbookApplication : Application(), Configuration.Provider {
         }
         Channel.createAll(this)
         appScope.launch { secrets.get().refresh() }
-        appScope.launch { nutritionUpkeep.get().calculateMissing() }
+        appScope.launch {
+            nutritionUpkeep.get().calculateMissing()
+            nutritionUpkeep.get().fillCarbsAndFat()
+        }
         appScope.launch {
             discards.get().forgetDiscarded()
             imports.get().recover()

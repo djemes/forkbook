@@ -25,7 +25,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 8,
+    version = 9,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -185,8 +185,20 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v9 (Phase 6.1, Ask): carbs and fat per serving on `recipe`, for "low carb" and "under 15 g fat". Existing recipes
+     * get them from their own food snapshots at the next start ([app.forkbook.core.data.nutrition.NutritionUpkeep]).
+     */
+    val MIGRATION_8_9 = object : Migration(8, 9) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `carbsGPerServing` REAL DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `fatGPerServing` REAL DEFAULT NULL")
+        }
+    }
+
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+    val ALL: Array<Migration> =
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */

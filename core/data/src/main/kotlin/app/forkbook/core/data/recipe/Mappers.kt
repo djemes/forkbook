@@ -47,6 +47,8 @@ internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     timesCooked = timesCooked,
     kcalPerServing = summary?.kcalPerServing,
     proteinGPerServing = summary?.proteinGPerServing,
+    carbsGPerServing = summary?.carbsGPerServing,
+    fatGPerServing = summary?.fatGPerServing,
     nutritionStatus = summary?.status,
     servingsEstimated = servingsEstimated,
     preferredServings = preferredServings,
@@ -144,6 +146,8 @@ internal fun RecipeSummaryRow.toModel() = RecipeSummary(
     lastCookedAt = lastCookedAt,
     kcalPerServing = kcalPerServing,
     proteinGPerServing = proteinGPerServing,
+    carbsGPerServing = carbsGPerServing,
+    fatGPerServing = fatGPerServing,
     nutritionStatus = nutritionStatus,
     parentRecipeId = parentRecipeId,
 )

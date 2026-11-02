@@ -20,7 +20,7 @@ object LibrarySql {
 
     private const val COLUMNS =
         "id, title, coverImagePath, origin, sourcePlatform, isFavorite, personalOnly, totalMin, servings, cuisine, createdAt, lastCookedAt, " +
-            "kcalPerServing, proteinGPerServing, nutritionStatus, parentRecipeId"
+            "kcalPerServing, proteinGPerServing, carbsGPerServing, fatGPerServing, nutritionStatus, parentRecipeId"
 
     fun build(query: LibraryQuery): Statement {
         val where = mutableListOf("isDraft = 0")
