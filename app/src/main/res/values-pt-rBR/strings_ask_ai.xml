@@ -19,7 +19,6 @@
     <string name="ideas_find">Procurar na web</string>
     <string name="ideas_note">Vem do conhecimento da própria IA, não de uma busca na web. A receita que ela escrever tem a nutrição calculada a partir de bancos de alimentos, e você revisa antes de salvar.</string>
     <string name="ideas_failed">Nenhuma ideia desta vez</string>
-    <string name="ideas_write_queued">Escrevendo “%1$s”. Está em Importações.</string>
 
     <string name="write_title">Escrever uma receita</string>
     <string name="write_field">O que você gostaria de cozinhar?</string>

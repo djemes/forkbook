@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -43,7 +42,6 @@ import app.forkbook.ui.format.Formats
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.help.HelpLinks
-import app.forkbook.ui.imports.AiReviewBadge
 
 /** What the Ideas sheet can do; the route turns these into view model calls and navigation. */
 data class IdeasActions(
@@ -109,15 +107,13 @@ private fun Asking(service: String?) {
 
 @Composable
 private fun Ideas(phase: IdeasPhase.Ready, actions: IdeasActions) {
-    Row(Modifier.padding(top = 12.dp, bottom = 2.dp)) {
-        Text(
-            stringResource(R.string.ideas_by, phase.service ?: stringResource(R.string.imports_the_ai)),
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).semantics { heading() },
-        )
-        AiReviewBadge()
-    }
+    // "Ideas by Gemini 3.5 Flash-Lite" labels them as AI's (rule 14); there's nothing to review until one is written.
+    Text(
+        stringResource(R.string.ideas_by, phase.service ?: stringResource(R.string.imports_the_ai)),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 12.dp, bottom = 2.dp).semantics { heading() },
+    )
     phase.ideas.forEachIndexed { i, idea ->
         if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
         IdeaRow(idea, actions)

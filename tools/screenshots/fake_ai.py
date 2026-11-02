@@ -1,6 +1,7 @@
 """A stand-in OpenAI-compatible AI service for checking AI in imports on the emulator: the same realistic
 answers every time, no real key and no network. Forkcast's tools/screenshots/fake_ai.py, answering
-Forkbook's tasks (parse_recipe, find_source, normalize_ingredients) instead of a meal estimate.
+Forkbook's tasks (parse_recipe, find_source, normalize_ingredients, suggest_ideas, write_recipe,
+adapt_recipe) instead of a meal estimate.
 
   python -X utf8 tools/screenshots/fake_ai.py [--port 8765] [--fail-first N] [--status 429]
 
@@ -36,6 +37,48 @@ RECIPE = {
     ],
     "filled_in": ["servings"],
 }
+
+IDEAS = {"ideas": [
+    {"name": "Thai basil chicken", "why": "Lean chicken and lots of herbs, quick on a weeknight.", "cuisine": "Thai",
+     "minutes": 25, "query": "thai basil chicken recipe"},
+    {"name": "Teriyaki salmon rice bowl", "why": "A filling bowl with fish, rice and crisp vegetables.", "cuisine": "Japanese",
+     "minutes": 30, "query": "teriyaki salmon bowl recipe"},
+    {"name": "Chicken and broccoli stir-fry", "why": "Mostly vegetables and lean meat, with a light sauce.", "cuisine": "Chinese",
+     "minutes": 20, "query": "chicken broccoli stir fry recipe"},
+]}
+
+WRITTEN = {
+    "title": "Thai basil chicken",
+    "description": "A quick stir-fry with lots of basil.",
+    "servings": 2,
+    "prep_minutes": 10,
+    "cook_minutes": 12,
+    "cuisine": "Thai",
+    "ingredients": [
+        {"text": "400 g chicken thighs, sliced", "food": "chicken, thigh, meat only, raw", "usda_query": "chicken thigh", "grams": 400},
+        {"text": "2 tbsp vegetable oil", "food": "oil, vegetable", "usda_query": "vegetable oil", "grams": 28},
+        {"text": "3 cloves garlic", "food": "garlic, raw", "usda_query": "garlic", "grams": 9},
+        {"text": "2 tbsp soy sauce", "food": "soy sauce", "usda_query": "soy sauce", "grams": 32},
+        {"text": "1 tbsp sugar", "food": "sugar, granulated", "usda_query": "sugar", "grams": 12},
+        {"text": "300 g cooked jasmine rice", "food": "rice, white, cooked", "usda_query": "white rice cooked", "grams": 300},
+        {"text": "1 cup Thai basil leaves", "food": "basil, fresh", "usda_query": "basil fresh", "grams": 20},
+    ],
+    "steps": [
+        {"text": "Heat the oil in a wok over high heat and fry the garlic for 30 seconds."},
+        {"text": "Add the chicken and stir-fry for 6 minutes, until cooked through."},
+        {"text": "Stir in the soy sauce and sugar, then the basil, and cook for 1 minute."},
+        {"text": "Serve over the rice."},
+    ],
+}
+
+FITTED = dict(WRITTEN, servings=3, changes=[
+    "400 g chicken thighs → 400 g chicken breast",
+    "2 tbsp vegetable oil → 1 tbsp vegetable oil",
+    "2 servings → 3 servings",
+])
+FITTED["ingredients"] = [dict(WRITTEN["ingredients"][0], text="400 g chicken breast, sliced", food="chicken, breast, meat only, raw",
+                              usda_query="chicken breast")] + \
+    [dict(WRITTEN["ingredients"][1], text="1 tbsp vegetable oil", grams=14)] + WRITTEN["ingredients"][2:]
 
 SEARCH = {"dish": "Carrot cake", "creator": "ana.cooks", "site": None, "query": "ana.cooks carrot cake recipe"}
 
@@ -89,6 +132,12 @@ class Handler(BaseHTTPRequestHandler):
             Handler.failures_left -= 1
             self._send({"error": {"message": "Demo: busy, try again", "type": "rate_limit"}}, Handler.status)
             return
+        elif schema == "suggest_ideas":
+            answer = json.dumps(IDEAS)
+        elif schema == "write_recipe":
+            answer = json.dumps(WRITTEN)
+        elif schema == "adapt_recipe":
+            answer = json.dumps(FITTED)
         elif schema == "find_source" or "web search" in system:
             answer = json.dumps(SEARCH)
         elif schema == "normalize_ingredients" or "USDA food database" in system:

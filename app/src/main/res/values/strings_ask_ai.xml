@@ -22,7 +22,6 @@
     <string name="ideas_find">Find it on the web</string>
     <string name="ideas_note">From the AI’s own knowledge, not a web search. A recipe it writes gets its nutrition from food databases, and you review it before it’s saved.</string>
     <string name="ideas_failed">No ideas this time</string>
-    <string name="ideas_write_queued">Writing “%1$s”. It’s in Imports.</string>
 
     <!-- The Write page, Forkcast's Describe -->
     <string name="write_title">Write a recipe</string>

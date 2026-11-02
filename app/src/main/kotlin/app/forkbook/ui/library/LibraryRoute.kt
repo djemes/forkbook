@@ -156,7 +156,7 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), id
         null -> Unit
     }
 
-    IdeasLayer(ideas, nav, snackbar)
+    IdeasLayer(ideas, nav)
 
     LaunchedEffect(nav.shortcut) {
         when (nav.shortcut) {
@@ -273,7 +273,7 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), id
  * "Write this recipe" goes to Imports, where it's written; "Find it on the web" opens a search in a Custom Tab.
  */
 @Composable
-private fun IdeasLayer(ideas: IdeasViewModel, nav: HomeNav, snackbar: SnackbarHostState) {
+private fun IdeasLayer(ideas: IdeasViewModel, nav: HomeNav) {
     val state by ideas.state.collectAsStateWithLifecycle()
     val consent by ideas.askConsent.collectAsStateWithLifecycle()
     val uri = LocalUriHandler.current

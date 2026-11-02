@@ -290,6 +290,13 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
+    askPages(navController)
+    importPages(navController)
+    composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }
+}
+
+/** "Write it with AI" (DSC-4): queued, it goes to Imports, where it's written. */
+private fun NavGraphBuilder.askPages(navController: NavHostController) {
     composable<WriteRecipeDestination> {
         WriteRecipeRoute(
             onBack = { navController.popBackStack() },
@@ -304,7 +311,10 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             onSetUpAi = { navController.navigate(AiSetupDestination) },
         )
     }
-    importPages(navController)
+}
+
+/** Imports, and the cookbook pages that feed it. Review opens over Imports, so whatever review ends in is said there. */
+private fun NavGraphBuilder.importPages(navController: NavHostController) {
     composable<CookbookPhotosDestination> {
         CookbookPhotosRoute(
             onBack = { navController.popBackStack() },
@@ -320,11 +330,6 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
     composable<CookbookDestination> { entry ->
         CookbookChecklistRoute(entry.toRoute<CookbookDestination>().jobId, onBack = { navController.popBackStack() })
     }
-    composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }
-}
-
-/** Imports. Review opens over it, so whatever review ends in is said here. */
-private fun NavGraphBuilder.importPages(navController: NavHostController) {
     composable<ImportsDestination> { entry ->
         val saved by entry.savedStateHandle.getStateFlow(REVIEW_SAVED, false).collectAsStateWithLifecycle()
         val discard by entry.savedStateHandle.getStateFlow<String?>(DISCARD_IMPORT, null).collectAsStateWithLifecycle()

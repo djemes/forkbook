@@ -51,14 +51,12 @@ object AimChecks {
         for ((key, limitOf) in LIMITS) {
             val limit = limitOf(targets) ?: continue
             val value = perServing[key]?.takeIf { it.amount != null && it.status.counts }
-            if (value == null) {
-                sure = false
-                continue
+            if (value?.status != NutritionStatus.CALCULATED) sure = false
+            val amount = value?.amount
+            if (amount != null) {
+                known++
+                if (amount.roundToLong() > limit.roundToLong()) misses += AimMiss(key, amount - limit)
             }
-            known++
-            if (value.status != NutritionStatus.CALCULATED) sure = false
-            val amount = value.amount!!
-            if (amount.roundToLong() > limit.roundToLong()) misses += AimMiss(key, amount - limit)
         }
         targets.proteinMinG?.let { min ->
             val value = perServing[NutrientKey.PROTEIN_G]?.takeIf { it.amount != null && it.status == NutritionStatus.CALCULATED }
