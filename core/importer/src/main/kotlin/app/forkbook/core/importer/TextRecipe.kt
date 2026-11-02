@@ -12,12 +12,12 @@ import app.forkbook.core.model.RecipeDraft
  */
 object TextRecipe {
 
-    private val INGREDIENTS = Regex("""(?i)^\W*(?:ingredients?|ingredientes?|what you(?:'|’)ll need|you(?:'|’)ll need|you will need)\b.*$""")
-    private val STEPS = Regex("""(?i)^\W*(?:instructions?|directions?|method|preparation|how to make(?: it)?|steps?|modo de (?:preparo|fazer)|preparo|como fazer)\b.*$""")
-    private val STOP = Regex("""(?i)^\W*(?:notes?|tips?|nutrition|storage|dicas?|observaç(?:ão|ões))\b.*$""")
-    private val SERVES = Regex("""(?i)\b(?:serves?|makes|yields?|rende|porç(?:ão|ões))\b\D{0,12}(\d+)""")
+    internal val INGREDIENTS = Regex("""(?i)^\W*(?:ingredients?|ingredientes?|what you(?:'|’)ll need|you(?:'|’)ll need|you will need)\b.*$""")
+    internal val STEPS = Regex("""(?i)^\W*(?:instructions?|directions?|method|preparation|how to make(?: it)?|steps?|modo de (?:preparo|fazer)|preparo|como fazer)\b.*$""")
+    internal val STOP = Regex("""(?i)^\W*(?:notes?|tips?|nutrition|storage|dicas?|observaç(?:ão|ões))\b.*$""")
+    internal val SERVES = Regex("""(?i)\b(?:serves?|makes|yields?|rende|porç(?:ão|ões))\b\D{0,12}(\d+)""")
     private val BULLET = Regex("""^\s*(?:[-*•·▪◦–—]|\d{1,2}[.)]|[✅✔☑▶➡👉])\s*""")
-    private val NUMBERED = Regex("""^\s*\d{1,2}[.)]\s+""")
+    internal val NUMBERED = Regex("""^\s*\d{1,2}[.)]\s+""")
     private val HASHTAGS = Regex("""(?:^|\s)#[\p{L}\p{N}_]+""")
     private val LINK = Regex("""https?://\S+""")
     private const val MIN_INGREDIENTS = 2
@@ -65,21 +65,27 @@ object TextRecipe {
 
     /** No headings: a run of lines that read as ingredients, then the lines after it as steps. */
     private fun byShape(lines: List<String>): Found? {
-        val start = lines.indexOfFirst(::readsAsIngredient)
+        // The first run of two: a headnote line with "half an hour" in it isn't the list.
+        val start = lines.indices.firstOrNull { readsAsIngredient(lines[it]) && lines.getOrNull(it + 1)?.let(::readsAsIngredient) == true }
+            ?: lines.indexOfFirst(::readsAsIngredient)
         if (start < 0) return null
         val end = (start until lines.size).firstOrNull { !readsAsIngredient(lines[it]) } ?: return null
         val steps = lines.drop(end).filter { NUMBERED.containsMatchIn(it) || it.length >= MIN_STEP }
         return Found(lines.take(start).firstOrNull { it.length <= MAX_TITLE }, lines.subList(start, end), steps)
     }
 
-    private fun readsAsIngredient(line: String): Boolean {
+    internal fun readsAsIngredient(line: String): Boolean {
         val text = clean(line)
-        return !NUMBERED.containsMatchIn(line) && text.length <= MAX_INGREDIENT && IngredientLineParser.parse(text).quantity != null
+        return !NUMBERED.containsMatchIn(line) && text.length <= MAX_INGREDIENT && !isSentence(text) && IngredientLineParser.parse(text).quantity != null
     }
+
+    /** "A soup that is ready in half an hour." An ingredient line doesn't end a sentence of six words or more. */
+    private fun isSentence(text: String) = text.endsWith('.') && text.split(' ').count { it.isNotBlank() } >= SENTENCE_WORDS
 
     private fun clean(line: String): String = BULLET.replace(line, "").trim()
 
-    private const val MAX_TITLE = 80
+    internal const val MAX_TITLE = 80
     private const val MAX_INGREDIENT = 90
     private const val MIN_STEP = 25
+    private const val SENTENCE_WORDS = 6
 }
