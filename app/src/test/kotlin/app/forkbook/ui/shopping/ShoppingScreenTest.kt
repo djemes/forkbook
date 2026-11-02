@@ -7,6 +7,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,9 +17,11 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.R
 import app.forkbook.core.domain.shopping.Shopping
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.ShoppingItem
+import app.forkbook.core.model.ShoppingView
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -75,6 +78,29 @@ class ShoppingScreenTest {
         compose.onNode(hasSetTextAction()).performTextReplacement("Oat milk")
         compose.onNodeWithText(context.getString(R.string.shopping_save)).performClick()
         assertThat(edits).containsExactly("b" to "Oat milk")
+    }
+
+    @Test fun theChipChangesHowTheListIsOrganized() {
+        val views = mutableListOf<ShoppingView>()
+        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onView = { views += it })) } }
+        compose.onNodeWithText(context.getString(R.string.shopping_view_recipe)).performClick()
+        compose.onNodeWithText(context.getString(R.string.shopping_view_aisle)).performClick()
+        assertThat(views).containsExactly(ShoppingView.BY_AISLE)
+    }
+
+    @Test fun byAisleShowsTheAislesAsHeadings() {
+        val state = ShoppingUiState(loaded = true, groups = Shopping.groups(items, ShoppingView.BY_AISLE), view = ShoppingView.BY_AISLE)
+        compose.setContent { ForkbookTheme { ShoppingScreen(state, ShoppingActions()) } }
+        compose.onNodeWithText(context.getString(R.string.aisle_produce)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.aisle_dairy_eggs)).assertIsDisplayed()
+    }
+
+    @Test fun theSelectionMovesToAnAisle() {
+        val moved = mutableListOf<Aisle>()
+        compose.setContent { ForkbookTheme { ShoppingScreen(list(setOf("b")), ShoppingActions(onMoveSelected = { moved += it })) } }
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_move)).performClick()
+        compose.onNodeWithText(context.getString(R.string.aisle_drinks)).performScrollTo().performClick()
+        assertThat(moved).containsExactly(Aisle.DRINKS)
     }
 
     @Test fun theSheetStartsWithoutWhatMostKitchensHave() {

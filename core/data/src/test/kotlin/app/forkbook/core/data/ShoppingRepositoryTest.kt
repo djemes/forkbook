@@ -2,6 +2,8 @@ package app.forkbook.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.domain.shopping.Shopping
+import app.forkbook.core.domain.shopping.ShoppingHeading
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
@@ -72,7 +74,15 @@ class ShoppingRepositoryTest {
         val edited = items().last()
         assertThat(edited.text).isEqualTo("8 red onions")
         assertThat(edited.scale).isEqualTo(1.0)
-        assertThat(Shopping.groups(items()).map { it.title }).containsExactly(null, "Onion soup").inOrder()
+        assertThat(Shopping.groups(items()).map { it.heading }).containsExactly(ShoppingHeading.Typed, ShoppingHeading.Recipe("Onion soup")).inOrder()
+    }
+
+    @Test fun movingAFoodRemembersItsAisleForNextTime() = runTest {
+        t.shopping.addText("400 ml coconut milk")
+        t.shopping.moveToAisle(items().map { it.id }, Aisle.DRINKS)
+        t.shopping.addText("Coconut milk")
+        val remembered = t.shopping.rememberedAisles.first()
+        assertThat(items().map { Shopping.aisleOf(it, remembered) }).containsExactly(Aisle.DRINKS, Aisle.DRINKS)
     }
 
     @Test fun deleteReturnsTheItemsForUndo() = runTest {

@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Upsert
+import app.forkbook.core.model.Aisle
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -25,6 +26,14 @@ data class ShoppingItemEntity(
     val checked: Boolean,
     val position: Long,
     val createdAt: Long,
+    val updatedAt: Long,
+)
+
+/** Where the user moved a food on the shopping list, by [Aisles.key][app.forkbook.core.domain.shopping.Aisles.key]: it wins over the rules' guess. */
+@Entity(tableName = "shopping_aisle_memory")
+data class AisleMemoryEntity(
+    @PrimaryKey val key: String,
+    val aisle: Aisle,
     val updatedAt: Long,
 )
 
@@ -50,4 +59,10 @@ interface ShoppingDao {
 
     @Query("DELETE FROM shopping_item WHERE id IN (:ids)")
     suspend fun delete(ids: List<String>)
+
+    @Query("SELECT * FROM shopping_aisle_memory")
+    fun observeAisles(): Flow<List<AisleMemoryEntity>>
+
+    @Upsert
+    suspend fun rememberAisles(rows: List<AisleMemoryEntity>)
 }

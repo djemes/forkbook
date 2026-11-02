@@ -267,6 +267,11 @@ class ForkbookMigrationTest {
                 assertThat(c.getString(2)).isEqualTo("Soup")
                 assertThat(c.getInt(3)).isEqualTo(0)
             }
+            db.execSQL("INSERT INTO shopping_aisle_memory (`key`, aisle, updatedAt) VALUES ('coconut milk', 'DRINKS', 20)")
+            db.query("SELECT aisle FROM shopping_aisle_memory").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("DRINKS")
+            }
         }
     }
 

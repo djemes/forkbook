@@ -19,3 +19,9 @@ data class ShoppingItem(
 ) {
     val fromRecipe: Boolean get() = recipeTitle != null
 }
+
+/** Where a shop keeps something, in the order a trip usually goes (the shopping list's By aisle view). Stored by name. */
+enum class Aisle { PRODUCE, MEAT_FISH, DAIRY_EGGS, BAKERY, PANTRY, SPICES, FROZEN, DRINKS, OTHER }
+
+/** How the shopping list is organized; the last choice is kept in settings. */
+enum class ShoppingView { BY_RECIPE, BY_AISLE, A_TO_Z, ORDER_ADDED }

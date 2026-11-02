@@ -33,4 +33,22 @@
         <item quantity="one">Cleared %1$d checked item</item>
         <item quantity="other">Cleared %1$d checked items</item>
     </plurals>
+    <!-- How the list is organized (the chip under the top bar). -->
+    <string name="shopping_view_recipe">By recipe</string>
+    <string name="shopping_view_aisle">By aisle</string>
+    <string name="shopping_view_a_to_z">A to Z</string>
+    <string name="shopping_view_added">Order added</string>
+    <string name="shopping_move">Move to aisle</string>
+    <string name="shopping_move_title">Move to aisle</string>
+    <!-- "Moved to Dairy and eggs" -->
+    <string name="shopping_moved">Moved to %1$s</string>
+    <string name="aisle_produce">Fruit and vegetables</string>
+    <string name="aisle_meat_fish">Meat and fish</string>
+    <string name="aisle_dairy_eggs">Dairy and eggs</string>
+    <string name="aisle_bakery">Bakery</string>
+    <string name="aisle_pantry">Pantry</string>
+    <string name="aisle_spices">Spices and seasonings</string>
+    <string name="aisle_frozen">Frozen</string>
+    <string name="aisle_drinks">Drinks</string>
+    <string name="aisle_other">Other</string>
 </resources>

@@ -9,10 +9,13 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.domain.cooking.CookingLines
+import app.forkbook.core.domain.shopping.Aisles
 import app.forkbook.core.domain.shopping.Shopping
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.ShoppingItem
+import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.settings.MealTargetsScreen
 import app.forkbook.ui.shopping.AddToShoppingContent
@@ -65,6 +68,19 @@ class ShoppingScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize,
     private val list = ShoppingUiState(loaded = true, groups = Shopping.groups(items))
 
     @Test fun shoppingList() = capture("${name}_shopping") { ShoppingScreen(list, ShoppingActions()) }
+
+    private val remembered = mapOf(Aisles.key("coffee beans") to Aisle.PANTRY)
+
+    @Test fun shoppingByAisle() = capture("${name}_shopping_by_aisle") {
+        ShoppingScreen(ShoppingUiState(loaded = true, groups = Shopping.groups(items, ShoppingView.BY_AISLE, remembered), view = ShoppingView.BY_AISLE), ShoppingActions())
+    }
+
+    @Test fun shoppingAToZ() {
+        if (!phone) return
+        capture("${name}_shopping_a_to_z") {
+            ShoppingScreen(ShoppingUiState(loaded = true, groups = Shopping.groups(items, ShoppingView.A_TO_Z), view = ShoppingView.A_TO_Z), ShoppingActions())
+        }
+    }
 
     @Test fun shoppingSelecting() {
         if (!phone) return

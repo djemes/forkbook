@@ -7,6 +7,7 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.forkbook.core.model.AiStep
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportPhase
@@ -42,9 +43,10 @@ import app.forkbook.core.model.TimerState
         UsageRecordEntity::class,
         AiResultCacheEntity::class,
         ShoppingItemEntity::class,
+        AisleMemoryEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class)
+@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class, ShoppingConverters::class)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
 
@@ -199,7 +201,7 @@ object ForkbookMigrations {
         }
     }
 
-    /** v10 (Phase 7.1, SHOP-1, SHOP-2): the shopping list. */
+    /** v10 (Phase 7.1, SHOP-1, SHOP-2): the shopping list, and the aisles the user moved foods to. */
     val MIGRATION_9_10 = object : Migration(9, 10) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -208,6 +210,10 @@ object ForkbookMigrations {
                     "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
             )
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_shopping_item_position` ON `shopping_item` (`position`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `shopping_aisle_memory` (`key` TEXT NOT NULL, `aisle` TEXT NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            )
         }
     }
 
@@ -251,6 +257,13 @@ class TimerConverters {
     @TypeConverter fun fromTimerState(value: TimerState): String = value.name
 
     @TypeConverter fun toTimerState(value: String): TimerState = TimerState.entries.firstOrNull { it.name == value } ?: TimerState.DONE
+}
+
+/** Aisles (v10), stored by name; an unknown name reads as Other. */
+class ShoppingConverters {
+    @TypeConverter fun fromAisle(value: Aisle): String = value.name
+
+    @TypeConverter fun toAisle(value: String): Aisle = Aisle.entries.firstOrNull { it.name == value } ?: Aisle.OTHER
 }
 
 /** Import enums (v4), stored by name like the rest. An unknown status reads as failed, so nothing runs by surprise. */

@@ -26,8 +26,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -36,27 +34,22 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -71,17 +64,19 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
-import app.forkbook.core.domain.shopping.ShoppingGroup
+import app.forkbook.core.domain.shopping.ShoppingHeading
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.ShoppingItem
+import app.forkbook.core.model.ShoppingView
 import app.forkbook.ui.common.SwipeToDelete
 import app.forkbook.ui.theme.Motion
+import kotlinx.coroutines.launch
 
 /** What the shopping list can ask for. */
 data class ShoppingActions(
@@ -94,6 +89,10 @@ data class ShoppingActions(
     val onClearSelection: () -> Unit = {},
     val onDeleteSelected: () -> Unit = {},
     val onClearChecked: () -> Unit = {},
+    /** By recipe, By aisle, A to Z or Order added. */
+    val onView: (ShoppingView) -> Unit = {},
+    /** "Move to aisle" for everything selected; remembered for those foods. */
+    val onMoveSelected: (Aisle) -> Unit = {},
 )
 
 @Composable
@@ -104,15 +103,25 @@ fun ShoppingRoute(onBack: () -> Unit, viewModel: ShoppingViewModel = hiltViewMod
     BackHandler(enabled = state.isSelecting) { viewModel.clearSelection() }
     LaunchedEffect(viewModel) {
         viewModel.event.collect { event ->
-            val items = event.items
-            val message = when (event) {
-                is ShoppingEvent.Cleared -> resources.getQuantityString(R.plurals.shopping_cleared, items.size, items.size)
-                is ShoppingEvent.Deleted -> items.singleOrNull()?.let { resources.getString(R.string.shopping_deleted, it.text) }
+            snackbar.currentSnackbarData?.dismiss()
+            val items = when (event) {
+                is ShoppingEvent.Moved -> {
+                    launch { snackbar.showSnackbar(resources.getString(R.string.shopping_moved, resources.getString(aisleName(event.aisle)))) }
+                    return@collect
+                }
+                is ShoppingEvent.Cleared -> event.items
+                is ShoppingEvent.Deleted -> event.items
+            }
+            val message = if (event is ShoppingEvent.Cleared) {
+                resources.getQuantityString(R.plurals.shopping_cleared, items.size, items.size)
+            } else {
+                items.singleOrNull()?.let { resources.getString(R.string.shopping_deleted, it.text) }
                     ?: resources.getQuantityString(R.plurals.shopping_deleted_many, items.size, items.size)
             }
-            snackbar.currentSnackbarData?.dismiss()
-            val result = snackbar.showSnackbar(message, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Long)
-            if (result == SnackbarResult.ActionPerformed) viewModel.undo(items)
+            launch {
+                val result = snackbar.showSnackbar(message, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Long)
+                if (result == SnackbarResult.ActionPerformed) viewModel.undo(items)
+            }
         }
     }
     ShoppingScreen(
@@ -128,6 +137,8 @@ fun ShoppingRoute(onBack: () -> Unit, viewModel: ShoppingViewModel = hiltViewMod
             onClearSelection = viewModel::clearSelection,
             onDeleteSelected = viewModel::deleteSelected,
             onClearChecked = { viewModel.clearChecked() },
+            onView = { viewModel.setView(it) },
+            onMoveSelected = viewModel::moveSelected,
         ),
     )
 }
@@ -148,6 +159,7 @@ private sealed interface ItemDialog {
 fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     var menu by remember { mutableStateOf(false) }
+    var moving by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -158,7 +170,7 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
                 label = "topBar",
             ) { selecting ->
                 if (selecting) {
-                    SelectionBar(state, actions, onEdit = { item, text -> dialog = ItemDialog.Edit(item.id, text) })
+                    SelectionBar(state, actions, onEdit = { item, text -> dialog = ItemDialog.Edit(item.id, text) }, onMove = { moving = true })
                 } else {
                     TopAppBar(
                         title = { Text(stringResource(R.string.nav_shopping)) },
@@ -210,7 +222,10 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
             when {
                 !state.loaded -> Unit
                 state.isEmpty -> Empty()
-                else -> ShoppingList(state, actions, Modifier.widthIn(max = MAX_WIDTH))
+                else -> Column(Modifier.widthIn(max = MAX_WIDTH)) {
+                    ViewChip(state.view, actions.onView, Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp))
+                    ShoppingList(state, actions)
+                }
             }
         }
     }
@@ -225,7 +240,17 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
         }
         null -> Unit
     }
+    if (moving) {
+        MoveDialog(
+            onDismiss = { moving = false },
+            onMove = {
+                moving = false
+                actions.onMoveSelected(it)
+            },
+        )
+    }
 }
+
 
 @Composable
 private fun ShoppingList(state: ShoppingUiState, actions: ShoppingActions, modifier: Modifier = Modifier) {
@@ -234,7 +259,7 @@ private fun ShoppingList(state: ShoppingUiState, actions: ShoppingActions, modif
         modifier = modifier.fillMaxSize(),
     ) {
         state.groups.forEach { group ->
-            item(key = "group-${group.recipeId ?: group.title.orEmpty()}") { GroupTitle(group, Modifier.animateItem()) }
+            group.heading?.let { heading -> item(key = "group-${group.key}") { GroupTitle(heading, Modifier.animateItem()) } }
             items(group.items, key = { it.id }) { item ->
                 SwipeToDelete(stringResource(R.string.shopping_delete), enabled = !state.isSelecting, onDelete = { actions.onDelete(item.id) }, modifier = Modifier.animateItem()) {
                     ItemRow(item, selecting = state.isSelecting, selected = item.id in state.selection, actions = actions)
@@ -245,9 +270,13 @@ private fun ShoppingList(state: ShoppingUiState, actions: ShoppingActions, modif
 }
 
 @Composable
-private fun GroupTitle(group: ShoppingGroup, modifier: Modifier = Modifier) {
+private fun GroupTitle(heading: ShoppingHeading, modifier: Modifier = Modifier) {
     Text(
-        group.title ?: stringResource(R.string.shopping_your_items),
+        when (heading) {
+            is ShoppingHeading.Recipe -> heading.title
+            ShoppingHeading.Typed -> stringResource(R.string.shopping_your_items)
+            is ShoppingHeading.InAisle -> stringResource(aisleName(heading.aisle))
+        },
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(start = 8.dp, end = 8.dp, top = 16.dp, bottom = 4.dp).semantics { heading() },
@@ -295,9 +324,9 @@ private fun ItemRow(item: ShoppingItem, selecting: Boolean, selected: Boolean, a
     }
 }
 
-/** Forkcast's selection bar: ×, the count, then Edit for one item and Delete. */
+/** Forkcast's selection bar: ×, the count, then Edit for one item, Move to aisle and Delete. */
 @Composable
-private fun SelectionBar(state: ShoppingUiState, actions: ShoppingActions, onEdit: (ShoppingItem, String) -> Unit) {
+private fun SelectionBar(state: ShoppingUiState, actions: ShoppingActions, onEdit: (ShoppingItem, String) -> Unit, onMove: () -> Unit) {
     val editable = state.editable
     val editText = editable?.let { shoppingText(it) }
     Row(
@@ -321,6 +350,9 @@ private fun SelectionBar(state: ShoppingUiState, actions: ShoppingActions, onEdi
             IconButton(onClick = { onEdit(editable, editText) }) {
                 Icon(painterResource(R.drawable.ic_edit), stringResource(R.string.shopping_edit_item))
             }
+        }
+        IconButton(onClick = onMove) {
+            Icon(painterResource(R.drawable.ic_label), stringResource(R.string.shopping_move))
         }
         IconButton(onClick = actions.onDeleteSelected) {
             Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.recipe_delete))
@@ -346,30 +378,5 @@ private fun Empty() {
     }
 }
 
-/** One field, as Forkcast's rename dialog. Save is off while the field is blank. */
-@Composable
-private fun ItemTextDialog(title: Int, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(initial) }
-    val focus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focus.requestFocus() }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(title)) },
-        text = {
-            OutlinedTextField(
-                value = text,
-                onValueChange = { text = it.take(MAX_TEXT) },
-                label = { Text(stringResource(R.string.shopping_item_label)) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                modifier = Modifier.fillMaxWidth().focusRequester(focus),
-            )
-        },
-        confirmButton = { TextButton(onClick = { onSave(text) }, enabled = text.isNotBlank()) { Text(stringResource(R.string.shopping_save)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-private const val MAX_TEXT = 200
 private val MAX_WIDTH = 720.dp
 private val FAB_CLEARANCE = 96.dp

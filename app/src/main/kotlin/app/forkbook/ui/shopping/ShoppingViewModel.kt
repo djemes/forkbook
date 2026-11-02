@@ -3,16 +3,21 @@ package app.forkbook.ui.shopping
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.shopping.ShoppingRepository
 import app.forkbook.core.domain.shopping.Shopping
 import app.forkbook.core.domain.shopping.ShoppingGroup
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.ShoppingItem
+import app.forkbook.core.model.ShoppingView
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -23,6 +28,7 @@ data class ShoppingUiState(
     val groups: List<ShoppingGroup> = emptyList(),
     /** Long-pressed items, only those still on the list. */
     val selection: Set<String> = emptySet(),
+    val view: ShoppingView = ShoppingView.BY_RECIPE,
 ) {
     val items: List<ShoppingItem> get() = groups.flatMap { it.items }
     val isEmpty: Boolean get() = groups.isEmpty()
@@ -33,19 +39,21 @@ data class ShoppingUiState(
     val editable: ShoppingItem? get() = selection.singleOrNull()?.let { id -> items.firstOrNull { it.id == id } }
 }
 
-/** What was just taken off the list, while its Undo is offered. */
+/** What the page says after an action: what was taken off the list, with Undo, or where items were moved. */
 sealed interface ShoppingEvent {
-    val items: List<ShoppingItem>
+    data class Deleted(val items: List<ShoppingItem>) : ShoppingEvent
 
-    data class Deleted(override val items: List<ShoppingItem>) : ShoppingEvent
+    data class Cleared(val items: List<ShoppingItem>) : ShoppingEvent
 
-    data class Cleared(override val items: List<ShoppingItem>) : ShoppingEvent
+    data class Moved(val aisle: Aisle) : ShoppingEvent
 }
 
 /** The shopping list (SHOP-2): check off, add, edit, delete with Undo, clear checked, long-press to select. */
 @HiltViewModel
+@Suppress("TooManyFunctions") // One function per thing the list does.
 class ShoppingViewModel @Inject constructor(
     private val shopping: ShoppingRepository,
+    private val settings: SettingsRepository,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -53,10 +61,30 @@ class ShoppingViewModel @Inject constructor(
     private val events = Channel<ShoppingEvent>(Channel.BUFFERED)
     val event: Flow<ShoppingEvent> = events.receiveAsFlow()
 
-    val state: StateFlow<ShoppingUiState> = combine(shopping.items, selected) { items, picked ->
+    private val view = settings.settings.map { it.shoppingView }.distinctUntilChanged()
+
+    val state: StateFlow<ShoppingUiState> = combine(shopping.items, shopping.rememberedAisles, view, selected) { items, aisles, view, picked ->
         val ids = items.mapTo(HashSet()) { it.id }
-        ShoppingUiState(loaded = true, groups = Shopping.groups(items), selection = picked.filterTo(LinkedHashSet()) { it in ids })
+        ShoppingUiState(
+            loaded = true,
+            groups = Shopping.groups(items, view, aisles),
+            selection = picked.filterTo(LinkedHashSet()) { it in ids },
+            view = view,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ShoppingUiState())
+
+    /** By recipe, By aisle, A to Z or Order added; kept for next time. */
+    fun setView(view: ShoppingView) = viewModelScope.launch { settings.update { it.copy(shoppingView = view) } }
+
+    /** "Move to aisle": the selected foods go there now and next time (remembered by name). */
+    fun moveSelected(aisle: Aisle) {
+        val ids = state.value.selection.toList()
+        clearSelection()
+        viewModelScope.launch {
+            shopping.moveToAisle(ids, aisle)
+            events.send(ShoppingEvent.Moved(aisle))
+        }
+    }
 
     fun setChecked(id: String, checked: Boolean) = viewModelScope.launch { shopping.setChecked(id, checked) }
 

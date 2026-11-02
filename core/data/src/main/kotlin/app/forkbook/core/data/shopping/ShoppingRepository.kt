@@ -2,10 +2,13 @@ package app.forkbook.core.data.shopping
 
 import androidx.room.withTransaction
 import app.forkbook.core.data.Clock
+import app.forkbook.core.data.db.AisleMemoryEntity
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.ShoppingItemEntity
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.domain.shopping.Aisles
 import app.forkbook.core.domain.shopping.Shopping
+import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.ShoppingItem
 import kotlinx.coroutines.flow.Flow
@@ -24,6 +27,16 @@ class ShoppingRepository @Inject constructor(
     private val dao = db.shoppingDao()
 
     val items: Flow<List<ShoppingItem>> = dao.observe().map { rows -> rows.map { it.toModel() } }
+
+    /** Where the user moved foods, by [Aisles.key]: wins over the rules' guess in the By aisle view. */
+    val rememberedAisles: Flow<Map<String, Aisle>> = dao.observeAisles().map { rows -> rows.associate { it.key to it.aisle } }
+
+    /** "Move to aisle": these foods go to [aisle] now and whenever they're on the list again. */
+    suspend fun moveToAisle(ids: Collection<String>, aisle: Aisle) {
+        val now = clock.now()
+        val keys = dao.items(ids.toList()).map { Aisles.key(it.text) }.distinct()
+        dao.rememberAisles(keys.map { AisleMemoryEntity(it, aisle, now) })
+    }
 
     /**
      * The lines [picked] from [recipe] at [servings], in the recipe's order (SHOP-1). The stored text stays as written;
