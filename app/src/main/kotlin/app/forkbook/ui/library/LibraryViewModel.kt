@@ -7,8 +7,6 @@ import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
-import app.forkbook.core.domain.ask.AskParser
-import app.forkbook.core.domain.ask.AskPart
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryQuery
@@ -84,9 +82,6 @@ class LibraryViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
     fun setText(text: String) = query.update { it.copy(text = text) }
-
-    /** A chip's ×: that part of the request leaves the text (DSC-1). */
-    fun removeAskPart(part: AskPart) = query.update { it.copy(text = AskParser.remove(it.text, part)) }
 
     fun addImport(text: String) = viewModelScope.launch { intake.add(text) }
 

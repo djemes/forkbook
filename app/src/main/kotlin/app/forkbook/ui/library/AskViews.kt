@@ -137,8 +137,8 @@ internal fun fitText(fit: AskFit?): String? = when (fit) {
 private val PORTION_DENOMINATORS = listOf(2, 4)
 
 /**
- * A row's numbers per serving (planning/DESIGN.md §5): "548 kcal · 42 g protein", or with the status when it isn't
- * Calculated, "at least 310 kcal · Partial". Null when there's nothing to show.
+ * A row's numbers per serving (planning/DESIGN.md §5): "548 kcal · 42 g protein"; partial ones as lower bounds, "at least
+ * 310 kcal · at least 9 g protein", or "at least 310 kcal · Partial" without protein. Null when there's nothing to show.
  */
 @Composable
 internal fun rowNutrition(recipe: RecipeSummary): String? {
@@ -148,8 +148,13 @@ internal fun rowNutrition(recipe: RecipeSummary): String? {
         NutritionStatus.CALCULATED -> recipe.proteinGPerServing
             ?.let { stringResource(R.string.library_row_nutrition, energy, amountText(NutrientKey.PROTEIN_G, it)) }
             ?: energy
-        NutritionStatus.PARTIAL ->
-            stringResource(R.string.library_row_status, stringResource(R.string.nutrition_at_least, energy), stringResource(statusLabel(NutritionStatus.PARTIAL)))
+        // Both numbers are lower bounds; "at least" says so, and the protein is what Ask ranks by.
+        NutritionStatus.PARTIAL -> {
+            val atLeast = stringResource(R.string.nutrition_at_least, energy)
+            recipe.proteinGPerServing
+                ?.let { stringResource(R.string.library_row_nutrition, atLeast, stringResource(R.string.nutrition_at_least, amountText(NutrientKey.PROTEIN_G, it))) }
+                ?: stringResource(R.string.library_row_status, atLeast, stringResource(statusLabel(NutritionStatus.PARTIAL)))
+        }
         NutritionStatus.STATED_BY_SOURCE -> stringResource(R.string.library_row_status, energy, stringResource(statusLabel(NutritionStatus.STATED_BY_SOURCE)))
         NutritionStatus.UNAVAILABLE, null -> null
     }

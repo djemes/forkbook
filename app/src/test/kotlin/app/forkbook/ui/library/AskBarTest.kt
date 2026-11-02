@@ -77,7 +77,7 @@ class AskBarTest {
             ForkbookTheme {
                 LibraryScreen(
                     state,
-                    LibraryActions(onText = viewModel::setText, onRemoveAskPart = viewModel::removeAskPart),
+                    LibraryActions(onText = viewModel::setText),
                     remember { SnackbarHostState() },
                 )
             }
