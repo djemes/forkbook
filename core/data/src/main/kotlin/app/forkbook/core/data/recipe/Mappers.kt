@@ -142,6 +142,10 @@ internal fun RecipeSummaryRow.toModel() = RecipeSummary(
     cuisine = cuisine,
     createdAt = createdAt,
     lastCookedAt = lastCookedAt,
+    kcalPerServing = kcalPerServing,
+    proteinGPerServing = proteinGPerServing,
+    nutritionStatus = nutritionStatus,
+    parentRecipeId = parentRecipeId,
 )
 
 /** The searchable text of a recipe (LIB-4: title, description, ingredients, tags, cuisine, notes). */

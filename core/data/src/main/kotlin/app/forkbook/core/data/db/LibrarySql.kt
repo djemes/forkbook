@@ -6,6 +6,7 @@ import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.NutritionStatus
+import app.forkbook.core.model.Origin
 
 /**
  * SQL for a Library query (LIB-4, LIB-5). User text only ever reaches SQLite as bound arguments, and the
@@ -18,7 +19,8 @@ object LibrarySql {
     }
 
     private const val COLUMNS =
-        "id, title, coverImagePath, origin, sourcePlatform, isFavorite, personalOnly, totalMin, servings, cuisine, createdAt, lastCookedAt"
+        "id, title, coverImagePath, origin, sourcePlatform, isFavorite, personalOnly, totalMin, servings, cuisine, createdAt, lastCookedAt, " +
+            "kcalPerServing, proteinGPerServing, nutritionStatus, parentRecipeId"
 
     fun build(query: LibraryQuery): Statement {
         val where = mutableListOf("isDraft = 0")
@@ -58,6 +60,15 @@ object LibrarySql {
         }
         return Statement("SELECT $COLUMNS FROM recipe WHERE ${where.joinToString(" AND ")} ORDER BY $order", args)
     }
+
+    /** The ids of recipes whose full text matches [match], an expression from [SearchQuery]. */
+    fun ftsIds(match: String) = Statement("SELECT recipeId FROM recipe_fts WHERE recipe_fts MATCH ?", listOf(match))
+
+    /** AI-adapted recipes, for "Fits with the lighter version" (DSC-2). */
+    fun adapted() = Statement(
+        "SELECT $COLUMNS FROM recipe WHERE isDraft = 0 AND origin = '${Origin.AI_ADAPTED.name}' AND parentRecipeId IS NOT NULL",
+        emptyList(),
+    )
 
     /**
      * Per-serving nutrition filters (LIB-5). A partial recipe's numbers are lower bounds ("at least"), so it
