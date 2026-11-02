@@ -5,6 +5,12 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.data.backup.BackupFile
+import app.forkbook.core.data.backup.BackupSecrets
+import app.forkbook.core.data.backup.CoverArchive
+import app.forkbook.core.data.backup.Kdf
+import app.forkbook.core.data.backup.RoomBackupRepository
+import app.forkbook.core.data.db.AiProfileEntity
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.secrets.SecretName
 import app.forkbook.core.data.secrets.SecretStore
@@ -29,13 +35,20 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.ConscryptMode
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.util.zip.ZipInputStream
 
 /**
  * CLAUDE.md rule 6: a saved key appears in no file the app writes except the encrypted store. The database, the
  * settings file and the phone-only prefs are read byte by byte after keys were saved, a service was tested (and
- * failed, so its error was remembered) and an answer was kept. Backups (Phase 7) add their own case.
+ * failed, so its error was remembered) and an answer was kept. Backups (Phase 7.2, owner 2026-10-31) carry the keys
+ * in their `secrets.json` only: never in `forkbook.json` or the manifest, nowhere readable in an encrypted backup, and
+ * never the backup password.
  */
+// The JDK's own AES-GCM for the encrypted backup, as in BackupCryptoTest.
+@ConscryptMode(ConscryptMode.Mode.OFF)
 @RunWith(AndroidJUnit4::class)
 class NoSecretAnywhereTest {
 
@@ -77,6 +90,43 @@ class NoSecretAnywhereTest {
             val text = file.readBytes().decodeToString()
             assertWithMessage(file.path).that(text).doesNotContain(aiKey)
             assertWithMessage(file.path).that(text).doesNotContain(usdaKey)
+        }
+    }
+
+    @Test fun savedKeysAppearOnlyInsideABackupsSecretsEntry() = runTest {
+        val db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).allowMainThreadQueries().build()
+        val secrets = SecretStore(File(context.filesDir, "backup-secrets/store.bin"), { FlipAead }, Dispatchers.Unconfined)
+        val settings = DataStoreFactory.create(AppSettingsSerializer) { File(context.filesDir, "datastore/backup-settings.json") }
+        val backupPassword = "the-backup-password" + "-itself-0000"
+        db.backupDao().upsertAiProfiles(
+            listOf(AiProfileEntity("p1", "My AI", ProviderId.GEMINI, "m", null, TierLabel.FREE, 0, true, false, null, 1, 1)),
+        )
+        secrets.setAiKey("p1", aiKey)
+        secrets.set(SecretName.USDA_API_KEY, usdaKey)
+        secrets.set(SecretName.BACKUP_PASSWORD, backupPassword)
+        val repo = RoomBackupRepository(context, db, settings, { 1L }, "1.0.0")
+        val file = BackupFile(repo, CoverArchive(context), BackupSecrets(secrets), "1.0.0") { 1L }
+            .also { it.kdf = Kdf(memoryKiB = 8 * 1024, iterations = 1, parallelism = 1) }
+
+        val texts = mutableMapOf("forkbook.json from the repository" to repo.exportJson())
+        var secretsEntry: String? = null
+        val plain = ByteArrayOutputStream().also { file.write(it, password = null) }
+        ZipInputStream(plain.toByteArray().inputStream()).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { entry ->
+                val text = zip.readBytes().decodeToString()
+                if (entry.name == CoverArchive.SECRETS_NAME) secretsEntry = text else texts["backup: ${entry.name}"] = text
+            }
+        }
+        val encrypted = ByteArrayOutputStream().also { file.write(it, password = backupPassword.toCharArray()) }
+        texts["encrypted backup"] = encrypted.toByteArray().decodeToString()
+        db.close()
+
+        assertWithMessage("backup entries").that(texts.keys.count { it.startsWith("backup: ") }).isAtLeast(2)
+        assertWithMessage("secrets.json").that(secretsEntry).contains(aiKey)
+        assertWithMessage("secrets.json").that(secretsEntry).contains(usdaKey)
+        assertWithMessage("secrets.json").that(secretsEntry).doesNotContain(backupPassword)
+        for ((name, text) in texts) {
+            for (key in listOf(aiKey, usdaKey, backupPassword)) assertWithMessage(name).that(text).doesNotContain(key)
         }
     }
 }
