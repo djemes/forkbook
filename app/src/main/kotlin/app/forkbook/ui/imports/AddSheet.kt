@@ -40,6 +40,8 @@ data class AddActions(
     val onLink: () -> Unit = {},
     /** The system file picker for a PDF (IMP-8): no permission needed. */
     val onPdf: () -> Unit = {},
+    /** Cookbook page photos (IMP-8): the camera, with or without AI, since the pages are read on the phone. */
+    val onPhoto: () -> Unit = {},
     val onWrite: () -> Unit = {},
     val onPasteText: () -> Unit = {},
     val onImports: () -> Unit = {},
@@ -47,8 +49,8 @@ data class AddActions(
 
 /**
  * The Add button's sheet, in the Log sheet's style (planning/DESIGN.md §6): the title, primary actions as large tiles,
- * then smaller rows. PDF opens the system file picker with or without AI (planning/TECHNICAL_DECISIONS.md, 5.3); the
- * Photo tile joins in Phase 5.4.
+ * then smaller rows. PDF opens the system file picker and Photo the camera, with or without AI
+ * (planning/TECHNICAL_DECISIONS.md, 5.3 and 5.4).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,13 +68,14 @@ fun AddSheetContent(importCount: Int, actions: AddActions) {
             style = MaterialTheme.typography.titleLarge,
             modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
         )
-        // Tiles in a row; one above the other at large font sizes, so the labels never squeeze.
+        // Tiles in a row; two rows of two at large font sizes, so the labels never squeeze (Forkcast's Log sheet).
         val tiles = listOf(
             Triple(R.drawable.ic_link, R.string.add_link, actions.onLink),
             Triple(R.drawable.ic_picture_as_pdf, R.string.add_pdf, actions.onPdf),
+            Triple(R.drawable.ic_photo_camera, R.string.add_photo, actions.onPhoto),
             Triple(R.drawable.ic_edit, R.string.add_write, actions.onWrite),
         )
-        val perRow = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 1 else tiles.size
+        val perRow = if (LocalDensity.current.fontScale > LARGE_FONT_SCALE) 2 else tiles.size
         tiles.chunked(perRow).forEach { row ->
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),

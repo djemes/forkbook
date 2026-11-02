@@ -28,12 +28,21 @@ internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProg
     val waitIcon = R.drawable.ic_pause_circle
     return when (stage) {
         ImportStage.Working -> CardWords(R.drawable.ic_schedule, stringResource(R.string.imports_working), stringResource(R.string.imports_working_body))
-        is ImportStage.ReadingBook -> CardWords(
-            R.drawable.ic_picture_as_pdf,
-            stringResource(R.string.imports_reading_book),
-            stage.count?.let { stringResource(R.string.imports_reading_book_pages, count(minOf(stage.read + 1, it)), count(it)) }
-                ?: stringResource(R.string.imports_reading_book_opening),
-        )
+        is ImportStage.ReadingBook -> if (job.kind == ImportKind.IMAGE) {
+            CardWords(
+                R.drawable.ic_photo_camera,
+                stringResource(R.string.imports_reading_photos),
+                stage.count?.let { stringResource(R.string.imports_reading_photos_pages, count(minOf(stage.read + 1, it)), count(it)) }
+                    ?: stringResource(R.string.imports_reading_book_opening),
+            )
+        } else {
+            CardWords(
+                R.drawable.ic_picture_as_pdf,
+                stringResource(R.string.imports_reading_book),
+                stage.count?.let { stringResource(R.string.imports_reading_book_pages, count(minOf(stage.read + 1, it)), count(it)) }
+                    ?: stringResource(R.string.imports_reading_book_opening),
+            )
+        }
         ImportStage.Book -> bookWords(job, book, res)
         ImportStage.Starting -> CardWords(
             R.drawable.ic_auto_awesome,
@@ -85,13 +94,14 @@ private fun problemWords(problem: ImportProblem, job: ImportJob, res: Resources)
         ImportProblem.UNREACHABLE -> stringResource(R.string.imports_unreachable) to stringResource(R.string.imports_unreachable_body)
         ImportProblem.REFUSED -> stringResource(R.string.imports_refused) to stringResource(R.string.imports_refused_body)
         ImportProblem.NOT_A_PAGE -> stringResource(R.string.imports_not_a_page) to stringResource(R.string.imports_not_a_page_body)
-        ImportProblem.NO_RECIPE -> if (job.kind == ImportKind.PDF) {
-            stringResource(R.string.imports_pdf_no_recipe) to stringResource(R.string.imports_pdf_no_recipe_body)
-        } else {
-            stringResource(R.string.imports_no_recipe) to stringResource(R.string.imports_no_recipe_body)
+        ImportProblem.NO_RECIPE -> when (job.kind) {
+            ImportKind.PDF -> stringResource(R.string.imports_pdf_no_recipe) to stringResource(R.string.imports_pdf_no_recipe_body)
+            ImportKind.IMAGE -> stringResource(R.string.imports_photos_no_recipe) to stringResource(R.string.imports_photos_no_recipe_body)
+            else -> stringResource(R.string.imports_no_recipe) to stringResource(R.string.imports_no_recipe_body)
         }
         ImportProblem.PDF_LOCKED -> stringResource(R.string.imports_pdf_locked) to stringResource(R.string.imports_pdf_locked_body)
         ImportProblem.PDF_UNREADABLE -> stringResource(R.string.imports_pdf_unreadable) to stringResource(R.string.imports_pdf_unreadable_body)
+        ImportProblem.PHOTOS_UNREADABLE -> stringResource(R.string.imports_photos_unreadable) to stringResource(R.string.imports_photos_unreadable_body)
         ImportProblem.PDF_TOO_LARGE -> stringResource(R.string.imports_pdf_too_large) to
             stringResource(R.string.imports_pdf_too_large_body, count(CookbookLimits.MAX_PAGES), count(CookbookLimits.MAX_BYTES / BYTES_PER_MB))
         ImportProblem.CAPTION_HIDDEN -> stringResource(R.string.imports_caption_hidden) to stringResource(R.string.imports_caption_hidden_body)

@@ -173,6 +173,7 @@ fun RecipeEditorScreen(
                 modifier = Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxSize(),
             ) {
                 state.review?.let { review ->
+                    if (review.photos.isNotEmpty()) item(key = "photos") { PagePhotos(review.photos) }
                     item(key = "review") { ReviewNotes(review, actions.onOpenDuplicate, actions.onImportAnyway) }
                 }
                 // While "Correct it" runs, its status takes the form's place, as on Forkcast's review.

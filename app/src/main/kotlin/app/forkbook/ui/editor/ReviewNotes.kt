@@ -40,6 +40,7 @@ import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.imports.AiReviewBadge
+import java.io.File
 
 /** One thing the import couldn't fill in, in the words the review screen uses (IMP-9). */
 enum class ReviewGap { TITLE, SERVINGS, INGREDIENTS, STEPS, TIME }
@@ -55,9 +56,12 @@ data class ReviewState(
     val duplicateId: String? = null,
     /** Lines an AI added that the source didn't have, by row id, with their text as the AI wrote it: marked while unchanged. */
     val aiRows: Map<String, String> = emptyMap(),
+    /** The page photos it was read from, to check it against (IMP-8): shown at the top, like Forkcast's meal photo. */
+    val photos: List<File> = emptyList(),
 ) {
     companion object {
-        fun of(jobId: String, draft: RecipeDraft, duplicateId: String?, base: Recipe? = null) = ReviewState(
+        fun of(jobId: String, draft: RecipeDraft, duplicateId: String?, base: Recipe? = null, photos: List<File> = emptyList()) = ReviewState(
+            photos = photos,
             jobId = jobId,
             draft = draft,
             gaps = buildList {
@@ -99,7 +103,7 @@ object DraftRecipes {
             totalMinIsManual = draft.totalMin != null,
             cuisine = draft.cuisine,
             notes = listOfNotNull(draft.notes, draft.foundFrom?.let(foundFromLine)).joinToString("\n").ifEmpty { null },
-            origin = if (draft.cookbookTitle != null || draft.platform == SourcePlatform.PDF) Origin.IMPORTED_COOKBOOK else origin(draft.platform),
+            origin = if (draft.cookbookTitle != null || draft.platform?.isCookbook == true) Origin.IMPORTED_COOKBOOK else origin(draft.platform),
             source = RecipeSource(
                 platform = draft.platform,
                 url = draft.sourceUrl,
@@ -109,7 +113,7 @@ object DraftRecipes {
                 cookbookPage = draft.cookbookPage,
             ),
             // A cookbook's recipe stays personal: it can never be shared anywhere public (LIB-7).
-            personalOnly = draft.cookbookTitle != null || draft.platform == SourcePlatform.PDF,
+            personalOnly = draft.cookbookTitle != null || draft.platform?.isCookbook == true,
             statedNutritionJson = draft.statedNutritionJson,
             // The AI's food hints ride along until the line is first matched (NUT-3).
             ingredients = draft.ingredients.map {
@@ -170,13 +174,16 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
             Text(
                 cookbookSource(draft)?.let { stringResource(R.string.review_from, it) }
                     ?: review.sourceName?.let { stringResource(R.string.review_from, it) }
-                    ?: stringResource(R.string.review_from_unknown),
+                    ?: stringResource(if (draft.platform == SourcePlatform.PHOTO) R.string.review_from_photos else R.string.review_from_unknown),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (draft.aiService != null) AiReviewBadge()
         }
         draft.aiService?.let { Text(stringResource(R.string.review_read_by, it), style = MaterialTheme.typography.bodyMedium) }
+        if (review.photos.isNotEmpty()) {
+            Text(stringResource(R.string.review_photos_check), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
         if (draft.aiService != null && draft.aiFilled.isNotEmpty()) {
             val fields = draft.aiFilled.map { stringResource(fieldName(it)) }.joinToString(stringResource(R.string.list_separator))
             Text(stringResource(R.string.review_ai_filled, fields), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)

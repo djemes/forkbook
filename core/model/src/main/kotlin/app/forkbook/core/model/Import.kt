@@ -72,7 +72,18 @@ data class RecipeDraft(
 }
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */
-enum class ImportKind { URL, TEXT, PDF }
+enum class ImportKind {
+    URL,
+    TEXT,
+    PDF,
+
+    /** Photos of a cookbook's pages (IMP-8, Phase 5.4), kept in app storage until the recipes from them are done. */
+    IMAGE,
+    ;
+
+    /** A cookbook whose pages Forkbook reads on the phone. */
+    val isBook: Boolean get() = this == PDF || this == IMAGE
+}
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */
 enum class ImportStatus { QUEUED, FETCHING, WAITING_NETWORK, NEEDS_INPUT, READY_FOR_REVIEW, SAVED, FAILED, DISCARDED, WAITING_AI_QUOTA, CANDIDATES_READY }
@@ -114,12 +125,18 @@ enum class ImportProblem {
 
     /** The PDF is bigger than Forkbook reads ([CookbookLimits]). */
     PDF_TOO_LARGE,
+
+    /** No page photo could be opened, or no words were found on them. */
+    PHOTOS_UNREADABLE,
 }
 
 /** How much of a PDF Forkbook takes on. */
 object CookbookLimits {
     const val MAX_BYTES = 200L * 1024 * 1024
     const val MAX_PAGES = 1_000
+
+    /** Page photos in one import: a recipe can run over a few pages (owner, 2026-11-02). */
+    const val MAX_PHOTOS = 10
 }
 
 /**
@@ -229,8 +246,8 @@ data class ImportJob(
     val pagesRead: Int = 0,
     val pageCount: Int? = null,
 ) {
-    /** A PDF whose pages are still being read. */
-    val readingBook: Boolean get() = kind == ImportKind.PDF && candidates.isEmpty() && draft == null && aiStep == null
+    /** A PDF or page photos still being read. */
+    val readingBook: Boolean get() = kind.isBook && candidates.isEmpty() && draft == null && aiStep == null
 
 
     /** The run's start, for an entry older than the field. */

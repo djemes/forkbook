@@ -2,6 +2,7 @@ package app.forkbook.core.data.imports
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.graphics.pdf.PdfRenderer
 import android.graphics.pdf.PdfRendererPreV
@@ -26,7 +27,8 @@ import kotlin.math.roundToInt
 /**
  * A PDF's text, read on the phone (IMP-8, R5): Android's own page text on Android 15 and later, `PdfRendererPreV` on
  * Android 12–14 with a recent Google system update (S Extensions 13), and otherwise, or on a page with no text (a
- * scan), a picture of the page read by ML Kit's on-device text recognition. Nothing leaves the phone.
+ * scan), a picture of the page read by ML Kit's on-device text recognition. Page photos go to the same text
+ * recognition. Nothing leaves the phone.
  */
 @Singleton
 class AndroidCookbookReader @Inject constructor() : CookbookReader {
@@ -46,6 +48,18 @@ class AndroidCookbookReader @Inject constructor() : CookbookReader {
             BookRead.Unreadable
         } catch (_: IllegalStateException) {
             BookRead.Unreadable
+        }
+    }
+
+    /** The photo was stored upright with no EXIF ([CookbookFiles.savePhoto]), so it's read as it is. */
+    override suspend fun readPhoto(file: File): String = withContext(Dispatchers.IO) {
+        val bitmap = BitmapFactory.decodeFile(file.path) ?: return@withContext ""
+        try {
+            recognizer.process(InputImage.fromBitmap(bitmap, 0)).await().text
+        } catch (_: com.google.mlkit.common.MlKitException) {
+            ""
+        } finally {
+            bitmap.recycle()
         }
     }
 

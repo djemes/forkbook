@@ -46,6 +46,7 @@ import app.forkbook.ui.library.HomeNav
 import app.forkbook.ui.library.LibraryRoute
 import app.forkbook.ui.library.showsTwoPanes
 import app.forkbook.ui.onboarding.OnboardingRoute
+import app.forkbook.ui.photos.CookbookPhotosRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
 import app.forkbook.ui.settings.CookingSettingsRoute
@@ -73,6 +74,9 @@ import kotlinx.serialization.Serializable
 
 /** A cookbook's checklist (IMP-8). */
 @Serializable data class CookbookDestination(val jobId: String)
+
+/** Cookbook page photos: the camera, then the cookbook's name (IMP-8). */
+@Serializable data object CookbookPhotosDestination
 
 /**
  * Cooking mode, opened at [step] when a timer's notification leads back to it. [servings] is what the recipe page
@@ -246,6 +250,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             HomeNav(
                 openRecipe = { navController.navigate(RecipeDestination(it)) },
                 newRecipe = { navController.navigate(RecipeEditDestination()) },
+                photos = { navController.navigate(CookbookPhotosDestination) { launchSingleTop = true } },
                 imports = { navController.navigate(ImportsDestination) { launchSingleTop = true } },
                 editRecipe = { navController.navigate(RecipeEditDestination(it)) },
                 startCooking = { id, servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
@@ -280,6 +285,18 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
     importPages(navController)
+    composable<CookbookPhotosDestination> {
+        CookbookPhotosRoute(
+            onBack = { navController.popBackStack() },
+            // Read pages: to Imports, where the photos' card is; Back from there goes to the Library.
+            onQueued = {
+                navController.navigate(ImportsDestination) {
+                    popUpTo<CookbookPhotosDestination> { inclusive = true }
+                    launchSingleTop = true
+                }
+            },
+        )
+    }
     composable<CookbookDestination> { entry ->
         CookbookChecklistRoute(entry.toRoute<CookbookDestination>().jobId, onBack = { navController.popBackStack() })
     }

@@ -41,6 +41,10 @@ interface ImportDao {
     @Query("SELECT id, sourceUrl FROM recipe WHERE sourceUrl IS NOT NULL")
     suspend fun recipesWithLinks(): List<RecipeLink>
 
+    /** Cookbook names in the library, most recently changed first. */
+    @Query("SELECT cookbookTitle FROM recipe WHERE cookbookTitle IS NOT NULL AND cookbookTitle != '' GROUP BY cookbookTitle ORDER BY MAX(updatedAt) DESC LIMIT :limit")
+    suspend fun recentCookbooks(limit: Int): List<String>
+
     @Query("SELECT id, title FROM recipe")
     suspend fun recipeTitles(): List<RecipeTitle>
 

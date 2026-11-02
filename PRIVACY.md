@@ -11,7 +11,7 @@ Effective date: November 2, 2026.
 
 ## What Forkbook stores on your phone
 
-Your recipes, their cover photos, the foods you choose for them, the timers you start, the links, text and PDFs you import (a PDF is kept only until its pages are read, and the text recognition for scanned pages runs on your phone), the AI services you set up and how much they were used, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
+Your recipes, their cover photos, the foods you choose for them, the timers you start, the links, text, PDFs and page photos you import (a PDF is kept only until its pages are read, a page photo until the recipes from it are saved or discarded, and the text recognition for scanned pages and photos runs on your phone; photos never leave it), the AI services you set up and how much they were used, your settings, and the API keys you enter. API keys are encrypted on the device. You can delete everything by clearing the app's data or uninstalling it.
 
 ## When data leaves your phone
 
@@ -31,6 +31,7 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
 - Background work: reading what you import while the app is closed.
 - Set an alarm: handing a timer to your phone's Clock app, if you choose that.
+- Camera: photographing cookbook pages, when you take a photo in Forkbook.
 
 ## Children
 

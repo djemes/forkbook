@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * Forkbook in the share sheet (IMP-1): links and text, and PDFs (IMP-8). Saves what was shared to Imports at once, says so, and goes straight back to the
+ * Forkbook in the share sheet (IMP-1): links and text, PDFs and page photos (IMP-8). Saves what was shared to Imports at once, says so, and goes straight back to the
  * app the user was in. Nothing is sent anywhere until the terms are accepted: before that, it opens the app instead.
  */
 @AndroidEntryPoint
@@ -47,12 +47,18 @@ class ShareActivity : ComponentActivity() {
         val text = shared?.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
         // A PDF (IMP-8): its bytes are copied before this activity ends, since the permission to read them ends with it.
         val pdf = shared?.takeIf { it.type == PDF_TYPE }?.let { IntentCompat.getParcelableExtra(it, Intent.EXTRA_STREAM, Uri::class.java) }
+        // Page photos, one or several: copied now for the same reason.
+        val photos = shared?.takeIf { it.type?.startsWith(IMAGE_TYPE_PREFIX) == true }?.let(::sharedImages).orEmpty()
         lifecycleScope.launch {
             val needsAgreement = Agreement.needsAcceptance(consent.agreement.first()?.version)
             when {
                 needsAgreement -> startActivity(Intent(this@ShareActivity, MainActivity::class.java))
                 pdf != null -> {
                     imports.addPdf(contentResolver.displayName(pdf)) { contentResolver.openInputStream(pdf) }
+                    Toast.makeText(this@ShareActivity, R.string.share_saved, Toast.LENGTH_SHORT).show()
+                }
+                photos.isNotEmpty() -> {
+                    imports.addPhotos(null, photos.map { uri -> { contentResolver.openInputStream(uri) } }, strict = false)
                     Toast.makeText(this@ShareActivity, R.string.share_saved, Toast.LENGTH_SHORT).show()
                 }
                 text.isEmpty() -> Toast.makeText(this@ShareActivity, R.string.share_nothing, Toast.LENGTH_SHORT).show()
@@ -63,5 +69,14 @@ class ShareActivity : ComponentActivity() {
             }
             finish()
         }
+    }
+
+    private fun sharedImages(shared: Intent): List<Uri> = when (shared.action) {
+        Intent.ACTION_SEND_MULTIPLE -> IntentCompat.getParcelableArrayListExtra(shared, Intent.EXTRA_STREAM, Uri::class.java).orEmpty()
+        else -> listOfNotNull(IntentCompat.getParcelableExtra(shared, Intent.EXTRA_STREAM, Uri::class.java))
+    }
+
+    private companion object {
+        const val IMAGE_TYPE_PREFIX = "image/"
     }
 }

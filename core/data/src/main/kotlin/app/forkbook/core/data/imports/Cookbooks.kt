@@ -1,6 +1,9 @@
 package app.forkbook.core.data.imports
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.ImageDecoder
+import app.forkbook.core.domain.ImageSizing
 import app.forkbook.core.importer.BookPage
 import app.forkbook.core.importer.CookbookSegmenter
 import app.forkbook.core.importer.FoundRecipe
@@ -16,9 +19,11 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.ByteBuffer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -34,15 +39,19 @@ sealed interface BookRead {
     data object TooLarge : BookRead
 }
 
-/** Reads a PDF's pages on the phone: [AndroidCookbookReader] in the app, a stand-in in tests. */
+/** Reads a cookbook on the phone: [AndroidCookbookReader] in the app, a stand-in in tests. */
 fun interface CookbookReader {
     /** Up to [max] pages from page [from], counted from 0. */
     suspend fun read(file: File, from: Int, max: Int): BookRead
+
+    /** A page photo's words, by on-device text recognition; empty when it has none. */
+    suspend fun readPhoto(file: File): String = ""
 }
 
 /**
  * A cookbook's files beside the queue, in app storage: the PDF until its pages are read (a shared file's permission
- * doesn't last), the pages' text, and each found recipe's text. A whole book's text is too big for a database row.
+ * doesn't last), page photos until the recipes from them are saved or discarded (the review shows them), the pages'
+ * text, and each found recipe's text. A whole book's text is too big for a database row.
  */
 @Singleton
 class CookbookFiles @Inject constructor(@ApplicationContext context: Context) {
@@ -71,6 +80,46 @@ class CookbookFiles @Inject constructor(@ApplicationContext context: Context) {
         }
         if (!fits) file.delete()
         fits
+    }
+
+    /** The page photo at [index], counted from 0. */
+    fun photo(id: String, index: Int) = File(dir(id), "$PHOTO_PREFIX$index$PHOTO_SUFFIX")
+
+    /** A cookbook's page photos in the order they were taken; none for a PDF. */
+    suspend fun photos(id: String): List<File> = withContext(Dispatchers.IO) {
+        File(root, id).listFiles().orEmpty()
+            .filter { it.name.startsWith(PHOTO_PREFIX) && it.name.endsWith(PHOTO_SUFFIX) }
+            .mapNotNull { f -> f.name.removePrefix(PHOTO_PREFIX).removeSuffix(PHOTO_SUFFIX).toIntOrNull()?.let { it to f } }
+            .sortedBy { it.first }
+            .map { it.second }
+    }
+
+    /**
+     * A page photo, decoded and stored again (IMP-8): upright (ImageDecoder applies the EXIF orientation), its long edge
+     * at most [Cookbooks.PHOTO_EDGE], and as a new JPEG with no EXIF at all, so no location or camera data is kept.
+     * False when it isn't a picture Android can read, or is bigger than [Cookbooks.MAX_PHOTO_BYTES].
+     */
+    suspend fun savePhoto(id: String, index: Int, input: InputStream): Boolean = withContext(Dispatchers.IO) {
+        val bytes = input.use { readLimited(it, Cookbooks.MAX_PHOTO_BYTES) } ?: return@withContext false
+        val bitmap = try {
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { decoder, info, _ ->
+                val (w, h) = ImageSizing.fit(info.size.width, info.size.height, Cookbooks.PHOTO_EDGE)
+                decoder.setTargetSize(w, h)
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } catch (_: IOException) {
+            return@withContext false
+        } catch (_: IllegalArgumentException) {
+            return@withContext false
+        }
+        try {
+            val file = photo(id, index)
+            val tmp = File(file.parentFile, file.name + ".tmp")
+            val written = tmp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, PHOTO_QUALITY, it) }
+            written && tmp.renameTo(file)
+        } finally {
+            bitmap.recycle()
+        }
     }
 
     /** Pages are kept as they're read, so a long book picks up where it stopped. */
@@ -111,7 +160,22 @@ class CookbookFiles @Inject constructor(@ApplicationContext context: Context) {
         }
     }
 
+    private fun readLimited(input: InputStream, max: Int): ByteArray? {
+        val out = ByteArrayOutputStream()
+        val chunk = ByteArray(BUFFER)
+        while (true) {
+            val n = input.read(chunk)
+            if (n < 0) break
+            out.write(chunk, 0, n)
+            if (out.size() > max) return null
+        }
+        return out.toByteArray()
+    }
+
     private companion object {
+        const val PHOTO_PREFIX = "photo-"
+        const val PHOTO_SUFFIX = ".jpg"
+        const val PHOTO_QUALITY = 90
         const val PDF = "book.pdf"
         const val PAGES = "pages.txt"
         const val RECIPES = "recipes.json"
@@ -132,6 +196,12 @@ object Cookbooks {
     /** Two or more recipes make a checklist; fewer are read as one recipe. */
     const val CHECKLIST_FROM = 2
 
+    /** A page photo's long edge as stored: small print stays readable for text recognition, in a bitmap of about 28 MB. */
+    const val PHOTO_EDGE = 3072
+
+    /** Phone photos are a few MB; past this one isn't read into memory at all (Forkcast's `PhotoStore`). */
+    const val MAX_PHOTO_BYTES = 40 * 1024 * 1024
+
     fun split(pages: List<BookPage>): List<FoundRecipe> = CookbookSegmenter.split(pages)
 
     fun split(text: String): List<FoundRecipe> = CookbookSegmenter.split(text)
@@ -143,7 +213,8 @@ object Cookbooks {
     fun base(book: String?, recipe: FoundRecipe?, platform: SourcePlatform, text: String) = RecipeDraft(
         title = recipe?.title ?: TextRecipe.firstLine(text),
         cookbookTitle = book,
-        cookbookPage = recipe?.let { pages(it) },
+        // A photo's number is the order it was taken in, not the book's page.
+        cookbookPage = recipe?.takeIf { platform != SourcePlatform.PHOTO }?.let { pages(it) },
         platform = platform,
         notes = text.trim().takeIf { it.length <= MAX_AI_CHARS },
     )

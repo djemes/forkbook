@@ -46,6 +46,8 @@ import app.forkbook.ui.imports.displayName
 data class HomeNav(
     val openRecipe: (String) -> Unit = {},
     val newRecipe: () -> Unit = {},
+    /** The camera for cookbook page photos (IMP-8). */
+    val photos: () -> Unit = {},
     val imports: () -> Unit = {},
     val editRecipe: (String) -> Unit = {},
     /** A recipe's cooking mode, at the servings its page showed. */
@@ -106,6 +108,10 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
                 onPdf = {
                     adding = null
                     pickPdf.launch(arrayOf(PDF_TYPE))
+                },
+                onPhoto = {
+                    adding = null
+                    nav.photos()
                 },
                 onWrite = {
                     adding = null

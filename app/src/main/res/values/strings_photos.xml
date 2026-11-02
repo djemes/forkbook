@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cookbook page photos: the Photo tile, the camera, the Imports card, the review (Phase 5.4). Forkcast's photo words. -->
+<resources>
+    <string name="add_photo">Photo</string>
+
+    <!-- The camera -->
+    <string name="photo_framing_hint">Fit the whole page, flat and in good light.</string>
+    <string name="photo_shutter">Take photo</string>
+    <string name="photo_gallery">Choose from gallery</string>
+    <string name="photo_remove">Remove photo %1$d</string>
+    <string name="photo_count">%1$s of %2$s photos</string>
+    <string name="photo_next">Next</string>
+    <string name="photo_camera_needed">Forkbook needs the camera to photograph cookbook pages. You can also pick photos from your gallery.</string>
+    <string name="photo_allow_camera">Allow camera</string>
+    <string name="photo_unreadable">One of the photos couldn\'t be read. It may not be a picture, or it\'s too large. Remove it and pick another.</string>
+
+    <!-- The step after the camera -->
+    <string name="photos_title">Cookbook photos</string>
+    <string name="photos_intro">Forkbook reads the pages on your phone and lists the recipes it finds.</string>
+    <string name="photos_book_supporting">Optional. Saved as each recipe\'s source.</string>
+    <string name="photos_your_books">Cookbooks in your Library</string>
+    <string name="photos_read">Read pages</string>
+
+    <!-- The Imports card and the checklist -->
+    <string name="imports_reading_photos">Reading the photos</string>
+    <string name="imports_reading_photos_pages">Photo %1$s of %2$s. You can leave the app.</string>
+    <string name="imports_photos_unreadable">These photos couldn\'t be read</string>
+    <string name="imports_photos_unreadable_body">Forkbook couldn\'t open them, or found no words on them.</string>
+    <string name="imports_photos_no_recipe">No recipes found in these photos</string>
+    <string name="imports_photos_no_recipe_body">Their text didn\'t read as recipes. You can paste a recipe\'s text instead.</string>
+    <plurals name="details_photos">
+        <item quantity="one">%1$d page photo</item>
+        <item quantity="other">%1$d page photos</item>
+    </plurals>
+    <string name="book_photo">Photo %1$s</string>
+    <string name="book_photos">Photos %1$s</string>
+
+    <!-- The review -->
+    <string name="review_photo">Page photo %1$d</string>
+    <string name="review_photo_open">Open photo</string>
+    <string name="review_photo_close">Close photo</string>
+    <string name="review_from_photos">From cookbook photos</string>
+    <string name="review_photos_check">Check amounts against the photos: text recognition can misread them.</string>
+
+    <!-- Help -->
+    <string name="help_q_import_photos">Why won\'t my photos import?</string>
+    <string name="help_a_import_photos">Forkbook reads the words in a photo on your phone. Take each page flat, straight from above, in good light, with the whole page in the picture and no shadow of the phone on it. Blurry, dark or handwritten pages may have no words it can read. You can add up to 10 photos at a time. If a photo can\'t be read, remove it and pick another: it may not be a picture, or it may be too large. The photos stay on your phone until the recipes from them are saved or discarded.</string>
+    <string name="help_q_camera">The camera doesn\'t open</string>
+    <string name="help_a_camera">Forkbook asks for the camera only when you photograph cookbook pages. If you said no, tap Allow camera. If Android no longer asks, the same button opens Forkbook\'s page in Android\'s settings, where you can allow the camera under Permissions. You can also choose photos from your gallery.</string>
+</resources>

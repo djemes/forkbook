@@ -138,13 +138,18 @@ fun ImportJob.help(problem: ImportProblem): HelpEntry = when (problem) {
     ImportProblem.UNREACHABLE -> HelpEntry.IMPORT_UNREACHABLE
     ImportProblem.REFUSED -> HelpEntry.IMPORT_REFUSED
     ImportProblem.NOT_A_PAGE -> HelpEntry.IMPORT_NO_RECIPE
-    ImportProblem.NO_RECIPE -> if (kind == ImportKind.PDF) HelpEntry.IMPORT_PDF else HelpEntry.IMPORT_NO_RECIPE
+    ImportProblem.NO_RECIPE -> when (kind) {
+        ImportKind.PDF -> HelpEntry.IMPORT_PDF
+        ImportKind.IMAGE -> HelpEntry.IMPORT_PHOTOS
+        else -> HelpEntry.IMPORT_NO_RECIPE
+    }
     ImportProblem.CAPTION_HIDDEN -> HelpEntry.IMPORT_INSTAGRAM
     ImportProblem.POST_HAS_NO_RECIPE -> HelpEntry.IMPORT_FULL_RECIPE
     ImportProblem.AI_FAILED -> aiErrorFromCode(aiError, aiErrorDetail)?.let(HelpLinks::ai) ?: HelpEntry.AI_KEY_REJECTED
     ImportProblem.AI_NEEDS_PERMISSION -> HelpEntry.PRIVACY_AI
     ImportProblem.STOPPED -> HelpEntry.IMPORT_STOPPED
     ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE -> HelpEntry.IMPORT_PDF
+    ImportProblem.PHOTOS_UNREADABLE -> HelpEntry.IMPORT_PHOTOS
 }
 
 /** The Help entry for an AI wait, so its "Help" explains what to do. */

@@ -12,6 +12,7 @@ import app.forkbook.core.importer.TextLinks
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.CookbookCandidate
+import app.forkbook.core.model.CookbookLimits
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.io.File
 import java.io.InputStream
 import java.util.UUID
 import javax.inject.Inject
@@ -61,6 +63,21 @@ class ImportRepository @Inject constructor(
     fun observe(id: String): Flow<ImportJob?> = dao.observe(id).map { it?.toModel() }
 
     suspend fun job(id: String): ImportJob? = dao.job(id)?.toModel()
+
+    /**
+     * The page photos an import was read from, for its review: all of a book's photos, or for a recipe picked from one,
+     * the photos it was found on. None for anything else.
+     */
+    suspend fun photos(id: String): List<File> {
+        val job = dao.job(id) ?: return emptyList()
+        if (job.kind == ImportKind.IMAGE) return books.photos(id)
+        val book = job.parentJobId?.let { dao.job(it) }?.takeIf { it.kind == ImportKind.IMAGE } ?: return emptyList()
+        val all = books.photos(book.id)
+        val found = book.toModel().candidates.firstOrNull { it.childId == id } ?: return all
+        val first = found.firstPage ?: return all
+        // Pages count from 1, photos from 0.
+        return all.subList((first - 1).coerceIn(0, all.size), (found.lastPage ?: first).coerceIn(first, all.size)).ifEmpty { all }
+    }
 
     /**
      * The caption or recipe text a user pasted for a post or a page that needed it (IMP-5). What the rules can read goes
@@ -139,6 +156,8 @@ class ImportRepository @Inject constructor(
         val job = dao.job(id) ?: return
         dao.upsert(job.copy(status = ImportStatus.SAVED, resultRecipeId = recipeId))
         notifications.clear(id)
+        // A book read as one recipe is done with its files; one with a checklist waits for its last recipe.
+        if (job.kind.isBook && job.candidatesJson == null) books.delete(id)
         job.parentJobId?.let { settleBook(dao, books, it) }
     }
 
@@ -158,7 +177,11 @@ class ImportRepository @Inject constructor(
         val candidates = book.toModel().candidates
         val texts = books.recipes(id)
         val title = bookTitle?.trim()?.ifBlank { null }
-        val platform = if (book.kind == ImportKind.PDF) SourcePlatform.PDF else SourcePlatform.TEXT
+        val platform = when (book.kind) {
+            ImportKind.PDF -> SourcePlatform.PDF
+            ImportKind.IMAGE -> SourcePlatform.PHOTO
+            else -> SourcePlatform.TEXT
+        }
         val withAi = ai.available()
         val now = clock.now()
         var asked = false
@@ -264,7 +287,7 @@ class ImportDiscards @Inject constructor(
         val job = dao.job(id)?.takeIf { it.status == ImportStatus.DISCARDED } ?: return
         job.toModel().draft?.coverPath?.let { covers.delete(it) }
         dao.upsert(job.copy(draftJson = null, aiInput = null))
-        if (job.kind == ImportKind.PDF || job.candidatesJson != null) books.delete(id)
+        if (job.kind.isBook || job.candidatesJson != null) books.delete(id)
         job.parentJobId?.let { settleBook(dao, books, it) }
     }
 
@@ -370,7 +393,48 @@ class ImportIntake @Inject constructor(
         return id
     }
 
+    /**
+     * Page photos from the camera, the gallery or the share sheet (IMP-8): each stored at once, upright and with no EXIF
+     * ([CookbookFiles.savePhoto]), then read in the background with no connection needed. [bookTitle] is the
+     * cookbook's name, if the user gave one. With [strict] (the camera screen), one photo that can't be read keeps
+     * nothing and returns null, so the screen can say so; otherwise (a share) the readable ones go ahead, and with none
+     * the import says so in Imports.
+     */
+    suspend fun addPhotos(bookTitle: String?, photos: List<() -> InputStream?>, strict: Boolean): String? {
+        val now = clock.now()
+        val id = UUID.randomUUID().toString()
+        var stored = 0
+        for (open in photos.take(CookbookLimits.MAX_PHOTOS)) {
+            val stream = runCatching { open() }.getOrNull()
+            val saved = stream != null && runCatching { books.savePhoto(id, stored, stream) }.getOrDefault(false)
+            if (saved) {
+                stored++
+            } else if (strict) {
+                books.delete(id)
+                return null
+            }
+        }
+        val job = ImportJobEntity(
+            id = id,
+            createdAt = now,
+            kind = ImportKind.IMAGE,
+            input = "",
+            platform = SourcePlatform.PHOTO,
+            status = ImportStatus.QUEUED,
+            runStartedAt = now,
+            bookTitle = bookTitle?.trim()?.ifBlank { null },
+            pageCount = stored,
+        )
+        dao.upsert(if (stored > 0) job else job.copy(status = ImportStatus.FAILED, problem = ImportProblem.PHOTOS_UNREADABLE))
+        if (stored > 0) scheduler.schedule(0L)
+        return id
+    }
+
+    /** The cookbooks already in the library, most recent first, for the photo screen's suggestions. */
+    suspend fun recentBooks(): List<String> = dao.recentCookbooks(RECENT_BOOKS)
+
     private companion object {
+        const val RECENT_BOOKS = 6
         const val FINDING_WINDOW_MS = 30 * 60_000L
         const val MAX_WORDS_AROUND_LINK = 120
     }
