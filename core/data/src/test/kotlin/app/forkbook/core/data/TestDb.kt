@@ -42,6 +42,7 @@ class TestDb(online: MockEngine? = null) {
     val nutrition = NutritionRepository(foods)
     val repository = RecipeRepository(db, covers, { now }, nutrition)
     val library = LibraryRepository(db)
+    val shopping = app.forkbook.core.data.shopping.ShoppingRepository(db, repository) { now }
     val books = app.forkbook.core.data.imports.CookbookFiles(context)
 
     fun close() = db.close()

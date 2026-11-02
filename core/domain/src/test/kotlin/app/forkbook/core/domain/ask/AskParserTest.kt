@@ -1,5 +1,6 @@
 package app.forkbook.core.domain.ask
 
+import app.forkbook.core.model.MealTargetWords
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -43,13 +44,25 @@ class AskParserTest {
 
     @Test fun wordsWithoutNumbersUseTheDefaults() {
         val r = AskParser.parse("high protein low carb quick lunch")
-        assertThat(r.targets.proteinMinG).isEqualTo(AskParser.HIGH_PROTEIN_G)
-        assertThat(r.targets.carbsMaxG).isEqualTo(AskParser.LOW_CARB_G)
-        assertThat(r.maxMinutes).isEqualTo(AskParser.QUICK_MINUTES)
+        assertThat(r.targets.proteinMinG).isEqualTo(MealTargetWords.HIGH_PROTEIN_G)
+        assertThat(r.targets.carbsMaxG).isEqualTo(MealTargetWords.LOW_CARB_G)
+        assertThat(r.maxMinutes).isEqualTo(MealTargetWords.QUICK_MINUTES)
         assertThat(r.matchTerms).isEmpty()
         assertThat(r.terms.single().soft).isTrue()
-        assertThat(AskParser.parse("algo leve e rápido").targets.kcalMax).isEqualTo(AskParser.LIGHT_KCAL)
-        assertThat(AskParser.parse("rico em proteína").targets.proteinMinG).isEqualTo(AskParser.HIGH_PROTEIN_G)
+        assertThat(AskParser.parse("algo leve e rápido").targets.kcalMax).isEqualTo(MealTargetWords.LIGHT_KCAL)
+        assertThat(AskParser.parse("rico em proteína").targets.proteinMinG).isEqualTo(MealTargetWords.HIGH_PROTEIN_G)
+    }
+
+    @Test fun wordsWithoutNumbersUseTheUsersMealTargets() {
+        val mine = MealTargetWords(lightKcal = 420.0, highProteinG = 40.0, lowCarbG = 20.0, lowFatG = 10.0, quickMinutes = 20)
+        val r = AskParser.parse("light high protein low carb low fat quick", mine)
+        assertThat(r.targets.kcalMax).isEqualTo(420.0)
+        assertThat(r.targets.proteinMinG).isEqualTo(40.0)
+        assertThat(r.targets.carbsMaxG).isEqualTo(20.0)
+        assertThat(r.targets.fatMaxG).isEqualTo(10.0)
+        assertThat(r.maxMinutes).isEqualTo(20)
+        // A number typed in the request still wins.
+        assertThat(AskParser.parse("light, under 600 kcal", mine).targets.kcalMax).isEqualTo(600.0)
     }
 
     @Test fun aNumberWinsOverItsDefaultAndOnlyOneChipShows() {

@@ -29,6 +29,8 @@ data class LibraryQuery(
     val text: String = "",
     val filters: LibraryFilters = LibraryFilters(),
     val sort: LibrarySort = LibrarySort.RECENTLY_ADDED,
+    /** What Ask's words mean without a number (Settings › Meal targets). */
+    val words: MealTargetWords = MealTargetWords(),
 )
 
 data class LibraryFilters(

@@ -55,11 +55,12 @@ import app.forkbook.ui.settings.CookingSettingsRoute
 import app.forkbook.ui.settings.FoodDatabasesRoute
 import app.forkbook.ui.settings.LanguageRoute
 import app.forkbook.ui.settings.LicensesScreen
+import app.forkbook.ui.settings.MealTargetsRoute
 import app.forkbook.ui.settings.NotificationsRoute
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsRoute
 import app.forkbook.ui.settings.UnitsRoute
-import app.forkbook.ui.shopping.ShoppingScreen
+import app.forkbook.ui.shopping.ShoppingRoute
 import app.forkbook.ui.theme.Motion
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
@@ -92,6 +93,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
 @Serializable data object CookingSettingsDestination
+@Serializable data object MealTargetsDestination
 @Serializable data object NotificationsDestination
 @Serializable data object FoodDatabasesDestination
 @Serializable data object AiSettingsDestination
@@ -170,6 +172,7 @@ fun ForkbookNavHost(
     onOpenHandled: () -> Unit = {},
     settings: @Composable (SettingsActions, () -> Unit) -> Unit = { actions, onBack -> SettingsRoute(onBack, actions) },
     home: @Composable (HomeNav) -> Unit = { LibraryRoute(it) },
+    shopping: @Composable (() -> Unit) -> Unit = { ShoppingRoute(onBack = it) },
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val twoPanes = showsTwoPanes()
@@ -233,7 +236,7 @@ fun ForkbookNavHost(
             }
             recipePages(navController, twoPanes, home)
             settingsPages(navController, settings)
-            composable<ShoppingDestination> { ShoppingScreen(onBack = back) }
+            composable<ShoppingDestination> { shopping(back) }
         }
     }
 }
@@ -406,6 +409,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
             SettingsActions(
                 units = { navController.navigate(UnitsDestination) },
                 cooking = { navController.navigate(CookingSettingsDestination) },
+                mealTargets = { navController.navigate(MealTargetsDestination) },
                 notifications = { navController.navigate(NotificationsDestination) },
                 ai = { navController.navigate(AiSettingsDestination) },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) },
@@ -419,6 +423,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     }
     composable<UnitsDestination> { UnitsRoute(onBack = back) }
     composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back) }
+    composable<MealTargetsDestination> { MealTargetsRoute(onBack = back) }
     composable<NotificationsDestination> { NotificationsRoute(onBack = back) }
     composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }
     aiPages(navController, back)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -25,13 +24,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxDefaults
-import androidx.compose.material3.SwipeToDismissBoxState
-import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,6 +51,7 @@ import app.forkbook.core.model.RecipeSummary
 import app.forkbook.ui.ask.AskAiButtons
 import app.forkbook.ui.ask.AskAiCard
 import app.forkbook.ui.ask.AskAiOffer
+import app.forkbook.ui.common.SwipeToDelete
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
@@ -89,7 +84,7 @@ internal fun RecipeList(
         sections.forEachIndexed { index, section ->
             if (index > 0) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
             items(section, key = { it.id }) { recipe ->
-                SwipeToDelete(enabled = selection.isEmpty(), onDelete = { actions.onDelete(recipe.id) }, modifier = Modifier.animateItem()) {
+                SwipeToDelete(stringResource(R.string.recipe_delete), enabled = selection.isEmpty(), onDelete = { actions.onDelete(recipe.id) }, modifier = Modifier.animateItem()) {
                     RecipeRow(
                         recipe,
                         fit = ask?.fits?.get(recipe.id),
@@ -139,36 +134,6 @@ private fun KeepAtTop(recipes: List<RecipeSummary>, atTop: () -> Boolean, scroll
 
 /** The list last laid out. Not state: changing it mustn't compose again. */
 private class Seen(var recipes: List<RecipeSummary>)
-
-/**
- * Swipe a row left to delete, with Undo (LIB-10). Remembered, not saved like the usual state: a restored recipe comes
- * back under the same key, and a saved state would bring it back already swiped away.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SwipeToDelete(enabled: Boolean, onDelete: () -> Unit, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val threshold = SwipeToDismissBoxDefaults.positionalThreshold
-    val dismiss = remember { SwipeToDismissBoxState(SwipeToDismissBoxValue.Settled, threshold) }
-    SwipeToDismissBox(
-        state = dismiss,
-        modifier = modifier.padding(vertical = 2.dp),
-        enableDismissFromStartToEnd = false,
-        gesturesEnabled = enabled,
-        onDismiss = { if (it == SwipeToDismissBoxValue.EndToStart) onDelete() },
-        backgroundContent = {
-            Box(
-                contentAlignment = Alignment.CenterEnd,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
-                    .padding(end = 16.dp),
-            ) {
-                Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.recipe_delete), tint = MaterialTheme.colorScheme.onErrorContainer)
-            }
-        },
-        content = content,
-    )
-}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable

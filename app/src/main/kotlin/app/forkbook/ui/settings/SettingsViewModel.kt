@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** The simple settings screens: Appearance, Units and Cooking. */
+/** The simple settings screens: Appearance, Units, Cooking and Meal targets. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val repository: SettingsRepository) : ViewModel() {
 
@@ -39,5 +39,10 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
 
     fun setCooking(change: (CookingSettings) -> CookingSettings) = viewModelScope.launch {
         repository.update { it.copy(cooking = change(it.cooking)) }
+    }
+
+    /** [amount] in kcal, grams or minutes; null brings the default back (SET-5). */
+    fun setMealTarget(word: TargetWord, amount: Double?) = viewModelScope.launch {
+        repository.update { it.copy(mealTargets = word.set(it.mealTargets, amount)) }
     }
 }

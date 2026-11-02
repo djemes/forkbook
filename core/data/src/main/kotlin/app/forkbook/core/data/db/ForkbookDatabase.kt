@@ -25,7 +25,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 9,
+    version = 10,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -41,6 +41,7 @@ import app.forkbook.core.model.TimerState
         AiProfileEntity::class,
         UsageRecordEntity::class,
         AiResultCacheEntity::class,
+        ShoppingItemEntity::class,
     ],
 )
 @TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class)
@@ -54,6 +55,8 @@ abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun importDao(): ImportDao
 
     abstract fun aiDao(): AiDao
+
+    abstract fun shoppingDao(): ShoppingDao
 
     companion object {
         const val FILE_NAME = "forkbook.db"
@@ -196,9 +199,21 @@ object ForkbookMigrations {
         }
     }
 
+    /** v10 (Phase 7.1, SHOP-1, SHOP-2): the shopping list. */
+    val MIGRATION_9_10 = object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `shopping_item` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, `scale` REAL NOT NULL, " +
+                    "`grams` REAL, `recipeId` TEXT, `recipeTitle` TEXT, `checked` INTEGER NOT NULL, `position` INTEGER NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_shopping_item_position` ON `shopping_item` (`position`)")
+        }
+    }
+
     /** Every migration, oldest first. */
     val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */

@@ -7,6 +7,8 @@ import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.data.settings.SettingsRepository
+import app.forkbook.core.data.shopping.ShoppingRepository
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryQuery
@@ -20,7 +22,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -62,6 +66,8 @@ class LibraryViewModel @Inject constructor(
     imports: ImportRepository,
     private val intake: ImportIntake,
     private val savedState: SavedStateHandle,
+    settings: SettingsRepository,
+    private val shopping: ShoppingRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow(LibraryQuery())
@@ -69,10 +75,12 @@ class LibraryViewModel @Inject constructor(
     private val selected = savedState.getStateFlow(KEY_SELECTION, ArrayList<String>())
     private val layout = savedState.getStateFlow(KEY_LAYOUT, LibraryLayout.LIST)
 
-    private val results = query.flatMapLatest { library.observeResults(it) }
+    private val words = settings.settings.map { it.mealTargets }.distinctUntilChanged()
+    private val asked = combine(query, words) { q, w -> q.copy(words = w) }
+    private val results = asked.flatMapLatest { library.observeResults(it) }
     private val choices = combine(library.observeCuisines(), library.observeTags()) { cuisines, tags -> cuisines to tags }
 
-    private val page = combine(query, results, choices, layout, undo.deleted) { q, found, (cuisines, tags), layout, undo ->
+    private val page = combine(asked, results, choices, layout, undo.deleted) { q, found, (cuisines, tags), layout, undo ->
         LibraryUiState(q, found.recipes, loaded = true, layout = layout, cuisines = cuisines, tags = tags, pendingUndo = undo, ask = found.ask)
     }
 
@@ -126,6 +134,13 @@ class LibraryViewModel @Inject constructor(
         } else {
             picked.filterNot { it.isFavorite }.forEach { recipes.setFavorite(it.id, true) }
         }
+    }
+
+    /** "Add to shopping list" in the selection bar (SHOP-1): each recipe at its saved servings, then [onDone] with how many had lines. */
+    fun addSelectedToShopping(onDone: (Int) -> Unit) {
+        val ids = state.value.selection.toList()
+        clearSelection()
+        viewModelScope.launch { onDone(shopping.addRecipes(ids)) }
     }
 
     private companion object {

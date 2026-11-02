@@ -13,7 +13,9 @@ import app.forkbook.ui.library.LibraryScreen
 import app.forkbook.ui.library.LibraryUiState
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.shopping.ShoppingActions
 import app.forkbook.ui.shopping.ShoppingScreen
+import app.forkbook.ui.shopping.ShoppingUiState
 import app.forkbook.ui.theme.ForkbookTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -45,7 +47,7 @@ class ShellScreenshotTest(private val size: ScreenSize, private val night: Boole
 
     private val pages = mapOf<String, @Composable () -> Unit>(
         "library" to { LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() }) },
-        "shopping" to { ShoppingScreen(onBack = {}) },
+        "shopping" to { ShoppingScreen(ShoppingUiState(loaded = true), ShoppingActions()) },
         "settings" to { SettingsScreen(onBack = {}, actions = SettingsActions()) },
     )
 

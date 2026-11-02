@@ -1,6 +1,7 @@
 package app.forkbook.core.domain.ask
 
 import app.forkbook.core.domain.UnitConversions
+import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.MealTargets
 
 /** What a part of a request asks for. Each one shows as a chip the user can take out. */
@@ -68,20 +69,14 @@ object AskParser {
     private val TOKEN = Regex("[\\p{L}\\p{N}]+")
     private val JOINER = Regex("[\\s-]*")
 
-    /** The defaults behind words with no number, until Settings › Meal targets makes them the user's (Phase 7). */
-    const val HIGH_PROTEIN_G = 30.0
-    const val LOW_CARB_G = 30.0
-    const val LOW_FAT_G = 15.0
-    const val LIGHT_KCAL = 500.0
-    const val QUICK_MINUTES = 30
-
     private const val MAX_TERMS = 8
     private val KCAL_RANGE = 50.0..5000.0
     private val GRAMS_RANGE = 1.0..500.0
     private val MINUTES_RANGE = 1..24 * 60
     private const val MINUTES_PER_HOUR = 60
 
-    fun parse(text: String): AskRequest = Reader(text).read()
+    /** [words] are what "light", "high protein", "low carb", "low fat" and "quick" mean here (Settings › Meal targets). */
+    fun parse(text: String, words: MealTargetWords = MealTargetWords()): AskRequest = Reader(text, words).read()
 
     /** The text with [part] taken out, tidied: no doubled spaces or stray commas. */
     fun remove(text: String, part: AskPart): String {
@@ -107,7 +102,7 @@ object AskParser {
         .toList()
 
     @Suppress("TooManyFunctions") // One reader per kind of part.
-    private class Reader(val text: String) {
+    private class Reader(val text: String, val words: MealTargetWords) {
         val taken = BooleanArray(text.length)
         val parts = mutableListOf<AskPart>()
         var targets = MealTargets()
@@ -160,11 +155,11 @@ object AskParser {
         }
 
         private fun defaults() {
-            phrase(HIGH_PROTEIN, AskPartKind.PROTEIN_MIN, HIGH_PROTEIN_G)
-            phrase(LOW_CARB, AskPartKind.CARBS_MAX, LOW_CARB_G)
-            phrase(LOW_FAT, AskPartKind.FAT_MAX, LOW_FAT_G)
-            phrase(LIGHT, AskPartKind.KCAL_MAX, LIGHT_KCAL)
-            phrase(QUICK, AskPartKind.TIME_MAX, QUICK_MINUTES.toDouble())
+            phrase(HIGH_PROTEIN, AskPartKind.PROTEIN_MIN, words.highProtein)
+            phrase(LOW_CARB, AskPartKind.CARBS_MAX, words.lowCarb)
+            phrase(LOW_FAT, AskPartKind.FAT_MAX, words.lowFat)
+            phrase(LIGHT, AskPartKind.KCAL_MAX, words.light)
+            phrase(QUICK, AskPartKind.TIME_MAX, words.quick.toDouble())
         }
 
         private fun phrase(regex: Regex, kind: AskPartKind, amount: Double) = regex.findAll(text).forEach { set(kind, it.range, amount) }

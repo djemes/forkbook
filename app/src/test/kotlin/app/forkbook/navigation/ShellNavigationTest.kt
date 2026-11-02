@@ -17,6 +17,9 @@ import app.forkbook.ui.library.LibraryActions
 import app.forkbook.ui.library.LibraryScreen
 import app.forkbook.ui.library.LibraryUiState
 import app.forkbook.ui.settings.SettingsScreen
+import app.forkbook.ui.shopping.ShoppingActions
+import app.forkbook.ui.shopping.ShoppingScreen
+import app.forkbook.ui.shopping.ShoppingUiState
 import app.forkbook.ui.theme.ForkbookTheme
 import org.junit.Rule
 import org.junit.Test
@@ -46,6 +49,7 @@ class ShellNavigationTest {
                         remember { SnackbarHostState() },
                     )
                 },
+                shopping = { onBack -> ShoppingScreen(ShoppingUiState(loaded = true), ShoppingActions(onBack = onBack)) },
             )
         }
     }

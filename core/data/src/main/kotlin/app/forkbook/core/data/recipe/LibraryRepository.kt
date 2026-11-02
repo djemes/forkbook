@@ -42,7 +42,7 @@ class LibraryRepository @Inject constructor(db: ForkbookDatabase) {
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeResults(query: LibraryQuery): Flow<LibraryResults> {
-        val request = AskParser.parse(query.text)
+        val request = AskParser.parse(query.text, query.words)
         if (request.isEmpty) return observeLibrary(query.copy(text = "")).map { LibraryResults(it) }
         val base = query.copy(
             text = "",
@@ -57,7 +57,7 @@ class LibraryRepository @Inject constructor(db: ForkbookDatabase) {
 
     /** One-shot form of [observeResults], for tests. */
     suspend fun results(query: LibraryQuery): LibraryResults {
-        val request = AskParser.parse(query.text)
+        val request = AskParser.parse(query.text, query.words)
         if (request.isEmpty) return LibraryResults(library(query.copy(text = "")))
         val base = query.copy(
             text = "",

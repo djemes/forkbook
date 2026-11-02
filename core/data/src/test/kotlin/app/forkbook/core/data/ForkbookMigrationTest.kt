@@ -239,6 +239,37 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v10 adds the shopping list; everything already there stays. */
+    @Test fun migrate9To10() {
+        helper.createDatabase(DB, 9).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                    timesCooked, kcalPerServing, proteinGPerServing, nutritionStatus, servingsEstimated, carbsGPerServing, fatGPerServing)
+                VALUES ('r1', 'Soup', 2.0, 0, 'MANUAL', 0, 0, 0, 10, 10, 0, 300.0, 12.0, 'CALCULATED', 0, 30.0, 9.0)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 10, true, ForkbookMigrations.MIGRATION_9_10).use { db ->
+            db.query("SELECT title, carbsGPerServing FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Soup")
+                assertThat(c.getDouble(1)).isEqualTo(30.0)
+            }
+            db.execSQL(
+                "INSERT INTO shopping_item (id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt) " +
+                    "VALUES ('s1', '2 onions', 1.5, 220.0, 'r1', 'Soup', 0, 1, 20, 20)",
+            )
+            db.query("SELECT text, scale, recipeTitle, checked FROM shopping_item").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("2 onions")
+                assertThat(c.getDouble(1)).isEqualTo(1.5)
+                assertThat(c.getString(2)).isEqualTo("Soup")
+                assertThat(c.getInt(3)).isEqualTo(0)
+            }
+        }
+    }
+
     /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
     @Test fun recipesFromBeforeV9GetCarbsAndFat() {
         val t = TestDb()

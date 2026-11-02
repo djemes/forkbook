@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Configurações › Metas da refeição (Fase 7.1, SET-5), a página Metas diárias do Forkcast. -->
+<resources>
+    <string name="settings_meal_targets">Metas da refeição</string>
+    <string name="settings_meal_targets_summary">O que “leve” ou “rico em proteína” quer dizer no seu pedido</string>
+    <string name="targets_body">Quando você pede uma receita sem número, como “algo leve” ou “rico em proteína”, estes valores são usados, por porção. Um número que você digitar sempre vale mais. Os personalizados ficam até você restaurar.</string>
+    <string name="targets_section_nutrition">Por porção</string>
+    <string name="targets_section_time">Tempo</string>
+    <string name="targets_word_light">Leve</string>
+    <string name="targets_word_high_protein">Rico em proteína</string>
+    <string name="targets_word_low_carb">Pouco carboidrato</string>
+    <string name="targets_word_low_fat">Pouca gordura</string>
+    <string name="targets_word_quick">Rápido</string>
+    <string name="targets_measure_time">Tempo total</string>
+    <string name="targets_measure_kind">%1$s · %2$s</string>
+    <string name="targets_with_default">%1$s · %2$s</string>
+    <string name="targets_goal">Meta</string>
+    <string name="targets_limit">Limite</string>
+    <string name="targets_custom">personalizada</string>
+    <string name="targets_default">Padrão %1$s</string>
+    <string name="targets_amount">Quantidade</string>
+    <string name="targets_save">Salvar</string>
+    <string name="targets_reset">Restaurar o padrão</string>
+    <string name="targets_invalid">Digite um número de %1$s a %2$s.</string>
+    <string name="targets_kind_goal">uma meta a alcançar</string>
+    <string name="targets_kind_limit">um limite a não passar</string>
+    <string name="targets_kind_line">%1$s é %2$s.</string>
+    <string name="targets_unit_kcal">kcal</string>
+    <string name="targets_unit_kj">kJ</string>
+    <string name="targets_unit_g">g</string>
+    <string name="targets_unit_min">min</string>
+</resources>
