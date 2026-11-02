@@ -25,6 +25,10 @@ interface ImportDao {
     @Query("SELECT * FROM import_job WHERE status IN ('QUEUED', 'WAITING_NETWORK', 'FETCHING', 'WAITING_AI_QUOTA') ORDER BY createdAt")
     suspend fun unfinished(): List<ImportJobEntity>
 
+    /** The recipes made from a cookbook's checklist. */
+    @Query("SELECT * FROM import_job WHERE parentJobId = :id ORDER BY createdAt")
+    suspend fun children(id: String): List<ImportJobEntity>
+
     @Query("SELECT id FROM import_job WHERE status = 'DISCARDED' AND draftJson IS NOT NULL")
     suspend fun discardedWithDrafts(): List<String>
 

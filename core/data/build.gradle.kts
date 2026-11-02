@@ -62,6 +62,9 @@ dependencies {
     implementation(libs.hilt.work)
     ksp(libs.hilt.androidx.compiler)
     implementation(project(":core:importer"))
+    // Text recognition for scanned cookbook pages, on the phone (IMP-8), as Forkcast's label scan.
+    implementation(libs.mlkit.text)
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)

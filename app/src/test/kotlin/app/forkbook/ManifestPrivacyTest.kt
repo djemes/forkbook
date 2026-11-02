@@ -1,11 +1,13 @@
 package app.forkbook
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.ui.legal.LegalTexts
 import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -25,6 +27,23 @@ class ManifestPrivacyTest {
         // SCHEDULE_EXACT_ALARM is declared for Android 12 only, so at this test's Android level it isn't requested.
         val named = LegalTexts.permissions.values.flatten() - "android.permission.SCHEDULE_EXACT_ALARM"
         assertThat(named).containsExactlyElementsIn(requested())
+    }
+
+    /**
+     * CLAUDE.md rule 5: ML Kit's usage logs have nowhere to go, as in Forkcast. The scheduler stays (JobScheduler
+     * rejects jobs for undeclared services); finding it also proves the merged manifest is the one being checked.
+     */
+    @Test fun mlKitHasNoTelemetryBackend() {
+        val discovery = ComponentName(context, "com.google.android.datatransport.runtime.backends.TransportBackendDiscovery")
+        assertThrows(PackageManager.NameNotFoundException::class.java) { context.packageManager.getServiceInfo(discovery, PackageManager.GET_META_DATA) }
+        val scheduler = ComponentName(context, "com.google.android.datatransport.runtime.scheduling.jobscheduling.JobInfoSchedulerService")
+        context.packageManager.getServiceInfo(scheduler, 0)
+    }
+
+    /** A PDF can be shared to Forkbook (IMP-8). */
+    @Test fun pdfsCanBeShared() {
+        val share = android.content.Intent(android.content.Intent.ACTION_SEND).setType("application/pdf").setPackage(context.packageName)
+        assertThat(context.packageManager.queryIntentActivities(share, 0).map { it.activityInfo.name }).contains(ShareActivity::class.java.name)
     }
 
     /** CLAUDE.md rule 9: Forkcast writes nutrition, so Forkbook never does. */

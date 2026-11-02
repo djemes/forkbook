@@ -3,20 +3,26 @@ package app.forkbook.core.data.imports
 import app.forkbook.core.data.Clock
 import app.forkbook.core.data.ai.AiTasks
 import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.db.ImportDao
 import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.importer.Duplicates
+import app.forkbook.core.importer.FoundRecipe
 import app.forkbook.core.importer.TextLinks
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.AttemptRecord
+import app.forkbook.core.model.CookbookCandidate
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.RecipeDraft
+import app.forkbook.core.model.SourcePlatform
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import java.io.InputStream
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -43,6 +49,7 @@ class ImportRepository @Inject constructor(
     private val online: OnlineCheck,
     private val notifications: ImportNotifications,
     private val ai: AiTasks,
+    private val books: CookbookFiles,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -132,6 +139,61 @@ class ImportRepository @Inject constructor(
         val job = dao.job(id) ?: return
         dao.upsert(job.copy(status = ImportStatus.SAVED, resultRecipeId = recipeId))
         notifications.clear(id)
+        job.parentJobId?.let { settleBook(dao, books, it) }
+    }
+
+    /** A cookbook's checklist, renamed by the user. */
+    suspend fun renameBook(id: String, title: String) {
+        val job = dao.job(id) ?: return
+        dao.upsert(job.copy(bookTitle = title.trim().ifBlank { null }))
+    }
+
+    /**
+     * "Import N recipes" on a cookbook's checklist (IMP-8): each picked recipe becomes its own import, with the book and
+     * its page, under the cookbook's card. The rules read what they can at once; the rest go to an AI one at a time
+     * when one is set up, and without one their words go to review as they are.
+     */
+    suspend fun importRecipes(id: String, picked: Set<Int>, bookTitle: String?) {
+        val book = dao.job(id)?.takeIf { it.status == ImportStatus.CANDIDATES_READY } ?: return
+        val candidates = book.toModel().candidates
+        val texts = books.recipes(id)
+        val title = bookTitle?.trim()?.ifBlank { null }
+        val platform = if (book.kind == ImportKind.PDF) SourcePlatform.PDF else SourcePlatform.TEXT
+        val withAi = ai.available()
+        val now = clock.now()
+        var asked = false
+        val updated = candidates.mapIndexed { i, candidate ->
+            val text = texts.getOrNull(i)
+            if (i !in picked || candidate.childId != null || text == null) return@mapIndexed candidate
+            val found = FoundRecipe(candidate.title, candidate.firstPage, candidate.lastPage, text, candidate.sure)
+            val base = Cookbooks.base(title, found, platform, text)
+            val child = ImportJobEntity(
+                id = UUID.randomUUID().toString(),
+                createdAt = now + i,
+                kind = ImportKind.TEXT,
+                input = text,
+                platform = platform,
+                status = ImportStatus.READY_FOR_REVIEW,
+                parentJobId = id,
+                runStartedAt = now,
+            )
+            val row = when (val outcome = Cookbooks.read(text, base)) {
+                is ImportOutcome.Ready -> child.copy(draftJson = encode(outcome.draft))
+                is ImportOutcome.NeedsAi -> if (withAi) {
+                    asked = true
+                    val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
+                    child.copy(status = status, aiStep = outcome.step, aiInput = outcome.text, draftJson = encode(outcome.base))
+                } else {
+                    child.copy(draftJson = encode(outcome.base))
+                }
+                else -> child.copy(draftJson = encode(base))
+            }
+            dao.upsert(row)
+            candidate.copy(childId = row.id)
+        }
+        dao.upsert(book.copy(bookTitle = title, candidatesJson = encodeCandidates(updated)))
+        notifications.clear(id)
+        if (asked) scheduler.schedule(0L)
     }
 
     /**
@@ -176,6 +238,7 @@ class ImportDiscards @Inject constructor(
     private val scheduler: ImportScheduler,
     private val covers: CoverImageStore,
     private val notifications: ImportNotifications,
+    private val books: CookbookFiles,
 ) {
     private val dao = db.importDao()
 
@@ -201,6 +264,8 @@ class ImportDiscards @Inject constructor(
         val job = dao.job(id)?.takeIf { it.status == ImportStatus.DISCARDED } ?: return
         job.toModel().draft?.coverPath?.let { covers.delete(it) }
         dao.upsert(job.copy(draftJson = null, aiInput = null))
+        if (job.kind == ImportKind.PDF || job.candidatesJson != null) books.delete(id)
+        job.parentJobId?.let { settleBook(dao, books, it) }
     }
 
     /** At the start of a process, when no Undo can still be on offer: what one left behind when the app closed. */
@@ -218,6 +283,7 @@ class ImportIntake @Inject constructor(
     private val scheduler: ImportScheduler,
     private val online: OnlineCheck,
     private val ai: AiTasks,
+    private val books: CookbookFiles,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -255,6 +321,14 @@ class ImportIntake @Inject constructor(
     private suspend fun addText(text: String): String {
         val now = clock.now()
         val job = ImportJobEntity(id = UUID.randomUUID().toString(), createdAt = now, kind = ImportKind.TEXT, input = text, status = ImportStatus.QUEUED, runStartedAt = now)
+        // Two recipes or more, as from a cookbook: the checklist, with no AI (IMP-8).
+        val found = Cookbooks.split(text)
+        if (found.size >= Cookbooks.CHECKLIST_FROM) {
+            books.saveRecipes(job.id, found.map { it.text })
+            val candidates = found.map { CookbookCandidate(it.title, it.firstPage, it.lastPage, it.sure) }
+            dao.upsert(job.copy(status = ImportStatus.CANDIDATES_READY, platform = SourcePlatform.TEXT, candidatesJson = encodeCandidates(candidates)))
+            return job.id
+        }
         val outcome = ImportPipeline.fromText(text) as ImportOutcome.Ready
         if (ImportPipeline.rulesRead(text) || !ai.available()) {
             dao.upsert(job.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(outcome.draft)))
@@ -264,6 +338,36 @@ class ImportIntake @Inject constructor(
             scheduler.schedule(0L)
         }
         return job.id
+    }
+
+    /**
+     * A PDF from the file picker or the share sheet (IMP-8): copied into app storage at once, since the permission to
+     * read it doesn't last, then read in the background with no connection needed. [name] is the file's, for the
+     * cookbook's title. One too big to take on says so in Imports.
+     */
+    suspend fun addPdf(name: String?, open: () -> InputStream?): String {
+        val now = clock.now()
+        val id = UUID.randomUUID().toString()
+        val job = ImportJobEntity(
+            id = id,
+            createdAt = now,
+            kind = ImportKind.PDF,
+            input = name.orEmpty(),
+            platform = SourcePlatform.PDF,
+            status = ImportStatus.QUEUED,
+            runStartedAt = now,
+            bookTitle = Cookbooks.titleFromFileName(name),
+        )
+        val stream = runCatching { open() }.getOrNull()
+        val saved = stream != null && runCatching { books.savePdf(id, stream) }.getOrDefault(false)
+        val problem = when {
+            stream == null -> ImportProblem.PDF_UNREADABLE
+            !saved -> ImportProblem.PDF_TOO_LARGE
+            else -> null
+        }
+        dao.upsert(if (problem == null) job else job.copy(status = ImportStatus.FAILED, problem = problem))
+        if (problem == null) scheduler.schedule(0L)
+        return id
     }
 
     private companion object {
@@ -278,6 +382,13 @@ private val DraftJson = Json {
 }
 
 private val AttemptsSerializer = ListSerializer(AttemptRecord.serializer())
+
+private val CandidatesSerializer = ListSerializer(CookbookCandidate.serializer())
+
+internal fun encodeCandidates(candidates: List<CookbookCandidate>): String = DraftJson.encodeToString(CandidatesSerializer, candidates)
+
+internal fun decodeCandidates(json: String): List<CookbookCandidate> =
+    runCatching { DraftJson.decodeFromString(CandidatesSerializer, json) }.getOrDefault(emptyList())
 
 internal fun encode(draft: RecipeDraft): String = DraftJson.encodeToString(RecipeDraft.serializer(), draft)
 
@@ -308,7 +419,24 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     aiError = aiError,
     aiErrorDetail = aiErrorDetail,
     aiErrorService = aiErrorService,
+    candidates = candidatesJson?.let(::decodeCandidates).orEmpty(),
+    parentJobId = parentJobId,
+    bookTitle = bookTitle,
+    pagesRead = pagesRead,
+    pageCount = pageCount,
 )
+
+/**
+ * A cookbook whose imported recipes are all saved or discarded has done its job: its card goes, and its files with
+ * it. Recipes left unticked go too; the PDF can be imported again for them.
+ */
+internal suspend fun settleBook(dao: ImportDao, books: CookbookFiles, id: String) {
+    val book = dao.job(id)?.takeIf { it.status == ImportStatus.CANDIDATES_READY } ?: return
+    val children = dao.children(id)
+    if (children.isEmpty() || children.any { it.status != ImportStatus.SAVED && it.status != ImportStatus.DISCARDED }) return
+    dao.upsert(book.copy(status = ImportStatus.SAVED))
+    books.delete(id)
+}
 
 /** Is this draft already in the library (IMP-10)? */
 @Singleton

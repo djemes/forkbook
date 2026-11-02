@@ -114,3 +114,11 @@ fun CoverImage(path: String?, modifier: Modifier = Modifier, corner: Dp = 12.dp,
         )
     }
 }
+
+/** "The Weeknight Kitchen, page 12", or "pages 6–7" for a recipe that runs onto the next page. */
+@Composable
+fun cookbookSource(title: String, page: String?): String = when {
+    page == null -> title
+    page.contains('–') -> stringResource(R.string.recipe_source_cookbook_pages, title, page)
+    else -> stringResource(R.string.recipe_source_cookbook_page, title, page)
+}

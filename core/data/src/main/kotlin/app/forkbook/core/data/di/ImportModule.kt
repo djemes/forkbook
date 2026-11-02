@@ -3,6 +3,8 @@ package app.forkbook.core.data.di
 import android.content.Context
 import app.forkbook.core.data.ai.AiRunner
 import app.forkbook.core.data.ai.AiTasks
+import app.forkbook.core.data.imports.AndroidCookbookReader
+import app.forkbook.core.data.imports.CookbookReader
 import app.forkbook.core.data.imports.LineCheck
 import app.forkbook.core.data.imports.ImportPipeline
 import app.forkbook.core.data.imports.ImportScheduler
@@ -45,6 +47,9 @@ object ImportModule {
 
     @Provides
     fun aiTasks(runner: AiRunner): AiTasks = runner
+
+    @Provides
+    fun cookbookReader(reader: AndroidCookbookReader): CookbookReader = reader
 
     @Provides
     fun lineCheck(nutrition: NutritionRepository): LineCheck = LineCheck(nutrition::needsHint)

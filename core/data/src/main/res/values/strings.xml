@@ -13,4 +13,22 @@
     <string name="import_ready">Ready to review</string>
     <string name="import_needs_hand">An import needs a hand</string>
     <string name="import_key_problem">An AI key was rejected. Check it in Settings › AI services.</string>
+    <string name="book_found_title">Recipes found</string>
+    <plurals name="book_found_in">
+        <item quantity="one">%1$d recipe found in %2$s. Choose the ones to import.</item>
+        <item quantity="other">%1$d recipes found in %2$s. Choose the ones to import.</item>
+    </plurals>
+    <plurals name="book_found">
+        <item quantity="one">%1$d recipe found. Choose the ones to import.</item>
+        <item quantity="other">%1$d recipes found. Choose the ones to import.</item>
+    </plurals>
+    <string name="book_untitled">A cookbook</string>
+    <plurals name="book_done_ready">
+        <item quantity="one">%1$d recipe is ready to review.</item>
+        <item quantity="other">%1$d recipes are ready to review.</item>
+    </plurals>
+    <plurals name="book_done_hand">
+        <item quantity="one">%1$d needs a hand.</item>
+        <item quantity="other">%1$d need a hand.</item>
+    </plurals>
 </resources>

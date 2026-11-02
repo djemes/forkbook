@@ -167,6 +167,13 @@ class TextRecipeTest {
         assertThat(d.steps).hasSize(2)
     }
 
+    @Test fun aHeadnoteWithAnAmountInItIsntAnIngredient() {
+        val text = "Lentil soup\nA soup that is ready in half an hour.\nServes 4\n1 onion, chopped\n200 g red lentils\nSimmer everything for 20 minutes, then season."
+        val d = TextRecipe.read(text)!!
+        assertThat(d.ingredients.map { it.text }).containsExactly("1 onion, chopped", "200 g red lentils").inOrder()
+        assertThat(d.steps).hasSize(1)
+    }
+
     @Test fun aCaptionWithoutARecipeIsNull() {
         assertThat(TextRecipe.read("Best pasta ever! Recipe on my blog https://example.com/pasta #yum")).isNull()
         assertThat(TextRecipe.read("")).isNull()

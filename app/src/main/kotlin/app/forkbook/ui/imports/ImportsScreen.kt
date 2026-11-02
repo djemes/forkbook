@@ -116,7 +116,14 @@ data class ReviewResult(
 )
 
 @Composable
-fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewResult = ReviewResult(), viewModel: ImportsViewModel = hiltViewModel()) {
+@Suppress("LongParameterList") // Where the page can go, and what review left for it.
+fun ImportsRoute(
+    onBack: () -> Unit,
+    onReview: (String) -> Unit,
+    onChooseRecipes: (String) -> Unit,
+    result: ReviewResult = ReviewResult(),
+    viewModel: ImportsViewModel = hiltViewModel(),
+) {
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
     val ai by viewModel.aiState.collectAsStateWithLifecycle()
@@ -158,6 +165,7 @@ fun ImportsRoute(onBack: () -> Unit, onReview: (String) -> Unit, result: ReviewR
                 onProvideText = { id, text -> viewModel.provideText(id, text) },
                 onUseWhatsThere = { viewModel.useWhatsThere(it) },
                 onFindFullRecipe = { viewModel.findingFullRecipe(it) },
+                onChooseRecipes = onChooseRecipes,
             ),
         ),
     )
@@ -179,7 +187,14 @@ fun ImportsScreen(jobs: List<ImportJob>?, onBack: () -> Unit, actions: ImportAct
             }
             // Cards here when the page opened just show; one added later, or brought back by Undo, fades and rises in.
             val shownAtStart = remember(jobs == null) { jobs?.mapTo(HashSet()) { it.id }.orEmpty() }
-            jobs?.forEach { job -> key(job.id) { AppearIn(job.id !in shownAtStart) { ImportCard(job, actions, ai) } } }
+            // A cookbook's recipes follow its card, in the book's order (IMP-8).
+            val ids = jobs?.mapTo(HashSet()) { it.id }.orEmpty()
+            val children = jobs.orEmpty().filter { it.parentJobId in ids }.groupBy { it.parentJobId }
+            jobs.orEmpty().filter { it.parentJobId !in ids }.forEach { job ->
+                val own = children[job.id].orEmpty().sortedBy { it.createdAt }
+                key(job.id) { AppearIn(job.id !in shownAtStart) { ImportCard(job, actions, ai, book = BookProgress.of(own)) } }
+                own.forEach { child -> key(child.id) { AppearIn(child.id !in shownAtStart) { ImportCard(child, actions, ai) } } }
+            }
         }
     }
 }

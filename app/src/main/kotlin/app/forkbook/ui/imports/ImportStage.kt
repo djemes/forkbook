@@ -5,6 +5,7 @@ import app.forkbook.core.importer.ImportPolicy
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.ImportJob
+import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
@@ -19,6 +20,12 @@ import app.forkbook.ui.help.HelpLinks
 sealed interface ImportStage {
     /** Reading the page or the post: no AI involved yet. */
     data object Working : ImportStage
+
+    /** Reading a PDF's pages on the phone: [read] of [count], once the count is known (IMP-8). */
+    data class ReadingBook(val read: Int, val count: Int?) : ImportStage
+
+    /** A cookbook's recipes are found: the checklist, then its recipes' progress. */
+    data object Book : ImportStage
 
     /** Queued for an AI: it runs once there's a connection. */
     data object Starting : ImportStage
@@ -69,7 +76,9 @@ sealed interface ImportStage {
             val thisRun = job.attempts.filter { it.atMs >= job.runStart }
             val lastFailure = thisRun.lastOrNull { !it.ok }
             val next = job.nextTryAt
+            if (job.readingBook && job.status in BOOK_READING) return ReadingBook(job.pagesRead, job.pageCount)
             return when (job.status) {
+                ImportStatus.CANDIDATES_READY -> Book
                 ImportStatus.FETCHING -> when (job.phase) {
                     ImportPhase.MATCHING -> Matching
                     ImportPhase.WAITING -> Asking(job.activeService, sent = true, sinceMs = job.phaseSince, after = earlierFailure(thisRun, job))
@@ -88,6 +97,8 @@ sealed interface ImportStage {
                 ImportStatus.FAILED, ImportStatus.DISCARDED -> Failed(job.problem ?: ImportProblem.UNREACHABLE, thisRun)
             }
         }
+
+        private val BOOK_READING = setOf(ImportStatus.QUEUED, ImportStatus.FETCHING, ImportStatus.WAITING_NETWORK)
 
         /** A failure from another service earlier in the same try: the chain moved on from it. */
         private fun earlierFailure(thisRun: List<AttemptRecord>, job: ImportJob): AttemptRecord? =
@@ -126,12 +137,14 @@ private const val SERVER_ERROR = 500
 fun ImportJob.help(problem: ImportProblem): HelpEntry = when (problem) {
     ImportProblem.UNREACHABLE -> HelpEntry.IMPORT_UNREACHABLE
     ImportProblem.REFUSED -> HelpEntry.IMPORT_REFUSED
-    ImportProblem.NOT_A_PAGE, ImportProblem.NO_RECIPE -> HelpEntry.IMPORT_NO_RECIPE
+    ImportProblem.NOT_A_PAGE -> HelpEntry.IMPORT_NO_RECIPE
+    ImportProblem.NO_RECIPE -> if (kind == ImportKind.PDF) HelpEntry.IMPORT_PDF else HelpEntry.IMPORT_NO_RECIPE
     ImportProblem.CAPTION_HIDDEN -> HelpEntry.IMPORT_INSTAGRAM
     ImportProblem.POST_HAS_NO_RECIPE -> HelpEntry.IMPORT_FULL_RECIPE
     ImportProblem.AI_FAILED -> aiErrorFromCode(aiError, aiErrorDetail)?.let(HelpLinks::ai) ?: HelpEntry.AI_KEY_REJECTED
     ImportProblem.AI_NEEDS_PERMISSION -> HelpEntry.PRIVACY_AI
     ImportProblem.STOPPED -> HelpEntry.IMPORT_STOPPED
+    ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE -> HelpEntry.IMPORT_PDF
 }
 
 /** The Help entry for an AI wait, so its "Help" explains what to do. */

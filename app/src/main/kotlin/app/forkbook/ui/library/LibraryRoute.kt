@@ -1,6 +1,8 @@
 package app.forkbook.ui.library
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,7 +38,9 @@ import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.imports.AddActions
 import app.forkbook.ui.imports.AddSheet
+import app.forkbook.ui.imports.PDF_TYPE
 import app.forkbook.ui.imports.PasteTextDialog
+import app.forkbook.ui.imports.displayName
 
 /** Where the Library can go, and what the rest of the app asks of it. */
 data class HomeNav(
@@ -85,11 +90,23 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel()) {
 
     BackHandler(enabled = state.isSelecting) { viewModel.clearSelection() }
 
+    // The system's own file picker: Forkbook asks for no storage permission (IMP-8).
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        viewModel.addPdf(resolver.displayName(uri)) { resolver.openInputStream(uri) }
+        nav.imports()
+    }
+
     when (adding) {
         AddStep.SHEET -> AddSheet(
             importCount = state.importCount,
             actions = AddActions(
                 onLink = { adding = AddStep.LINK },
+                onPdf = {
+                    adding = null
+                    pickPdf.launch(arrayOf(PDF_TYPE))
+                },
                 onWrite = {
                     adding = null
                     nav.newRecipe()

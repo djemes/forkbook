@@ -14,6 +14,7 @@ JAVA_HOME="/c/Program Files/Java/jdk-21.0.12" tools/gw.sh assembleDebug testDebu
 |---|---|---|---|
 | `forkbook_s25` | 5554 | 1080×2340 at 420 dpi | 411×891 dp |
 | `forkbook_tablet` | 5556 | 2560×1600 at 320 dpi | 1280×800 dp, 800×1280 dp rotated |
+| `forkbook_api29` | 5558 | Pixel 6, Android 10 (Google APIs) | For what older phones do differently, such as reading PDFs by text recognition only |
 
 Both use the Android 37 Play Store image. Start them headless, because the window hangs from the Claude app:
 

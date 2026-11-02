@@ -23,6 +23,13 @@ object ImportPolicy {
     /** Keep the newest requests only, so the row stays small. */
     const val MAX_ATTEMPT_RECORDS = 30
 
+    /**
+     * A cookbook's recipes go to an AI one at a time, at least this far apart: 15 a minute, under the free tiers'
+     * per-minute limits. Daily limits are the chain's to handle, as for any import. VERIFY against Gemini's free-tier
+     * numbers for the set-up models (planning/TECHNICAL_DECISIONS.md O4).
+     */
+    const val BATCH_PACE_MS = 4_000L
+
     /** 30 s, 2 min, 5 min after the 1st, 2nd and 3rd try. */
     fun backoffMs(tries: Int): Long = when (tries) {
         0, 1 -> SHORT_MS

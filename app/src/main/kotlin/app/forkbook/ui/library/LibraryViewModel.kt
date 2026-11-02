@@ -52,6 +52,7 @@ data class LibraryUiState(
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
+@Suppress("TooManyFunctions") // One function per thing the Library can do: search, filter, select, add, delete, undo.
 class LibraryViewModel @Inject constructor(
     library: LibraryRepository,
     private val recipes: RecipeRepository,
@@ -80,6 +81,9 @@ class LibraryViewModel @Inject constructor(
     fun setText(text: String) = query.update { it.copy(text = text) }
 
     fun addImport(text: String) = viewModelScope.launch { intake.add(text) }
+
+    /** A picked PDF, copied into app storage before the picker's permission ends (IMP-8). */
+    fun addPdf(name: String?, open: () -> java.io.InputStream?) = viewModelScope.launch { intake.addPdf(name, open) }
 
     fun setFilters(filters: LibraryFilters) = query.update { it.copy(filters = filters) }
 

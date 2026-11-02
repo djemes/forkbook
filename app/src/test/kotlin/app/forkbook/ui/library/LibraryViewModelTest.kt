@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.imports.CookbookFiles
 import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
@@ -46,8 +47,9 @@ class LibraryViewModelTest {
         val repos = TestRepositories(context, db)
         recipes = repos.recipes
         val notifications = ImportNotifications(context, Notifier(context), repos.settings)
-        val imports = ImportRepository(db, {}, { true }, notifications, NoAi) { 1_000L }
-        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, ImportIntake(db, {}, { true }, NoAi) { 1_000L }, SavedStateHandle())
+        val imports = ImportRepository(db, {}, { true }, notifications, NoAi, CookbookFiles(context)) { 1_000L }
+        val intake = ImportIntake(db, {}, { true }, NoAi, CookbookFiles(context)) { 1_000L }
+        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, intake, SavedStateHandle())
     }
 
     @After fun tearDown() {

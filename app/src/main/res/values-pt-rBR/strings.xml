@@ -73,6 +73,7 @@
     <string name="recipe_time_prep">Preparo %1$s</string>
     <string name="recipe_time_cook">Cozimento %1$s</string>
     <string name="recipe_source_cookbook_page">%1$s, página %2$s</string>
+    <string name="recipe_source_cookbook_pages">%1$s, páginas %2$s</string>
     <string name="recipe_source_author">Por %1$s</string>
     <string name="recipe_copy_title">%1$s (cópia)</string>
     <plurals name="recipe_servings">
