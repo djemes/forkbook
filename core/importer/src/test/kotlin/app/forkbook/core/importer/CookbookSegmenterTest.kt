@@ -120,6 +120,13 @@ class CookbookSegmenterTest {
         assertThat(found.all { it.sure && it.text.contains("Serves 4") && it.text.contains("2. Bake") }).isTrue()
     }
 
+    /** Text recognition reads a contents page's page numbers as a column of their own: that's no recipe. */
+    @Test fun aContentsPagesNumberColumnIsntARecipe() {
+        val contents = "Contents\nRoasted Tomato Soup\nRed Lentil Soup\nPão de Queijo\n11\n16\n19\n4"
+        val chapter = "Soups\nThe recipes in this chapter are the ones we come back to every week, with what is in the cupboard."
+        assertThat(CookbookSegmenter.split(listOf(BookPage(2, contents), BookPage(3, chapter)))).isEmpty()
+    }
+
     @Test fun anIngredientsBlockWithNoTitleAboveIsUnsure() {
         val text = "2 cups flour\n1 tsp salt\n1 cup water\nMix and knead for ten minutes, then rest the dough."
         val found = CookbookSegmenter.split(text)

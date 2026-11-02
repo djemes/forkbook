@@ -80,7 +80,9 @@ object TextRecipe {
 
     internal fun readsAsIngredient(line: String): Boolean {
         val text = clean(line)
-        return !NUMBERED.containsMatchIn(line) && text.length <= MAX_INGREDIENT && !isSentence(text) && IngredientLineParser.parse(text).quantity != null
+        // A bare number ("16", a contents page's column read by OCR) has no food in it.
+        return !NUMBERED.containsMatchIn(line) && text.length <= MAX_INGREDIENT && text.any { it.isLetter() } && !isSentence(text) &&
+            IngredientLineParser.parse(text).quantity != null
     }
 
     /** "A soup that is ready in half an hour." An ingredient line doesn't end a sentence of six words or more. */
