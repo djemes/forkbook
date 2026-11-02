@@ -14,6 +14,12 @@ data class RecipeSummary(
     val cuisine: String?,
     val createdAt: Long,
     val lastCookedAt: Long?,
+    /** Per serving, as last calculated: a lower bound when [nutritionStatus] is PARTIAL. */
+    val kcalPerServing: Double? = null,
+    val proteinGPerServing: Double? = null,
+    val nutritionStatus: NutritionStatus? = null,
+    /** The recipe this was adapted or duplicated from. */
+    val parentRecipeId: String? = null,
 )
 
 /** Search text, filters and sort for the Library (LIB-4, LIB-5). */
