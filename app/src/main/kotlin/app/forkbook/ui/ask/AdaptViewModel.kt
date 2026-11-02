@@ -155,9 +155,10 @@ class AdaptViewModel @Inject constructor(
                 // The draft gets its own copy of the cover: discarding it never touches the original's picture.
                 val cover = recipe.coverImagePath?.let { covers.copy(it) }
                 intake.addAdapt(recipe, goal, s.aim, cover)
-                events.send(AdaptEvent.Queued)
             }
+            // The sheet goes first, so it doesn't sit over Imports while the page changes.
             close()
+            if (recipe != null) events.send(AdaptEvent.Queued)
         }
     }
 }
