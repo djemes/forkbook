@@ -8,6 +8,7 @@ import coil3.decode.DataSource
 import coil3.intercept.Interceptor
 import coil3.request.ImageResult
 import coil3.request.SuccessResult
+import kotlinx.coroutines.Dispatchers
 
 /**
  * Coil without decoding: every picture is a paper-colored square. Robolectric's native graphics abort the test process
@@ -17,7 +18,8 @@ object TestImages {
     private const val PAPER = 0xFFF2ECDF.toInt()
 
     fun install() = SingletonImageLoader.setUnsafe { context ->
-        ImageLoader.Builder(context).components { add(Paper) }.build()
+        // On the calling thread, so a screenshot always has the picture in it.
+        ImageLoader.Builder(context).coroutineContext(Dispatchers.Unconfined).components { add(Paper) }.build()
     }
 
     private object Paper : Interceptor {

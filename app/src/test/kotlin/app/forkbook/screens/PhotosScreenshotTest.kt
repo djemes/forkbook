@@ -37,9 +37,8 @@ import java.io.File
 import java.util.Locale
 
 /**
- * Cookbook page photos (Phase 5.4): the camera screen, the step after it, and the review with its photos. Coil loads
- * after the shot, so photos show as empty frames; [TestImages] keeps them from being decoded. The emulator check
- * covers the pictures themselves.
+ * Cookbook page photos (Phase 5.4): the camera screen, the step after it, and the review with its photos. Photos show
+ * as paper-colored squares ([TestImages]); the emulator check covers the pictures themselves.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
