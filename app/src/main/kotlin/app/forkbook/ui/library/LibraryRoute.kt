@@ -42,6 +42,7 @@ import app.forkbook.ui.ask.IdeasActions
 import app.forkbook.ui.ask.IdeasEvent
 import app.forkbook.ui.ask.IdeasSheet
 import app.forkbook.ui.ask.IdeasViewModel
+import app.forkbook.ui.detail.DetailNav
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.imports.ImportLinks
 import java.net.URLEncoder
@@ -261,6 +262,7 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), id
                         },
                         onOpen = { selected = it },
                         onStartCooking = { servings -> nav.startCooking(id, servings) },
+                        nav = DetailNav(imports = nav.imports, setUpAi = nav.setUpAi),
                     )
                 }
             }

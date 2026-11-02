@@ -14,14 +14,32 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.ui.ai.AiConsentSheet
+import app.forkbook.ui.ask.AdaptActions
+import app.forkbook.ui.ask.AdaptEvent
+import app.forkbook.ui.ask.AdaptSheet
+import app.forkbook.ui.ask.AdaptViewModel
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.PickerActions
 import kotlinx.coroutines.launch
 
+/** Where a recipe page can go besides the recipe itself: Adapt's queue and AI setup (DSC-5). */
+data class DetailNav(val imports: () -> Unit = {}, val setUpAi: () -> Unit = {})
+
 /** One recipe, as a page on phones and as the detail pane on wide windows. [onBack] is null beside the list. */
 @Composable
-fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onDelete: () -> Unit, onOpen: (String) -> Unit, onStartCooking: (Double) -> Unit) {
+@Suppress("LongParameterList") // One per place the page leads, as the Library's HomeNav.
+fun RecipeDetailRoute(
+    id: String,
+    onBack: (() -> Unit)?,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    onOpen: (String) -> Unit,
+    onStartCooking: (Double) -> Unit,
+    nav: DetailNav = DetailNav(),
+) {
     val viewModel = hiltViewModel<RecipeDetailViewModel, RecipeDetailViewModel.Factory>(key = id) { it.create(id) }
+    val adapt = hiltViewModel<AdaptViewModel>(key = "adapt-$id")
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The slider's number goes with the page, so it survives process death too (PageServings says why it's kept here).
     var savedServings by rememberSaveable(id) { mutableStateOf<Double?>(null) }
@@ -60,6 +78,7 @@ fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onD
             onStartCooking = { onStartCooking(state.servings) },
             onToggleFavorite = viewModel::toggleFavorite,
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
+            onAdapt = { state.recipe?.let { adapt.open(it.id, it.title) } },
             onDelete = onDelete,
             onBasis = viewModel::setBasis,
             onServings = {
@@ -75,6 +94,41 @@ fun RecipeDetailRoute(id: String, onBack: (() -> Unit)?, onEdit: () -> Unit, onD
                 onGrams = { viewModel.setGrams(it) },
                 onDismiss = viewModel::closePicker,
             ),
+        ),
+    )
+    AdaptLayer(adapt, nav)
+}
+
+/**
+ * "Adapt…" over the recipe (DSC-5): the Adapt sheet, or the permission sheet for the service it would go to once Adapt
+ * is tapped. Queued, it goes to Imports, where it's adapted.
+ */
+@Composable
+private fun AdaptLayer(adapt: AdaptViewModel, nav: DetailNav) {
+    val state by adapt.state.collectAsStateWithLifecycle()
+    LaunchedEffect(adapt) {
+        adapt.event.collect { if (it is AdaptEvent.Queued) nav.imports() }
+    }
+    val current = state ?: return
+    val asking = current.needsPermission?.takeIf { current.asking }
+    if (asking != null) {
+        AiConsentSheet(asking.provider, asking.baseUrl, onAllow = adapt::allow, onNotNow = adapt::notNow)
+        return
+    }
+    AdaptSheet(
+        current,
+        AdaptActions(
+            onPick = adapt::pick,
+            onHave = adapt::setHave,
+            onOwnWords = adapt::setOwnWords,
+            onKcal = adapt::setKcal,
+            onAdapt = adapt::adapt,
+            onSetUpAi = {
+                adapt.close()
+                nav.setUpAi()
+            },
+            onTurnOnAi = { adapt.turnOnAi() },
+            onDismiss = adapt::close,
         ),
     )
 }

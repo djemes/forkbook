@@ -33,6 +33,7 @@ import app.forkbook.ui.ai.AiSettingsRoute
 import app.forkbook.ui.ai.AiSetupRoute
 import app.forkbook.ui.ask.WriteRecipeRoute
 import app.forkbook.ui.cooking.CookingRoute
+import app.forkbook.ui.detail.DetailNav
 import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.editor.RecipeEditorRoute
 import app.forkbook.ui.help.HelpEntry
@@ -287,6 +288,11 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             onDelete = { deleteRecipe(id) },
             onOpen = { navController.navigate(RecipeDestination(it)) { popUpTo<RecipeDestination> { inclusive = true } } },
             onStartCooking = { servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
+            // Adapt queued: to Imports, where it's adapted; Back from there comes back to this recipe.
+            nav = DetailNav(
+                imports = { navController.navigate(ImportsDestination) { launchSingleTop = true } },
+                setUpAi = { navController.navigate(AiSetupDestination) { launchSingleTop = true } },
+            ),
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }

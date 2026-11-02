@@ -82,7 +82,12 @@ internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProg
             R.drawable.ic_check_circle,
             job.draft?.title ?: stringResource(R.string.imports_ready_untitled),
             job.draft?.aiService?.let {
-                stringResource(if (job.kind == ImportKind.WRITE) R.string.imports_ready_written_body else R.string.imports_ready_ai_body, it)
+                val words = when (job.kind) {
+                    ImportKind.WRITE -> R.string.imports_ready_written_body
+                    ImportKind.ADAPT -> R.string.imports_ready_adapted_body
+                    else -> R.string.imports_ready_ai_body
+                }
+                stringResource(words, it)
             } ?: stringResource(R.string.imports_ready_body),
         )
         is ImportStage.NeedsText -> problemWords(stage.problem, job, res)

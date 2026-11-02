@@ -180,7 +180,13 @@ fun RecipeEditorScreen(
                     item(key = "review") {
                         // Hidden while "Make it fit" runs: what it would fix is on its way.
                         val check = state.aimCheck.takeIf { state.correcting == null }
-                        ReviewNotes(review, actions.onOpenDuplicate, actions.onImportAnyway, AimActions(check, actions.onMakeServings, actions.onFit))
+                        ReviewNotes(
+                            review,
+                            actions.onOpenDuplicate,
+                            actions.onImportAnyway,
+                            AimActions(check, actions.onMakeServings, actions.onFit),
+                            after = state.nutrition?.perServing,
+                        )
                     }
                 }
                 // While "Correct it" runs, its status takes the form's place, as on Forkcast's review.

@@ -50,4 +50,37 @@
     <string name="review_make_fit">Make it fit</string>
     <string name="review_changes">What changed</string>
 
+    <!-- Adapt (Phase 6.3, DSC-5) -->
+    <string name="adapt_title">Adapt this recipe</string>
+    <string name="adapt_how">How should it change?</string>
+    <string name="adapt_lighter">Lighter</string>
+    <string name="adapt_protein">Higher protein</string>
+    <string name="adapt_carbs">Fewer carbs</string>
+    <string name="adapt_vegetarian">Vegetarian</string>
+    <string name="adapt_have">Use what I have</string>
+    <string name="adapt_have_field">What do you have?</string>
+    <string name="adapt_have_hint">e.g. chicken thighs, spinach, rice</string>
+    <string name="adapt_kcal">Fit a calorie target</string>
+    <string name="adapt_kcal_field">Calories a serving (kcal)</string>
+    <string name="adapt_kj_field">Energy a serving (kJ)</string>
+    <string name="adapt_kcal_error">Type an amount for one serving.</string>
+    <string name="adapt_own">In my own words</string>
+    <string name="adapt_own_field">What would you change?</string>
+    <string name="adapt_own_hint">e.g. no oven, dairy-free, or for two people</string>
+    <string name="adapt_action">Adapt</string>
+    <string name="adapt_note">From the AI’s own knowledge. Forkbook calculates the nutrition from food databases, and you review the new recipe before it’s saved. The original stays as it is.</string>
+
+    <!-- An import an AI adapts -->
+    <string name="details_adapt">Adapting: %1$s</string>
+    <string name="imports_ready_adapted_body">Adapted by %1$s. Check it before you save.</string>
+
+    <!-- Review of an adapted recipe -->
+    <string name="review_adapted">Adapted by AI</string>
+    <string name="review_adapted_by">Adapted by %1$s. Check it before you save.</string>
+    <string name="review_adapted_from">From your recipe “%1$s”, which stays as it is. This saves as a new recipe.</string>
+    <string name="review_asked_goal">You asked for: %1$s</string>
+    <string name="review_you_have">You have: “%1$s”</string>
+    <string name="review_per_serving">A serving, before → after</string>
+    <string name="review_before_after">%1$s → %2$s</string>
+    <string name="review_before_after_spoken">%1$s: %2$s before, %3$s after</string>
 </resources>

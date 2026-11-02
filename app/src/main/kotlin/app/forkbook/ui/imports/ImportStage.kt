@@ -107,11 +107,12 @@ sealed interface ImportStage {
 }
 
 /**
- * Whether the AI step's words can go to review as they are: a caption, a paste, a correction, or a written recipe not
- * yet made to fit. A page's text can't, and a recipe still to be written has nothing to review.
+ * Whether the AI step's words can go to review as they are: a caption, a paste, a correction, or a written or adapted
+ * recipe not yet made to fit. A page's text can't, a recipe still to be written has nothing to review, and one still to
+ * be adapted is the original, already in the Library.
  */
 val ImportJob.canReviewWithoutAi: Boolean
-    get() = aiStep != null && aiStep != AiStep.PARSE_PAGE && aiStep != AiStep.FIND_SOURCE && aiStep != AiStep.WRITE
+    get() = aiStep != null && aiStep !in setOf(AiStep.PARSE_PAGE, AiStep.FIND_SOURCE, AiStep.WRITE, AiStep.ADAPT)
 
 /** Whether "Edit and retry" makes sense: words the user can see and fix (a request included), not a whole page. */
 val ImportJob.canEditWords: Boolean

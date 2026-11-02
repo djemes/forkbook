@@ -73,6 +73,7 @@
     <!-- Recipe detail -->
     <string name="recipe_edit">Editar</string>
     <string name="recipe_duplicate">Duplicar</string>
+    <string name="recipe_adapt">Adaptar…</string>
     <string name="recipe_delete">Excluir</string>
     <string name="recipe_favorite_add">Adicionar às favoritas</string>
     <string name="recipe_favorite_remove">Remover das favoritas</string>

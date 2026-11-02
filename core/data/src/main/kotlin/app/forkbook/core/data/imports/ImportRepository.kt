@@ -9,6 +9,7 @@ import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.importer.Duplicates
 import app.forkbook.core.importer.FoundRecipe
 import app.forkbook.core.importer.TextLinks
+import app.forkbook.core.model.AdaptGoal
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.CookbookCandidate
@@ -19,9 +20,11 @@ import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
+import app.forkbook.core.network.ai.AdaptRecipeTask
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
@@ -401,6 +404,30 @@ class ImportIntake @Inject constructor(
     }
 
     /**
+     * "Adapt…" (DSC-5): an AI changes the saved [recipe] toward [goal], with [aim] when it was given a calorie target.
+     * Like a written recipe it runs as an import and ends in review, saved as a new recipe linked to the original.
+     * [coverPath] is the draft's own copy of the original's cover. Only the user's tap starts it (CLAUDE.md rule 3).
+     */
+    suspend fun addAdapt(recipe: Recipe, goal: AdaptGoal, aim: RecipeAim?, coverPath: String?): String {
+        val now = clock.now()
+        val clean = goal.copy(words = goal.words?.trim()?.take(AdaptRecipeTask.MAX_WORDS)?.ifBlank { null })
+        val job = ImportJobEntity(
+            id = UUID.randomUUID().toString(),
+            createdAt = now,
+            kind = ImportKind.ADAPT,
+            input = recipe.title,
+            status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK,
+            draftJson = encode(ImportPipeline.adaptBase(recipe, clean, aim, coverPath)),
+            aiStep = AiStep.ADAPT,
+            aiInput = recipe.title,
+            runStartedAt = now,
+        )
+        dao.upsert(job)
+        scheduler.schedule(0L)
+        return job.id
+    }
+
+    /**
      * A PDF from the file picker or the share sheet (IMP-8): copied into app storage at once, since the permission to
      * read it doesn't last, then read in the background with no connection needed. [name] is the file's, for the
      * cookbook's title. One too big to take on says so in Imports.
@@ -552,6 +579,8 @@ class DuplicateFinder @Inject constructor(db: ForkbookDatabase) {
 
     /** The id of a recipe with the same link, or the same title and mostly the same ingredients. */
     suspend fun find(draft: RecipeDraft): String? {
+        // An adapted recipe is meant to sit beside its original, with the same source.
+        if (draft.parentRecipeId != null) return null
         val url = draft.sourceUrl
         if (url != null) {
             val key = Duplicates.linkKey(url)

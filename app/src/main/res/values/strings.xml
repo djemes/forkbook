@@ -84,6 +84,7 @@
     <!-- Recipe detail -->
     <string name="recipe_edit">Edit</string>
     <string name="recipe_duplicate">Duplicate</string>
+    <string name="recipe_adapt">Adapt…</string>
     <string name="recipe_delete">Delete</string>
     <string name="recipe_favorite_add">Add to favorites</string>
     <string name="recipe_favorite_remove">Remove from favorites</string>

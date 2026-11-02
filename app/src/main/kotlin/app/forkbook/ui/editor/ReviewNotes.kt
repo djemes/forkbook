@@ -25,6 +25,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -33,11 +35,13 @@ import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.domain.ask.AimCheck
+import app.forkbook.core.model.AdaptPreset
 import app.forkbook.core.model.DraftField
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutrientKey
+import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.Recipe
@@ -47,8 +51,11 @@ import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.ask.AimLine
+import app.forkbook.ui.ask.presetLabel
 import app.forkbook.ui.imports.AiReviewBadge
 import app.forkbook.ui.nutrition.amountText
+import app.forkbook.ui.nutrition.nutrientName
+import app.forkbook.ui.nutrition.nutrientText
 import java.io.File
 
 /** One thing the import couldn't fill in, in the words the review screen uses (IMP-9). */
@@ -67,6 +74,8 @@ data class ReviewState(
     val aiRows: Map<String, String> = emptyMap(),
     /** The page photos it was read from, to check it against (IMP-8): shown at the top, like Forkcast's meal photo. */
     val photos: List<File> = emptyList(),
+    /** An adapted recipe's original, a serving as it is now, for "before → after" (DSC-5). Null: not adapted, or gone. */
+    val before: Map<NutrientKey, NutrientValue>? = null,
 ) {
     companion object {
         fun of(jobId: String, draft: RecipeDraft, duplicateId: String?, base: Recipe? = null, photos: List<File> = emptyList()) = ReviewState(
@@ -113,6 +122,7 @@ object DraftRecipes {
             cuisine = draft.cuisine,
             notes = listOfNotNull(draft.notes, draft.foundFrom?.let(foundFromLine)).joinToString("\n").ifEmpty { null },
             language = draft.language,
+            parentRecipeId = draft.parentRecipeId,
             origin = draft.origin ?: if (draft.cookbookTitle != null || draft.platform?.isCookbook == true) Origin.IMPORTED_COOKBOOK else origin(draft.platform),
             source = RecipeSource(
                 platform = draft.platform,
@@ -173,10 +183,19 @@ object DraftRecipes {
  * AI read it: `AI·review`, who read it, what it filled in, and what the user wrote (Forkcast's "You wrote").
  */
 @Composable
-fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImportAnyway: () -> Unit, aim: AimActions = AimActions()) {
+@Suppress("CyclomaticComplexMethod") // One line per thing review can say, each shown only when it applies.
+fun ReviewNotes(
+    review: ReviewState,
+    onOpenDuplicate: (String) -> Unit,
+    onImportAnyway: () -> Unit,
+    aim: AimActions = AimActions(),
+    /** The form's nutrition a serving right now, for an adapted recipe's "before → after". */
+    after: Map<NutrientKey, NutrientValue>? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val draft = review.draft
     val written = draft.origin == Origin.AI_GENERATED
+    val adapted = draft.origin == Origin.AI_ADAPTED
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(CORNER)).padding(16.dp),
@@ -184,6 +203,7 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 (if (written) stringResource(R.string.review_written) else null)
+                    ?: (if (adapted) stringResource(R.string.review_adapted) else null)
                     ?: cookbookSource(draft)?.let { stringResource(R.string.review_from, it) }
                     ?: review.sourceName?.let { stringResource(R.string.review_from, it) }
                     ?: stringResource(if (draft.platform == SourcePlatform.PHOTO) R.string.review_from_photos else R.string.review_from_unknown),
@@ -192,7 +212,15 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
             )
             if (draft.aiService != null) AiReviewBadge()
         }
-        draft.aiService?.let { Text(stringResource(if (written) R.string.review_written_by else R.string.review_read_by, it), style = MaterialTheme.typography.bodyMedium) }
+        draft.aiService?.let {
+            val by = when {
+                written -> R.string.review_written_by
+                adapted -> R.string.review_adapted_by
+                else -> R.string.review_read_by
+            }
+            Text(stringResource(by, it), style = MaterialTheme.typography.bodyMedium)
+        }
+        if (adapted) Adapted(draft)
         if (review.photos.isNotEmpty()) {
             Text(stringResource(R.string.review_photos_check), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
@@ -210,6 +238,7 @@ fun ReviewNotes(review: ReviewState, onOpenDuplicate: (String) -> Unit, onImport
         review.gaps.forEach { Text(stringResource(gapText(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
         draft.userText?.takeIf { draft.aiService != null }?.let { YouWrote(it, asked = written) }
         draft.aim?.let { AimNotes(it, aim) }
+        if (adapted && review.before != null && after != null) BeforeAfter(review.before, after)
         if (draft.changes.isNotEmpty()) Changes(draft.changes)
         review.duplicateId?.let { id ->
             Text(stringResource(R.string.review_duplicate), style = MaterialTheme.typography.bodyLarge)
@@ -275,7 +304,51 @@ private fun AimNotes(target: RecipeAim, actions: AimActions) {
     }
 }
 
-/** "What changed" after "Make it fit": the AI's own list, one line each. */
+/** Where an adapted recipe came from and what it was asked for: "From your recipe “Lasagna”…", "You asked for: Lighter". */
+@Composable
+private fun Adapted(draft: RecipeDraft) {
+    val colors = MaterialTheme.colorScheme
+    draft.parentTitle?.let { Text(stringResource(R.string.review_adapted_from, it), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+    val goal = draft.adaptGoal ?: return
+    if (goal.preset == AdaptPreset.OWN_WORDS) {
+        goal.words?.let { YouWrote(it, asked = true) }
+        return
+    }
+    Text(stringResource(R.string.review_asked_goal, stringResource(presetLabel(goal.preset))), style = MaterialTheme.typography.bodyMedium)
+    goal.words?.takeIf { goal.preset == AdaptPreset.USE_WHAT_I_HAVE }?.let {
+        Text(stringResource(R.string.review_you_have, it), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+    }
+}
+
+/** The four numbers a serving, the original's and this one's, in the budget sheet's rows (Forkcast's `TodayBudgetSheet.kt`). */
+@Composable
+private fun BeforeAfter(before: Map<NutrientKey, NutrientValue>, after: Map<NutrientKey, NutrientValue>) {
+    Text(
+        stringResource(R.string.review_per_serving),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 4.dp).semantics { heading() },
+    )
+    Column {
+        for (key in BEFORE_AFTER) {
+            val name = nutrientName(key)
+            val was = nutrientText(key, before[key] ?: NutrientValue.Unavailable, short = true)
+            val now = nutrientText(key, after[key] ?: NutrientValue.Unavailable, short = true)
+            val spoken = stringResource(R.string.review_before_after_spoken, name, was, now)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 28.dp).clearAndSetSemantics { contentDescription = spoken },
+            ) {
+                Text(name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 8.dp))
+                Text(stringResource(R.string.review_before_after, was, now), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
+
+private val BEFORE_AFTER = listOf(NutrientKey.ENERGY_KCAL, NutrientKey.PROTEIN_G, NutrientKey.CARBS_G, NutrientKey.FAT_G)
+
+/** "What changed" after "Make it fit" or Adapt: the AI's own list, one line each. */
 @Composable
 private fun Changes(changes: List<String>) {
     Text(stringResource(R.string.review_changes), style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })

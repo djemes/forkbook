@@ -20,6 +20,8 @@ import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.NutrientKey
+import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.ui.format.Formats
@@ -153,7 +155,14 @@ class RecipeEditorViewModel @Inject constructor(
         base = DraftRecipes.toRecipe(draft, foundFromLine)
         // Servings the import didn't find are an estimate, so the field starts empty with 4 as its hint.
         val form = EditorForm.from(base, locale, ::newRecipeId)
-        _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = ReviewState.of(job, draft, duplicates.find(draft), base, imports.photos(job)))
+        val review = ReviewState.of(job, draft, duplicates.find(draft), base, imports.photos(job)).copy(before = before(draft))
+        _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = review)
+    }
+
+    /** An adapted recipe's original, a serving as it's saved now (DSC-5); null when it isn't adapted or the original is gone. */
+    private suspend fun before(draft: RecipeDraft): Map<NutrientKey, NutrientValue>? {
+        val parent = draft.parentRecipeId?.let { recipes.get(it) } ?: return null
+        return nutrition.calculate(parent, nutrition.foodsFor(parent)).perServing
     }
 
     // ---- "Correct it" (Forkcast's follow-up on its AI review)

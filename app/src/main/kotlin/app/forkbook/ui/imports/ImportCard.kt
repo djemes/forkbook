@@ -134,10 +134,10 @@ fun ImportCard(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
             ) {
-                // A cookbook's recipe, or a recipe being written, says which one it is while it waits; once read, its
+                // A cookbook's recipe, or a recipe being written or adapted, says which one it is while it waits; once read, its
                 // title is the headline.
                 if (stage != ImportStage.Ready) {
-                    val which = if (job.kind == ImportKind.WRITE) job.input else job.draft?.title?.takeIf { job.parentJobId != null }
+                    val which = if (job.kind == ImportKind.WRITE || job.kind == ImportKind.ADAPT) job.input else job.draft?.title?.takeIf { job.parentJobId != null }
                     which?.let {
                         Text(
                             it,
@@ -405,6 +405,7 @@ private fun Details(job: ImportJob) {
             ImportKind.TEXT -> res.getString(R.string.details_text, job.input)
             ImportKind.IMAGE -> (job.pageCount ?: 0).let { res.getQuantityString(R.plurals.details_photos, it, it) }
             ImportKind.WRITE -> res.getString(R.string.details_request, job.input)
+            ImportKind.ADAPT -> res.getString(R.string.details_adapt, job.input)
         }
         Text(source, style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         if (job.attempts.isNotEmpty()) {
