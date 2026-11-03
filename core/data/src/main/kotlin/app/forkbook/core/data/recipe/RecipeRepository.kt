@@ -88,6 +88,14 @@ class RecipeRepository @Inject constructor(
         nutritionDao.deleteUnusedFoods()
     }
 
+    /**
+     * Recipes from a recipe file (IMP-14), each already given new IDs ([app.forkbook.core.domain.RecipeRules.received]),
+     * written together. The foods they use must be stored first: nutrition is calculated from them as on any save.
+     */
+    suspend fun addAll(recipes: List<Recipe>) {
+        db.withTransaction { recipes.forEach { write(it) } }
+    }
+
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
 
     /** Writes the recipe and all its rows as given. Call inside a transaction. */

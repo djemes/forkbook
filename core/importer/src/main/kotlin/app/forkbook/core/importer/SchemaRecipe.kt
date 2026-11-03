@@ -22,9 +22,9 @@ internal object SchemaRecipe {
 }
 
 /** Sites write JSON-LD loosely, so every field takes the shapes seen in the wild: a value, a list, or an object around either. */
-private object JsonLdRecipe {
+internal object JsonLdRecipe {
 
-    private val json = Json {
+    val json = Json {
         isLenient = true
         ignoreUnknownKeys = true
         allowTrailingComma = true
@@ -41,7 +41,7 @@ private object JsonLdRecipe {
     }
 
     /** Every `Recipe` object under [element]: in a list, a `@graph`, or a page's main entity. */
-    private fun recipes(element: JsonElement): List<JsonObject> = when (element) {
+    fun recipes(element: JsonElement): List<JsonObject> = when (element) {
         is JsonArray -> element.flatMap(::recipes)
         is JsonObject -> if (isRecipe(element)) {
             listOf(element)
@@ -54,7 +54,7 @@ private object JsonLdRecipe {
     private fun isRecipe(node: JsonObject): Boolean =
         list(node["@type"]).any { (it as? JsonPrimitive)?.contentOrNull?.substringAfterLast('/')?.substringAfterLast(':').equals("Recipe", ignoreCase = true) }
 
-    private fun draft(node: JsonObject): RecipeDraft {
+    fun draft(node: JsonObject): RecipeDraft {
         val (servings, yieldText) = RecipeYield.read(list(node["recipeYield"] ?: node["yield"]).mapNotNull(::text))
         return RecipeDraft(
             title = text(node["name"]) ?: text(node["headline"]),
@@ -109,7 +109,7 @@ private object JsonLdRecipe {
         else -> listOf(element)
     }
 
-    private fun text(element: JsonElement?): String? = when (element) {
+    fun text(element: JsonElement?): String? = when (element) {
         is JsonPrimitive -> element.contentOrNull?.let(TextCleaner::line)?.takeIf { it.isNotEmpty() }
         is JsonObject -> text(element["@value"])
         else -> null

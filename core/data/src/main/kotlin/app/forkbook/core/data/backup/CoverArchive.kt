@@ -30,7 +30,10 @@ class CoverArchive @Inject constructor(
     @param:ApplicationContext private val context: Context,
 ) {
     private val covers get() = File(context.filesDir, CoverImageStore.DIR)
-    private val staging get() = File(context.cacheDir, STAGING)
+    private val staging get() = stage(STAGING)
+
+    /** A folder where a file's pictures wait: a backup's, or a recipe file's ([RECIPE_FILE_STAGING]). */
+    fun stage(name: String): File = File(context.cacheDir, name)
 
     /** Limits for a file being read; tests lower them. */
     internal var maxJsonBytes = MAX_JSON_BYTES
@@ -65,9 +68,9 @@ class CoverArchive @Inject constructor(
      * Stages the covers and returns the JSON and manifest. Rejects path tricks ("../"), oversized parts and archives
      * with no export. Unknown entries are skipped, never written.
      */
-    suspend fun read(input: InputStream): ArchiveContents = withContext(Dispatchers.IO) {
-        discardStaged()
-        val reading = Reading(staging.apply { mkdirs() })
+    suspend fun read(input: InputStream, stageName: String = STAGING): ArchiveContents = withContext(Dispatchers.IO) {
+        discardStaged(stageName)
+        val reading = Reading(stage(stageName).apply { mkdirs() })
         try {
             ZipInputStream(input).use { zip ->
                 var entries = 0
@@ -131,8 +134,8 @@ class CoverArchive @Inject constructor(
         stage.deleteRecursively()
     }
 
-    suspend fun discardStaged() {
-        withContext(Dispatchers.IO) { staging.deleteRecursively() }
+    suspend fun discardStaged(stageName: String = STAGING) {
+        withContext(Dispatchers.IO) { stage(stageName).deleteRecursively() }
     }
 
     private fun ZipOutputStream.text(name: String, text: String) {
@@ -147,6 +150,9 @@ class CoverArchive @Inject constructor(
         const val SECRETS_NAME = "secrets.json"
         const val IMAGES_PREFIX = "images/"
         private const val STAGING = "restore-covers"
+
+        /** A recipe file's pictures, apart from a backup's so the two never meet. */
+        const val RECIPE_FILE_STAGING = "recipe-file-covers"
 
         /** Thousands of recipes are a few MB; anything this big isn't a Forkbook backup. */
         const val MAX_JSON_BYTES = 64 * 1024 * 1024

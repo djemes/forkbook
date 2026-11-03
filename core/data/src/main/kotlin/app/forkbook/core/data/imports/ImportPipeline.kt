@@ -1,6 +1,7 @@
 package app.forkbook.core.data.imports
 
 import app.forkbook.core.importer.PostText
+import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.importer.RecipePage
 import app.forkbook.core.importer.SourceClassifier
 import app.forkbook.core.importer.TextRecipe
@@ -53,7 +54,8 @@ sealed interface ImportOutcome {
 class ImportPipeline(private val pages: PageClient, private val social: SocialClient) {
 
     suspend fun run(job: ImportJob): ImportOutcome = when (job.kind) {
-        ImportKind.TEXT -> fromText(job.input)
+        // Recipe JSON queued only to fetch its picture (IMP-14): the draft is ready.
+        ImportKind.TEXT -> job.draft?.takeIf { RecipeJson.holdsRecipe(job.input) }?.let { ImportOutcome.Ready(it) } ?: fromText(job.input)
         // A PDF is read by [ImportRunner.readBooks]; one here has lost its pages.
         ImportKind.PDF -> ImportOutcome.Failed(ImportProblem.PDF_UNREADABLE)
         ImportKind.IMAGE -> ImportOutcome.Failed(ImportProblem.PHOTOS_UNREADABLE)
@@ -157,15 +159,19 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
     }
 
     companion object {
-        /** Pasted text needs no network, so it's read at once. With no recipe in it, the words still go to review. */
+        /**
+         * Pasted text needs no network, so it's read at once: recipe JSON first (IMP-14), then the text rules. With no
+         * recipe in it, the words still go to review.
+         */
         fun fromText(text: String): ImportOutcome {
-            val draft = TextRecipe.read(text)?.copy(platform = SourcePlatform.TEXT)
+            val draft = RecipeJson.read(text).firstOrNull()?.copy(platform = SourcePlatform.TEXT)
+                ?: TextRecipe.read(text)?.copy(platform = SourcePlatform.TEXT)
                 ?: RecipeDraft(title = TextRecipe.firstLine(text), notes = text.trim(), platform = SourcePlatform.TEXT)
             return ImportOutcome.Ready(draft)
         }
 
         /** Whether the rules alone find a recipe in [text]. */
-        fun rulesRead(text: String): Boolean = TextRecipe.read(text) != null
+        fun rulesRead(text: String): Boolean = RecipeJson.holdsRecipe(text) || TextRecipe.read(text) != null
 
         /** What happens without AI, for each step: what happened before AI (CLAUDE.md rule 19: everything works without it). */
         fun fallback(step: AiStep, base: RecipeDraft): ImportOutcome = when (step) {

@@ -233,7 +233,9 @@
             "IMPORTED_SOCIAL",
             "IMPORTED_COOKBOOK",
             "AI_GENERATED",
-            "AI_ADAPTED"
+            "AI_ADAPTED",
+            "SHARED",
+            "AI_CONVERTED"
           ]
         },
         "sourcePlatform": {
@@ -249,6 +251,7 @@
             "PDF",
             "TEXT",
             "PHOTO",
+            "FILE",
             null
           ]
         },

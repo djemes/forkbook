@@ -8,6 +8,12 @@ enum class Origin {
     IMPORTED_COOKBOOK,
     AI_GENERATED,
     AI_ADAPTED,
+
+    /** From a friend's recipe file (IMP-14): their own recipe. One they imported keeps its origin and source. */
+    SHARED,
+
+    /** Turned into recipe JSON by an AI chat with the AI template (IMP-14). Labeled as AI output (rule 14). */
+    AI_CONVERTED,
 }
 
 /** The kind of source a recipe was taken from. Stored by enum name, like [Origin]. */
@@ -19,6 +25,9 @@ enum class SourcePlatform {
     PDF,
     TEXT,
     PHOTO,
+
+    /** A Forkbook recipe file from someone else (IMP-14). */
+    FILE,
     ;
 
     /** A cookbook's PDF or page photos: such a recipe is personal-only (LIB-7). */
