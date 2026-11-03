@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.ui.recipefile.OpenFileNav
 import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
 import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.core.data.notify.OpenExtra
@@ -151,13 +152,16 @@ fun LibraryRoute(
         viewModel.addPdf(resolver.displayName(uri)) { resolver.openInputStream(uri) }
         nav.imports()
     }
-    // A recipe file (IMP-14): its ending has no registered type, so the picker shows every file.
+    // A recipe file or recipe JSON (IMP-14): neither has a registered type, so the picker shows every file.
     val pickRecipeFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        fileOpener.keep(
-            open = { resolver.openInputStream(uri) },
-            onKept = nav.recipeFile,
-            onFailed = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.recipe_file_unreadable)) } },
+        fileOpener.open(
+            read = { resolver.openInputStream(uri) },
+            nav = OpenFileNav(
+                onRecipeFile = nav.recipeFile,
+                onImported = nav.imports,
+                onFailed = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.recipe_file_unreadable)) } },
+            ),
         )
     }
 

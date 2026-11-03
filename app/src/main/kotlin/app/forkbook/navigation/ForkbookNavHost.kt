@@ -403,6 +403,7 @@ private fun NavGraphBuilder.importPages(navController: NavHostController, twoPan
             onBack = { navController.popBackStack() },
             onReview = { navController.navigate(RecipeEditDestination(importJob = it)) },
             onChooseRecipes = { navController.navigate(CookbookDestination(it)) },
+            onRecipeFile = { navController.navigate(RecipeFileDestination(it)) },
             result = ReviewResult(
                 saved = saved,
                 onSavedShown = { entry.savedStateHandle[REVIEW_SAVED] = false },

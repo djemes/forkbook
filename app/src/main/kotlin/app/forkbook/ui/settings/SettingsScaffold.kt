@@ -3,6 +3,7 @@ package app.forkbook.ui.settings
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,8 @@ fun SettingsScaffold(
     snackbarHostState: SnackbarHostState? = null,
     dirty: Boolean = false,
     scroll: Boolean = true,
+    /** Icon buttons at the end of the top bar, as Imports' Open a file. */
+    actions: @Composable RowScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var confirmDiscard by remember { mutableStateOf(false) }
@@ -65,6 +68,7 @@ fun SettingsScaffold(
                         Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back))
                     }
                 },
+                actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
             )
         },

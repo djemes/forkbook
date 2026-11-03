@@ -15,7 +15,8 @@ import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.ui.imports.PDF_TYPE
 import app.forkbook.ui.imports.displayName
 import app.forkbook.ui.legal.Agreement
-import app.forkbook.ui.recipefile.RecipeFileIntake
+import app.forkbook.ui.recipefile.IncomingFiles
+import app.forkbook.ui.recipefile.OpenedFile
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -33,7 +34,7 @@ class ShareActivity : ComponentActivity() {
 
     @Inject lateinit var consent: ConsentRepository
 
-    @Inject lateinit var recipeFiles: RecipeFileIntake
+    @Inject lateinit var files: IncomingFiles
 
     // The app's own language on Android 10–12 (AppLanguage).
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
@@ -80,25 +81,33 @@ class ShareActivity : ComponentActivity() {
         }
     }
 
-    /** A file opened with Forkbook, or shared as one with no type of its own: perhaps a recipe file. */
-    private fun recipeFile(shared: Intent): Uri? = when {
-        shared.action == Intent.ACTION_VIEW -> shared.data
-        shared.action == Intent.ACTION_SEND && shared.type == RecipeFileName.MIME_TYPE -> IntentCompat.getParcelableExtra(shared, Intent.EXTRA_STREAM, Uri::class.java)
-        else -> null
+    /**
+     * A file opened with Forkbook, or shared as a file: a recipe file (no type of its own), recipe JSON, or a text file
+     * with no text alongside it. Links and pasted words come as text and stay text.
+     */
+    private fun recipeFile(shared: Intent): Uri? {
+        val stream = IntentCompat.getParcelableExtra(shared, Intent.EXTRA_STREAM, Uri::class.java)
+        val noText = shared.getStringExtra(Intent.EXTRA_TEXT).isNullOrBlank()
+        return when {
+            shared.action == Intent.ACTION_VIEW -> shared.data
+            shared.action != Intent.ACTION_SEND -> null
+            shared.type == RecipeFileName.MIME_TYPE || shared.type == JSON_TYPE -> stream
+            shared.type == TEXT_TYPE && noText -> stream
+            else -> null
+        }
     }
 
-    /** Its checklist says whether it's one, and what's in it. */
+    /** A recipe file opens its checklist in the app; recipe JSON goes to Imports, like a shared text. */
     private suspend fun openRecipeFile(uri: Uri) {
-        val name = recipeFiles.keep { contentResolver.openInputStream(uri) }
-        if (name == null) {
-            Toast.makeText(this, R.string.recipe_file_unreadable, Toast.LENGTH_LONG).show()
-            return
+        when (val opened = files.open { contentResolver.openInputStream(uri) }) {
+            OpenedFile.Unreadable -> Toast.makeText(this, R.string.recipe_file_unreadable, Toast.LENGTH_LONG).show()
+            is OpenedFile.Imported -> Toast.makeText(this, R.string.share_saved, Toast.LENGTH_SHORT).show()
+            is OpenedFile.RecipeFile -> startActivity(
+                Intent(this, MainActivity::class.java)
+                    .putExtra(OpenExtra.NAME, OpenExtra.recipeFile(opened.name))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+            )
         }
-        startActivity(
-            Intent(this, MainActivity::class.java)
-                .putExtra(OpenExtra.NAME, OpenExtra.recipeFile(name))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-        )
     }
 
     private fun sharedImages(shared: Intent): List<Uri> = when (shared.action) {
@@ -108,5 +117,7 @@ class ShareActivity : ComponentActivity() {
 
     private companion object {
         const val IMAGE_TYPE_PREFIX = "image/"
+        const val JSON_TYPE = "application/json"
+        const val TEXT_TYPE = "text/plain"
     }
 }

@@ -4,6 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Build
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -49,6 +54,8 @@ import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportJob
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.common.AppearIn
+import app.forkbook.ui.recipefile.OpenFileNav
+import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.settings.SettingsScaffold
@@ -128,7 +135,10 @@ fun ImportsRoute(
     onReview: (String) -> Unit,
     onChooseRecipes: (String) -> Unit,
     result: ReviewResult = ReviewResult(),
+    /** A recipe file's checklist (IMP-14). */
+    onRecipeFile: (String) -> Unit = {},
     viewModel: ImportsViewModel = hiltViewModel(),
+    fileOpener: RecipeFileOpenViewModel = hiltViewModel(),
 ) {
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
@@ -159,9 +169,22 @@ fun ImportsRoute(
         )
         if (shown == SnackbarResult.ActionPerformed) viewModel.undoDiscard() else viewModel.undoExpired()
     }
+    // Open a file (IMP-14): a recipe file's checklist, or recipe JSON added here.
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        fileOpener.open(
+            read = { resolver.openInputStream(uri) },
+            nav = OpenFileNav(
+                onRecipeFile = onRecipeFile,
+                onFailed = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.recipe_file_unreadable)) } },
+            ),
+        )
+    }
     ImportsScreen(
         jobs = jobs,
         onBack = onBack,
+        onOpenFile = { pickFile.launch(arrayOf("*/*")) },
         snackbar = snackbar,
         ai = ai,
         actions = viewModel.ai.actions(
@@ -182,8 +205,22 @@ fun ImportsRoute(
 
 /** The Imports queue (IMP-1): one status card per entry, Forkcast's way (planning/DESIGN.md §9). */
 @Composable
-fun ImportsScreen(jobs: List<ImportJob>?, onBack: () -> Unit, actions: ImportActions, snackbar: SnackbarHostState? = null, ai: ImportAiState = ImportAiState()) {
-    SettingsScaffold(title = stringResource(R.string.imports_title), onBack = onBack, snackbarHostState = snackbar) {
+fun ImportsScreen(
+    jobs: List<ImportJob>?,
+    onBack: () -> Unit,
+    actions: ImportActions,
+    snackbar: SnackbarHostState? = null,
+    ai: ImportAiState = ImportAiState(),
+    onOpenFile: () -> Unit = {},
+) {
+    SettingsScaffold(
+        title = stringResource(R.string.imports_title),
+        onBack = onBack,
+        snackbarHostState = snackbar,
+        actions = {
+            IconButton(onClick = onOpenFile) { Icon(painterResource(R.drawable.ic_file_open), stringResource(R.string.add_open_file)) }
+        },
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(Motion.change()),
