@@ -114,7 +114,16 @@ class ShareScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pr
         val recipe = SampleRecipes.curryMatched
         val labels = PdfLabels("Ingredients", "Steps", "Nutrition per serving", "Notes", "Made with Forkbook")
         val pdf = RecipePdf(labels, PaperSize.A4, Locale.US)
-        val content = RecipePdfContent.from(recipe, SampleRecipes.curryResult, res, Locale.US, EnergyUnit.KCAL, cover = null)
+        // A stand-in photo, wider than the box, so the crop shows: warm bands like a dish on a table.
+        val photo = Bitmap.createBitmap(1200, 800, Bitmap.Config.ARGB_8888).apply {
+            val c = Canvas(this)
+            c.drawColor(Color.rgb(0xE9, 0xB8, 0x6B))
+            val paint = android.graphics.Paint().apply { color = Color.rgb(0xB9, 0x5A, 0x22) }
+            c.drawCircle(600f, 400f, 300f, paint)
+            paint.color = Color.rgb(0xF3, 0xE3, 0xC3)
+            c.drawCircle(600f, 400f, 170f, paint)
+        }
+        val content = RecipePdfContent.from(recipe, SampleRecipes.curryResult, res, Locale.US, EnergyUnit.KCAL, cover = photo)
         val scale = 2
         val bitmap = Bitmap.createBitmap(PaperSize.A4.width * scale, PaperSize.A4.height * scale, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply {
