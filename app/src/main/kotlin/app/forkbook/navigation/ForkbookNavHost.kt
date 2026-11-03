@@ -138,16 +138,16 @@ internal sealed interface OpenRequest {
     data class Shortcut(val name: String) : OpenRequest
 
     companion object {
+        /** Requests that open one page, by their [OpenExtra] value. */
+        private val PAGES = mapOf(OpenExtra.IMPORTS to Imports, OpenExtra.AI_SETTINGS to AiSettings, OpenExtra.BACKUP to Backup, OpenExtra.UPDATES to Updates)
+
         fun parse(open: String?): OpenRequest? {
             val parts = open?.split(':') ?: return null
             return when {
                 parts.size == 3 && parts[0] == "cook" -> Cooking(parts[1], parts[2].toIntOrNull())
                 parts.size == 2 && parts[0] == "review" -> Review(parts[1])
                 parts.size == 2 && parts[0] == "import" -> Imports
-                open == OpenExtra.IMPORTS -> Imports
-                open == OpenExtra.AI_SETTINGS -> AiSettings
-                open == OpenExtra.BACKUP -> Backup
-                open == OpenExtra.UPDATES -> Updates
+                open in PAGES -> PAGES.getValue(open)
                 open == OpenExtra.ADD_LINK || open == OpenExtra.SEARCH -> Shortcut(open)
                 else -> null
             }

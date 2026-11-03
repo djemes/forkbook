@@ -13,6 +13,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpHeaders
+import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.readAvailable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -35,8 +36,8 @@ data class Release(
 data class ReleaseAsset(val name: String, val apiUrl: String, val sizeBytes: Long, val digest: String? = null)
 
 /** What can go wrong checking for an update; the Updates page names each. */
-sealed class UpdateError(message: String) : Exception(message) {
-    class Offline : UpdateError("No connection")
+sealed class UpdateError(message: String, cause: Throwable? = null) : Exception(message, cause) {
+    class Offline(cause: Throwable? = null) : UpdateError("No connection", cause)
     /** 401/403 with a token: it's wrong, expired, or can't read the repository. */
     class TokenRejected(val code: Int) : UpdateError("GitHub refused the token (HTTP $code)")
     /** 404: no release yet, or (without a token) the repository is private. */
@@ -82,10 +83,7 @@ class GitHubReleases(private val http: HttpClient, private val repo: String, pri
      */
     suspend fun download(token: String?, asset: ReleaseAsset, out: OutputStream, progress: (Long, Long) -> Unit) {
         val redirect = call { http.get(asset.apiUrl) { binary(token) } }
-        val location = when (redirect.status.value) {
-            in 300..399 -> redirect.headers[HttpHeaders.Location] ?: throw UpdateError.Http(redirect.status.value)
-            else -> { check(redirect, token); asset.apiUrl }
-        }
+        val location = target(redirect, asset, token)
         // The signed storage URL needs no token, and must not get one.
         call {
             http.prepareGet(location) {
@@ -93,24 +91,36 @@ class GitHubReleases(private val http: HttpClient, private val repo: String, pri
                 if (location == asset.apiUrl) binary(token)
             }.execute { response ->
                 check(response, token)
-                if (response.headers[HttpHeaders.ContentType]?.contains("json", ignoreCase = true) == true) throw UpdateError.WrongDownload()
+                val isJson = response.headers[HttpHeaders.ContentType]?.contains("json", ignoreCase = true) == true
                 val total = response.headers[HttpHeaders.ContentLength]?.toLongOrNull() ?: asset.sizeBytes
-                val channel = response.bodyAsChannel()
-                val buffer = ByteArray(64 * 1024)
-                var done = 0L
-                while (true) {
-                    val n = channel.readAvailable(buffer, 0, buffer.size)
-                    if (n < 0) break
-                    if (n == 0) { if (channel.isClosedForRead) break else continue }
-                    out.write(buffer, 0, n)
-                    done += n
-                    progress(done, total)
-                }
-                // A cut-off or wrong body would only fail later as "not a valid APK".
-                if (asset.sizeBytes > 0 && done != asset.sizeBytes) throw UpdateError.WrongDownload()
+                val done = if (isJson) -1L else copy(response.bodyAsChannel(), out, total, progress)
+                // JSON, or a cut-off or wrong body, would only fail later as "not a valid APK".
+                if (isJson || (asset.sizeBytes > 0 && done != asset.sizeBytes)) throw UpdateError.WrongDownload()
                 response
             }
         }
+    }
+
+    /** Where the file is: the 302's target, or the asset URL itself when GitHub answers with the file. */
+    private fun target(redirect: HttpResponse, asset: ReleaseAsset, token: String?): String {
+        val code = redirect.status.value
+        if (code !in 300..399) check(redirect, token)
+        return if (code in 300..399) redirect.headers[HttpHeaders.Location] ?: throw UpdateError.Http(code) else asset.apiUrl
+    }
+
+    /** Copies the body into [out] as it arrives; returns how many bytes came. */
+    private suspend fun copy(channel: ByteReadChannel, out: OutputStream, total: Long, progress: (Long, Long) -> Unit): Long {
+        val buffer = ByteArray(64 * 1024)
+        var done = 0L
+        while (!channel.isClosedForRead) {
+            val n = channel.readAvailable(buffer, 0, buffer.size)
+            if (n > 0) {
+                out.write(buffer, 0, n)
+                done += n
+                progress(done, total)
+            }
+        }
+        return done
     }
 
     private fun io.ktor.client.request.HttpRequestBuilder.github(token: String?) {
@@ -128,16 +138,20 @@ class GitHubReleases(private val http: HttpClient, private val repo: String, pri
     }
 
     private fun check(r: HttpResponse, token: String?) {
+        problem(r, token)?.let { throw it }
+    }
+
+    /** What a response's status means, or null when it's fine. */
+    private fun problem(r: HttpResponse, token: String?): UpdateError? {
         val code = r.status.value
         // docs.github.com/rest/using-the-rest-api/rate-limits-for-the-rest-api: 403 or 429 with no requests left.
-        if ((code == 403 || code == 429) && r.headers["x-ratelimit-remaining"] == "0") {
-            throw UpdateError.RateLimited(r.headers["x-ratelimit-reset"]?.toLongOrNull())
-        }
-        when (code) {
-            in 200..299 -> Unit
-            401, 403 -> throw if (token != null) UpdateError.TokenRejected(code) else UpdateError.Http(code)
-            404 -> throw UpdateError.NoRelease()
-            else -> throw UpdateError.Http(code)
+        val limited = (code == 403 || code == 429) && r.headers["x-ratelimit-remaining"] == "0"
+        return when {
+            limited -> UpdateError.RateLimited(r.headers["x-ratelimit-reset"]?.toLongOrNull())
+            code in 200..299 -> null
+            code == 401 || code == 403 -> if (token != null) UpdateError.TokenRejected(code) else UpdateError.Http(code)
+            code == 404 -> UpdateError.NoRelease()
+            else -> UpdateError.Http(code)
         }
     }
 
@@ -146,7 +160,7 @@ class GitHubReleases(private val http: HttpClient, private val repo: String, pri
     } catch (e: UpdateError) {
         throw e
     } catch (e: java.io.IOException) {
-        throw UpdateError.Offline()
+        throw UpdateError.Offline(e)
     }
 
     @Serializable

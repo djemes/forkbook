@@ -49,7 +49,10 @@ class UpdatesViewModelTest {
     @Test fun openingThePageChecksOnce() = runTest(dispatcher) {
         val updates = CountingUpdates()
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        val settings = SettingsRepository(DataStoreFactory.create(AppSettingsSerializer) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") })
+        // On the test's scheduler, so advanceUntilIdle also waits for the settings file the check reads.
+        val settings = SettingsRepository(
+            DataStoreFactory.create(AppSettingsSerializer, scope = backgroundScope) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") },
+        )
         val vm = UpdatesViewModel(context, updates, settings)
         vm.checkOnOpen()
         dispatcher.scheduler.advanceUntilIdle()

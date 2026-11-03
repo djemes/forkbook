@@ -122,7 +122,7 @@ class BackupScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
             remember { SnackbarHostState() },
             notices = {
                 val keys = listOf(MissingKey("ai:1", "Gemini 3.5 Flash-Lite"), MissingKey(MissingKeysRepository.USDA, null))
-                LibraryNoticeCards(LibraryNotices(keys, BackupNotice.REMINDER), NoticeActions())
+                LibraryNoticeCards(LibraryNotices(keys, BackupNotice.REMINDER, crash = true), NoticeActions())
             },
         )
     }

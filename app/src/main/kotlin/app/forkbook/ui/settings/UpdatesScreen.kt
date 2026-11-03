@@ -178,7 +178,6 @@ data class UpdatesActions(
  */
 @Composable
 fun UpdatesScreen(versionName: String, onBack: () -> Unit, state: UpdatesState, actions: UpdatesActions) {
-    val uri = LocalUriHandler.current
     val context = LocalContext.current
     // Re-read when coming back from Android's "Install unknown apps" screen.
     var canInstall by remember { mutableStateOf(AppInstaller.canInstall(context)) }
@@ -212,7 +211,7 @@ fun UpdatesScreen(versionName: String, onBack: () -> Unit, state: UpdatesState, 
                         Button(onClick = { actions.download(c.release) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.update_install)) }
                     }
                     UpdateCheck.NeedsToken, is UpdateCheck.Failed ->
-                        OutlinedButton(onClick = { uri.openUri(GuideLinks.GITHUB_RELEASES) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.about_releases_open)) }
+                        ReleasesButton()
                     is UpdateCheck.UpToDate -> Unit
                 }
                 is UpdateUi.Downloading -> LinearProgressIndicator(
@@ -229,7 +228,7 @@ fun UpdatesScreen(versionName: String, onBack: () -> Unit, state: UpdatesState, 
                     }
                 }
                 is UpdateUi.Refused -> if (ui.problem == ApkProblem.NO_CHECKSUM) {
-                    OutlinedButton(onClick = { uri.openUri(GuideLinks.GITHUB_RELEASES) }, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.about_releases_open)) }
+                    ReleasesButton()
                 }
                 else -> Unit
             }
@@ -336,6 +335,15 @@ private fun errorText(e: UpdateError): String = when (e) {
     }
     is UpdateError.Http -> stringResource(R.string.update_http, e.code)
     is UpdateError.WrongDownload -> stringResource(R.string.update_wrong_download)
+}
+
+/** Releases on GitHub, for when the page can't update by itself. */
+@Composable
+private fun ReleasesButton() {
+    val uri = LocalUriHandler.current
+    OutlinedButton(onClick = { uri.openUri(GuideLinks.GITHUB_RELEASES) }, modifier = Modifier.heightIn(min = 48.dp)) {
+        Text(stringResource(R.string.about_releases_open))
+    }
 }
 
 @Composable

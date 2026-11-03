@@ -58,10 +58,21 @@ object AppInstaller {
                 val result = PendingIntent.getBroadcast(context, id, intent, PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 session.commit(result.intentSender)
             }
-        } catch (e: Exception) {
-            runCatching { installer.abandonSession(id) }
-            _status.value = Status.Failed(e.message)
+        } catch (e: java.io.IOException) {
+            failed(installer, id, e)
+        } catch (e: SecurityException) {
+            failed(installer, id, e)
+        } catch (e: IllegalStateException) {
+            failed(installer, id, e)
+        } catch (e: IllegalArgumentException) {
+            failed(installer, id, e)
         }
+    }
+
+    /** What PackageInstaller throws (a write that failed, a session it refused): the session goes, the page says so. */
+    private fun failed(installer: PackageInstaller, id: Int, e: Exception) {
+        runCatching { installer.abandonSession(id) }
+        _status.value = Status.Failed(e.message)
     }
 
     internal fun onResult(context: Context, intent: Intent) {
