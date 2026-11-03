@@ -1,222 +1,280 @@
-"""Captures the README's screenshots on the emulator, with the debug build's demo recipes only.
+"""Captures the README's screenshots on the emulator, with the demo recipes only. Forkcast's
+tools/screenshots/capture.py, adapted.
 
   python -X utf8 tools/screenshots/capture.py [--out assets/readme]
 
 What it does, on emulator-5554 (or ANDROID_SERIAL=emulator-NNNN; it refuses anything else):
-  1. clears Forkbook's data, accepts the terms, finishes first run with the defaults
-  2. adds the demo recipes through Settings › Advanced › Load demo data (debug builds only)
-  3. in light and dark: the Library, the Add sheet, a recipe, its nutrition and cooking mode with a
-     timer, cropped below the status bar and above the navigation bar
-  4. writes resized WebP screens and the three-screen banner to --out
+  1. clears Forkbook's data, accepts the terms, finishes first run with the defaults, and adds the demo recipes
+     through Settings › Advanced › Load demo data. That's in debug builds only, and the demo recipes need the
+     app's own food matching for their nutrition, so this pictures a debug build: the screens it shows are the
+     same in the release build. Then two recipes go on the shopping list and a backup password is set.
+  2. for light and dark (cmd uimode night): the Library, the Add sheet, a recipe, its nutrition, cooking mode
+     with a timer, the shopping list, and Backup & data
+  3. the AI review: adds "Demo AI" (tools/screenshots/fake_ai.py, a stand-in OpenAI-compatible server on this
+     computer, reached through adb reverse: fixed answers, no key), pastes a short recipe, and captures its
+     review in light and dark
+  4. tools/screenshots/compose.py turns the raw captures into assets/readme (resized WebP, the hero banners,
+     the privacy diagram, the Download button and the social preview)
 
-Install a debug build on the emulator first (tools/gw.sh :app:installGithubDebug with ANDROID_SERIAL set). Never
-run it against a phone: it clears the app's data. The emulator should be in English (en-US). Forkcast's
-tools/screenshots/capture.py is the model; the full version, with the release APK, joins in Phase 8.
+Install a debug build first (ANDROID_SERIAL=emulator-5554 tools/gw.sh :app:installGithubDebug; a release build
+installed there has to be uninstalled first, since the keys differ). Never run it against a phone: it clears the
+app's data, and the emulator Clock app's. The emulator should be unlocked and in English (en-US).
 """
 import argparse
 import os
-import re
 import subprocess
 import sys
 import time
-import xml.etree.ElementTree as ET
 
-from PIL import Image, ImageDraw
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import ui  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 PACKAGE = "app.forkbook"
-SERIAL = os.environ.get("ANDROID_SERIAL", "emulator-5554")
-if not SERIAL.startswith("emulator-"):
-    sys.exit(f"Refusing {SERIAL}: this clears the app's data, so it runs on an emulator only.")
-ADB = os.path.join(os.environ["ANDROID_HOME"], "platform-tools", "adb.exe" if os.name == "nt" else "adb")
-
-
-def adb(*args, binary=False):
-    out = subprocess.run([ADB, "-s", SERIAL, *args], capture_output=True, check=True)
-    return out.stdout if binary else out.stdout.decode("utf-8", "replace")
-
-
-def sh(cmd):
-    return adb("shell", cmd)
-
-
-def nodes():
-    sh("uiautomator dump /sdcard/window.xml")
-    xml = adb("exec-out", "cat", "/sdcard/window.xml")
-    xml = xml[xml.find("<?xml"):]
-    return list(ET.fromstring(xml).iter("node")) if xml.strip() else []
-
-
-def find(text=None, desc=None, timeout=8.0):
-    end = time.time() + timeout
-    while time.time() < end:
-        for n in nodes():
-            if (text is not None and n.get("text") == text) or (desc is not None and n.get("content-desc") == desc):
-                return n
-        time.sleep(0.5)
-    return None
-
-
-def tap(text=None, desc=None, timeout=8.0):
-    n = find(text, desc, timeout)
-    if n is None:
-        raise RuntimeError(f"Not on screen: {text or desc}")
-    a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
-    sh(f"input tap {(a + c) // 2} {(b + d) // 2}")
-    time.sleep(1.2)
-
-
-def swipe_up(times=1):
-    for _ in range(times):
-        sh("input swipe 540 1900 540 600 300")
-        time.sleep(0.8)
-
-
-def system_bars():
-    """Status bar and navigation bar heights in pixels, from the window insets."""
-    dump = sh("dumpsys window")
-    top = re.findall(r"type=statusBars[^\n]*?frame=\[\d+,\d+\]\[\d+,(\d+)\]", dump)
-    bottom = re.findall(r"type=navigationBars[^\n]*?frame=\[\d+,(\d+)\]\[\d+,(\d+)\]", dump)
-    status = int(top[0]) if top else 0
-    nav = int(bottom[0][1]) - int(bottom[0][0]) if bottom else 0
-    return status, nav
-
-
-def screenshot(path):
-    with open(path, "wb") as f:
-        f.write(adb("exec-out", "screencap", "-p", binary=True))
+FAKE_AI_PORT = 8765
+PASTED = ("My grandma's carrot cake: grate 3 carrots, blend them with 3 eggs, then stir in 2 cups sugar "
+          "and 2 cups flour. Bake 40 minutes.")
+# A made-up password for the emulator's demo data only.
+DEMO_PASSWORD = "demo-kitchen-2026"
 
 
 def launch():
-    sh(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1")
-    time.sleep(3)
+    ui.sh(f"monkey -p {PACKAGE} -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1")
+    ui.wait_idle(3)
+
+
+def type_text(text):
+    ui.sh('input text "' + text.replace(" ", "%s").replace('"', "") + '"')
+
+
+def clear_field():
+    ui.sh("input keycombination 113 29")  # select all
+    ui.sh("input keyevent 67")
+
+
+def back(times=1):
+    for _ in range(times):
+        ui.sh("input keyevent 4")
+        ui.wait_idle(1.2)
+
+
+def back_to_library():
+    for _ in range(5):
+        if ui.find(desc="Shopping list", timeout=1.0) is not None and ui.find(desc="Add", timeout=0.5) is not None:
+            return
+        back()
+    launch()
+
+
+def add_to_shopping_list(recipe, untick=()):
+    ui.tap(recipe)
+    ui.wait_idle(1.5)
+    ui.scroll_to("Add to shopping list")
+    ui.tap("Add to shopping list")
+    ui.wait_idle(1)
+    for line in untick:
+        ui.tap(line)
+    # "Add 5 items", not the sheet's title
+    button = next(n for n in ui.nodes() if n["text"].startswith("Add ") and n["text"].split()[1].isdigit())
+    ui.tap_xy(button["x"], button["y"])
+    ui.wait_idle(1.5)
+    back_to_library()
 
 
 def set_up():
-    sh(f"pm clear {PACKAGE}")
+    ui.sh(f"pm clear {PACKAGE}")
+    # The emulator's own Clock app can leave a ringing timer's card over the top of every screen.
+    ui.sh("pm clear com.google.android.deskclock", check=False)
     # Granted up front, so cooking mode starts its timer without Android's prompt.
-    sh(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
-    sh("input keyevent KEYCODE_WAKEUP")
+    ui.sh(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
+    ui.sh("input keyevent KEYCODE_WAKEUP")
     launch()
-    tap("I am 18 or older")
-    tap("I have read and agree to the Terms of Use and Disclaimer")
-    tap("I agree")
-    tap("Get started")
-    tap("Continue")
-    tap("Continue")
-    if find(desc="Add", timeout=10) is None:
-        sys.exit("The Library didn't open after first run")
-    tap(desc="Settings")
-    swipe_up(2)
-    tap("Advanced")
-    swipe_up(1)
-    tap("Load demo data")
-    if find("Demo data added", timeout=20) is None:
-        sys.exit("The demo data didn't load")
-    sh("input keyevent BACK")
-    time.sleep(1.5)
+    ui.tap("I am 18 or older")
+    ui.tap("I have read and agree to the Terms of Use and Disclaimer")
+    ui.tap("I agree")
+    ui.tap("Get started")
+    ui.tap("Continue")
+    ui.tap("Continue")
+    if ui.find(desc="Add", timeout=10) is None:
+        raise RuntimeError("The Library didn't open after first run")
+    ui.wait_idle(1.5)
+
+    ui.tap(desc="Settings")
+    ui.wait_idle(1.5)
+    ui.scroll_to("Advanced")
+    ui.tap("Advanced")
+    ui.scroll_to("Load demo data")
+    ui.tap("Load demo data")
+    if ui.find("Demo data added", timeout=20) is None:
+        raise RuntimeError("The demo data didn't load")
+    back_to_library()
+
+    add_to_shopping_list("Lentil soup", untick=["1 tsp salt"])
+    add_to_shopping_list("Tomato pasta")
+    ui.tap(desc="Shopping list")
+    onion = ui.find("1 onion, chopped")
+    ui.tap_xy(90, onion["y"])  # its checkbox
+    back_to_library()
+
+    ui.tap(desc="Settings")
+    ui.scroll_to("Backup & data")
+    ui.tap("Backup & data")
+    ui.tap("Set a backup password")
+    ui.wait_idle(1)
+    ui.tap("Password")
+    type_text(DEMO_PASSWORD)
+    ui.tap("Type it again")
+    type_text(DEMO_PASSWORD)
+    back()  # the keyboard
+    ui.tap("Save")
+    if ui.find("Set. Every backup is encrypted with it.", timeout=10) is None:
+        raise RuntimeError("The backup password wasn't set")
+    back_to_library()
 
 
-def capture(raw, theme):
-    shots = {}
+def capture_theme(theme, raw_dir):
+    ui.sh(f"cmd uimode night {'yes' if theme == 'dark' else 'no'}")
+    ui.wait_idle(2.5)
+    back_to_library()
+    ui.wait_idle(1.5)
+    shot = lambda name: ui.screenshot(os.path.join(raw_dir, f"{name}-{theme}.png"))  # noqa: E731
 
-    def shot(name):
-        path = os.path.join(raw, f"{name}-{theme}.png")
-        screenshot(path)
-        shots[name] = path
-
-    sh(f"cmd uimode night {'yes' if theme == 'dark' else 'no'}")
-    time.sleep(2.5)
-    # From the Library, whatever page the last pass left open.
-    sh(f"am force-stop {PACKAGE}")
-    launch()
-    if find(desc="Add", timeout=15) is None:
-        sys.exit("The Library didn't open")
-    time.sleep(1)
     shot("library")
-    tap(desc="Add")
-    time.sleep(1)
+
+    ui.tap(desc="Add")
+    ui.wait_idle(1.5)
     shot("add")
-    sh("input keyevent BACK")
-    time.sleep(1)
-    tap("Lentil soup")
-    time.sleep(1)
+    back()
+
+    ui.tap("Lentil soup")
+    ui.wait_idle(1.5)
     shot("recipe")
     # The nutrition panel near the top of the screen.
+    size = ui.screen_size()
     for _ in range(6):
-        heading = find("Nutrition", timeout=1)
-        if heading is not None and int(re.findall(r"\d+", heading.get("bounds"))[1]) < 1400:
-            y = int(re.findall(r"\d+", heading.get("bounds"))[1])
-            sh(f"input swipe 540 {y + 200} 540 400 600")
-            time.sleep(1)
+        heading = ui.find("Nutrition", timeout=1)
+        if heading is not None and heading["y"] < size[1] * 0.6:
+            ui.sh(f"input swipe {size[0] // 2} {heading['y'] + 200} {size[0] // 2} 400 600")
+            ui.wait_idle(1)
             break
-        swipe_up(1)
-    tap("All nutrients")
+        ui.sh(f"input swipe {size[0] // 2} {int(size[1] * 0.8)} {size[0] // 2} {int(size[1] * 0.25)} 300")
+        ui.wait_idle(0.8)
+    ui.tap("All nutrients")
+    ui.wait_idle(1)
     shot("nutrition")
-    sh("input keyevent BACK")
-    time.sleep(1)
-    tap("Lentil soup")
-    tap("Start cooking")
-    sh("input swipe 900 1200 100 1200 200")
-    time.sleep(1.5)
-    n = find(text="Carrots · 8 minutes")
-    if n is not None:
-        a, b, c, d = map(int, re.findall(r"\d+", n.get("bounds")))
-        sh(f"input tap {(a + c) // 2} {(b + d) // 2}")
-        time.sleep(2)
+    back()
+
+    ui.tap("Lentil soup")
+    ui.tap("Start cooking")
+    ui.sh(f"input swipe {int(size[0] * 0.83)} {size[1] // 2} {size[0] // 10} {size[1] // 2} 200")  # past Before you start
+    ui.wait_idle(1.5)
+    ui.tap("Carrots · 8 minutes", timeout=4, required=False)
+    ui.wait_idle(2)
     shot("cooking")
     # Leave no timer running for the next theme.
-    if find(desc="Cancel Carrots", timeout=2) is not None:
-        tap(desc="Cancel Carrots")
-    return shots
+    ui.tap(desc="Cancel Carrots", timeout=2, required=False)
+    back_to_library()
+
+    ui.tap(desc="Shopping list")
+    ui.wait_idle(1.5)
+    shot("shopping")
+    back_to_library()
+
+    ui.tap(desc="Settings")
+    ui.wait_idle(1.5)
+    if ui.scroll_to("Backup & data") is not None:
+        ui.tap("Backup & data")
+        ui.wait_idle(2)
+        shot("backup")
+    back_to_library()
 
 
-def crop(path, top, bottom):
-    im = Image.open(path).convert("RGB")
-    return im.crop((0, top, im.width, im.height - bottom))
+def add_demo_ai():
+    """Settings › AI services › Add AI › Advanced: OpenAI-compatible, pointed at fake_ai.py."""
+    back_to_library()
+    ui.tap(desc="Settings")
+    ui.scroll_to("AI services")
+    ui.tap("AI services")
+    ui.tap("Add AI")
+    ui.scroll_to("Advanced: OpenAI-compatible")
+    ui.tap("Advanced: OpenAI-compatible")
+    ui.scroll_to("Set up manually")
+    ui.tap("Set up manually")
+    ui.tap("https://api.openai.com")
+    clear_field()
+    ui.sh(f"input text http://127.0.0.1:{FAKE_AI_PORT}")
+    back()
+    # Two "Model" texts: the section label and the field; the field is the lower one.
+    model = max((n for n in ui.nodes() if n["text"] == "Model"), key=lambda n: n["y"])
+    ui.tap_xy(model["x"], model["y"])
+    ui.sh("input text demo-text")
+    back()
+    # The name is prefilled from the model, below its label.
+    label = ui.find("Name in the list")
+    field = min((n for n in ui.nodes() if n["text"] == "demo-text" and n["y"] > label["y"]), key=lambda n: n["y"])
+    ui.tap_xy(field["x"], field["y"])
+    clear_field()
+    ui.sh("input text Demo%sAI")
+    back()
+    ui.tap("Save and test")
+    ui.tap("Allow", timeout=15)  # the AI permission for 127.0.0.1
+    if ui.find("Working", contains=True, timeout=15) is None:
+        raise RuntimeError("Demo AI didn't pass its test: is fake_ai.py running and adb reverse set?")
+    back_to_library()
 
 
-def rounded(im, radius, outline):
-    mask = Image.new("L", im.size, 0)
-    ImageDraw.Draw(mask).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius, fill=255)
-    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
-    out.paste(im, (0, 0), mask)
-    ImageDraw.Draw(out).rounded_rectangle((0, 0, im.width - 1, im.height - 1), radius, outline=outline, width=2)
-    return out
-
-
-def write(shots, out, theme, top, bottom):
-    screens = os.path.join(out, "screens")
-    os.makedirs(screens, exist_ok=True)
-    tiles = []
-    for name, path in shots.items():
-        im = crop(path, top, bottom)
-        small = im.resize((480, round(im.height * 480 / im.width)), Image.LANCZOS)
-        small.save(os.path.join(screens, f"{name}-{theme}.webp"), quality=86)
-        if name in ("library", "recipe", "cooking"):
-            tiles.append(im)
-    # The banner: three screens side by side, the same height, on a transparent background.
-    w, h, gap = 540, 1060, 40
-    banner = Image.new("RGBA", (3 * w + 2 * gap, h), (0, 0, 0, 0))
-    outline = (205, 214, 210) if theme == "light" else (52, 63, 58)
-    for i, im in enumerate(tiles):
-        tile = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS).crop((0, 0, w, h))
-        banner.alpha_composite(rounded(tile, 28, outline), (i * (w + gap), 0))
-    banner.save(os.path.join(out, f"banner-{theme}.webp"), quality=86)
+def capture_review(raw_dir):
+    """Pastes a recipe the rules can't read, waits for Demo AI, and captures its review in both themes."""
+    ui.sh("cmd uimode night no")
+    ui.wait_idle(2)
+    back_to_library()
+    ui.tap(desc="Add")
+    ui.tap("Paste text")
+    ui.tap("The recipe's text")
+    type_text(PASTED)
+    back()  # the keyboard
+    ui.tap("Import")
+    if ui.find("Review", timeout=30) is None:
+        raise RuntimeError("The demo import didn't get to review")
+    ui.tap("Review")
+    ui.wait_idle(2.5)
+    ui.screenshot(os.path.join(raw_dir, "review-light.png"))
+    ui.sh("cmd uimode night yes")
+    ui.wait_idle(3)
+    ui.screenshot(os.path.join(raw_dir, "review-dark.png"))
+    ui.sh("cmd uimode night no")
+    back_to_library()
 
 
 def main():
-    p = argparse.ArgumentParser()
-    p.add_argument("--out", default=os.path.join(ROOT, "assets", "readme"))
-    a = p.parse_args()
-    raw = os.path.join(ROOT, "build", "readme-raw")
-    os.makedirs(raw, exist_ok=True)
-    set_up()
-    top, bottom = system_bars()
-    for theme in ("light", "dark"):
-        write(capture(raw, theme), a.out, theme, top, bottom)
-    sh("cmd uimode night no")
-    print(f"Wrote {a.out}")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=os.path.join(ROOT, "assets", "readme"))
+    parser.add_argument("--raw", default=os.path.join(ROOT, "build", "readme-raw"))
+    parser.add_argument("--skip-setup", action="store_true", help="reuse the demo data already on the emulator")
+    parser.add_argument("--skip-ai", action="store_true", help="no AI review screen (keeps the last one)")
+    args = parser.parse_args()
+    os.makedirs(args.raw, exist_ok=True)
+
+    if not args.skip_setup:
+        set_up()
+    fake_ai = subprocess.Popen([sys.executable, "-X", "utf8", os.path.join(os.path.dirname(__file__), "fake_ai.py"),
+                                "--port", str(FAKE_AI_PORT)])
+    ui.adb("reverse", f"tcp:{FAKE_AI_PORT}", f"tcp:{FAKE_AI_PORT}")
+    try:
+        for theme in ("light", "dark"):
+            capture_theme(theme, args.raw)
+        if not args.skip_ai:
+            add_demo_ai()
+            capture_review(args.raw)
+    finally:
+        ui.sh("cmd uimode night no", check=False)
+        ui.adb("reverse", "--remove", f"tcp:{FAKE_AI_PORT}", check=False)
+        fake_ai.terminate()
+
+    status, nav = ui.system_bar_heights()
+    subprocess.run([sys.executable, "-X", "utf8", os.path.join(os.path.dirname(__file__), "compose.py"),
+                    "--raw", args.raw, "--out", args.out, "--crop-top", str(status), "--crop-bottom", str(nav)], check=True)
+    print(f"Done; images in {args.out}")
 
 
 if __name__ == "__main__":
