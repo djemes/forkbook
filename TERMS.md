@@ -1,6 +1,6 @@
 # Forkbook — Terms of Use and Disclaimer
 
-Effective date: November 2, 2026. Agreement version 1.
+Effective date: November 3, 2026. Agreement version 2.
 
 ## In short
 

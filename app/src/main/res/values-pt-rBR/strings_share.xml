@@ -49,7 +49,7 @@
     </plurals>
     <string name="recipe_file_add_none">Marque uma receita para adicionar.</string>
     <plurals name="recipe_file_added">
-        <item quantity="one">Adicionada à sua Biblioteca</item>
+        <item quantity="one">%1$d receita adicionada à sua Biblioteca</item>
         <item quantity="many">%1$d receitas adicionadas à sua Biblioteca</item>
         <item quantity="other">%1$d receitas adicionadas à sua Biblioteca</item>
     </plurals>
@@ -65,6 +65,8 @@
     <string name="help_a_recipe_file">Abra o arquivo .forkbook-recipes com o Forkbook a partir do app em que ele chegou, ou toque em Adicionar › Abrir um arquivo de receitas. O Forkbook mostra as receitas do arquivo: marque as que quer e toque em Adicionar. As que você já tem começam desmarcadas. Receitas adicionadas nunca substituem nada na sua Biblioteca. Se o arquivo não abrir, ele pode estar danificado ou não ser um arquivo de receitas: peça de novo. Um arquivo feito por um Forkbook mais novo precisa de uma atualização antes. Um backup (.forkbook) é restaurado em Configurações › Backup e dados.</string>
     <string name="help_q_ai_template">Um chat de IA pode transformar uma receita em uma que o Forkbook lê?</string>
     <string name="help_a_ai_template">Sim, com qualquer chat de IA que você já usa, sem configurar IA no Forkbook. Toque em Adicionar › Colar texto › Copiar o modelo para IA, cole no chat com a receita depois (texto, foto ou link) e envie. Copie a resposta do chat e cole em Colar texto: o Forkbook lê, com várias receitas na mesma resposta se quiser. Essas receitas ficam marcadas como Convertida por IA. Confira na revisão: uma IA pode errar. A informação nutricional delas é calculada aqui, a partir de bancos de dados de alimentos, nunca tirada do chat.</string>
+
+    <string name="agreement_changes_2">Agora dá para compartilhar receitas como arquivo ou PDF. A política de privacidade diz o que um arquivo compartilhado leva: as receitas e as fotos delas, suas notas só se você quiser, e nunca suas favoritas, lista de compras, configurações ou chaves.</string>
 
     <string name="ai_template_copy">Copiar o modelo para IA</string>
     <string name="ai_template_copied">Modelo para IA copiado</string>

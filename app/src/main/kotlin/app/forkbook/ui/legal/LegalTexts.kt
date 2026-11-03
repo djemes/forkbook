@@ -9,10 +9,10 @@ object Agreement {
      * Bump only when the meaning changes (never for typos or translations), and add the new
      * version's note to [changes]: everyone who accepted an older version sees it again with that note.
      */
-    const val VERSION = 1
+    const val VERSION = 2
 
     /** "What changed" for each version after the first. */
-    val changes: Map<Int, Int> = emptyMap()
+    val changes: Map<Int, Int> = mapOf(2 to R.string.agreement_changes_2)
 
     /** Shown at start-up until this version is accepted on this phone. */
     fun needsAcceptance(acceptedVersion: Int?, current: Int = VERSION): Boolean = acceptedVersion == null || acceptedVersion < current

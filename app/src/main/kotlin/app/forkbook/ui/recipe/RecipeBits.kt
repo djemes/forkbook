@@ -39,17 +39,19 @@ fun originLabel(origin: Origin, platform: SourcePlatform?, parentTitle: String? 
 fun originText(res: Resources, origin: Origin, platform: SourcePlatform?, parentTitle: String? = null): String = when (origin) {
     Origin.MANUAL -> res.getString(R.string.origin_mine)
     Origin.IMPORTED_WEB -> res.getString(R.string.origin_web)
-    Origin.IMPORTED_SOCIAL -> when (platform) {
-        SourcePlatform.INSTAGRAM -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_instagram))
-        SourcePlatform.TIKTOK -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_tiktok))
-        SourcePlatform.YOUTUBE -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_youtube))
-        else -> res.getString(R.string.origin_social)
-    }
+    Origin.IMPORTED_SOCIAL -> socialText(res, platform)
     Origin.IMPORTED_COOKBOOK -> res.getString(R.string.origin_cookbook)
     Origin.AI_GENERATED -> res.getString(R.string.origin_ai)
     Origin.AI_ADAPTED -> parentTitle?.let { res.getString(R.string.origin_ai_adapted_from, it) } ?: res.getString(R.string.origin_ai_adapted)
     Origin.SHARED -> res.getString(R.string.origin_shared)
     Origin.AI_CONVERTED -> res.getString(R.string.origin_ai_converted)
+}
+
+private fun socialText(res: Resources, platform: SourcePlatform?): String = when (platform) {
+    SourcePlatform.INSTAGRAM -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_instagram))
+    SourcePlatform.TIKTOK -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_tiktok))
+    SourcePlatform.YOUTUBE -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_youtube))
+    else -> res.getString(R.string.origin_social)
 }
 
 /** A small, consistent badge: where this recipe came from (UX principle 2). The system sets it; it's never edited. */

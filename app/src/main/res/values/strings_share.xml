@@ -68,6 +68,9 @@
     <string name="help_q_ai_template">Can an AI chat turn a recipe into one Forkbook reads?</string>
     <string name="help_a_ai_template">Yes, with any AI chat you already use, and without setting up AI in Forkbook. Tap Add › Paste text › Copy the AI template, paste it into the chat with the recipe after it (text, a photo or a link), and send. Copy the chat\'s answer, then paste it in Paste text: Forkbook reads it, with several recipes in one answer if you like. Those recipes are marked AI-converted. Check them in review: an AI can get things wrong. Their nutrition is calculated here from food databases, never taken from the chat.</string>
 
+    <!-- "What changed" on the agreement, version 2. -->
+    <string name="agreement_changes_2">Recipes can now be shared as a file or a PDF. The privacy policy says what a shared file holds: the recipes and their pictures, your notes only if you choose, and never your favorites, shopping list, settings or keys.</string>
+
     <!-- The AI template -->
     <string name="ai_template_copy">Copy the AI template</string>
     <string name="ai_template_copied">AI template copied</string>

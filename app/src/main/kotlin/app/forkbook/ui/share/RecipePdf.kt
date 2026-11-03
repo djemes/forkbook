@@ -223,60 +223,6 @@ class RecipePdf(private val labels: PdfLabels, private val paper: PaperSize, pri
         canvas.drawText(fitted, paper.width - MARGIN - small.measureText(fitted), y, small)
     }
 
-    private fun drawCover(canvas: Canvas, bitmap: Bitmap, box: RectF, radius: Float) {
-        // Centre-cropped to the box, like the app's covers.
-        val scale = max(box.width() / bitmap.width, box.height() / bitmap.height)
-        val srcW = box.width() / scale
-        val srcH = box.height() / scale
-        val left = (bitmap.width - srcW) / 2
-        val top = (bitmap.height - srcH) / 2
-        val src = Rect(left.toInt(), top.toInt(), (left + srcW).toInt(), (top + srcH).toInt())
-        canvas.save()
-        canvas.clipPath(Path().apply { addRoundRect(box, radius, radius, Path.Direction.CW) })
-        canvas.drawBitmap(bitmap, src, box, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
-        canvas.restore()
-    }
-
-    /** Lays [value] out in [w] at ([x], [y]), drawing it when there's a [canvas]; returns its height. */
-    private fun text(canvas: Canvas?, value: String, paint: TextPaint, x: Float, y: Float, w: Float, spacing: Float = LINE_SPACING): Float {
-        val layout = layout(value, paint, w.toInt().coerceAtLeast(1), spacing)
-        canvas?.let { place(it, layout, x, y) }
-        return layout.height.toFloat()
-    }
-
-    private fun place(canvas: Canvas, layout: StaticLayout, x: Float, y: Float) {
-        canvas.save()
-        canvas.translate(x, y)
-        layout.draw(canvas)
-        canvas.restore()
-    }
-
-    private fun layout(value: String, paint: TextPaint, width: Int, spacing: Float = LINE_SPACING): StaticLayout =
-        StaticLayout.Builder.obtain(value, 0, value.length, paint, width.coerceAtLeast(1))
-            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-            .setLineSpacing(0f, spacing)
-            .setIncludePad(false)
-            .build()
-
-    private fun paint(size: Float, color: Int, bold: Boolean = false, italic: Boolean = false, tracking: Float = 0f) =
-        TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-            textSize = size
-            this.color = color
-            letterSpacing = tracking
-            typeface = Typeface.create(Typeface.SANS_SERIF, if (bold && italic) Typeface.BOLD_ITALIC else if (bold) Typeface.BOLD else if (italic) Typeface.ITALIC else Typeface.NORMAL)
-        }
-
-    private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        style = Paint.Style.FILL
-    }
-
-    private fun stroke(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.color = color
-        style = Paint.Style.STROKE
-        strokeWidth = 0.8f
-    }
-
     private companion object {
         const val MARGIN = 40f
         const val FOOTER = 18f
@@ -284,7 +230,6 @@ class RecipePdf(private val labels: PdfLabels, private val paper: PaperSize, pri
         const val CORNER = 10f
         const val COVER_HEIGHT = 210f
         const val LEFT_SHARE = 0.36f
-        const val LINE_SPACING = 1.18f
 
         /** Below this, print gets too small to cook from; a longer recipe is cut at the page's foot. */
         const val MIN_SCALE = 0.5f
@@ -298,4 +243,68 @@ class RecipePdf(private val labels: PdfLabels, private val paper: PaperSize, pri
         val PORCELAIN = Color.rgb(0xF3, 0xF6, 0xF4)
         val RULE = Color.rgb(0xD8, 0xDE, 0xDB)
     }
+}
+
+// Drawing helpers, shared by every part of the page.
+
+private const val LINE_SPACING = 1.18f
+
+private fun drawCover(canvas: Canvas, bitmap: Bitmap, box: RectF, radius: Float) {
+    // Centre-cropped to the box, like the app's covers.
+    val scale = max(box.width() / bitmap.width, box.height() / bitmap.height)
+    val srcW = box.width() / scale
+    val srcH = box.height() / scale
+    val left = (bitmap.width - srcW) / 2
+    val top = (bitmap.height - srcH) / 2
+    val src = Rect(left.toInt(), top.toInt(), (left + srcW).toInt(), (top + srcH).toInt())
+    canvas.save()
+    canvas.clipPath(Path().apply { addRoundRect(box, radius, radius, Path.Direction.CW) })
+    canvas.drawBitmap(bitmap, src, box, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    canvas.restore()
+}
+
+/** Lays [value] out in [w] at ([x], [y]), drawing it when there's a [canvas]; returns its height. */
+private fun text(canvas: Canvas?, value: String, paint: TextPaint, x: Float, y: Float, w: Float, spacing: Float = LINE_SPACING): Float {
+    val layout = layout(value, paint, w.toInt().coerceAtLeast(1), spacing)
+    canvas?.let { place(it, layout, x, y) }
+    return layout.height.toFloat()
+}
+
+private fun place(canvas: Canvas, layout: StaticLayout, x: Float, y: Float) {
+    canvas.save()
+    canvas.translate(x, y)
+    layout.draw(canvas)
+    canvas.restore()
+}
+
+private fun layout(value: String, paint: TextPaint, width: Int, spacing: Float = LINE_SPACING): StaticLayout =
+    StaticLayout.Builder.obtain(value, 0, value.length, paint, width.coerceAtLeast(1))
+        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
+        .setLineSpacing(0f, spacing)
+        .setIncludePad(false)
+        .build()
+
+private fun paint(size: Float, color: Int, bold: Boolean = false, italic: Boolean = false, tracking: Float = 0f) =
+    TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        textSize = size
+        this.color = color
+        letterSpacing = tracking
+        val style = when {
+            bold && italic -> Typeface.BOLD_ITALIC
+            bold -> Typeface.BOLD
+            italic -> Typeface.ITALIC
+            else -> Typeface.NORMAL
+        }
+        typeface = Typeface.create(Typeface.SANS_SERIF, style)
+    }
+
+private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    this.color = color
+    style = Paint.Style.FILL
+}
+
+private fun stroke(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    this.color = color
+    style = Paint.Style.STROKE
+    strokeWidth = 0.8f
 }

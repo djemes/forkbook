@@ -48,7 +48,11 @@ Write a recipe in, with ingredients one per line, as you'd say them. Search by t
 
 ### Import
 
-Share a link to Forkbook from any app, or paste a link or the recipe's text. Forkbook reads the recipe most websites include, and the caption of a TikTok or YouTube post. Cookbooks come in as a PDF or as photos of their pages, read on your phone, and you tick the recipes you want. You review every import before it joins your library. A link shared while you're offline waits and finishes when you're back.
+Share a link to Forkbook from any app, or paste a link or the recipe's text. Forkbook reads the recipe most websites include, and the caption of a TikTok or YouTube post. Cookbooks come in as a PDF or as photos of their pages, read on your phone, and you tick the recipes you want. You review every import before it joins your library. A link shared while you're offline waits and finishes when you're back. Any AI chat can turn a recipe into one Forkbook reads, with the AI template in Paste text.
+
+### Share
+
+Send recipes to someone with Forkbook as a recipe file, pictures and nutrition included, and they tick the ones to add. For anyone else, share a PDF: one tidy page per recipe, with its photo, ingredients, steps and nutrition, ready to read or print. Your notes go only if you say so.
 
 <br clear="left">
 

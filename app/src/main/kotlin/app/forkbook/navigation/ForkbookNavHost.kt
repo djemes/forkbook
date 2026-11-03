@@ -335,29 +335,8 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
-    composable<RecipeFileDestination> { entry ->
-        RecipeFileRoute(
-            entry.toRoute<RecipeFileDestination>().name,
-            RecipeFileNav(
-                onBack = { navController.popBackStack() },
-                // Back to the Library, which says how many came in; a single recipe opens too.
-                onAdded = { ids ->
-                    val library = runCatching { navController.getBackStackEntry<LibraryDestination>() }.getOrNull()
-                    library?.savedStateHandle?.set(ADDED_FROM_FILE, ids.size)
-                    navController.popBackStack<LibraryDestination>(inclusive = false)
-                    val one = ids.singleOrNull()
-                    if (one != null) {
-                        if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navController.navigate(RecipeDestination(one))
-                    }
-                },
-                onBackup = {
-                    navController.navigate(BackupDestination) { popUpTo<RecipeFileDestination> { inclusive = true } }
-                },
-            ),
-        )
-    }
     askPages(navController)
-    importPages(navController)
+    importPages(navController, twoPanes)
     composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }
 }
 
@@ -379,8 +358,8 @@ private fun NavGraphBuilder.askPages(navController: NavHostController) {
     }
 }
 
-/** Imports, and the cookbook pages that feed it. Review opens over Imports, so whatever review ends in is said there. */
-private fun NavGraphBuilder.importPages(navController: NavHostController) {
+/** Imports, the cookbook pages that feed it, and a recipe file's checklist. Review opens over Imports, so whatever review ends in is said there. */
+private fun NavGraphBuilder.importPages(navController: NavHostController, twoPanes: Boolean) {
     composable<CookbookPhotosDestination> {
         CookbookPhotosRoute(
             onBack = { navController.popBackStack() },
@@ -391,6 +370,27 @@ private fun NavGraphBuilder.importPages(navController: NavHostController) {
                     launchSingleTop = true
                 }
             },
+        )
+    }
+    composable<RecipeFileDestination> { entry ->
+        RecipeFileRoute(
+            entry.toRoute<RecipeFileDestination>().name,
+            RecipeFileNav(
+                onBack = { navController.popBackStack() },
+                // Back to the Library, which says how many came in; a single recipe opens too.
+                onAdded = { ids ->
+                    val library = runCatching { navController.getBackStackEntry<LibraryDestination>() }.getOrNull()
+                    library?.savedStateHandle?.set(ADDED_FROM_FILE, ids.size)
+                    navController.popBackStack<LibraryDestination>(inclusive = false)
+                    val one = ids.singleOrNull()
+                    if (one != null) {
+                        if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navController.navigate(RecipeDestination(one))
+                    }
+                },
+                onBackup = {
+                    navController.navigate(BackupDestination) { popUpTo<RecipeFileDestination> { inclusive = true } }
+                },
+            ),
         )
     }
     composable<CookbookDestination> { entry ->

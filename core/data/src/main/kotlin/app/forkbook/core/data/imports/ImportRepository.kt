@@ -216,22 +216,8 @@ class ImportRepository @Inject constructor(
                 parentJobId = id,
                 runStartedAt = now,
             )
-            val row = when (val outcome = Cookbooks.read(text, base)) {
-                is ImportOutcome.Ready -> if (fetchesPicture(outcome.draft, text, online)) {
-                    asked = true
-                    child.copy(status = ImportStatus.QUEUED, draftJson = encode(outcome.draft))
-                } else {
-                    child.copy(draftJson = encode(outcome.draft))
-                }
-                is ImportOutcome.NeedsAi -> if (withAi) {
-                    asked = true
-                    val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
-                    child.copy(status = status, aiStep = outcome.step, aiInput = outcome.text, draftJson = encode(outcome.base))
-                } else {
-                    child.copy(draftJson = encode(outcome.base))
-                }
-                else -> child.copy(draftJson = encode(base))
-            }
+            val row = childRow(child, Cookbooks.read(text, base), base, text, withAi)
+            if (row.status != ImportStatus.READY_FOR_REVIEW) asked = true
             dao.upsert(row)
             candidate.copy(childId = row.id)
         }
@@ -239,6 +225,26 @@ class ImportRepository @Inject constructor(
         notifications.clear(id)
         if (asked) scheduler.schedule(0L)
     }
+
+    /**
+     * One picked recipe's import: ready for review, queued to fetch its picture (recipe JSON, IMP-14), or waiting for an
+     * AI when the rules can't read it and one is set up.
+     */
+    private fun childRow(child: ImportJobEntity, outcome: ImportOutcome, base: RecipeDraft, text: String, withAi: Boolean): ImportJobEntity =
+        when (outcome) {
+            is ImportOutcome.Ready -> if (fetchesPicture(outcome.draft, text, online)) {
+                child.copy(status = ImportStatus.QUEUED, draftJson = encode(outcome.draft))
+            } else {
+                child.copy(draftJson = encode(outcome.draft))
+            }
+            is ImportOutcome.NeedsAi -> if (withAi) {
+                val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
+                child.copy(status = status, aiStep = outcome.step, aiInput = outcome.text, draftJson = encode(outcome.base))
+            } else {
+                child.copy(draftJson = encode(outcome.base))
+            }
+            else -> child.copy(draftJson = encode(base))
+        }
 
     /**
      * Whenever the app comes to the front, and after a restart or an app update: anything left unfinished gets its work

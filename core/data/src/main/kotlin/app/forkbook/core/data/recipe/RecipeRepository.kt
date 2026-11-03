@@ -22,6 +22,7 @@ import javax.inject.Singleton
 fun newRecipeId(): String = UUID.randomUUID().toString()
 
 @Singleton
+@Suppress("TooManyFunctions") // One function per thing a screen does to a saved recipe.
 class RecipeRepository @Inject constructor(
     private val db: ForkbookDatabase,
     private val covers: CoverImageStore,
