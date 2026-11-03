@@ -31,4 +31,9 @@
         <item quantity="one">%1$d needs a hand.</item>
         <item quantity="other">%1$d need a hand.</item>
     </plurals>
+    <string name="channel_backup_failed">Backup problems</string>
+    <string name="notif_backup_title">Backup didn\'t run</string>
+    <string name="notif_backup_folder_lost">Forkbook can\'t reach your backup folder any more. Open Backup &amp; data and choose a folder again.</string>
+    <string name="notif_backup_password_missing">Automatic backups need a backup password, and none is saved on this phone. Open Backup &amp; data to set one.</string>
+    <string name="notif_backup_write_failed">The last backups couldn\'t be saved to your backup folder. Check that there\'s free space, or choose another folder.</string>
 </resources>

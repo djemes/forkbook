@@ -1,6 +1,8 @@
 package app.forkbook.ui.onboarding
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,9 +27,13 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,19 +42,42 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.UnitSystem
+import app.forkbook.ui.backup.BackupDialog
+import app.forkbook.ui.backup.BackupDialogs
+import app.forkbook.ui.backup.BackupEvent
+import app.forkbook.ui.backup.BackupViewModel
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import app.forkbook.ui.settings.UnitsChoice
 
 @Composable
-fun OnboardingRoute(onFinished: () -> Unit, onSetUpAi: () -> Unit = {}, viewModel: OnboardingViewModel = hiltViewModel()) {
+fun OnboardingRoute(
+    onFinished: () -> Unit,
+    onSetUpAi: () -> Unit = {},
+    onBackup: () -> Unit = {},
+    viewModel: OnboardingViewModel = hiltViewModel(),
+    backup: BackupViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val backupState by backup.state.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.finished.collect { onFinished() } }
+    // Moving phones: restore a backup instead of answering the question, as in Forkcast.
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { backup.onEvent(BackupEvent.Open(it)) } }
+    var restoring by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(backupState.dialog) {
+        val dialog = backupState.dialog
+        if (dialog is BackupDialog.Done) restoring = true
+        if (dialog == null && restoring) {
+            restoring = false
+            viewModel.restored()
+        }
+    }
     OnboardingScreen(
         state = state,
         onNext = viewModel::next,
@@ -58,7 +87,11 @@ fun OnboardingRoute(onFinished: () -> Unit, onSetUpAi: () -> Unit = {}, viewMode
         onFinish = { viewModel.finish() },
         onNotificationsAsked = { viewModel.notificationsAsked() },
         onSetUpAi = onSetUpAi,
+        onBackup = onBackup,
+        // ".forkbook" has no registered type, so the picker shows every file.
+        onRestore = { pick.launch(arrayOf("*/*")) },
     )
+    backupState.dialog?.let { BackupDialogs(it, backup::onEvent, newPhone = true) }
 }
 
 /** First run, Forkcast's layout: a progress bar, one question at a time, and one big button. Forkbook asks only for units. */
@@ -72,6 +105,9 @@ fun OnboardingScreen(
     onEnergy: (EnergyUnit) -> Unit = {},
     onNotificationsAsked: () -> Unit = {},
     onSetUpAi: () -> Unit = {},
+    onBackup: () -> Unit = {},
+    /** Null hides "Restore a backup" (tests, previews). */
+    onRestore: (() -> Unit)? = null,
 ) {
     val canGoBack = state.stepIndex > 0
     BackHandler(enabled = canGoBack, onBack = onBack)
@@ -98,18 +134,29 @@ fun OnboardingScreen(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     when (state.step) {
-                        OnboardingStep.WELCOME -> Welcome()
+                        OnboardingStep.WELCOME -> {
+                            Welcome()
+                            if (state.restoreIncomplete) {
+                                Text(stringResource(R.string.onb_restore_incomplete), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
                         OnboardingStep.UNITS -> {
                             Title(stringResource(R.string.onb_units_title), stringResource(R.string.onb_units_body))
                             UnitsChoice(state.units, state.energy, onUnits, onEnergy)
                         }
-                        OnboardingStep.EXTRAS -> OnboardingExtras(state.aiReady, onSetUpAi, onNotificationsAsked)
+                        OnboardingStep.EXTRAS -> OnboardingExtras(state.aiReady, state.backupReady, onSetUpAi, onBackup, onNotificationsAsked)
                     }
                 }
                 Button(
                     onClick = if (state.isLast) onFinish else onNext,
                     modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
                 ) { Text(stringResource(if (state.step == OnboardingStep.WELCOME) R.string.onb_welcome_start else R.string.action_continue)) }
+                if (state.step == OnboardingStep.WELCOME && onRestore != null) {
+                    TextButton(
+                        onClick = onRestore,
+                        modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 8.dp).heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.onb_restore), textAlign = TextAlign.Center) }
+                }
             }
         }
     }

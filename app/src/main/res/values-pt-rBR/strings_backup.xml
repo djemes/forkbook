@@ -105,8 +105,6 @@
     <string name="bpw_strength_good">Boa</string>
     <string name="bpw_strength_strong">Forte</string>
     <string name="bpw_strength_label">Força da senha: %1$s</string>
-    <string name="bpw_change_body">Os backups que você fizer daqui em diante usam a nova senha. Arquivos que você já salvou continuam com a antiga.</string>
-    <string name="bpw_changed">Senha trocada</string>
     <string name="bpw_remove_title">Remover a senha dos backups?</string>
     <string name="bpw_remove_body">Fazer backup agora e Fazer backup e compartilhar deixam de funcionar até você definir uma senha de novo. Os backups que você já tem continuam abrindo com a senha com que foram feitos.</string>
     <string name="bpw_keep_title">Usar esta senha neste celular?</string>

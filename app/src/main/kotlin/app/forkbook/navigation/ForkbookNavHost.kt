@@ -125,6 +125,9 @@ internal sealed interface OpenRequest {
     /** A rejected key stopped an import: the fix is there, as in Forkcast. */
     data object AiSettings : OpenRequest
 
+    /** A backup problem: Backup & data, where it's fixed, as in Forkcast. */
+    data object Backup : OpenRequest
+
     /** Over the Library, which opens the link dialog or the search field. */
     data class Shortcut(val name: String) : OpenRequest
 
@@ -137,6 +140,7 @@ internal sealed interface OpenRequest {
                 parts.size == 2 && parts[0] == "import" -> Imports
                 open == OpenExtra.IMPORTS -> Imports
                 open == OpenExtra.AI_SETTINGS -> AiSettings
+                open == OpenExtra.BACKUP -> Backup
                 open == OpenExtra.ADD_LINK || open == OpenExtra.SEARCH -> Shortcut(open)
                 else -> null
             }
@@ -198,6 +202,7 @@ fun ForkbookNavHost(
             }
             OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
             OpenRequest.AiSettings -> navController.navigate(AiSettingsDestination) { launchSingleTop = true }
+            OpenRequest.Backup -> navController.navigate(BackupDestination) { launchSingleTop = true }
             is OpenRequest.Shortcut -> {
                 navController.popBackStack<LibraryDestination>(inclusive = false)
                 library.savedStateHandle[SHORTCUT] = open.name
@@ -229,6 +234,7 @@ fun ForkbookNavHost(
             composable<OnboardingDestination> {
                 OnboardingRoute(
                     onSetUpAi = { navController.navigate(AiSetupDestination) },
+                    onBackup = { navController.navigate(BackupDestination) },
                     onFinished = {
                         navController.navigate(LibraryDestination) {
                             popUpTo(OnboardingDestination) { inclusive = true }
@@ -274,6 +280,9 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 onShortcutHandled = { entry.savedStateHandle[SHORTCUT] = null },
                 write = { navController.navigate(WriteRecipeDestination(it)) { launchSingleTop = true } },
                 setUpAi = { navController.navigate(AiSetupDestination) { launchSingleTop = true } },
+                backup = { navController.navigate(BackupDestination) { launchSingleTop = true } },
+                aiSettings = { navController.navigate(AiSettingsDestination) { launchSingleTop = true } },
+                foodDatabases = { navController.navigate(FoodDatabasesDestination) { launchSingleTop = true } },
             ),
         )
     }

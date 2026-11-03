@@ -21,16 +21,16 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - AI help is optional. Once you set up an AI service and allow it to receive recipes, Forkbook sends it the words of the recipe it is asked to read or change, such as a page's text or a post's caption, and, when you ask it for recipe ideas, to write a recipe or to adapt one, your request and the meal's targets (such as “at most 650 kcal”), directly from your phone with your key, to the service you chose: Google Gemini, Anthropic Claude, or a server you set up. Testing a service sends it a short test message. Forkbook never sends your weight, goals, age, sex, or health data to an AI service. That service's privacy policy and terms apply. Some free AI plans let the service use what you send to improve its products, and people may review it.
 - Find the full recipe opens a Google search for the post's title in your browser, and Find it on the web a Google search for an AI's recipe idea.
 - Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply.
-- Creating a backup writes your recipes, their cover photos, your shopping list, settings, AI services and API keys to a file, wherever you choose to save it: your phone, an SD card, a cloud folder you pick, or an app you share it with. That storage provider's or app's policy applies, if any.
-- Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys) to your Google account. Google's privacy policy applies.
+- Creating a backup, yourself or automatically on the days you choose, writes your recipes, their cover photos, your shopping list, settings, AI services and API keys to a file, wherever you choose to save it: your phone, an SD card, a cloud folder you pick, or an app you share it with. That storage provider's or app's policy applies, if any.
+- Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys, recipe pictures or cookbooks still being read) to your Google account. Google's privacy policy applies.
 
 ## Android permissions
 
 - Internet and network status: the online food searches and imports you ask for, and the AI services you set up; waiting for a connection before sending.
-- Biometric: confirming it's you before showing or copying a saved API key or your backup password, and before saving a backup without encryption.
-- Notifications: a timer's countdown, its alarm when it ends, and word when an import is ready or needs a hand.
+- Biometric: confirming it's you before showing or copying a saved API key or your backup password, and before saving a backup without encryption or deleting old backups.
+- Notifications: a timer's countdown, its alarm when it ends, word when an import is ready or needs a hand, and when an automatic backup didn't run.
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
-- Background work: reading what you import while the app is closed.
+- Background work: reading what you import while the app is closed, and automatic backups.
 - Set an alarm: handing a timer to your phone's Clock app, if you choose that.
 - Camera: photographing cookbook pages, when you take a photo in Forkbook.
 

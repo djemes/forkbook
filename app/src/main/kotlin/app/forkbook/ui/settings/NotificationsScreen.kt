@@ -62,6 +62,12 @@ class NotificationsViewModel @Inject constructor(
     val state: StateFlow<NotificationSettings?> = settings.settings.map { it.notifications }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), null)
 
+    /** "Remind me to back up": the Library's card, so it lives with the backup settings, as in Forkcast. */
+    val backupReminder: StateFlow<Boolean> = settings.settings.map { it.backup.reminder }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), true)
+
+    fun setBackupReminder(on: Boolean) = viewModelScope.launch { settings.update { it.copy(backup = it.backup.copy(reminder = on)) } }
+
     fun update(change: (NotificationSettings) -> NotificationSettings) = viewModelScope.launch {
         settings.update { it.copy(notifications = change(it.notifications)) }
     }
@@ -80,6 +86,7 @@ class NotificationsViewModel @Inject constructor(
 @Composable
 fun NotificationsRoute(onBack: () -> Unit, viewModel: NotificationsViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val backupReminder by viewModel.backupReminder.collectAsStateWithLifecycle()
     val s = state ?: return
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(notificationsAllowed(context)) }
@@ -114,6 +121,12 @@ fun NotificationsRoute(onBack: () -> Unit, viewModel: NotificationsViewModel = h
             viewModel.update { it.copy(importsEnabled = on) }
             if (on) enabled()
         },
+        onBackupFailed = { on ->
+            viewModel.update { it.copy(backupFailedEnabled = on) }
+            if (on) enabled()
+        },
+        backupReminder = backupReminder,
+        onBackupReminder = { viewModel.setBackupReminder(it) },
         onBack = onBack,
     )
 }
@@ -128,6 +141,9 @@ fun NotificationsScreen(
     onTimerCountdown: (Boolean) -> Unit,
     onImports: (Boolean) -> Unit,
     onBack: () -> Unit,
+    onBackupFailed: (Boolean) -> Unit = {},
+    backupReminder: Boolean = true,
+    onBackupReminder: (Boolean) -> Unit = {},
 ) {
     SettingsScaffold(title = stringResource(R.string.settings_notifications), onBack = onBack) {
         if (!allowed && settings.permissionAsked) {
@@ -145,12 +161,19 @@ fun NotificationsScreen(
         NotificationRow(Channel.TIMER_COUNTDOWN, R.string.nset_timer_countdown_body, settings.timerCountdownEnabled, onTimerCountdown)
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
         NotificationRow(Channel.IMPORTS, R.string.nset_imports_body, settings.importsEnabled, onImports)
+        NotificationRow(Channel.BACKUP_FAILED, R.string.nset_backup_failed_body, settings.backupFailedEnabled, onBackupFailed)
+        // A card on the Library, not a notification: no permission needed.
+        SwitchRow(stringResource(R.string.backup_reminder), stringResource(R.string.backup_reminder_detail), backupReminder, onBackupReminder)
     }
 }
 
 /** A notification with its switch: title, one line, and the whole row toggles. */
 @Composable
-private fun NotificationRow(channel: Channel, @StringRes body: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun NotificationRow(channel: Channel, @StringRes body: Int, checked: Boolean, onChange: (Boolean) -> Unit) =
+    SwitchRow(stringResource(channel.title), stringResource(body), checked, onChange)
+
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -160,8 +183,8 @@ private fun NotificationRow(channel: Channel, @StringRes body: Int, checked: Boo
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
     ) {
         Column(Modifier.weight(1f)) {
-            Text(stringResource(channel.title), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(body), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Switch(checked = checked, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
     }

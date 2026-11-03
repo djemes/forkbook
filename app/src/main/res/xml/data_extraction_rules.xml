@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 12+ backup rules. Secrets (encrypted API keys) never go into Android backup
-     (CLAUDE.md rule 6). The paths below are reserved for those files. -->
+<!-- Android 12+ backup rules, as Forkcast's. Secrets (encrypted API keys) never go into Android backup
+     (CLAUDE.md rule 6). Pictures stay out of the cloud copy (planning/ARCHITECTURE.md §10): a .forkbook
+     backup carries them. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="secrets/" />
+        <!-- Recipe pictures, cookbooks being read, and the safety copy before a Replace. -->
+        <exclude domain="file" path="covers/" />
+        <exclude domain="file" path="cookbooks/" />
+        <exclude domain="file" path="safety-backups/" />
         <exclude domain="sharedpref" path="secrets.xml" />
-        <!-- Per-phone state (consent, dismissed prompts, backup folder). -->
+        <!-- Per-phone state (consent, dismissed prompts, backup folder, last backup): DevicePrefs. -->
         <exclude domain="sharedpref" path="device.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="file" path="secrets/" />
         <exclude domain="sharedpref" path="secrets.xml" />
+        <!-- Per-phone state (consent, dismissed prompts, backup folder, last backup): DevicePrefs. -->
         <exclude domain="sharedpref" path="device.xml" />
     </device-transfer>
 </data-extraction-rules>

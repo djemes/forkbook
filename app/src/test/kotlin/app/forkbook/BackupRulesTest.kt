@@ -6,7 +6,10 @@ import org.w3c.dom.Element
 import java.io.File
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** Android Auto Backup: keys and per-phone state never leave the phone through Google's backup (CLAUDE.md rule 6). */
+/**
+ * Android Auto Backup, as Forkcast's: keys and per-phone state never leave the phone through Google's backup (CLAUDE.md
+ * rule 6), and neither do pictures, cookbooks being read or the safety copy (planning/ARCHITECTURE.md §10).
+ */
 class BackupRulesTest {
 
     private fun excludes(file: String, section: String? = null): Set<String> {
@@ -18,9 +21,11 @@ class BackupRulesTest {
 
     private val required = setOf("file:secrets/", "sharedpref:secrets.xml", "sharedpref:device.xml")
 
-    @Test fun cloudBackupLeavesOutKeysAndPhoneState() {
-        assertThat(excludes("data_extraction_rules.xml", "cloud-backup")).containsAtLeastElementsIn(required)
-        assertThat(excludes("backup_rules.xml")).containsAtLeastElementsIn(required)
+    private val files = setOf("file:covers/", "file:cookbooks/", "file:safety-backups/")
+
+    @Test fun cloudBackupLeavesOutKeysPicturesAndPhoneState() {
+        assertThat(excludes("data_extraction_rules.xml", "cloud-backup")).containsAtLeastElementsIn(required + files)
+        assertThat(excludes("backup_rules.xml")).containsAtLeastElementsIn(required + files)
     }
 
     @Test fun deviceTransferLeavesOutKeysAndPhoneState() {

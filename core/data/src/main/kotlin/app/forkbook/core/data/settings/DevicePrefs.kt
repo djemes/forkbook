@@ -13,8 +13,8 @@ import javax.inject.Singleton
 
 /**
  * State that belongs to this phone only: never in backups or Android backup (`device.xml` is excluded in
- * the backup rules), so a restored or new phone starts clean. AI consent lives here (Phase 5.1), and the last backup
- * (Phase 7.2); Phase 7.3 adds the backup folder and dismissed prompts, as in Forkcast.
+ * the backup rules), so a restored or new phone starts clean. AI consent lives here (Phase 5.1), the last backup
+ * (Phase 7.2), and the backup folder and dismissed prompts (Phase 7.3), as in Forkcast.
  */
 data class DeviceState(
     /** The Terms of Use and Disclaimer accepted on this phone, null = not yet. */
@@ -26,6 +26,18 @@ data class DeviceState(
     val aiConsents: Map<String, Long> = emptyMap(),
     /** The last backup this phone made or saved, for Backup & data's status line. */
     val lastBackup: LastBackup? = null,
+    /** The folder automatic backups go to (a document-tree uri this phone has access to), and its name. */
+    val backupFolder: String? = null,
+    val backupFolderName: String? = null,
+    /** The last folder backup's problem (`FolderProblem` name) until one works; and how many failed in a row. */
+    val lastBackupError: String? = null,
+    val backupFailures: Int = 0,
+    /** When Forkbook first ran on this phone: "Time for a backup" counts from here before any backup. */
+    val firstSeenAt: Long? = null,
+    /** "Time for a backup" was put off with Not now. */
+    val backupReminderDismissedAt: Long? = null,
+    /** "Add your API keys again" was put off for these keys ("usda", "youtube", "ai:<profileId>"). */
+    val dismissedMissingKeys: Set<String> = emptySet(),
 )
 
 /** When a backup was made, its file name, where it went (a folder's name, from Phase 7.3) and its size, if known. */
@@ -51,6 +63,13 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putOrRemove(LAST_NAME, next.lastBackup?.name)
             putOrRemove(LAST_PLACE, next.lastBackup?.place)
             putOrRemove(LAST_SIZE, next.lastBackup?.sizeBytes)
+            putOrRemove(FOLDER, next.backupFolder)
+            putOrRemove(FOLDER_NAME, next.backupFolderName)
+            putOrRemove(LAST_ERROR, next.lastBackupError)
+            putInt(FAILURES, next.backupFailures)
+            putOrRemove(FIRST_SEEN, next.firstSeenAt)
+            putOrRemove(REMINDER_DISMISSED, next.backupReminderDismissedAt)
+            putStringSet(DISMISSED_KEYS, next.dismissedMissingKeys)
         }
         _state.value = next
     }
@@ -78,6 +97,13 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         lastBackup = long(LAST_AT)?.let { at ->
             LastBackup(at, prefs.getString(LAST_NAME, null).orEmpty(), prefs.getString(LAST_PLACE, null), long(LAST_SIZE))
         },
+        backupFolder = prefs.getString(FOLDER, null),
+        backupFolderName = prefs.getString(FOLDER_NAME, null),
+        lastBackupError = prefs.getString(LAST_ERROR, null),
+        backupFailures = prefs.getInt(FAILURES, 0),
+        firstSeenAt = long(FIRST_SEEN),
+        backupReminderDismissedAt = long(REMINDER_DISMISSED),
+        dismissedMissingKeys = prefs.getStringSet(DISMISSED_KEYS, null).orEmpty().toSet(),
     )
 
     companion object {
@@ -93,6 +119,13 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val LAST_NAME = "lastBackupName"
         private const val LAST_PLACE = "lastBackupPlace"
         private const val LAST_SIZE = "lastBackupSize"
+        private const val FOLDER = "backupFolder"
+        private const val FOLDER_NAME = "backupFolderName"
+        private const val LAST_ERROR = "lastBackupError"
+        private const val FAILURES = "backupFailures"
+        private const val FIRST_SEEN = "firstSeenAt"
+        private const val REMINDER_DISMISSED = "backupReminderDismissedAt"
+        private const val DISMISSED_KEYS = "dismissedMissingKeys"
 
         /** Between the time and the recipient in [AI_CONSENTS] entries; recipients never contain it. */
         private const val SEP = "|"

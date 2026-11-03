@@ -73,11 +73,10 @@ import java.time.format.FormatStyle
 fun BackupRoute(
     onBack: () -> Unit,
     viewModel: BackupViewModel = hiltViewModel(),
-    password: BackupPasswordViewModel = hiltViewModel(),
+    auto: AutoBackupViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val status by viewModel.backupStatus.collectAsStateWithLifecycle()
-    val passwordState by password.state.collectAsStateWithLifecycle()
+    val autoState by auto.state.collectAsStateWithLifecycle()
     val onEvent = viewModel::onEvent
     val context = LocalContext.current
 
@@ -121,16 +120,20 @@ fun BackupRoute(
         }
     }
 
+    var askPassword by rememberSaveable { mutableStateOf<PasswordAsk?>(null) }
     BackupScreen(
         state = state,
         onEvent = onEvent,
         // ".forkbook" has no registered type, so the picker shows every file.
         onRestore = { open.launch(arrayOf("*/*")) },
         onBack = onBack,
-        hasPassword = status.hasPassword,
-        last = status.last,
+        hasPassword = autoState.status.hasPassword,
+        last = autoState.status.last,
         exampleName = viewModel.suggestedName(),
-        passwordSection = { snackbar -> BackupPasswordSectionRoute(password, passwordState, snackbar) },
+        passwordSection = { snackbar ->
+            BackupPasswordSectionRoute(auto, autoState, ask = askPassword, onAsk = { askPassword = it }, snackbar = snackbar)
+        },
+        autoSection = { AutoBackupSectionRoute(auto, autoState, needPassword = { askPassword = PasswordAsk.NEW_THEN_AUTO }) },
         onUnencryptedContinue = confirmUnencrypted,
     )
 }
@@ -140,8 +143,7 @@ private const val BACKUP_MIME_TYPE = BackupFile.MIME_TYPE
 
 /**
  * Backup password first (every backup needs it), then Back up now and Back up and share (greyed out without a
- * password: a tap says why), restore, and the red unencrypted copy. Phase 7.3 adds automatic backup between the
- * backups and restore.
+ * password: a tap says why), automatic backup, restore, and the red unencrypted copy.
  */
 @Composable
 fun BackupScreen(
@@ -154,6 +156,8 @@ fun BackupScreen(
     /** A file name as backups get it, for the naming note. */
     exampleName: String = "",
     passwordSection: @Composable (SnackbarHostState) -> Unit = {},
+    /** Automatic backup to a chosen folder. */
+    autoSection: @Composable () -> Unit = {},
     onUnencryptedContinue: () -> Unit = {},
 ) {
     val snackbar = remember { SnackbarHostState() }
@@ -169,6 +173,12 @@ fun BackupScreen(
                 BackupNotice.Saved -> snackbar.showSnackbar(resources.getString(R.string.backup_saved))
                 BackupNotice.SaveFailed -> snackbar.showError(resources.getString(R.string.backup_save_failed), resources.getString(R.string.help_link)) {
                     openHelp(HelpEntry.BACKUP_SAVE_FAILED)
+                }
+                is BackupNotice.Folder -> when (val problem = notice.problem) {
+                    null -> snackbar.showSnackbar(resources.getString(R.string.backup_backed_up))
+                    else -> snackbar.showError(resources.getString(folderProblemText(problem)), resources.getString(R.string.help_link)) {
+                        openHelp(HelpLinks.folder(problem))
+                    }
                 }
             }
         }
@@ -200,6 +210,8 @@ fun BackupScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                Column(Modifier.padding(top = 16.dp)) { autoSection() }
 
                 SectionTitle(R.string.backup_restore_title, Modifier.padding(top = 16.dp))
                 OutlinedButton(onClick = onRestore, enabled = !state.busy, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -283,8 +295,12 @@ fun LastBackupLine(last: LastBackup?) {
     Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
+/**
+ * [newPhone]: opened from first run's "Restore a backup", as Forkcast's. Nothing is on the phone yet, so the preview
+ * offers one Restore (a replace, which also brings the backup's settings and units) instead of Merge or Replace.
+ */
 @Composable
-internal fun BackupDialogs(dialog: BackupDialog, onEvent: (BackupEvent) -> Unit, onUnencryptedContinue: () -> Unit = {}) {
+internal fun BackupDialogs(dialog: BackupDialog, onEvent: (BackupEvent) -> Unit, newPhone: Boolean = false, onUnencryptedContinue: () -> Unit = {}) {
     val dismiss = { onEvent(BackupEvent.DismissDialog) }
     when (dialog) {
         BackupDialog.UnencryptedWarning -> AlertDialog(
@@ -307,11 +323,17 @@ internal fun BackupDialogs(dialog: BackupDialog, onEvent: (BackupEvent) -> Unit,
         is BackupDialog.Preview -> AlertDialog(
             onDismissRequest = dismiss,
             title = { Text(stringResource(if (dialog.isSafetyBackup) R.string.backup_preview_safety_title else R.string.backup_preview_title)) },
-            text = { PreviewText(dialog.preview, dialog.covers, dialog.keys) },
-            confirmButton = { TextButton(onClick = { onEvent(BackupEvent.Merge) }) { Text(stringResource(R.string.backup_merge)) } },
+            text = { PreviewText(dialog.preview, dialog.covers, dialog.keys, newPhone) },
+            confirmButton = {
+                if (newPhone) {
+                    TextButton(onClick = { onEvent(BackupEvent.Replace) }) { Text(stringResource(R.string.onb_restore_confirm)) }
+                } else {
+                    TextButton(onClick = { onEvent(BackupEvent.Merge) }) { Text(stringResource(R.string.backup_merge)) }
+                }
+            },
             dismissButton = {
                 TextButton(onClick = dismiss) { Text(stringResource(R.string.cancel)) }
-                TextButton(onClick = { onEvent(BackupEvent.AskReplace) }) { Text(stringResource(R.string.backup_replace_ellipsis)) }
+                if (!newPhone) TextButton(onClick = { onEvent(BackupEvent.AskReplace) }) { Text(stringResource(R.string.backup_replace_ellipsis)) }
             },
         )
         BackupDialog.ConfirmReplace -> AlertDialog(
@@ -357,7 +379,7 @@ internal fun BackupDialogs(dialog: BackupDialog, onEvent: (BackupEvent) -> Unit,
 }
 
 @Composable
-private fun PreviewText(preview: BackupPreview, covers: Int, keys: Int) {
+private fun PreviewText(preview: BackupPreview, covers: Int, keys: Int, newPhone: Boolean = false) {
     val locale = LocalLocale.current.platformLocale
     val dateTimeFormat = remember(locale) { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale) }
     // Scrolls at large text sizes, so Merge and Replace stay reachable.
@@ -373,7 +395,11 @@ private fun PreviewText(preview: BackupPreview, covers: Int, keys: Int) {
         if (keys > 0) Text(stringResource(R.string.backup_preview_keys, keys))
         if (preview.aiServers.isNotEmpty()) AiServersNote(preview.aiServers)
         Text(if (covers > 0) stringResource(R.string.backup_preview_covers, covers) else stringResource(R.string.backup_preview_no_covers))
-        Text(stringResource(R.string.backup_preview_choices), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 8.dp))
+        Text(
+            stringResource(if (newPhone) R.string.onb_restore_choices else R.string.backup_preview_choices),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp),
+        )
     }
 }
 

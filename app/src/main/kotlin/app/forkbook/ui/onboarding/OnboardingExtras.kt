@@ -39,10 +39,10 @@ import app.forkbook.ui.common.notificationsAllowed
 /**
  * The optional extras at the end of first run, in Forkcast's order: each card says what it gives, what it needs, and
  * where it lives in Settings. AI opens the setup guide; notifications ask Android's permission here, after the card's
- * sentence, and only from Android 13, where there is a permission to ask. Automatic backup joins in Phase 7.
+ * sentence, and only from Android 13, where there is a permission to ask. Automatic backup opens Backup & data.
  */
 @Composable
-fun OnboardingExtras(aiReady: Boolean, onSetUpAi: () -> Unit, onNotificationsAsked: () -> Unit) {
+fun OnboardingExtras(aiReady: Boolean, backupReady: Boolean, onSetUpAi: () -> Unit, onBackup: () -> Unit, onNotificationsAsked: () -> Unit) {
     val context = LocalContext.current
     var notifications by remember { mutableStateOf(notificationsAllowed(context)) }
     LifecycleResumeEffect(Unit) {
@@ -65,6 +65,16 @@ fun OnboardingExtras(aiReady: Boolean, onSetUpAi: () -> Unit, onNotificationsAsk
         action = R.string.onb_extra_set_up,
         ready = aiReady,
         onAction = onSetUpAi,
+    )
+    ExtraCard(
+        icon = R.drawable.ic_history,
+        title = R.string.onb_extra_backup_title,
+        body = R.string.onb_extra_backup_body,
+        needs = R.string.onb_extra_backup_needs,
+        settingsName = R.string.settings_backup_data,
+        action = R.string.onb_extra_choose_folder,
+        ready = backupReady,
+        onAction = onBackup,
     )
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
     ExtraCard(

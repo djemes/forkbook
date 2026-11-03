@@ -1,0 +1,91 @@
+package app.forkbook.ui.library
+
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.data.backup.folder.BackupNotice
+import app.forkbook.core.data.secrets.MissingKey
+import app.forkbook.core.data.secrets.MissingKeysRepository
+import app.forkbook.core.model.LibraryQuery
+import app.forkbook.core.model.Origin
+import app.forkbook.core.model.RecipeSummary
+import app.forkbook.testing.FakeFolderBackupRepository
+import app.forkbook.testing.FakeMissingKeysRepository
+import app.forkbook.ui.theme.ForkbookTheme
+import com.google.common.truth.Truth.assertThat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** "Add your API keys again" and "Time for a backup" above the recipes, as Forkcast's Today shows them. */
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [36], qualifiers = "w411dp-h891dp-port-xxhdpi")
+class LibraryNoticesTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val recipes = listOf(RecipeSummary("a", "Apple pie", null, Origin.MANUAL, null, false, false, null, 1.0, null, 0L, null))
+    private val log = mutableListOf<String>()
+    private val actions = NoticeActions(
+        addKeys = { log += "keys ai=$it" },
+        dismissKeys = { log += "keys not now" },
+        backUp = { log += "back up" },
+        dismissBackup = { log += "backup not now" },
+    )
+
+    @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
+
+    @After fun reset() = Dispatchers.resetMain()
+
+    private fun library(notices: LibraryNotices, query: LibraryQuery = LibraryQuery()) = compose.setContent {
+        ForkbookTheme {
+            LibraryScreen(
+                state = LibraryUiState(query, recipes, loaded = true),
+                actions = LibraryActions(),
+                snackbar = remember { SnackbarHostState() },
+                notices = { LibraryNoticeCards(notices, actions) },
+            )
+        }
+    }
+
+    @Test fun theCardsNameTheKeysAndOpenWhereTheyreFixed() {
+        library(LibraryNotices(listOf(MissingKey("ai:1", "Gemini"), MissingKey(MissingKeysRepository.USDA, null)), BackupNotice.REMINDER))
+        compose.onNodeWithText("Add your API keys again").assertIsDisplayed()
+        compose.onNodeWithText("Gemini, USDA food database", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Time for a backup").assertIsDisplayed()
+        compose.onNodeWithText("Add keys").performClick()
+        compose.onNodeWithText("Back up").performClick()
+        assertThat(log).containsExactly("keys ai=true", "back up").inOrder()
+        compose.onNodeWithText("Apple pie").assertIsDisplayed()
+    }
+
+    @Test fun notSearchResults() {
+        library(LibraryNotices(backup = BackupNotice.REMINDER), LibraryQuery(text = "apple"))
+        compose.onNodeWithText("Time for a backup").assertDoesNotExist()
+    }
+
+    @Test fun notNowPutsThemOff() = kotlinx.coroutines.test.runTest {
+        val backups = FakeFolderBackupRepository().apply { noticeState.value = BackupNotice.REMINDER }
+        val keys = FakeMissingKeysRepository(listOf(MissingKey(MissingKeysRepository.YOUTUBE, null)))
+        val vm = LibraryNoticesViewModel(backups, keys)
+        val collected = vm.state.first { !it.isEmpty }
+        assertThat(collected.missingKeys).hasSize(1)
+        vm.dismissKeys().join()
+        vm.dismissBackup().join()
+        assertThat(backups.noticeState.value).isNull()
+        assertThat(keys.state.value).isEmpty()
+    }
+}
