@@ -100,7 +100,7 @@
     <string name="settings_cooking">Cozinhar</string>
     <string name="settings_cooking_summary">Manter a tela ligada, app Relógio</string>
     <string name="settings_notifications">Notificações</string>
-    <string name="settings_notifications_summary">Timers e importações</string>
+    <string name="settings_notifications_summary">Timers, importações e backups</string>
     <string name="cooking_keep_screen_on">Manter a tela ligada</string>
     <string name="cooking_keep_screen_on_body">Só enquanto o modo de cozinhar estiver aberto.</string>
     <string name="cooking_use_clock">Usar meu app Relógio para os timers</string>

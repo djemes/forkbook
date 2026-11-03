@@ -357,7 +357,8 @@ private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFi
                 }
             }
         }
-        IconButton(onClick = actions.onToggleLayout) {
+        // With the first row of chips when they wrap, not floating between two rows.
+        IconButton(onClick = actions.onToggleLayout, modifier = Modifier.align(Alignment.Top)) {
             val grid = state.layout == LibraryLayout.GRID
             Icon(
                 painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_grid_view),

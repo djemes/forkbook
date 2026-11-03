@@ -7,6 +7,7 @@ Effective date: November 2, 2026. Agreement version 1.
 - Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.
 - Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.
 - Your data stays on your phone. You are responsible for keeping your own copies.
+- AI features are optional and use your own account with an AI company. You are responsible for that account, your API keys, and any costs.
 - Forkbook is free, open-source software provided “as is”, without warranty.
 
 By tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don't agree, don't use Forkbook.
