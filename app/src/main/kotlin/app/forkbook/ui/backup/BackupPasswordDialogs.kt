@@ -70,7 +70,7 @@ private fun NewPasswordFields(onValid: (String?) -> Unit, onCopy: (String) -> Un
                 IconButton(onClick = { visible = !visible }) {
                     Icon(
                         painterResource(if (visible) R.drawable.ic_visibility_off else R.drawable.ic_visibility),
-                        stringResource(if (visible) R.string.fdb_hide_key else R.string.fdb_show_key),
+                        stringResource(if (visible) R.string.bpw_hide_password else R.string.bpw_show_password),
                     )
                 }
             },

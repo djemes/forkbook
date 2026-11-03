@@ -34,4 +34,6 @@ include(":lint-checks")
 if (!providers.gradleProperty("jvmOnly").isPresent) {
     include(":app")
     include(":core:data")
+    // Generates the Baseline Profile on the emulator (NFR-3); never part of a normal build.
+    include(":baselineprofile")
 }

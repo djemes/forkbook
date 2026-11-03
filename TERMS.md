@@ -1,6 +1,6 @@
 # Forkbook — Terms of Use and Disclaimer
 
-Effective date: October 31, 2026. Agreement version 1.
+Effective date: November 2, 2026. Agreement version 1.
 
 ## In short
 
@@ -13,7 +13,7 @@ By tapping “I agree” you confirm you are at least 18 years old and accept th
 
 ## 1. What Forkbook is
 
-Forkbook is a free, open-source app for keeping recipes and working out their nutrition from public food databases. It can look up foods online when you ask it to.
+Forkbook is a free, open-source app for keeping recipes and working out their nutrition from public food databases. When you ask it to, it can look up foods online and bring in recipes from websites, social posts, PDFs and photos of cookbook pages. If you set up an AI service of your own, it can also help read, write and adapt recipes.
 
 ## 2. What Forkbook is not
 
@@ -37,6 +37,7 @@ Forkbook is a free, open-source app for keeping recipes and working out their nu
 ## 5. Third-party services
 
 - Food lookups use public databases (USDA FoodData Central and Open Food Facts). Forkbook isn't responsible for the accuracy or availability of these services.
+- Importing a link asks that website or service for the page, and what an AI service you set up writes comes from that service. Forkbook isn't responsible for their content or availability.
 - If you add an API key for a service, you are responsible for that account, keeping the key safe, complying with the service's terms, and any charges on your account.
 - Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Ko-fi, any recipe site, or any other company whose services it can connect to.
 

@@ -78,6 +78,9 @@
     <string name="bpw_is_set">Set. Every backup is encrypted with it.</string>
     <string name="bpw_set">Set a backup password</string>
     <string name="bpw_show">Show</string>
+    <!-- The eye button in the new password dialog, for TalkBack (Forkcast says "Show key" here) -->
+    <string name="bpw_show_password">Show password</string>
+    <string name="bpw_hide_password">Hide password</string>
     <string name="bpw_change">Change</string>
     <string name="bpw_remove">Remove</string>
     <string name="bpw_copy">Copy</string>

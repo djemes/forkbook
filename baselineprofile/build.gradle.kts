@@ -1,0 +1,37 @@
+plugins {
+    alias(libs.plugins.android.test)
+    alias(libs.plugins.baselineprofile)
+}
+
+// Generates the app's Baseline Profile (NFR-3), as Forkcast's module, on a connected device:
+//   ANDROID_SERIAL=emulator-5554 tools/gw.sh :app:generateBaselineProfile
+// Never on the owner's phone (CLAUDE.md, Phone safety): pin the emulator with ANDROID_SERIAL.
+android {
+    namespace = "app.forkbook.baselineprofile"
+    compileSdk = 37
+
+    defaultConfig {
+        minSdk = 29
+        targetSdk = 37
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // The app's shipped distribution (app/build.gradle.kts).
+        missingDimensionStrategy("distribution", "github")
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    targetProjectPath = ":app"
+}
+
+baselineProfile {
+    useConnectedDevices = true
+}
+
+dependencies {
+    implementation(libs.androidx.test.ext.junit)
+    implementation(libs.androidx.uiautomator)
+    implementation(libs.androidx.benchmark.macro)
+}
