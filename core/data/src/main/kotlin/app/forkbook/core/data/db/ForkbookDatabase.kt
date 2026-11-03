@@ -26,7 +26,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 10,
+    version = 11,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -220,8 +220,18 @@ object ForkbookMigrations {
     }
 
     /** Every migration, oldest first. */
-    val ALL: Array<Migration> =
-        arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+    /** v11 (Phase 8.5, LIB-12): a recipe's group correction. Every recipe starts on Automatic. */
+    val MIGRATION_10_11 = object : Migration(10, 11) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `groupCuisine` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `groupType` TEXT DEFAULT NULL")
+        }
+    }
+
+    val ALL: Array<Migration> = arrayOf(
+        MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
+        MIGRATION_10_11,
+    )
 }
 
 /** Enums are stored by name; unknown names (from a newer app version's backup) read as null where allowed. */

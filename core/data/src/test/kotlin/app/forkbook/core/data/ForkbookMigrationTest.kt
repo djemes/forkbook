@@ -275,6 +275,35 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v11 adds the group correction; every recipe starts on Automatic and keeps everything else. */
+    @Test fun migrate10To11() {
+        helper.createDatabase(DB, 10).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                    timesCooked, kcalPerServing, proteinGPerServing, nutritionStatus, servingsEstimated, carbsGPerServing, fatGPerServing)
+                VALUES ('r1', 'Lasagna', 4.0, 0, 'MANUAL', 0, 1, 0, 10, 10, 0, 600.0, 30.0, 'CALCULATED', 0, 50.0, 25.0)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 11, true, ForkbookMigrations.MIGRATION_10_11).use { db ->
+            db.query("SELECT title, isFavorite, fatGPerServing, groupCuisine, groupType FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Lasagna")
+                assertThat(c.getInt(1)).isEqualTo(1)
+                assertThat(c.getDouble(2)).isEqualTo(25.0)
+                assertThat(c.isNull(3)).isTrue()
+                assertThat(c.isNull(4)).isTrue()
+            }
+            db.execSQL("UPDATE recipe SET groupCuisine = 'brazilian' WHERE id = 'r1'")
+            db.query("SELECT groupCuisine, groupType FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("brazilian")
+                assertThat(c.isNull(1)).isTrue()
+            }
+        }
+    }
+
     /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
     @Test fun recipesFromBeforeV9GetCarbsAndFat() {
         val t = TestDb()

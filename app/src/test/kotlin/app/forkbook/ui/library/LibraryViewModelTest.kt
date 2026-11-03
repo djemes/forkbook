@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
+import app.forkbook.NoAi
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.imports.CookbookFiles
 import app.forkbook.core.data.imports.ImportIntake
@@ -14,10 +15,10 @@ import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.Recipe
-import app.forkbook.NoAi
 import app.forkbook.testing.TestRepositories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -50,7 +51,7 @@ class LibraryViewModelTest {
         val notifications = ImportNotifications(context, Notifier(context), repos.settings)
         val imports = ImportRepository(db, {}, { true }, notifications, NoAi, CookbookFiles(context)) { 1_000L }
         val intake = ImportIntake(db, {}, { true }, NoAi, CookbookFiles(context)) { 1_000L }
-        viewModel = LibraryViewModel(LibraryRepository(db), recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
+        viewModel = LibraryViewModel(LibraryRepository(db, RecipeGroupsRepository(db)), recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
     }
 
     @After fun tearDown() {

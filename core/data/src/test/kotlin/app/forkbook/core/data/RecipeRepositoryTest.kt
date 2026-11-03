@@ -3,14 +3,19 @@ package app.forkbook.core.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.test
 import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.LibraryFilters
+import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
+import app.forkbook.core.model.TypeGroup
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -117,7 +122,9 @@ class RecipeRepositoryTest {
 
         assertThat(titles(LibraryQuery(filters = LibraryFilters(maxTotalMin = 15)))).containsExactly("Favorite toast", "Quick salad")
         assertThat(titles(LibraryQuery(filters = LibraryFilters(favoritesOnly = true)))).containsExactly("Favorite toast")
-        assertThat(titles(LibraryQuery(filters = LibraryFilters(cuisine = "Greek")))).containsExactly("Quick salad")
+        assertThat(titles(LibraryQuery(filters = LibraryFilters(cuisine = CuisineGroup.MEDITERRANEAN)))).containsExactly("Quick salad")
+        assertThat(titles(LibraryQuery(filters = LibraryFilters(type = TypeGroup.SALADS)))).containsExactly("Quick salad")
+        assertThat(titles(LibraryQuery(filters = LibraryFilters(cuisine = CuisineGroup.MEDITERRANEAN, type = TypeGroup.SOUPS)))).isEmpty()
         assertThat(titles(LibraryQuery(filters = LibraryFilters(tagIds = setOf(summerId))))).containsExactly("Quick salad")
         assertThat(titles(LibraryQuery(filters = LibraryFilters(origins = setOf(Origin.IMPORTED_WEB))))).containsExactly("Slow stew")
         assertThat(titles(LibraryQuery(filters = LibraryFilters(neverCooked = true)))).containsExactly("Quick salad", "Slow stew")
@@ -209,14 +216,41 @@ class RecipeRepositoryTest {
         }
     }
 
-    @Test fun cuisinesAreListedOnceWhateverTheirCase() = runTest {
-        repo.save(recipe("a", "A").copy(cuisine = "Thai"))
+    @Test fun filtersOfferTheGroupsInUse() = runTest {
+        repo.save(recipe("a", "Pad thai"))
         repo.save(recipe("b", "B").copy(cuisine = "thai"))
-        repo.save(recipe("c", "C").copy(cuisine = "Greek"))
-        t.library.observeCuisines().test {
-            assertThat(awaitItem().map { it.lowercase() }).containsExactly("greek", "thai").inOrder()
+        repo.save(recipe("c", "Greek salad"))
+        t.library.observeGroupChoices().test {
+            val choices = awaitItem()
+            assertThat(choices.cuisines).containsExactly(CuisineGroup.ASIAN, CuisineGroup.MEDITERRANEAN)
+            assertThat(choices.types).containsExactly(TypeGroup.MAINS, TypeGroup.SALADS, TypeGroup.OTHER)
             cancelAndIgnoreRemainingEvents()
         }
+    }
+
+    @Test fun aCorrectionMovesARecipeAndBumpsItsEditTime() = runTest {
+        repo.save(recipe("l", "Lasagna"))
+        val before = repo.get("l")!!.updatedAt
+        t.now = 5_000
+        repo.setGroupCorrection("l", GroupCorrection(cuisine = CuisineGroup.BRAZILIAN))
+        val saved = repo.get("l")!!
+        assertThat(saved.groupCorrection).isEqualTo(GroupCorrection(cuisine = CuisineGroup.BRAZILIAN))
+        assertThat(saved.updatedAt).isGreaterThan(before)
+        assertThat(t.library.results(LibraryQuery(grouping = LibraryGrouping.CUISINE)).groups.getValue("l")).isEqualTo(RecipeGroups(CuisineGroup.BRAZILIAN, TypeGroup.MAINS))
+        // A duplicate keeps the correction; Automatic clears it.
+        val copy = repo.duplicate("l") { "$it (copy)" }!!
+        assertThat(repo.get(copy)!!.groupCorrection.cuisine).isEqualTo(CuisineGroup.BRAZILIAN)
+        repo.setGroupCorrection("l", GroupCorrection())
+        assertThat(repo.get("l")!!.groupCorrection.isAutomatic).isTrue()
+        assertThat(t.library.results(LibraryQuery(filters = LibraryFilters(cuisine = CuisineGroup.ITALIAN))).recipes.map { it.id }).containsExactly("l")
+    }
+
+    @Test fun anEditedRecipeIsPlacedAgain() = runTest {
+        repo.save(recipe("x", "Weeknight dinner"))
+        assertThat(t.library.results(LibraryQuery(grouping = LibraryGrouping.TYPE)).groups.getValue("x").type).isEqualTo(TypeGroup.MAINS)
+        t.now = 3_000
+        repo.save(repo.get("x")!!.copy(title = "Chocolate cake"))
+        assertThat(t.library.results(LibraryQuery(grouping = LibraryGrouping.TYPE)).groups.getValue("x").type).isEqualTo(TypeGroup.DESSERTS)
     }
 
     private suspend fun LibraryRepository.observeTagsOnce(): List<Tag> {

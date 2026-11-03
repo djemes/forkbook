@@ -1,8 +1,10 @@
 package app.forkbook.core.domain.ask
 
 import app.forkbook.core.domain.UnitConversions
+import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.MealTargets
+import app.forkbook.core.model.TypeGroup
 
 /** What a part of a request asks for. Each one shows as a chip the user can take out. */
 enum class AskPartKind { KCAL_MAX, PROTEIN_MIN, CARBS_MAX, FAT_MAX, TIME_MAX, CUISINE, MEAL, WITHOUT, SIMILAR }
@@ -13,8 +15,18 @@ enum class AskPartKind { KCAL_MAX, PROTEIN_MIN, CARBS_MAX, FAT_MAX, TIME_MAX, CU
  */
 data class AskPart(val kind: AskPartKind, val range: IntRange, val amount: Double? = null, val words: String? = null)
 
-/** Words to look for in the recipes' text, any one of them, as prefixes. [soft] ones rank recipes, never hide them. */
-data class AskTerm(val words: List<String>, val soft: Boolean = false)
+/**
+ * Words to look for in the recipes' text, any one of them, as prefixes. [soft] ones rank recipes, never hide them.
+ * A recipe in one of [cuisines] or in [type] (the Library's groups, LIB-12) matches too, whatever its text says.
+ */
+data class AskTerm(
+    val words: List<String>,
+    val soft: Boolean = false,
+    val cuisines: Set<CuisineGroup> = emptySet(),
+    val type: TypeGroup? = null,
+) {
+    val usesGroups: Boolean get() = cuisines.isNotEmpty() || type != null
+}
 
 /** A request, read by rules (DSC-2): no AI, no network. */
 data class AskRequest(
@@ -30,6 +42,9 @@ data class AskRequest(
     /** The terms a recipe must match at least one of. */
     val matchTerms: List<AskTerm> get() = terms.filterNot { it.soft }
     val isEmpty: Boolean get() = terms.isEmpty() && without.isEmpty() && parts.isEmpty()
+
+    /** Whether ranking needs the Library's groups. */
+    val usesGroups: Boolean get() = terms.any { it.usesGroups }
 }
 
 /**
@@ -204,7 +219,11 @@ object AskParser {
             val range = run.first().range.first..run.last().range.last
             val typed = text.substring(range.first, range.last + 1)
             val cuisine = kind == AskWords.Kind.CUISINE
-            val term = if (cuisine) AskTerm(AskWords.cuisineWords(id)) else AskTerm(AskWords.MEALS.getValue(id), soft = true)
+            val term = if (cuisine) {
+                AskTerm(AskWords.cuisineWords(id), cuisines = AskWords.CUISINE_GROUPS[id].orEmpty())
+            } else {
+                AskTerm(AskWords.MEALS.getValue(id), soft = id in AskWords.SOFT_MEALS, type = AskWords.MEAL_TYPES[id])
+            }
             if (term !in terms) {
                 terms += term
                 parts += AskPart(if (cuisine) AskPartKind.CUISINE else AskPartKind.MEAL, range, words = typed)

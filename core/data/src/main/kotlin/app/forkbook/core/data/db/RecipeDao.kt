@@ -30,8 +30,23 @@ interface RecipeDao {
     @Query("SELECT recipe_ingredient.recipeId, recipe_ingredient.name FROM recipe_ingredient JOIN recipe ON recipe.id = recipe_ingredient.recipeId WHERE recipe.isDraft = 0")
     suspend fun ingredientNames(): List<IngredientNameRow>
 
-    @Query("SELECT DISTINCT cuisine FROM recipe WHERE cuisine IS NOT NULL AND isDraft = 0")
-    fun observeCuisines(): Flow<List<String>>
+    // ---- Groups (LIB-12)
+
+    @Query("SELECT id, title, cuisine, description, updatedAt, groupCuisine, groupType FROM recipe WHERE isDraft = 0")
+    fun observeGroupSources(): Flow<List<GroupSourceRow>>
+
+    @Query("SELECT recipeId, name FROM recipe_ingredient WHERE recipeId IN (:ids)")
+    suspend fun ingredientNamesOf(ids: List<String>): List<IngredientNameRow>
+
+    @Query("SELECT recipeId, text FROM recipe_step WHERE recipeId IN (:ids) ORDER BY position")
+    suspend fun stepTextsOf(ids: List<String>): List<RecipeTextRow>
+
+    @Query("SELECT recipe_tag.recipeId AS recipeId, tag.name AS text FROM recipe_tag JOIN tag ON tag.id = recipe_tag.tagId WHERE recipe_tag.recipeId IN (:ids)")
+    suspend fun tagNamesOf(ids: List<String>): List<RecipeTextRow>
+
+    /** "Change group": an edit, so a backup merge carries it to another phone. */
+    @Query("UPDATE recipe SET groupCuisine = :cuisine, groupType = :type, updatedAt = :at WHERE id = :id")
+    suspend fun setGroupCorrection(id: String, cuisine: String?, type: String?, at: Long)
 
     @Query("SELECT * FROM tag WHERE id IN (SELECT tagId FROM recipe_tag)")
     fun observeUsedTags(): Flow<List<TagEntity>>

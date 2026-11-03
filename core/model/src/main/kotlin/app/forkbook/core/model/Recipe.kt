@@ -40,6 +40,8 @@ data class Recipe(
     val updatedAt: Long = 0,
     val lastCookedAt: Long? = null,
     val timesCooked: Int = 0,
+    /** "Change group" (LIB-12): only a correction is stored; the groups are worked out by rules. */
+    val groupCorrection: GroupCorrection = GroupCorrection(),
     val ingredients: List<Ingredient> = emptyList(),
     val steps: List<Step> = emptyList(),
     val tags: List<Tag> = emptyList(),

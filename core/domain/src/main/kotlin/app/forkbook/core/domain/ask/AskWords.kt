@@ -1,5 +1,7 @@
 package app.forkbook.core.domain.ask
 
+import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.TypeGroup
 import java.text.Normalizer
 import java.util.Locale
 
@@ -73,14 +75,62 @@ internal object AskWords {
         "african" to Cuisine(listOf("african", "africano", "africana"), listOf("ethiopian", "moroccan")),
     )
 
-    /** Meals: they rank recipes that mention them first, and never hide the others. */
+    /**
+     * Meals and dish types. A type ([MEAL_TYPES]) narrows to recipes in that Library group or mentioning the words
+     * (LIB-12); lunch and dinner only rank, mains first, and never hide the others.
+     */
     val MEALS: Map<String, List<String>> = mapOf(
-        "breakfast" to listOf("breakfast", "brunch", "cafe da manha", "desjejum"),
+        "breakfast" to listOf("breakfast", "breakfasts", "brunch", "cafe da manha", "desjejum"),
         "lunch" to listOf("lunch", "almoco"),
         "dinner" to listOf("dinner", "supper", "jantar", "janta"),
-        "dessert" to listOf("dessert", "sobremesa"),
-        "snack" to listOf("snack", "lanche", "petisco", "aperitivo"),
-        "side" to listOf("side dish", "acompanhamento"),
+        "dessert" to listOf("dessert", "desserts", "sobremesa", "sobremesas"),
+        "snack" to listOf("snack", "snacks", "lanche", "lanches", "petisco", "petiscos", "aperitivo", "aperitivos", "appetizer", "appetizers", "dip", "dips"),
+        "side" to listOf("side dish", "side dishes", "sides", "acompanhamento", "acompanhamentos"),
+        "soup" to listOf("soup", "soups", "sopa", "sopas"),
+        "salad" to listOf("salad", "salads", "salada", "saladas"),
+        "drink" to listOf("drink", "drinks", "bebida", "bebidas"),
+        "sauce" to listOf("sauce", "sauces", "molho", "molhos"),
+        "bread" to listOf("bread", "breads", "pao", "paes"),
+        "main" to listOf("main", "mains", "main course", "main dish", "prato principal", "pratos principais"),
+    )
+
+    /** The Library group each meal word stands for. */
+    val MEAL_TYPES: Map<String, TypeGroup> = mapOf(
+        "breakfast" to TypeGroup.BREAKFAST,
+        "lunch" to TypeGroup.MAINS,
+        "dinner" to TypeGroup.MAINS,
+        "dessert" to TypeGroup.DESSERTS,
+        "snack" to TypeGroup.SNACKS,
+        "side" to TypeGroup.SIDES,
+        "soup" to TypeGroup.SOUPS,
+        "salad" to TypeGroup.SALADS,
+        "drink" to TypeGroup.DRINKS,
+        "sauce" to TypeGroup.SAUCES,
+        "bread" to TypeGroup.BREAD,
+        "main" to TypeGroup.MAINS,
+    )
+
+    /** Meals that only rank: any recipe can be lunch. */
+    val SOFT_MEALS: Set<String> = setOf("lunch", "dinner")
+
+    /**
+     * The Library groups a cuisine word also finds (LIB-12): "Italian" finds a lasagna that never says so. A cuisine
+     * narrower than its group ("Japanese" in Asian) finds only the recipes that mention it.
+     */
+    val CUISINE_GROUPS: Map<String, Set<CuisineGroup>> = mapOf(
+        "italian" to setOf(CuisineGroup.ITALIAN),
+        "mexican" to setOf(CuisineGroup.MEXICAN),
+        "french" to setOf(CuisineGroup.FRENCH),
+        "spanish" to setOf(CuisineGroup.SPANISH),
+        "portuguese" to setOf(CuisineGroup.PORTUGUESE),
+        "brazilian" to setOf(CuisineGroup.BRAZILIAN),
+        "american" to setOf(CuisineGroup.AMERICAN),
+        "indian" to setOf(CuisineGroup.INDIAN),
+        "asian" to setOf(CuisineGroup.ASIAN),
+        "middle_eastern" to setOf(CuisineGroup.MIDDLE_EASTERN),
+        "mediterranean" to setOf(CuisineGroup.MEDITERRANEAN, CuisineGroup.ITALIAN, CuisineGroup.SPANISH),
+        "latin_american" to setOf(CuisineGroup.LATIN_AMERICAN, CuisineGroup.MEXICAN, CuisineGroup.BRAZILIAN),
+        "european" to setOf(CuisineGroup.ITALIAN, CuisineGroup.FRENCH, CuisineGroup.SPANISH, CuisineGroup.PORTUGUESE, CuisineGroup.MEDITERRANEAN),
     )
 
     /** Every cuisine and meal phrase, folded, to what it names. */

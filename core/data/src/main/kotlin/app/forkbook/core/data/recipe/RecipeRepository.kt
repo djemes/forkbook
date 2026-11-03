@@ -8,6 +8,7 @@ import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Tag
 import kotlinx.coroutines.flow.Flow
@@ -98,6 +99,10 @@ class RecipeRepository @Inject constructor(
     }
 
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
+
+    /** "Change group" (LIB-12): only the correction is stored; Automatic clears it. */
+    suspend fun setGroupCorrection(id: String, correction: GroupCorrection) =
+        dao.setGroupCorrection(id, correction.cuisine?.id, correction.type?.id, clock.now())
 
     /** Writes the recipe and all its rows as given. Call inside a transaction. */
     private suspend fun write(recipe: Recipe): Recipe {

@@ -366,6 +366,48 @@
             "number",
             "null"
           ]
+        },
+        "groupCuisine": {
+          "description": "Added in app 1.0 (user DB v11): the user's cuisine group correction, or null for Automatic. An unknown value reads as Automatic.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "brazilian",
+            "portuguese",
+            "italian",
+            "french",
+            "spanish",
+            "mediterranean",
+            "middle_eastern",
+            "indian",
+            "asian",
+            "mexican",
+            "latin_american",
+            "american",
+            "other"
+          ]
+        },
+        "groupType": {
+          "description": "Added in app 1.0 (user DB v11): the user's type group correction, or null for Automatic. An unknown value reads as Automatic.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "breakfast",
+            "mains",
+            "soups",
+            "salads",
+            "sides",
+            "snacks",
+            "desserts",
+            "bread",
+            "drinks",
+            "sauces",
+            "other"
+          ]
         }
       }
     },

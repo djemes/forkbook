@@ -24,6 +24,7 @@ import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Recipe
@@ -60,7 +61,7 @@ class AskBarTest {
             add(repos, "pad", "Pad thai", "Thai", "chicken breast", 820.0, 38.0)
             add(repos, "stew", "Beef stew", "French", "beef", 600.0, 35.0)
         }
-        viewModel = LibraryViewModel(LibraryRepository(db), repos.recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
+        viewModel = LibraryViewModel(LibraryRepository(db, RecipeGroupsRepository(db)), repos.recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
     }
 
     @Suppress("LongParameterList")

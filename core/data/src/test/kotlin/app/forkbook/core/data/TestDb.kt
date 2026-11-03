@@ -11,6 +11,7 @@ import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.nutrition.FoodRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.SettingsRepository
@@ -41,7 +42,7 @@ class TestDb(online: MockEngine? = null) {
     val foods = FoodRepository(foodDb, db, UsdaClient(http) { "test-key" }, OffClient(http), settings) { now }
     val nutrition = NutritionRepository(foods)
     val repository = RecipeRepository(db, covers, { now }, nutrition)
-    val library = LibraryRepository(db)
+    val library = LibraryRepository(db, RecipeGroupsRepository(db))
     val shopping = app.forkbook.core.data.shopping.ShoppingRepository(db, repository) { now }
     val books = app.forkbook.core.data.imports.CookbookFiles(context)
 

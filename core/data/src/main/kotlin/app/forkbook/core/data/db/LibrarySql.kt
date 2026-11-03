@@ -32,10 +32,7 @@ object LibrarySql {
             args += it
         }
         if (f.favoritesOnly) where += "isFavorite = 1"
-        f.cuisine?.let {
-            where += "cuisine = ? COLLATE NOCASE"
-            args += it
-        }
+        // Cuisine and type are groups, worked out in Kotlin (LibraryRepository), not columns.
         // Every chosen tag must be on the recipe: filters narrow.
         f.tagIds.sorted().forEach {
             where += "id IN (SELECT recipeId FROM recipe_tag WHERE tagId = ?)"

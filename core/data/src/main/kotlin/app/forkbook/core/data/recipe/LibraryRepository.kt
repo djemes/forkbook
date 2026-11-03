@@ -8,12 +8,17 @@ import app.forkbook.core.domain.ask.AskRanking
 import app.forkbook.core.domain.ask.AskRequest
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.domain.ask.AskTerm
+import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
+import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Tag
+import app.forkbook.core.model.TypeGroup
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import java.text.Collator
@@ -21,61 +26,93 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** What the Library shows: the recipes, and how they answer the Ask bar when it holds something. */
-data class LibraryResults(val recipes: List<RecipeSummary>, val ask: AskResults? = null)
+/**
+ * What the Library shows: the recipes, how they answer the Ask bar when it holds something, and each recipe's groups
+ * (LIB-12) when the query needed them (Group by, a group filter, or a cuisine or type in the Ask bar).
+ */
+data class LibraryResults(val recipes: List<RecipeSummary>, val ask: AskResults? = null, val groups: Map<String, RecipeGroups> = emptyMap())
 
-/** The Library's lists: search results, and the cuisines and tags to filter by (LIB-4, LIB-5). */
+/** The cuisines and types the Library's recipes are in, for Filters (LIB-12). */
+data class GroupChoices(val cuisines: Set<CuisineGroup> = emptySet(), val types: Set<TypeGroup> = emptySet())
+
+/** The Library's lists: search results, and the groups and tags to filter by (LIB-4, LIB-5, LIB-12). */
 @Singleton
-class LibraryRepository @Inject constructor(db: ForkbookDatabase) {
+class LibraryRepository @Inject constructor(db: ForkbookDatabase, private val recipeGroups: RecipeGroupsRepository) {
     private val dao = db.recipeDao()
 
-    fun observeLibrary(query: LibraryQuery): Flow<List<RecipeSummary>> =
-        dao.observeSummaries(LibrarySql.build(query).toQuery()).map { rows -> rows.map { it.toModel() }.sortedFor(query) }
+    /** The Library with its search text as a plain full-text search, its filters and its sort. */
+    fun observeLibrary(query: LibraryQuery): Flow<List<RecipeSummary>> {
+        val groups = if (query.usesGroups) recipeGroups.observeGroups() else flowOf(emptyMap())
+        return combine(dao.observeSummaries(LibrarySql.build(query).toQuery()), groups) { rows, g -> inGroups(query, rows.map { it.toModel() }, g) }
+    }
 
     /** One-shot form of [observeLibrary], for tests and checks. */
-    suspend fun library(query: LibraryQuery): List<RecipeSummary> =
-        dao.summaries(LibrarySql.build(query).toQuery()).map { it.toModel() }.sortedFor(query)
+    suspend fun library(query: LibraryQuery): List<RecipeSummary> {
+        val groups = if (query.usesGroups) recipeGroups.groups() else emptyMap()
+        return inGroups(query, dao.summaries(LibrarySql.build(query).toQuery()).map { it.toModel() }, groups)
+    }
+
+    /** The recipes in the user's sort, narrowed by the cuisine and type filters. */
+    private fun inGroups(query: LibraryQuery, recipes: List<RecipeSummary>, groups: Map<String, RecipeGroups>): List<RecipeSummary> {
+        val f = query.filters
+        return recipes.sortedFor(query).filter { recipe ->
+            val g = groups[recipe.id] ?: RecipeGroups()
+            (f.cuisine == null || g.cuisine == f.cuisine) && (f.type == null || g.type == f.type)
+        }
+    }
 
     /**
-     * The Library for the Ask bar (DSC-1, DSC-2): the request is read by rules, the filters and time narrow the
-     * recipes, and the ranking orders them. No AI and no network, ever (CLAUDE.md rule 3, rule 11).
+     * The Library, and its answer to the Ask bar (DSC-1, DSC-2): the request is read by rules, the filters and time
+     * narrow the recipes, and the ranking orders them. No AI and no network, ever (CLAUDE.md rule 3, rule 11).
      */
     @OptIn(ExperimentalCoroutinesApi::class)
     fun observeResults(query: LibraryQuery): Flow<LibraryResults> {
         val request = AskParser.parse(query.text, query.words)
-        if (request.isEmpty) return observeLibrary(query.copy(text = "")).map { LibraryResults(it) }
-        val base = query.copy(
-            text = "",
-            filters = query.filters.copy(maxTotalMin = listOfNotNull(query.filters.maxTotalMin, request.maxMinutes).minOrNull()),
-        )
-        return dao.observeSummaries(LibrarySql.build(base).toQuery()).mapLatest { rows ->
-            val candidates = rows.map { it.toModel() }.sortedFor(query)
-            val ranked = rank(request, candidates)
-            LibraryResults(ranked.recipes, ranked)
-        }
+        val groups = if (query.usesGroups || request.usesGroups) recipeGroups.observeGroups() else flowOf(emptyMap())
+        val rows = dao.observeSummaries(LibrarySql.build(base(query, request)).toQuery())
+        return combine(rows, groups) { r, g -> r to g }.mapLatest { (r, g) -> answer(query, request, r.map { it.toModel() }, g) }
     }
 
     /** One-shot form of [observeResults], for tests. */
     suspend fun results(query: LibraryQuery): LibraryResults {
         val request = AskParser.parse(query.text, query.words)
-        if (request.isEmpty) return LibraryResults(library(query.copy(text = "")))
-        val base = query.copy(
-            text = "",
-            filters = query.filters.copy(maxTotalMin = listOfNotNull(query.filters.maxTotalMin, request.maxMinutes).minOrNull()),
-        )
-        val ranked = rank(request, library(base))
-        return LibraryResults(ranked.recipes, ranked)
+        val groups = if (query.usesGroups || request.usesGroups) recipeGroups.groups() else emptyMap()
+        return answer(query, request, dao.summaries(LibrarySql.build(base(query, request)).toQuery()).map { it.toModel() }, groups)
     }
 
-    private suspend fun rank(request: AskRequest, candidates: List<RecipeSummary>): AskResults {
+    /** The SQL part of a query: no text (the Ask bar ranks in Kotlin), and the request's time limit as a filter. */
+    private fun base(query: LibraryQuery, request: AskRequest) = query.copy(
+        text = "",
+        filters = query.filters.copy(maxTotalMin = listOfNotNull(query.filters.maxTotalMin, request.maxMinutes).minOrNull()),
+    )
+
+    private suspend fun answer(query: LibraryQuery, request: AskRequest, rows: List<RecipeSummary>, groups: Map<String, RecipeGroups>): LibraryResults {
+        val candidates = inGroups(query, rows, groups)
+        if (request.isEmpty) return LibraryResults(candidates, groups = groups)
+        val ranked = rank(request, candidates, groups)
+        return LibraryResults(ranked.recipes, ranked, groups)
+    }
+
+    /** The groups the Library's recipes are in, for Filters. */
+    fun observeGroupChoices(): Flow<GroupChoices> = recipeGroups.observeGroups().map { groups ->
+        GroupChoices(groups.values.mapTo(HashSet()) { it.cuisine }, groups.values.mapTo(HashSet()) { it.type })
+    }
+
+    private suspend fun rank(request: AskRequest, candidates: List<RecipeSummary>, groups: Map<String, RecipeGroups>): AskResults {
         val title = request.similarTo
         val similar = title?.let { similarity(it) }
         // "Similar to" a title the Library doesn't have: its words are searched instead.
         val asked = if (title != null && similar == null) request.copy(terms = request.terms + AskParser.wordTerms(title)) else request
-        val hits = asked.terms.map { idsFor(it) }
+        val hits = asked.terms.map { idsFor(it) + inGroups(it, groups) }
         val excluded = asked.without.flatMapTo(HashSet()) { idsFor(it) }
         val adapted = if (!asked.targets.isEmpty) dao.summaries(LibrarySql.adapted().toQuery()).map { it.toModel() } else emptyList()
         return AskRanking.rank(asked, candidates, hits, excluded, adapted, similar)
+    }
+
+    /** Recipes a cuisine or type word finds through their groups (LIB-12): a lasagna is Italian without saying so. */
+    private fun inGroups(term: AskTerm, groups: Map<String, RecipeGroups>): Set<String> {
+        if (!term.usesGroups) return emptySet()
+        return groups.filterValues { it.cuisine in term.cuisines || it.type == term.type }.keys
     }
 
     private suspend fun idsFor(term: AskTerm): Set<String> =
@@ -98,11 +135,6 @@ class LibraryRepository @Inject constructor(db: ForkbookDatabase) {
             val score = AskRanking.similarity(mine, AskRanking.ingredientWords(names[id].orEmpty()), cuisine != null && other.cuisine?.lowercase(Locale.ROOT) == cuisine)
             if (score >= AskRanking.SIMILAR_ENOUGH) id to score else null
         }.toMap()
-    }
-
-    /** Cuisines in use, each once whatever its case, in the user's alphabetical order. */
-    fun observeCuisines(): Flow<List<String>> = dao.observeCuisines().map { cuisines ->
-        cuisines.distinctBy { it.lowercase() }.sortedWith(Collator.getInstance())
     }
 
     fun observeTags(): Flow<List<Tag>> = dao.observeUsedTags().map { tags ->

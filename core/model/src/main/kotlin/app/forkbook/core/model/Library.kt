@@ -31,11 +31,18 @@ data class LibraryQuery(
     val sort: LibrarySort = LibrarySort.RECENTLY_ADDED,
     /** What Ask's words mean without a number (Settings › Meal targets). */
     val words: MealTargetWords = MealTargetWords(),
-)
+    /** "Group by" (LIB-12): sections in the list. */
+    val grouping: LibraryGrouping = LibraryGrouping.NONE,
+) {
+    /** Whether the Library needs each recipe's groups: for sections or a group filter. The Ask bar decides for itself. */
+    val usesGroups: Boolean get() = grouping != LibraryGrouping.NONE || filters.cuisine != null || filters.type != null
+}
 
 data class LibraryFilters(
     val favoritesOnly: Boolean = false,
-    val cuisine: String? = null,
+    /** The Library's groups (LIB-12), worked out from each recipe, not its cuisine field. */
+    val cuisine: CuisineGroup? = null,
+    val type: TypeGroup? = null,
     val tagIds: Set<String> = emptySet(),
     /** Total time at most this many minutes (15, 30 or 60 in the UI). */
     val maxTotalMin: Int? = null,
@@ -48,6 +55,7 @@ data class LibraryFilters(
         get() = listOf(
             favoritesOnly,
             cuisine != null,
+            type != null,
             tagIds.isNotEmpty(),
             maxTotalMin != null,
             origins.isNotEmpty(),

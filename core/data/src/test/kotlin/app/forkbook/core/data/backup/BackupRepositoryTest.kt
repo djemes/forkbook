@@ -11,6 +11,8 @@ import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.model.Aisle
+import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
@@ -23,12 +25,15 @@ import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TagKind
 import app.forkbook.core.model.TierLabel
+import app.forkbook.core.model.TypeGroup
 import app.forkbook.core.model.UnitSystem
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -77,7 +82,10 @@ class BackupRepositoryTest {
             recipe("r1", "Focaccia", listOf("500 g flour", "350 ml water", "salt"), tags = listOf("Bread", "Weekend"), cover = "covers/aaaa-1111.jpg")
                 .copy(isFavorite = true, cuisine = "Italian", notes = "Dimple well.", source = RecipeSource(platform = SourcePlatform.WEB, url = "https://example.com/f")),
         )
-        a.repository.save(recipe("r2", "Lentil soup", listOf("200 g red lentils", "1 onion"), tags = listOf("Dinner")))
+        a.repository.save(
+            recipe("r2", "Lentil soup", listOf("200 g red lentils", "1 onion"), tags = listOf("Dinner"))
+                .copy(groupCorrection = GroupCorrection(cuisine = CuisineGroup.MIDDLE_EASTERN)),
+        )
         a.shopping.addText("Olive oil")
         a.db.nutritionDao().remember(MatchMemoryEntity("red lentil", "USDA_BUNDLED:172420", 1_000))
         a.db.backupDao().upsertAisleMemory(listOf(AisleMemoryEntity("olive oil", Aisle.PANTRY, 1_000)))
@@ -110,6 +118,25 @@ class BackupRepositoryTest {
         assertThat(b.library.library(LibraryQuery(text = "lentils")).map { it.id }).containsExactly("r2")
         assertThat(b.repository.get("r1")!!.tags.map { it.name }).containsExactly("Bread", "Weekend")
         assertThat(repoB.coversInUse()).containsExactly("covers/aaaa-1111.jpg")
+    }
+
+    /** A backup from before groups (beta.1) has no correction; a newer app's group this one doesn't know reads as Automatic. */
+    @Test fun groupCorrectionsTravelAndOlderOrNewerOnesReadAsAutomatic() = runTest {
+        seedA()
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r2")!!.groupCorrection).isEqualTo(GroupCorrection(cuisine = CuisineGroup.MIDDLE_EASTERN))
+
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        fun withRecipes(change: (JsonObject) -> JsonObject) = JsonObject(
+            json + ("recipes" to JsonArray(json.getValue("recipes").jsonArray.map { change(it.jsonObject) })),
+        ).toString()
+        val older = withRecipes { JsonObject(it - "groupCuisine" - "groupType") }
+        repoB.import(ok(older).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r2")!!.groupCorrection.isAutomatic).isTrue()
+
+        val newer = withRecipes { JsonObject(it + ("groupCuisine" to JsonPrimitive("nordic"))) }
+        repoB.import(ok(newer).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r2")!!.groupCorrection.isAutomatic).isTrue()
     }
 
     @Test fun replaceSavesASafetyCopyFirstAndKeepsTheLastThree() = runTest {
@@ -235,6 +262,13 @@ class BackupRepositoryTest {
         assertThat(enumOf("tag", "properties", "kind")).containsExactlyElementsIn(TagKind.entries.map { it.name })
         assertThat(enumOf("aisleMemory", "properties", "aisle")).containsExactlyElementsIn(Aisle.entries.map { it.name })
         assertThat(enumOf("aiProfile", "properties", "provider")).containsExactlyElementsIn(ProviderId.entries.map { it.name })
+        fun examplesOf(vararg path: String): List<String> {
+            var node: JsonObject = defs
+            path.forEach { node = node.getValue(it).jsonObject }
+            return node.getValue("examples").jsonArray.map { it.jsonPrimitive.content }
+        }
+        assertThat(examplesOf("recipe", "properties", "groupCuisine")).containsExactlyElementsIn(CuisineGroup.entries.map { it.id })
+        assertThat(examplesOf("recipe", "properties", "groupType")).containsExactlyElementsIn(TypeGroup.entries.map { it.id })
     }
 
     /** The JSON Schema files next to Room's schemas; tests run from the module or the project folder. */

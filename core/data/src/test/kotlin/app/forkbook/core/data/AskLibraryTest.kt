@@ -124,6 +124,25 @@ class AskLibraryTest {
         assertThat(ask("similar to coconut").recipes.map { it.id }).containsExactly("curry")
     }
 
+    /** Cuisine and type words find recipes through their groups (LIB-12), not only through their text. */
+    @Test fun groupsAnswerCuisineAndTypeWords() = runTest {
+        seed()
+        add("tiramisu", "Tiramisu", listOf("mascarpone", "ladyfingers", "espresso"))
+        add("brigadeiro", "Brigadeiro", listOf("leite condensado", "chocolate em pó"))
+        add("risotto", "Mushroom risotto", listOf("arborio rice", "mushrooms", "parmesan"))
+        // The risotto never says "Italian": its group does.
+        assertThat(ask("italian").recipes.map { it.id }).containsAtLeast("risotto", "lasagna", "tiramisu")
+        val r = ask("italian dessert")
+        assertThat(r.recipes.first().id).isEqualTo("tiramisu")
+        assertThat(r.ask!!.fullMatches).isEqualTo(1)
+        // A type narrows: no main course is a dessert.
+        assertThat(ask("dessert").recipes.map { it.id }).containsExactly("tiramisu", "brigadeiro", "cake")
+        assertThat(ask("sobremesa brasileira").recipes.first().id).isEqualTo("brigadeiro")
+        // Dinner only ranks, mains first.
+        assertThat(ask("dinner").recipes).hasSize(10)
+        assertThat(ask("dinner").recipes.take(6).map { it.id }).containsExactly("teriyaki", "pad", "curry", "lasagna", "light", "risotto")
+    }
+
     @Test fun aPlainWordSearchesAsBefore() = runTest {
         seed()
         assertThat(ask("lasagna").recipes.map { it.id }).containsExactly("lasagna", "light")
