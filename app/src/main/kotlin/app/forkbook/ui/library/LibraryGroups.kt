@@ -45,8 +45,8 @@ internal fun groupSections(recipes: List<RecipeSummary>, groups: Map<String, Rec
         when (grouping) {
             LibraryGrouping.CUISINE -> {
                 val collator = Collator.getInstance(locale)
-                recipes.groupBy { of(it).cuisine }.entries
-                    .sortedWith(compareBy<Map.Entry<CuisineGroup, List<RecipeSummary>>> { it.key == CuisineGroup.OTHER }.thenBy(collator) { resources.getString(cuisineName(it.key)) })
+                val byName = compareBy<CuisineGroup> { it == CuisineGroup.OTHER }.thenBy(collator) { resources.getString(cuisineName(it)) }
+                recipes.groupBy { of(it).cuisine }.toSortedMap(byName)
                     .map { (g, list) -> GroupSection("cuisine-${g.id}", resources.getString(cuisineName(g)), list) }
             }
             else -> recipes.groupBy { of(it).type }.entries

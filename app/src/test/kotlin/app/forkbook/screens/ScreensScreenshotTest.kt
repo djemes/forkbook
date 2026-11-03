@@ -31,6 +31,7 @@ import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.domain.ask.AskRanking
 import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.model.AgreementAcceptance
+import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.EnergyUnit
@@ -45,6 +46,7 @@ import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
+import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TimerState
@@ -57,6 +59,7 @@ import app.forkbook.ui.cooking.CookingScreen
 import app.forkbook.ui.cooking.CookingUiState
 import app.forkbook.ui.cooking.CookingViewModel
 import app.forkbook.ui.cooking.RingProblem
+import app.forkbook.ui.detail.ChangeGroupChoices
 import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
 import app.forkbook.ui.detail.RecipeDetailScreen
@@ -157,6 +160,20 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
             LibraryActions(),
             remember { SnackbarHostState() },
         )
+    }
+
+    /** Change group's body (the dialog's window isn't captured here): a cuisine picked, the type on Automatic. */
+    @Test fun changeGroup() = capture("${name}_change_group") {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.fillMaxSize()) {
+            ChangeGroupChoices(
+                RecipeGroups(CuisineGroup.INDIAN, TypeGroup.MAINS),
+                cuisine = CuisineGroup.BRAZILIAN,
+                type = null,
+                onCuisine = {},
+                onType = {},
+                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+            )
+        }
     }
 
     @Test fun libraryGridByCuisine() = capture("${name}_library_grid_by_cuisine") {

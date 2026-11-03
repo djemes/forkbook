@@ -33,6 +33,7 @@ import app.forkbook.core.domain.groups.RecipeGrouper
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.TypeGroup
 import app.forkbook.ui.library.cuisineName
 import app.forkbook.ui.library.sortedCuisines
@@ -47,24 +48,18 @@ fun ChangeGroupDialog(recipe: Recipe, onDismiss: () -> Unit, onSave: (GroupCorre
     val guess = remember(recipe) { RecipeGrouper.detect(GroupSignals.of(recipe)) }
     var cuisineId by rememberSaveable { mutableStateOf(recipe.groupCorrection.cuisine?.id) }
     var typeId by rememberSaveable { mutableStateOf(recipe.groupCorrection.type?.id) }
-    val cuisines = sortedCuisines(CuisineGroup.entries)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.recipe_change_group)) },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.group_dialog_text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
-                Heading(stringResource(R.string.filter_section_cuisine))
-                Column(Modifier.selectableGroup()) {
-                    Choice(stringResource(R.string.group_automatic, stringResource(cuisineName(guess.cuisine))), cuisineId == null) { cuisineId = null }
-                    cuisines.forEach { g -> Choice(stringResource(cuisineName(g)), cuisineId == g.id) { cuisineId = g.id } }
-                }
-                Heading(stringResource(R.string.filter_section_type))
-                Column(Modifier.selectableGroup()) {
-                    Choice(stringResource(R.string.group_automatic, stringResource(typeName(guess.type))), typeId == null) { typeId = null }
-                    TypeGroup.entries.forEach { g -> Choice(stringResource(typeName(g)), typeId == g.id) { typeId = g.id } }
-                }
-            }
+            ChangeGroupChoices(
+                guess,
+                CuisineGroup.fromId(cuisineId),
+                TypeGroup.fromId(typeId),
+                onCuisine = { cuisineId = it?.id },
+                onType = { typeId = it?.id },
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+            )
         },
         confirmButton = {
             TextButton(onClick = { onSave(GroupCorrection(CuisineGroup.fromId(cuisineId), TypeGroup.fromId(typeId))) }) {
@@ -73,6 +68,33 @@ fun ChangeGroupDialog(recipe: Recipe, onDismiss: () -> Unit, onSave: (GroupCorre
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** The dialog's body: Automatic with the guess, then every group, for cuisine and then type. Null is Automatic. */
+@Composable
+@Suppress("LongParameterList") // Two choices, each with its setter.
+internal fun ChangeGroupChoices(
+    guess: RecipeGroups,
+    cuisine: CuisineGroup?,
+    type: TypeGroup?,
+    onCuisine: (CuisineGroup?) -> Unit,
+    onType: (TypeGroup?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val cuisines = sortedCuisines(CuisineGroup.entries)
+    Column(modifier) {
+        Text(stringResource(R.string.group_dialog_text), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+        Heading(stringResource(R.string.filter_section_cuisine))
+        Column(Modifier.selectableGroup()) {
+            Choice(stringResource(R.string.group_automatic, stringResource(cuisineName(guess.cuisine))), cuisine == null) { onCuisine(null) }
+            cuisines.forEach { g -> Choice(stringResource(cuisineName(g)), cuisine == g) { onCuisine(g) } }
+        }
+        Heading(stringResource(R.string.filter_section_type))
+        Column(Modifier.selectableGroup()) {
+            Choice(stringResource(R.string.group_automatic, stringResource(typeName(guess.type))), type == null) { onType(null) }
+            TypeGroup.entries.forEach { g -> Choice(stringResource(typeName(g)), type == g) { onType(g) } }
+        }
+    }
 }
 
 @Composable

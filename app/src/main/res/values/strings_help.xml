@@ -23,7 +23,9 @@
     <string name="help_q_recipe_add">How do I add a recipe?</string>
     <string name="help_a_recipe_add">Tap Add in the Library, then Write. Only the title is required. Write each ingredient on its own line, as you’d say it (“2 cups whole milk”), and Forkbook works out the amount. Use Add group or Add section for parts like “For the sauce”, and drag the handle to change the order.</string>
     <string name="help_q_recipe_find">How do I find a recipe again?</string>
-    <string name="help_a_recipe_find">Search the Library by title or ingredient. Filters narrow it by favorites, time, origin, cuisine, tags and nutrition. Tap the star on a recipe to make it a favorite.</string>
+    <string name="help_a_recipe_find">Search the Library by title or ingredient. Filters narrow it by favorites, time, origin, cuisine, type, tags and nutrition. Tap the star on a recipe to make it a favorite.</string>
+    <string name="help_q_recipe_groups">How are recipes grouped?</string>
+    <string name="help_a_recipe_groups">Forkbook places each recipe in a cuisine, like Italian or Brazilian, and a type, like Desserts or Soups, from its title, cuisine, tags, ingredients and steps. It works this out on your phone, with no AI. When it isn’t sure, the recipe goes in Other.\n\nTap Not grouped, next to the sort, to see the Library by cuisine or by type, or pick one in Filters. You can also ask for one in the search bar, like “italian dessert”.\n\nIf a recipe is in the wrong group, open it and choose ⋮ › Change group. Your choice is kept, travels in backups and recipe files, and Automatic goes back to Forkbook’s guess.</string>
     <string name="help_q_recipe_deleted">Can I get a deleted recipe back?</string>
     <string name="help_a_recipe_deleted">Yes, for a few seconds: tap Undo in the message that appears after you delete it. Once that message is gone, the recipe is gone.</string>
     <string name="help_q_recipe_select">How do I delete or favorite several recipes?</string>

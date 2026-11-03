@@ -17,8 +17,11 @@ import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.LibraryFilters
+import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.TypeGroup
 import app.forkbook.testing.TestRepositories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
@@ -202,6 +205,26 @@ class LibraryViewModelTest {
             assertThat(awaitItem().layout).isEqualTo(LibraryLayout.LIST)
             viewModel.toggleLayout()
             while (awaitItem().layout != LibraryLayout.GRID) Unit
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** Group by (LIB-12): each recipe's groups arrive with the list, and a group filter narrows it. */
+    @Test fun groupByAndGroupFilters() = runTest {
+        recipes.save(Recipe(id = "l", title = "Lasagna"))
+        recipes.save(Recipe(id = "t", title = "Tiramisu"))
+        recipes.save(Recipe(id = "s", title = "Miso soup"))
+        viewModel.state.test {
+            awaitState { it.recipes.size == 3 }
+            viewModel.setGrouping(LibraryGrouping.TYPE)
+            val grouped = awaitState { it.query.grouping == LibraryGrouping.TYPE && it.groups.size == 3 }
+            assertThat(grouped.groups.getValue("t").type).isEqualTo(TypeGroup.DESSERTS)
+            assertThat(grouped.groupChoices.cuisines).containsExactly(CuisineGroup.ITALIAN, CuisineGroup.ASIAN)
+
+            viewModel.setFilters(LibraryFilters(cuisine = CuisineGroup.ITALIAN))
+            awaitState { state -> state.recipes.map { it.id }.toSet() == setOf("l", "t") }
+            viewModel.setFilters(LibraryFilters(cuisine = CuisineGroup.ITALIAN, type = TypeGroup.DESSERTS))
+            awaitState { state -> state.recipes.map { it.id } == listOf("t") }
             cancelAndIgnoreRemainingEvents()
         }
     }

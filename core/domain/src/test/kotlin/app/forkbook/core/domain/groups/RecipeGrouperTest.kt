@@ -112,8 +112,10 @@ class RecipeGrouperTest {
         assertGroups(null, DESSERTS, "Fudgy brownies", "dark chocolate", "butter", "sugar", "eggs", "flour")
         assertGroups(null, BREAD, "Sourdough bread", "bread flour", "sourdough starter", "water", "salt")
         assertGroups(null, BREAD, "Banana bread", "bananas", "flour", "sugar", "eggs")
-        assertGroups(null, BREAD, "Pão caseiro", "farinha de trigo", "fermento biológico seco", "leite", steps = listOf("Sove a massa por 10 minutos.", "Deixe crescer até dobrar de volume."))
-        assertGroups(ITALIAN, MAINS, "Margherita pizza", "flour", "yeast", "mozzarella", "basil", "tomatoes", steps = listOf("Knead the dough for 10 minutes.", "Let rise for an hour."))
+        val sove = listOf("Sove a massa por 10 minutos.", "Deixe crescer até dobrar de volume.")
+        assertGroups(null, BREAD, "Pão caseiro", "farinha de trigo", "fermento biológico seco", "leite", steps = sove)
+        val knead = listOf("Knead the dough for 10 minutes.", "Let rise for an hour.")
+        assertGroups(ITALIAN, MAINS, "Margherita pizza", "flour", "yeast", "mozzarella", "basil", "tomatoes", steps = knead)
     }
 
     @Test fun theDemoRecipes() {
