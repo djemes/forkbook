@@ -95,7 +95,7 @@
     <string name="settings_cooking">Cooking</string>
     <string name="settings_cooking_summary">Keep the screen on, Clock app</string>
     <string name="settings_notifications">Notifications</string>
-    <string name="settings_notifications_summary">Timers and imports</string>
+    <string name="settings_notifications_summary">Timers, imports and backups</string>
     <string name="cooking_keep_screen_on">Keep the screen on</string>
     <string name="cooking_keep_screen_on_body">Only while cooking mode is open.</string>
     <string name="cooking_use_clock">Use my Clock app for timers</string>
