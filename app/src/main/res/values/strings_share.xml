@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sharing recipes as a Forkbook file or a PDF, opening a recipe file, and the AI template (Phase 8.4: IMP-14, IMP-15). -->
+<resources>
+    <!-- Sharing -->
+    <string name="share_action">Share…</string>
+    <string name="share_selected">Share</string>
+    <string name="review_converted">Converted by an AI chat</string>
+    <!-- %1$s is the recipe's title. -->
+    <string name="share_title_one">Share “%1$s”</string>
+    <plurals name="share_title_many">
+        <item quantity="one">Share %1$d recipe</item>
+        <item quantity="other">Share %1$d recipes</item>
+    </plurals>
+    <!-- Part of a shared file's name: Forkbook 2026-11-03 3 recipes.pdf -->
+    <plurals name="share_file_label">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
+    <string name="share_format_file">Forkbook file</string>
+    <string name="share_format_file_detail">For someone with Forkbook. They add it to their Library.</string>
+    <string name="share_format_pdf">PDF</string>
+    <string name="share_format_pdf_detail">To read or print, for anyone. One page per recipe.</string>
+    <string name="share_notes">Include my notes</string>
+    <string name="share_notes_detail">Off, your notes stay on this phone.</string>
+    <string name="share_personal">Recipes from a cookbook are for personal use. Share them only as you would lend the book.</string>
+    <string name="share_button">Share</string>
+    <string name="share_failed">Couldn’t make the file. Try again.</string>
+    <string name="share_chooser_title">Share recipes</string>
+
+    <!-- The PDF page -->
+    <string name="share_pdf_made_with">Made with Forkbook</string>
+    <!-- %1$s is a duration, such as "55 min". -->
+    <string name="share_pdf_total">Total %1$s</string>
+    <string name="share_pdf_nutrition_calculated">Calculated from food databases.</string>
+    <string name="share_pdf_nutrition_partial">Partial: some ingredients aren’t counted, so these are the least it has.</string>
+    <string name="share_pdf_personal">From a cookbook, for personal use only.</string>
+
+    <!-- Opening a recipe file -->
+    <string name="add_open_file">Open a recipe file</string>
+    <string name="recipe_file_title">Add recipes</string>
+    <plurals name="recipe_file_intro">
+        <item quantity="one">This file has %1$d recipe. Tick it to add it to your Library.</item>
+        <item quantity="other">This file has %1$d recipes. Tick the ones to add to your Library.</item>
+    </plurals>
+    <string name="recipe_file_select_all">Select all</string>
+    <string name="recipe_file_select_none">Select none</string>
+    <string name="recipe_file_already">Already in your Library</string>
+    <plurals name="recipe_file_add">
+        <item quantity="one">Add %1$d recipe</item>
+        <item quantity="other">Add %1$d recipes</item>
+    </plurals>
+    <string name="recipe_file_add_none">Tick a recipe to add it.</string>
+    <plurals name="recipe_file_added">
+        <item quantity="one">Added to your Library</item>
+        <item quantity="other">%1$d recipes added to your Library</item>
+    </plurals>
+    <string name="recipe_file_unreadable">This file can’t be opened as recipes. It may be damaged, or not a Forkbook recipe file.</string>
+    <string name="recipe_file_is_backup">This is a Forkbook backup, not a recipe file. Restore it in Settings › Backup &amp; data.</string>
+    <string name="recipe_file_open_backup">Open Backup &amp; data</string>
+    <string name="recipe_file_newer">This file was made by a newer Forkbook. Update Forkbook, then open it again.</string>
+    <string name="recipe_file_empty">This file has no recipes in it.</string>
+
+    <!-- Help -->
+    <string name="help_q_recipe_share">How do I share recipes?</string>
+    <string name="help_a_recipe_share">On a recipe, tap ⋮ › Share…. For several, touch and hold one in the Library, tap the others, then tap Share at the top. Choose a Forkbook file for someone with Forkbook, who can add the recipes to their Library with their pictures and nutrition, or a PDF for anyone, to read or print, with one page per recipe. Your notes stay on this phone unless you turn on Include my notes. Favorites, cooking history and your shopping list never go. Recipes from a cookbook are for personal use: share them only as you would lend the book.</string>
+    <string name="help_q_recipe_file">How do I add recipes someone sent me?</string>
+    <string name="help_a_recipe_file">Open the .forkbook-recipes file with Forkbook from the app it came in, or tap Add › Open a recipe file. Forkbook lists the recipes in it: tick the ones you want and tap Add. Recipes you already have start unticked. Added recipes never replace anything in your Library. If the file can\'t be opened, it may be damaged or not a recipe file: ask for it again. A file made by a newer Forkbook needs an update first. A backup (.forkbook) is restored in Settings › Backup &amp; data instead.</string>
+    <string name="help_q_ai_template">Can an AI chat turn a recipe into one Forkbook reads?</string>
+    <string name="help_a_ai_template">Yes, with any AI chat you already use, and without setting up AI in Forkbook. Tap Add › Paste text › Copy the AI template, paste it into the chat with the recipe after it (text, a photo or a link), and send. Copy the chat\'s answer, then paste it in Paste text: Forkbook reads it, with several recipes in one answer if you like. Those recipes are marked AI-converted. Check them in review: an AI can get things wrong. Their nutrition is calculated here from food databases, never taken from the chat.</string>
+
+    <!-- The AI template -->
+    <string name="ai_template_copy">Copy the AI template</string>
+    <string name="ai_template_copied">AI template copied</string>
+    <!-- Copied for any AI chat. Field names (recipeIngredient, HowToSection…) are schema.org's and stay in English. %1$s is the JSON shape. -->
+    <string name="ai_template">Turn the recipe below into JSON for the Forkbook recipe app. Answer with only the JSON.\n\nUse exactly the shape at the end. For several recipes, answer with a list of them: [ … ].\n- Keep the recipe’s own words and language. Don’t translate, convert units or change amounts.\n- recipeIngredient: one line per ingredient, as written, with its amount and unit.\n- recipeInstructions: one item per step. For a recipe in parts, use HowToSection items, each with a name and its steps in itemListElement.\n- recipeYield: how many servings it makes, like \"4 servings\".\n- Times in ISO 8601, like PT1H30M. Leave out what the recipe doesn’t say.\n- url and image: only links that appear in the source. Never make one up.\n- No nutrition: Forkbook calculates it from food databases.\n- Keep \"forkbookTemplate\": 1 as it is.\n\n%1$s\n\nThe recipe:\n</string>
+</resources>

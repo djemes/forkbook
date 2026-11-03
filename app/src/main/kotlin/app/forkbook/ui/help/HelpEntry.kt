@@ -32,6 +32,8 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     RECIPE_DELETED(HelpTopic.RECIPES, R.string.help_q_recipe_deleted, R.string.help_a_recipe_deleted),
     RECIPE_SELECT(HelpTopic.RECIPES, R.string.help_q_recipe_select, R.string.help_a_recipe_select),
     RECIPE_PHOTO(HelpTopic.RECIPES, R.string.help_q_recipe_photo, R.string.help_a_recipe_photo),
+    RECIPE_SHARE(HelpTopic.RECIPES, R.string.help_q_recipe_share, R.string.help_a_recipe_share),
+    RECIPE_FILE(HelpTopic.RECIPES, R.string.help_q_recipe_file, R.string.help_a_recipe_file),
 
     IMPORT_HOW(HelpTopic.IMPORTS, R.string.help_q_import_how, R.string.help_a_import_how),
     IMPORT_NOTIFICATIONS(HelpTopic.IMPORTS, R.string.help_q_import_notifications, R.string.help_a_import_notifications),
@@ -45,6 +47,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     IMPORT_INSTAGRAM(HelpTopic.IMPORTS, R.string.help_q_import_instagram, R.string.help_a_import_instagram),
     IMPORT_FULL_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_full, R.string.help_a_import_full),
     IMPORT_AI(HelpTopic.IMPORTS, R.string.help_q_import_ai, R.string.help_a_import_ai),
+    AI_TEMPLATE(HelpTopic.IMPORTS, R.string.help_q_ai_template, R.string.help_a_ai_template),
     IMPORT_STOPPED(HelpTopic.IMPORTS, R.string.help_q_import_stopped, R.string.help_a_import_stopped),
 
     NUTRITION_WHERE(HelpTopic.NUTRITION, R.string.help_q_nutrition_where, R.string.help_a_nutrition_where),

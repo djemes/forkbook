@@ -196,6 +196,7 @@ fun ReviewNotes(
     val draft = review.draft
     val written = draft.origin == Origin.AI_GENERATED
     val adapted = draft.origin == Origin.AI_ADAPTED
+    val converted = draft.origin == Origin.AI_CONVERTED
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxWidth().background(colors.surfaceContainerLow, RoundedCornerShape(CORNER)).padding(16.dp),
@@ -204,13 +205,14 @@ fun ReviewNotes(
             Text(
                 (if (written) stringResource(R.string.review_written) else null)
                     ?: (if (adapted) stringResource(R.string.review_adapted) else null)
+                    ?: (if (converted) stringResource(R.string.review_converted) else null)
                     ?: cookbookSource(draft)?.let { stringResource(R.string.review_from, it) }
                     ?: review.sourceName?.let { stringResource(R.string.review_from, it) }
                     ?: stringResource(if (draft.platform == SourcePlatform.PHOTO) R.string.review_from_photos else R.string.review_from_unknown),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
-            if (draft.aiService != null) AiReviewBadge()
+            if (draft.aiService != null || converted) AiReviewBadge()
         }
         draft.aiService?.let {
             val by = when {

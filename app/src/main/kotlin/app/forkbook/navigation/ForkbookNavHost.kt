@@ -51,6 +51,8 @@ import app.forkbook.ui.library.LibraryRoute
 import app.forkbook.ui.library.showsTwoPanes
 import app.forkbook.ui.onboarding.OnboardingRoute
 import app.forkbook.ui.photos.CookbookPhotosRoute
+import app.forkbook.ui.recipefile.RecipeFileNav
+import app.forkbook.ui.recipefile.RecipeFileRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
 import app.forkbook.ui.settings.CookingSettingsRoute
@@ -77,6 +79,9 @@ import kotlinx.serialization.Serializable
 /** Edit [recipeId], write a new recipe (both null), or review the import [importJob] (IMP-9). */
 @Serializable data class RecipeEditDestination(val recipeId: String? = null, val importJob: String? = null)
 @Serializable data object ImportsDestination
+
+/** A recipe file's checklist (IMP-14): [name] is the copy `RecipeFileIntake` kept. */
+@Serializable data class RecipeFileDestination(val name: String)
 
 /** "Write it with AI" (DSC-4), Forkcast's Describe: [text] is what the Ask bar held. */
 @Serializable data class WriteRecipeDestination(val text: String? = null)
@@ -123,6 +128,9 @@ internal sealed interface OpenRequest {
     /** Forkcast's tap on "estimated": the item itself, not the list it's in. */
     data class Review(val jobId: String) : OpenRequest
 
+    /** A recipe file another app opened or shared with Forkbook (IMP-14): its checklist. */
+    data class RecipeFile(val name: String) : OpenRequest
+
     data object Imports : OpenRequest
 
     /** A rejected key stopped an import: the fix is there, as in Forkcast. */
@@ -146,6 +154,7 @@ internal sealed interface OpenRequest {
             return when {
                 parts.size == 3 && parts[0] == "cook" -> Cooking(parts[1], parts[2].toIntOrNull())
                 parts.size == 2 && parts[0] == "review" -> Review(parts[1])
+                parts.size == 2 && parts[0] == "recipe-file" -> RecipeFile(parts[1])
                 parts.size == 2 && parts[0] == "import" -> Imports
                 open in PAGES -> PAGES.getValue(open)
                 open == OpenExtra.ADD_LINK || open == OpenExtra.SEARCH -> Shortcut(open)
@@ -166,6 +175,9 @@ private const val DELETE_AI_PROFILE = "delete_ai_profile"
 
 /** Key on the Library's back-stack entry: a launcher shortcut for it to act on. */
 private const val SHORTCUT = "shortcut"
+
+/** Key on the Library's back-stack entry: how many recipes a recipe file just added, for its snackbar. */
+private const val ADDED_FROM_FILE = "added_from_file"
 
 /** Key on the Imports back-stack entry: review saved its recipe. */
 private const val REVIEW_SAVED = "review_saved"
@@ -207,6 +219,7 @@ fun ForkbookNavHost(
                 navController.navigate(ImportsDestination) { launchSingleTop = true }
                 navController.navigate(RecipeEditDestination(importJob = open.jobId))
             }
+            is OpenRequest.RecipeFile -> navController.navigate(RecipeFileDestination(open.name))
             OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
             OpenRequest.AiSettings -> navController.navigate(AiSettingsDestination) { launchSingleTop = true }
             OpenRequest.Backup -> navController.navigate(BackupDestination) { launchSingleTop = true }
@@ -269,6 +282,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         val openRequest by entry.savedStateHandle.getStateFlow<String?>(OPEN_RECIPE, null).collectAsStateWithLifecycle()
         val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_RECIPE, null).collectAsStateWithLifecycle()
         val shortcut by entry.savedStateHandle.getStateFlow<String?>(SHORTCUT, null).collectAsStateWithLifecycle()
+        val addedFromFile by entry.savedStateHandle.getStateFlow(ADDED_FROM_FILE, 0).collectAsStateWithLifecycle()
         ClearFocusOnArrival()
         home(
             HomeNav(
@@ -291,6 +305,9 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 backup = { navController.navigate(BackupDestination) { launchSingleTop = true } },
                 aiSettings = { navController.navigate(AiSettingsDestination) { launchSingleTop = true } },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) { launchSingleTop = true } },
+                recipeFile = { navController.navigate(RecipeFileDestination(it)) },
+                addedFromFile = addedFromFile,
+                onAddedHandled = { entry.savedStateHandle[ADDED_FROM_FILE] = 0 },
             ),
         )
     }
@@ -318,6 +335,27 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         )
     }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
+    composable<RecipeFileDestination> { entry ->
+        RecipeFileRoute(
+            entry.toRoute<RecipeFileDestination>().name,
+            RecipeFileNav(
+                onBack = { navController.popBackStack() },
+                // Back to the Library, which says how many came in; a single recipe opens too.
+                onAdded = { ids ->
+                    val library = runCatching { navController.getBackStackEntry<LibraryDestination>() }.getOrNull()
+                    library?.savedStateHandle?.set(ADDED_FROM_FILE, ids.size)
+                    navController.popBackStack<LibraryDestination>(inclusive = false)
+                    val one = ids.singleOrNull()
+                    if (one != null) {
+                        if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navController.navigate(RecipeDestination(one))
+                    }
+                },
+                onBackup = {
+                    navController.navigate(BackupDestination) { popUpTo<RecipeFileDestination> { inclusive = true } }
+                },
+            ),
+        )
+    }
     askPages(navController)
     importPages(navController)
     composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }

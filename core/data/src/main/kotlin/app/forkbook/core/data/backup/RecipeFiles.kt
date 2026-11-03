@@ -218,6 +218,11 @@ class RecipeFiles @Inject constructor(
     /** The checklist is done with: its pictures go. */
     suspend fun close() = archive.discardStaged(CoverArchive.RECIPE_FILE_STAGING)
 
+    /** [close] where there's no coroutine, as a ViewModel ending: a few small files. */
+    fun closeNow() {
+        archive.stage(CoverArchive.RECIPE_FILE_STAGING).deleteRecursively()
+    }
+
     private suspend fun savedCover(file: File): String? {
         if (file.length() > MAX_COVER_BYTES) return null
         return try {
