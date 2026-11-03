@@ -80,6 +80,11 @@
             tools:ignore="MissingClass"
             tools:node="remove" />
 
+        <!-- PackageInstaller's answer for an update from Settings › Updates (AppInstaller). -->
+        <receiver
+            android:name=".update.InstallResultReceiver"
+            android:exported="false" />
+
         <!-- Shares one private cache folder with the camera app, for a cover photo it takes (LIB-6). -->
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -4,6 +4,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -70,6 +71,25 @@ class LibraryNoticesTest {
         compose.onNodeWithText("Back up").performClick()
         assertThat(log).containsExactly("keys ai=true", "back up").inOrder()
         compose.onNodeWithText("Apple pie").assertIsDisplayed()
+    }
+
+    /** Forkcast's crash card, last of the three: Not now forgets the report. */
+    @Test fun theCrashCardComesLast() {
+        val crashActions = actions.copy(dismissCrash = { log += "crash not now" })
+        compose.setContent {
+            ForkbookTheme {
+                LibraryScreen(
+                    state = LibraryUiState(LibraryQuery(), recipes, loaded = true),
+                    actions = LibraryActions(),
+                    snackbar = remember { SnackbarHostState() },
+                    notices = { LibraryNoticeCards(LibraryNotices(backup = BackupNotice.REMINDER, crash = true), crashActions) },
+                )
+            }
+        }
+        compose.onNodeWithText("Forkbook closed unexpectedly").assertIsDisplayed()
+        compose.onNodeWithText("Save report…").assertIsDisplayed()
+        compose.onAllNodesWithText("Not now")[1].performClick()
+        assertThat(log).containsExactly("crash not now")
     }
 
     @Test fun notSearchResults() {

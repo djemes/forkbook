@@ -919,6 +919,10 @@
         "keyNotes": {
           "type": "object",
           "description": "Which food-database keys were saved (never the keys), so a restored phone can ask for them again."
+        },
+        "updates": {
+          "type": "object",
+          "description": "Settings › Updates: check automatically, beta updates. The GitHub token is never here."
         }
       }
     }

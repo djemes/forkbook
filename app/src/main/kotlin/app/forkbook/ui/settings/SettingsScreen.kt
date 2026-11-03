@@ -52,6 +52,8 @@ data class SettingsActions(
     val cooking: () -> Unit = {},
     val mealTargets: () -> Unit = {},
     val notifications: () -> Unit = {},
+    /** Null in builds without the updater (the play build). */
+    val updates: (() -> Unit)? = null,
     val ai: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
     val backup: () -> Unit = {},
@@ -136,6 +138,7 @@ fun SettingsScreen(
 
         Group(R.string.settings_group_app)
         Item(R.string.settings_notifications, R.string.settings_notifications_summary, actions.notifications)
+        actions.updates?.let { Item(R.string.settings_updates, R.string.settings_updates_summary, it) }
         Item(R.string.settings_appearance, R.string.settings_appearance_summary, actions.appearance)
         Item(R.string.settings_language, R.string.settings_language_summary, actions.language)
         Item(R.string.settings_help, R.string.settings_help_summary, actions.help)

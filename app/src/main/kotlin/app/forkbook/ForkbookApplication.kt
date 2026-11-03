@@ -12,6 +12,7 @@ import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.nutrition.NutritionUpkeep
 import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.data.secrets.SecretStore
+import app.forkbook.core.data.update.UpdateCheckScheduler
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +38,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var missingKeys: Lazy<MissingKeysRepository>
 
+    @Inject lateinit var updateCheck: Lazy<UpdateCheckScheduler>
+
     /** Lives as long as the process. Lazy injection keeps the database work off the main thread. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -44,6 +47,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
     override fun attachBaseContext(newBase: Context) = super.attachBaseContext(AppLanguage.wrap(newBase))
 
     override fun onCreate() {
+        // First, as in Forkcast: a crash anywhere after this leaves a local report for the Library's card.
+        CrashReports.install(this)
         super.onCreate()
         if (BuildConfig.DEBUG) {
             // Flags disk and network work on the main thread during development, as in Forkcast. Log only.
@@ -56,6 +61,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
             // As in Forkcast: the automatic backup follows its settings, and saved keys are noted for a restored phone.
             folderBackup.get().start(appScope)
             missingKeys.get().start(appScope)
+            // The daily update check exists only where the updater does.
+            if (Distribution.current.hasUpdater) updateCheck.get().start(appScope) else UpdateCheckScheduler.stop(this@ForkbookApplication)
         }
         appScope.launch {
             nutritionUpkeep.get().calculateMissing()

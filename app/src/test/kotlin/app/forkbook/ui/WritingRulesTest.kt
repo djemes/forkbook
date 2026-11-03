@@ -64,7 +64,13 @@ class WritingRulesTest {
         val never = Regex("\\b(dish|dishes|portion|portions|instructions?|inbox|queue|tokens?|prato|pratos)\\b", RegexOption.IGNORE_CASE)
         // AI prices are quoted per million tokens, so Usage under Advanced may say so (as Forkcast's does); never for a key.
         val pricedInTokens = setOf("ai_usage_summary", "ai_price_input", "ai_price_output")
-        val found = appStrings().filterValues { never.containsMatchIn(it) }.filterKeys { key -> key.substringAfter(": ") !in pricedInTokens }
+        // "token" is only ever GitHub's (the term list): on Settings › Updates and wherever the text names GitHub's token.
+        val token = Regex("\\btokens?\\b", RegexOption.IGNORE_CASE)
+        val gitHubs = Regex("GitHub token|token do GitHub")
+        fun allowsToken(key: String, text: String) = key.substringAfter(": ").startsWith("update_") || gitHubs.containsMatchIn(text)
+        val found = appStrings()
+            .filterKeys { key -> key.substringAfter(": ") !in pricedInTokens }
+            .filter { (key, text) -> never.containsMatchIn(if (allowsToken(key, text)) token.replace(text, "") else text) }
         assertWithMessage("strings with a word planning/DESIGN.md §16 replaces").that(found.keys).isEmpty()
     }
 

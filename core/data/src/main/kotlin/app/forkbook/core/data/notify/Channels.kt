@@ -24,6 +24,9 @@ enum class Channel(val id: String, @StringRes val title: Int, val importance: In
      * channel makes a sound outside its quiet hours.
      */
     BACKUP_FAILED("backup_failed", R.string.channel_backup_failed, NotificationManager.IMPORTANCE_LOW),
+
+    /** A newer version is out (SET-7, github build): quiet, once per version, as Forkcast's. */
+    UPDATES("updates", R.string.channel_updates, NotificationManager.IMPORTANCE_LOW),
     ;
 
     companion object {
@@ -69,6 +72,9 @@ object OpenExtra {
 
     /** Settings › Backup & data, where a backup problem is fixed. */
     const val BACKUP = "backup"
+
+    /** Settings › Updates, from "Forkbook X is available". */
+    const val UPDATES = "updates"
 
     /** Long-press shortcuts (res/xml/shortcuts.xml names these values). */
     const val ADD_LINK = "link"

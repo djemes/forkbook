@@ -40,4 +40,8 @@
     <string name="notif_backup_folder_lost">O Forkbook não consegue mais acessar sua pasta de backup. Abra Backup e dados e escolha uma pasta de novo.</string>
     <string name="notif_backup_password_missing">Os backups automáticos precisam de uma senha de backup, e nenhuma está salva neste celular. Abra Backup e dados para definir uma.</string>
     <string name="notif_backup_write_failed">Os últimos backups não puderam ser salvos na sua pasta de backup. Confira se há espaço livre ou escolha outra pasta.</string>
+    <!-- Updates (SET-7, Phase 8), Forkcast's words -->
+    <string name="channel_updates">Atualizações</string>
+    <string name="notif_update_title">Forkbook %1$s está disponível</string>
+    <string name="notif_update_body">Toque para ver as novidades e instalar. Seus dados continuam.</string>
 </resources>

@@ -191,7 +191,7 @@
     <string name="settings_help">Help</string>
     <string name="settings_help_summary">Answers to common questions, and what the words mean</string>
     <string name="settings_about">About</string>
-    <string name="settings_about_summary">Version, privacy and licenses</string>
+    <string name="settings_about_summary">Version, updates, privacy and licenses</string>
     <string name="settings_licenses">Licenses</string>
     <string name="language_device">The phone’s language</string>
     <string name="appearance_theme">Theme</string>
@@ -210,7 +210,7 @@
     <string name="about_terms">Terms of use and disclaimer</string>
     <string name="about_privacy_policy">Privacy policy</string>
     <string name="about_privacy_title">Privacy</string>
-    <string name="about_privacy_body">Forkbook has no accounts, no analytics, no ads, and no server of its own. Your recipes stay on this phone. It only talks to food databases (USDA, Open Food Facts), and only when you search them.</string>
+    <string name="about_privacy_body">Forkbook has no accounts, no analytics, no ads, and no server of its own. Your recipes stay on this phone. It only goes online when you ask it to: food databases (USDA, Open Food Facts) for searches, the websites and posts you import from, and your AI service, if you set one up, for recipe text. It asks GitHub whether a newer Forkbook exists: when you check for updates, and at most once a day if automatic checks are on. Backups go only where you choose to save them.</string>
     <string name="about_medical_title">Not medical advice</string>
     <string name="about_medical_body">Forkbook gives estimates. Weigh food when accuracy matters, check allergens yourself, and talk to a doctor or dietitian before big changes.</string>
     <string name="about_attributions_title">Attributions</string>

@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings › Updates (SET-7, Phase 8): Forkcast's page and words as they were at v1.8.9, while its repository was private -->
+    <string name="settings_updates">Updates</string>
+    <string name="settings_updates_summary">From GitHub: check now, automatic checks, betas</string>
+    <string name="about_releases_open">Open Releases on GitHub</string>
+
+    <string name="update_title">Updates</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking GitHub…</string>
+    <string name="update_up_to_date">You have the newest version (%1$s).</string>
+    <string name="update_available">Version %1$s is available.</string>
+    <string name="update_install">Download and install</string>
+    <string name="update_downloading">Downloading… %1$s of %2$s</string>
+    <string name="update_downloading_unknown">Downloading…</string>
+    <string name="update_waiting">Waiting for Android to install it. Confirm when asked; your data stays.</string>
+    <string name="update_allow_body">One more step: Android asks once before an app can install its own updates. On the next screen, turn on \"Allow from this source\", then come back here and tap Install. Your data stays.</string>
+    <string name="update_allow">Allow installs from Forkbook</string>
+    <string name="update_install_again">Install</string>
+    <string name="update_no_token">Forkbook\'s GitHub project is still private, so checking needs a GitHub token (under Advanced). You can also open Releases on GitHub and download the APK there.</string>
+    <string name="update_offline">No connection. Try again when you\'re online.</string>
+    <string name="update_token_rejected">GitHub refused the token. Check that it hasn\'t expired and can read the forkbook repository (Contents: read-only).</string>
+    <string name="update_no_release">GitHub has no release yet, or the token can\'t see the repository.</string>
+    <string name="update_wrong_download">GitHub sent something other than the APK. Try again; if it keeps happening, get the APK from the Releases page.</string>
+    <string name="update_http">GitHub answered with an error (HTTP %1$d). Try again later.</string>
+    <string name="update_no_apk">That release has no APK attached.</string>
+    <string name="update_not_apk">The download isn\'t a valid APK. Try again.</string>
+    <string name="update_other_app">The download isn\'t Forkbook.</string>
+    <string name="update_other_signer">The download is signed with a different key, so Android couldn\'t install it over this app. Nothing was changed.</string>
+    <string name="update_not_newer">This phone already has a newer build (%1$d) than that release (%2$d). Nothing was changed.</string>
+    <string name="update_failed">The install didn\'t finish. Nothing was changed.</string>
+    <string name="update_failed_detail">The install didn\'t finish: %1$s. Nothing was changed.</string>
+
+    <string name="update_token">GitHub token</string>
+    <string name="update_token_new">New GitHub token</string>
+    <string name="update_token_remove">Remove token</string>
+    <string name="update_token_help_title">How to make a token</string>
+    <string name="update_token_help">1. On github.com, open Settings › Developer settings › Personal access tokens › Fine-grained tokens › Generate new token.\n2. Repository access: Only select repositories › forkbook.\n3. Permissions › Repository permissions › Contents: Read-only.\n4. Pick an expiration, generate, copy the token, and paste it here.\n\nIt stays encrypted on this phone, is never put in a backup, and is only sent to GitHub when Forkbook checks for updates.</string>
+    <string name="update_token_page">Open GitHub token settings</string>
+
+    <string name="update_from_github">From GitHub, where Forkbook is published</string>
+    <string name="update_current">You have Forkbook %1$s.</string>
+    <string name="update_whats_new">What\'s new</string>
+    <string name="update_available_beta">Beta %1$s is available. Betas are early versions and may have bugs.</string>
+    <string name="update_auto">Check automatically</string>
+    <string name="update_auto_detail">At most once a day. You\'ll get a notification when a new version is out; nothing installs by itself.</string>
+    <string name="update_beta">Beta updates</string>
+    <string name="update_beta_detail">Also offer early versions to try before they\'re final. They may have bugs.</string>
+    <string name="update_token_why">A GitHub token is needed only while Forkbook\'s GitHub project is private.</string>
+    <string name="update_rate_limited">GitHub limits how often checks can come from one network. Try again in an hour.</string>
+    <string name="update_rate_limited_until">GitHub limits how often checks can come from one network. Try again after %1$s.</string>
+    <string name="update_no_checksum">This release is missing the information Forkbook uses to check a download, so it can\'t confirm the file is genuine. Nothing was changed. You can get the APK from the Releases page instead.</string>
+    <string name="update_wrong_checksum">The download doesn\'t match what the release lists, so it may be damaged or changed on the way. Nothing was changed. Try again.</string>
+
+    <!-- The Library's crash card (Phase 8), Forkcast's words -->
+    <string name="crash_card_title">Forkbook closed unexpectedly</string>
+    <string name="crash_card_body">A short report stayed on this phone: the app and Android versions and where in the app it stopped. No recipes, notes or keys. To help fix it, save it and attach it to an issue on GitHub. Nothing is sent.</string>
+    <string name="crash_save">Save report…</string>
+    <string name="crash_discard">Not now</string>
+    <string name="crash_file_name">forkbook-crash-report.txt</string>
+</resources>

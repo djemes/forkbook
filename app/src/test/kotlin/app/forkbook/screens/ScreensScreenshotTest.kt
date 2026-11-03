@@ -165,7 +165,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         RecipeEditorScreen(EditorUiState(loaded = true, isNew = false, form = form), EditorActions(), remember { SnackbarHostState() })
     }
 
-    @Test fun settings() = capture("${name}_settings") { SettingsScreen(onBack = {}, actions = SettingsActions()) }
+    @Test fun settings() = capture("${name}_settings") { SettingsScreen(onBack = {}, actions = SettingsActions(updates = {})) }
 
     @Test fun appearance() = capture("${name}_appearance") {
         AppearanceScreen(Appearance(), wallpaperColorsAvailable = true, onThemeMode = {}, onUseWallpaperColors = {}, onBack = {})
@@ -174,7 +174,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     @Test fun units() = capture("${name}_units") { UnitsScreen(UnitSystem.METRIC, EnergyUnit.KCAL, {}, {}, {}) }
 
     @Test fun settingsWithKofiCard() = capture("${name}_settings_kofi") {
-        SettingsScreen(onBack = {}, actions = SettingsActions(), supportCard = SupportCardState(shown = true, url = ""))
+        SettingsScreen(onBack = {}, actions = SettingsActions(updates = {}), supportCard = SupportCardState(shown = true, url = ""))
     }
 
     @Test fun librarySelecting() = capture("${name}_library_selecting") {
@@ -204,7 +204,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Test fun language() = capture("${name}_language") { LanguageScreen(listOf("en", "pt-BR"), current = null, onBack = {}, onPick = {}) }
 
-    @Test fun about() = capture("${name}_about") { AboutScreen(versionName = "1.0.0", versionCode = 1, donationUrl = "https://ko-fi.com/example", onBack = {}) }
+    @Test fun about() = capture("${name}_about") { AboutScreen(versionName = "1.0.0", versionCode = 1, donationUrl = "https://ko-fi.com/example", onBack = {}, onOpenUpdates = {}) }
 
     @Test fun help() = capture("${name}_help") {
         HelpScreen(HelpUiState(expanded = setOf(HelpEntry.NUTRITION_STATUS)), {}, {})
@@ -303,7 +303,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_agreement_font200", fontScale = 2f) { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = {}) }
         capture("${name}_first_run_welcome_font200", fontScale = 2f) { FirstRun(OnboardingStep.WELCOME) }
         capture("${name}_first_run_units_font200", fontScale = 2f) { FirstRun(OnboardingStep.UNITS) }
-        capture("${name}_settings_font200", fontScale = 2f) { SettingsScreen(onBack = {}, actions = SettingsActions()) }
+        capture("${name}_settings_font200", fontScale = 2f) { SettingsScreen(onBack = {}, actions = SettingsActions(updates = {})) }
         capture("${name}_about_font200", fontScale = 2f) { AboutScreen(versionName = "1.0.0", versionCode = 1, onBack = {}) }
         // The tabs scroll sideways at large text instead of breaking words.
         capture("${name}_licenses_font200", fontScale = 2f, waitFor = "Forkbook license") { LicensesScreen(onBack = {}) }

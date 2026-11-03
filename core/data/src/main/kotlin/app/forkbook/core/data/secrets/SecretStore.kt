@@ -34,6 +34,12 @@ enum class SecretName {
      * backup file (BackupSecrets leaves it out), and never trimmed, so it opens exactly what it locked.
      */
     BACKUP_PASSWORD,
+
+    /**
+     * Settings › Updates' GitHub token (SET-7), needed while the repository is private: fine-grained, Contents read-only
+     * on this repository. Per phone, like the backup password: never inside a backup file (BackupSecrets leaves it out).
+     */
+    GITHUB_TOKEN,
 }
 
 /**

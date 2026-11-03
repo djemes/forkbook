@@ -6,4 +6,10 @@
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <!-- Android 12 has no USE_EXACT_ALARM. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+
+    <!-- Settings › Updates (SET-7) hands a release downloaded from GitHub to Android's installer, which asks the user to
+         confirm, as Forkcast's. The play build has no updater, so it doesn't ask for these. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: once Forkbook installed itself, a later update it starts needs no second prompt. -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 </manifest>

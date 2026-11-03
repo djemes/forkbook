@@ -74,11 +74,12 @@ class BackupFileTest {
     @Test fun plainBackupCarriesManifestJsonCoversAndKeys() = runTest {
         store.setAiKey("p1", "sk-test-key")
         store.set(SecretName.BACKUP_PASSWORD, "never inside")
+        store.set(SecretName.GITHUB_TOKEN, "never inside either")
         val opened = file.open(backup().inputStream(), null) as OpenedBackupFile.Ok
         assertThat(BackupJson.decodeFromString(ForkbookExport.serializer(), opened.json)).isEqualTo(FixedExport.export)
         assertThat(opened.covers).isEqualTo(1)
         assertThat(opened.encrypted).isFalse()
-        // Keys travel with the backup (owner, 2026-10-31), never the backup password itself.
+        // Keys travel with the backup (owner, 2026-10-31), never the backup password or the GitHub token.
         assertThat(opened.secrets).containsExactly("ai:p1", "sk-test-key")
         assertThat(opened.manifest).isEqualTo(
             BackupManifest(appVersion = "1.0.0", schemaVersion = ForkbookExport.SCHEMA_VERSION, createdAt = "2026-10-24T10:00:00Z", recipes = 1, covers = 1, keys = 1),

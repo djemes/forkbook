@@ -1,40 +1,36 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- From assets/brand/icon-foreground.svg: Forkcast's fork, standing on an open book. Art stays
-     inside the 66dp safe circle. Placeholder until the final icon. -->
+<!-- From assets/brand/icon-foreground.svg: the fork on an open book. Art stays inside the 66dp safe circle. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Open book, left and right pages -->
+    <!-- Open book, left page -->
     <path
-        android:pathData="M54,62 C47,58 38,57 30,59 L30,74 C38,72 47,73 54,77"
+        android:pathData="M54,62 C47,57.5 38,56.5 30,58.5 L30,74 C38,72 47,73 54,77.5"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="5"
+        android:strokeWidth="6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
+    <!-- Right page -->
     <path
-        android:pathData="M54,62 C61,58 70,57 78,59 L78,74 C70,72 61,73 54,77"
+        android:pathData="M54,62 C61,57.5 70,56.5 78,58.5 L78,74 C70,72 61,73 54,77.5"
         android:strokeColor="#FFFFFFFF"
-        android:strokeWidth="5"
+        android:strokeWidth="6"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-    <!-- Fork tines -->
+    <!-- Fork tines, head and handle, standing on the spine -->
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M47,28.4 a1.4,1.4 0 0,1 2.8,0 v10.2 a1.4,1.4 0 0,1 -2.8,0 z" />
+        android:pathData="M47,27.4 a1.4,1.4 0 0,1 2.8,0 v10.2 a1.4,1.4 0 0,1 -2.8,0 z M52.6,27.4 a1.4,1.4 0 0,1 2.8,0 v10.2 a1.4,1.4 0 0,1 -2.8,0 z M58.2,27.4 a1.4,1.4 0 0,1 2.8,0 v10.2 a1.4,1.4 0 0,1 -2.8,0 z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M52.6,28.4 a1.4,1.4 0 0,1 2.8,0 v10.2 a1.4,1.4 0 0,1 -2.8,0 z" />
+        android:pathData="M47,37 L61,37 L61,41.5 C61,45.5 58.2,47.8 56.3,48.4 L51.7,48.4 C49.8,47.8 47,45.5 47,41.5 Z" />
     <path
         android:fillColor="#FFFFFFFF"
-        android:pathData="M58.2,28.4 a1.4,1.4 0 0,1 2.8,0 v10.2 a1.4,1.4 0 0,1 -2.8,0 z" />
-    <!-- Fork head -->
+        android:pathData="M51.8,49.7 a2.2,2.2 0 0,1 4.4,0 v10.6 a2.2,2.2 0 0,1 -4.4,0 z" />
+    <!-- Bookmark ribbon -->
     <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M47,38 L61,38 L61,42.5 C61,46.5 58.2,48.8 56.3,49.4 L51.7,49.4 C49.8,48.8 47,46.5 47,42.5 Z" />
-    <!-- Handle, ending at the book's spine -->
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M51.8,50.7 a2.2,2.2 0 0,1 4.4,0 v26.3 a2.2,2.2 0 0,1 -4.4,0 z" />
+        android:fillColor="#FFFFB27A"
+        android:pathData="M60.5,74.6 L66.5,75.6 L66.5,84.5 L63.5,81.7 L60.5,84.5 Z" />
 </vector>

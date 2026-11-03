@@ -1,5 +1,6 @@
 package app.forkbook.ui.library
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,9 +36,12 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** What the Library says above the recipes, as Forkcast's Today does above the meals: keys to add again, a backup due. */
-data class LibraryNotices(val missingKeys: List<MissingKey> = emptyList(), val backup: BackupNotice? = null) {
-    val isEmpty: Boolean get() = missingKeys.isEmpty() && backup == null
+/**
+ * What the Library says above the recipes, as Forkcast's Today does above the meals: keys to add again, a backup due, and
+ * a crash report from the last time the app closed on an error.
+ */
+data class LibraryNotices(val missingKeys: List<MissingKey> = emptyList(), val backup: BackupNotice? = null, val crash: Boolean = false) {
+    val isEmpty: Boolean get() = missingKeys.isEmpty() && backup == null && !crash
 }
 
 @HiltViewModel
@@ -64,9 +68,11 @@ data class NoticeActions(
     val dismissKeys: () -> Unit = {},
     val backUp: () -> Unit = {},
     val dismissBackup: () -> Unit = {},
+    val saveCrash: (Uri) -> Unit = {},
+    val dismissCrash: () -> Unit = {},
 )
 
-/** The cards in Forkcast's order: missing keys first, then the backup reminder. */
+/** The cards in Forkcast's order: missing keys first, then the backup reminder, then the crash report. */
 @Composable
 fun LibraryNoticeCards(notices: LibraryNotices, actions: NoticeActions, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -74,6 +80,7 @@ fun LibraryNoticeCards(notices: LibraryNotices, actions: NoticeActions, modifier
             MissingKeysCard(notices.missingKeys, onAdd = { actions.addKeys(notices.missingKeys.any { it.isAi }) }, onDismiss = actions.dismissKeys)
         }
         if (notices.backup != null) BackupNoticeCard(onOpen = actions.backUp, onDismiss = actions.dismissBackup)
+        if (notices.crash) CrashReportCard(onSave = actions.saveCrash, onDiscard = actions.dismissCrash)
     }
 }
 
@@ -115,7 +122,7 @@ private fun BackupNoticeCard(onOpen: () -> Unit, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun NoticeCard(title: String, body: String, container: Color, content: Color, buttons: @Composable () -> Unit) {
+internal fun NoticeCard(title: String, body: String, container: Color, content: Color, buttons: @Composable () -> Unit) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier

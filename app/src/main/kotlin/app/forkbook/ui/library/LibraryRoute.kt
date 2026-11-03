@@ -105,15 +105,20 @@ fun LibraryRoute(
     viewModel: LibraryViewModel = hiltViewModel(),
     ideas: IdeasViewModel = hiltViewModel(),
     noticesViewModel: LibraryNoticesViewModel = hiltViewModel(),
+    crashViewModel: CrashReportViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val noticeState by noticesViewModel.state.collectAsStateWithLifecycle()
+    val keyAndBackupNotices by noticesViewModel.state.collectAsStateWithLifecycle()
+    val crash by crashViewModel.pending.collectAsStateWithLifecycle()
+    val noticeState = keyAndBackupNotices.copy(crash = crash)
     val noticeActions = remember(nav) {
         NoticeActions(
             addKeys = { anyAi -> if (anyAi) nav.aiSettings() else nav.foodDatabases() },
             dismissKeys = { noticesViewModel.dismissKeys() },
             backUp = nav.backup,
             dismissBackup = { noticesViewModel.dismissBackup() },
+            saveCrash = { crashViewModel.save(it) },
+            dismissCrash = { crashViewModel.discard() },
         )
     }
     val notices: (@Composable () -> Unit)? = if (noticeState.isEmpty) null else ({ LibraryNoticeCards(noticeState, noticeActions) })
