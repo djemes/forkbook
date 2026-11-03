@@ -1,6 +1,9 @@
 package app.forkbook.screens
 
+import app.forkbook.core.data.recipe.GroupChoices
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.domain.groups.GroupSignals
+import app.forkbook.core.domain.groups.RecipeGrouper
 import app.forkbook.core.domain.nutrition.NutritionCalculator
 import app.forkbook.core.model.Food
 import app.forkbook.core.model.FoodSource
@@ -12,6 +15,7 @@ import app.forkbook.core.model.Nutrients
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.SourcePlatform
@@ -149,4 +153,8 @@ object SampleRecipes {
         Recipe(id = "tacos", title = "Fish tacos with lime slaw", prepMin = 20, cookMin = 10, origin = Origin.IMPORTED_SOCIAL, source = RecipeSource(SourcePlatform.TIKTOK)),
         Recipe(id = "soup", title = "Roasted tomato soup", cookMin = 50, origin = Origin.AI_GENERATED, isFavorite = true),
     ).map(::summary)
+
+    /** The Library's groups (LIB-12), worked out by the app's own rules from the titles. */
+    val libraryGroups: Map<String, RecipeGroups> = library.associate { it.id to RecipeGrouper.detect(GroupSignals(it.title, cuisine = it.cuisine)) }
+    val libraryGroupChoices = GroupChoices(libraryGroups.values.mapTo(HashSet()) { it.cuisine }, libraryGroups.values.mapTo(HashSet()) { it.type })
 }

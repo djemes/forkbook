@@ -5,15 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.imports.ImportIntake
 import app.forkbook.core.data.imports.ImportRepository
+import app.forkbook.core.data.recipe.GroupChoices
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.shopping.ShoppingRepository
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.LibraryFilters
+import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Tag
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,8 +40,11 @@ data class LibraryUiState(
     val recipes: List<RecipeSummary> = emptyList(),
     val loaded: Boolean = false,
     val layout: LibraryLayout = LibraryLayout.LIST,
-    val cuisines: List<String> = emptyList(),
+    /** The groups the Library's recipes are in, for Filters (LIB-12). */
+    val groupChoices: GroupChoices = GroupChoices(),
     val tags: List<Tag> = emptyList(),
+    /** Each shown recipe's groups, when Group by or a group filter needs them. */
+    val groups: Map<String, RecipeGroups> = emptyMap(),
     /** Recipes just deleted, while their Undo is offered. */
     val pendingUndo: List<Recipe> = emptyList(),
     /** Recipes just taken out of the favorites, while their Undo is offered. */
@@ -74,14 +80,25 @@ class LibraryViewModel @Inject constructor(
     val undo = LibraryUndo(recipes, viewModelScope)
     private val selected = savedState.getStateFlow(KEY_SELECTION, ArrayList<String>())
     private val layout = savedState.getStateFlow(KEY_LAYOUT, LibraryLayout.LIST)
+    private val grouping = savedState.getStateFlow(KEY_GROUPING, LibraryGrouping.NONE)
 
     private val words = settings.settings.map { it.mealTargets }.distinctUntilChanged()
-    private val asked = combine(query, words) { q, w -> q.copy(words = w) }
+    private val asked = combine(query, words, grouping) { q, w, g -> q.copy(words = w, grouping = g) }
     private val results = asked.flatMapLatest { library.observeResults(it) }
-    private val choices = combine(library.observeCuisines(), library.observeTags()) { cuisines, tags -> cuisines to tags }
+    private val choices = combine(library.observeGroupChoices(), library.observeTags()) { groups, tags -> groups to tags }
 
-    private val page = combine(asked, results, choices, layout, undo.deleted) { q, found, (cuisines, tags), layout, undo ->
-        LibraryUiState(q, found.recipes, loaded = true, layout = layout, cuisines = cuisines, tags = tags, pendingUndo = undo, ask = found.ask)
+    private val page = combine(asked, results, choices, layout, undo.deleted) { q, found, (groups, tags), layout, undo ->
+        LibraryUiState(
+            q,
+            found.recipes,
+            loaded = true,
+            layout = layout,
+            groupChoices = groups,
+            tags = tags,
+            groups = found.groups,
+            pendingUndo = undo,
+            ask = found.ask,
+        )
     }
 
     val state: StateFlow<LibraryUiState> = combine(page, imports.jobs, selected, undo.unfavorited) { state, jobs, picked, off ->
@@ -101,6 +118,11 @@ class LibraryViewModel @Inject constructor(
     fun clearSearchAndFilters() = query.update { LibraryQuery(sort = it.sort) }
 
     fun setSort(sort: LibrarySort) = query.update { it.copy(sort = sort) }
+
+    /** "Group by" (LIB-12): kept while the app is open, like the sort and the layout. */
+    fun setGrouping(value: LibraryGrouping) {
+        savedState[KEY_GROUPING] = value
+    }
 
     fun toggleLayout() {
         savedState[KEY_LAYOUT] = if (layout.value == LibraryLayout.LIST) LibraryLayout.GRID else LibraryLayout.LIST
@@ -145,6 +167,7 @@ class LibraryViewModel @Inject constructor(
 
     private companion object {
         const val KEY_LAYOUT = "layout"
+        const val KEY_GROUPING = "grouping"
         const val KEY_SELECTION = "selection"
         const val STOP_TIMEOUT_MS = 5_000L
     }

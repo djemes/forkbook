@@ -14,7 +14,7 @@ class RecipePageTest {
 
     private val full = """{"@context":"https://schema.org","@type":"Recipe","name":"Soup &amp; bread","description":"<p>Good.</p>",
         "image":["https://example.com/a.jpg"],"author":{"@type":"Person","name":"Ana"},"recipeYield":["4","4 servings"],
-        "prepTime":"PT15M","cookTime":"PT1H","totalTime":"P0DT1H15M","recipeCuisine":["Italian"],"keywords":"soup, easy",
+        "prepTime":"PT15M","cookTime":"PT1H","totalTime":"P0DT1H15M","recipeCuisine":["Italian"],"recipeCategory":["Soup","Main course"],"keywords":"soup, easy",
         "recipeIngredient":["1 cup&nbsp;flour","2 eggs"],
         "recipeInstructions":[{"@type":"HowToStep","text":"Mix."},{"@type":"HowToStep","name":"Bake","text":"Bake it."}],
         "nutrition":{"@type":"NutritionInformation","calories":"230 calories","proteinContent":"12 g","sodiumContent":"450 mg"}}"""
@@ -30,6 +30,7 @@ class RecipePageTest {
         assertThat(d.totalMin).isEqualTo(75)
         assertThat(d.cuisine).isEqualTo("Italian")
         assertThat(d.keywords).containsExactly("soup", "easy").inOrder()
+        assertThat(d.categories).containsExactly("Soup", "Main course").inOrder()
         assertThat(d.ingredients.map { it.text }).containsExactly("1 cup flour", "2 eggs").inOrder()
         assertThat(d.steps.map { it.text }).containsExactly("Mix.", "Bake it.").inOrder()
         assertThat(d.imageUrl).isEqualTo("https://example.com/a.jpg")

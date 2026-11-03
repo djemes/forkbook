@@ -22,8 +22,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -68,6 +68,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.forkbook.R
 import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.model.LibraryFilters
+import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.ui.ask.AskAiCard
 import app.forkbook.ui.ask.AskAiOffer
@@ -81,6 +82,8 @@ data class LibraryActions(
     val onFilters: (LibraryFilters) -> Unit = {},
     val onClear: () -> Unit = {},
     val onSort: (LibrarySort) -> Unit = {},
+    /** "Group by" (LIB-12). */
+    val onGrouping: (LibraryGrouping) -> Unit = {},
     val onToggleLayout: () -> Unit = {},
     val onOpen: (String) -> Unit = {},
     val onCreate: () -> Unit = {},
@@ -175,6 +178,8 @@ fun LibraryScreen(
             }?.takeIf { !state.isSelecting }
             // Only on the plain Library, as Forkcast's show only on Today: not over search results or a selection.
             val cards = notices?.takeIf { !state.isNarrowed && !state.isSelecting }
+            // While the Ask bar holds something, its answer is in best-match order instead (LIB-12).
+            val sections = groupSections(state.recipes, state.groups, state.query.grouping).takeIf { state.ask == null }
             when {
                 !state.loaded -> Unit
                 state.recipes.isEmpty() && state.isNarrowed -> Column {
@@ -185,8 +190,8 @@ fun LibraryScreen(
                     cards?.let { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { it() } }
                     FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
                 }
-                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer, cards)
-                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer, cards)
+                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer, cards, sections)
+                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer, cards, sections)
             }
         }
     }
@@ -194,7 +199,7 @@ fun LibraryScreen(
     if (showFilters) {
         LibraryFilterSheet(
             filters = state.query.filters,
-            cuisines = state.cuisines,
+            groups = state.groupChoices,
             tags = state.tags,
             onChange = actions.onFilters,
             onDismiss = { showFilters = false },
@@ -318,6 +323,7 @@ private fun AskField(text: String, onText: (String) -> Unit, focus: FocusRequest
 @Composable
 private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFilters: () -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
+    var groupMenu by remember { mutableStateOf(false) }
     val active = state.query.filters.activeCount
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -356,6 +362,28 @@ private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFi
                             onClick = {
                                 sortMenu = false
                                 actions.onSort(sort)
+                            },
+                        )
+                    }
+                }
+            }
+            // "Group by" (LIB-12): the sort chip's twin, selected while the Library is grouped.
+            Box {
+                val grouping = state.query.grouping
+                FilterChip(
+                    selected = grouping != LibraryGrouping.NONE,
+                    onClick = { groupMenu = true },
+                    label = { Text(stringResource(groupingLabel(grouping))) },
+                    leadingIcon = { Icon(painterResource(R.drawable.ic_category), contentDescription = null, modifier = Modifier.size(18.dp)) },
+                )
+                DropdownMenu(expanded = groupMenu, onDismissRequest = { groupMenu = false }) {
+                    LibraryGrouping.entries.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(groupingLabel(option))) },
+                            trailingIcon = { if (option == grouping) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                            onClick = {
+                                groupMenu = false
+                                actions.onGrouping(option)
                             },
                         )
                     }

@@ -23,9 +23,12 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
+import app.forkbook.core.data.recipe.GroupChoices
 import app.forkbook.core.data.settings.Appearance
 import app.forkbook.core.data.settings.CookingSettings
 import app.forkbook.core.data.settings.NotificationSettings
+import app.forkbook.core.domain.ask.AskParser
+import app.forkbook.core.domain.ask.AskRanking
 import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.model.AgreementAcceptance
 import app.forkbook.core.model.DraftIngredient
@@ -37,12 +40,15 @@ import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.LibraryFilters
+import app.forkbook.core.model.LibraryGrouping
+import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TimerState
+import app.forkbook.core.model.TypeGroup
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.ui.common.SecretText
@@ -55,8 +61,8 @@ import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
 import app.forkbook.ui.detail.RecipeDetailScreen
 import app.forkbook.ui.editor.DraftRecipes
-import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorActions
+import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState
 import app.forkbook.ui.editor.RecipeEditorScreen
 import app.forkbook.ui.editor.ReviewState
@@ -70,11 +76,9 @@ import app.forkbook.ui.imports.ImportsScreen
 import app.forkbook.ui.legal.AgreementScreen
 import app.forkbook.ui.legal.PrivacyPolicyScreen
 import app.forkbook.ui.legal.TermsScreen
-import app.forkbook.core.domain.ask.AskParser
-import app.forkbook.core.domain.ask.AskRanking
-import app.forkbook.core.model.LibraryQuery
 import app.forkbook.ui.library.LibraryActions
 import app.forkbook.ui.library.LibraryFilters
+import app.forkbook.ui.library.LibraryLayout
 import app.forkbook.ui.library.LibraryScreen
 import app.forkbook.ui.library.LibraryUiState
 import app.forkbook.ui.nutrition.MatchPicker
@@ -144,7 +148,24 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(1f)
     }
 
-    private val libraryState = LibraryUiState(recipes = SampleRecipes.library, loaded = true, cuisines = listOf("Greek", "Indian"))
+    private val libraryState = LibraryUiState(recipes = SampleRecipes.library, loaded = true, groupChoices = SampleRecipes.libraryGroupChoices)
+
+    /** Group by (LIB-12): headed sections with counts, in the list and in the grid. */
+    @Test fun libraryByType() = capture("${name}_library_by_type") {
+        LibraryScreen(
+            libraryState.copy(query = LibraryQuery(grouping = LibraryGrouping.TYPE), groups = SampleRecipes.libraryGroups),
+            LibraryActions(),
+            remember { SnackbarHostState() },
+        )
+    }
+
+    @Test fun libraryGridByCuisine() = capture("${name}_library_grid_by_cuisine") {
+        LibraryScreen(
+            libraryState.copy(query = LibraryQuery(grouping = LibraryGrouping.CUISINE), groups = SampleRecipes.libraryGroups, layout = LibraryLayout.GRID),
+            LibraryActions(),
+            remember { SnackbarHostState() },
+        )
+    }
 
     /** The Library, with the curry open where the window shows list and detail together. */
     @Test fun library() = capture("${name}_library") {
@@ -242,7 +263,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Test fun libraryFilters() = capture("${name}_library_filters") {
         Surface(color = MaterialTheme.colorScheme.surface) {
-            LibraryFilters(filtersWithNutrition, listOf("Greek", "Indian"), listOf(Tag("t1", "Weeknight")), {})
+            LibraryFilters(filtersWithNutrition.copy(type = TypeGroup.MAINS), SampleRecipes.libraryGroupChoices, listOf(Tag("t1", "Weeknight")), {})
         }
     }
 
@@ -292,7 +313,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
             Surface(color = MaterialTheme.colorScheme.surface) { MatchPicker(SampleRecipes.picker, PickerActions()) }
         }
         capture("${name}_library_filters_font200", fontScale = 2f) {
-            Surface(color = MaterialTheme.colorScheme.surface) { LibraryFilters(filtersWithNutrition, emptyList(), emptyList(), {}) }
+            Surface(color = MaterialTheme.colorScheme.surface) { LibraryFilters(filtersWithNutrition, GroupChoices(), emptyList(), {}) }
         }
         capture("${name}_food_databases_font200", fontScale = 2f) { FoodDatabasesScreen(foodDatabases, FoodDatabasesActions()) }
     }

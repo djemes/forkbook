@@ -2,6 +2,7 @@ package app.forkbook.core.domain.groups
 
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.GroupCorrection
+import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeGroups
 import app.forkbook.core.model.TypeGroup
 
@@ -13,7 +14,18 @@ data class GroupSignals(
     val tags: List<String> = emptyList(),
     val ingredients: List<String> = emptyList(),
     val steps: List<String> = emptyList(),
-)
+) {
+    companion object {
+        fun of(recipe: Recipe) = GroupSignals(
+            title = recipe.title,
+            cuisine = recipe.cuisine,
+            description = recipe.description,
+            tags = recipe.tags.map { it.name },
+            ingredients = recipe.ingredients.map { it.name },
+            steps = recipe.steps.map { it.text },
+        )
+    }
+}
 
 /**
  * Places a recipe in one cuisine and one type (LIB-12, planning/ROADMAP.md Phase 8.5) by word rules in English and

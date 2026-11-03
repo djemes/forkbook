@@ -260,6 +260,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             totalMin = recipe.totalMin.takeIf { recipe.totalMinIsManual },
             cuisine = recipe.cuisine,
             keywords = recipe.tags.filter { it.kind == TagKind.TAG }.map { it.name },
+            categories = recipe.tags.filter { it.kind == TagKind.COURSE }.map { it.name },
             ingredients = recipe.ingredients.map { DraftIngredient(it.originalText, it.groupLabel) },
             steps = recipe.steps.map { DraftStep(it.text, it.sectionLabel) },
             notes = recipe.notes,

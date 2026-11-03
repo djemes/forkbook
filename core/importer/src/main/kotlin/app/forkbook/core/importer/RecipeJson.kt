@@ -34,6 +34,7 @@ object RecipeJson {
           "cookTime": "",
           "totalTime": "",
           "recipeCuisine": "",
+          "recipeCategory": "",
           "keywords": "",
           "url": "",
           "image": "",

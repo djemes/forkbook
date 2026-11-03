@@ -27,9 +27,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
 import app.forkbook.ui.common.ScreenEntrance
@@ -71,6 +73,8 @@ data class DetailActions(
     val onStartCooking: () -> Unit = {},
     val onToggleFavorite: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
+    /** "Change group" saved (LIB-12). */
+    val onChangeGroup: (GroupCorrection) -> Unit = {},
     /** "Share…": a Forkbook file or a PDF (IMP-14, IMP-15). */
     val onShare: () -> Unit = {},
     /** "Adapt…": the Adapt sheet (DSC-5). */
@@ -96,6 +100,7 @@ data class DetailActions(
 fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
     val recipe = state.recipe
     var menu by remember { mutableStateOf(false) }
+    var changeGroup by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -148,6 +153,14 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                                     },
                                 )
                                 DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.recipe_change_group)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_category), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        changeGroup = true
+                                    },
+                                )
+                                DropdownMenuItem(
                                     text = { Text(stringResource(R.string.share_action)) },
                                     leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) },
                                     onClick = {
@@ -184,6 +197,16 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
         }
     }
     state.picker?.let { MatchPickerSheet(it, actions.picker) }
+    if (changeGroup && recipe != null) {
+        ChangeGroupDialog(
+            recipe,
+            onDismiss = { changeGroup = false },
+            onSave = {
+                changeGroup = false
+                actions.onChangeGroup(it)
+            },
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

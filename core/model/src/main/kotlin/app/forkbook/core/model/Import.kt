@@ -41,6 +41,8 @@ data class RecipeDraft(
     val totalMin: Int? = null,
     val cuisine: String? = null,
     val keywords: List<String> = emptyList(),
+    /** The source's own course or category ("Dessert", "Main course"), kept as course tags: a hint for the Library's groups (LIB-12). */
+    val categories: List<String> = emptyList(),
     val ingredients: List<DraftIngredient> = emptyList(),
     val steps: List<DraftStep> = emptyList(),
     val notes: String? = null,

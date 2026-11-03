@@ -59,6 +59,43 @@
     <string name="filter_section_origin">Origem</string>
     <string name="filter_section_cuisine">Culinária</string>
     <string name="filter_section_tags">Etiquetas</string>
+    <string name="filter_section_type">Tipo</string>
+    <string name="group_by_none">Sem grupos</string>
+    <string name="group_by_cuisine">Por culinária</string>
+    <string name="group_by_type">Por tipo</string>
+    <plurals name="library_group_count">
+        <item quantity="one">%1$d receita</item>
+        <item quantity="many">%1$d receitas</item>
+        <item quantity="other">%1$d receitas</item>
+    </plurals>
+    <string name="group_cuisine_brazilian">Brasileira</string>
+    <string name="group_cuisine_portuguese">Portuguesa</string>
+    <string name="group_cuisine_italian">Italiana</string>
+    <string name="group_cuisine_french">Francesa</string>
+    <string name="group_cuisine_spanish">Espanhola</string>
+    <string name="group_cuisine_mediterranean">Mediterrânea</string>
+    <string name="group_cuisine_middle_eastern">Oriente Médio</string>
+    <string name="group_cuisine_indian">Indiana</string>
+    <string name="group_cuisine_asian">Asiática</string>
+    <string name="group_cuisine_mexican">Mexicana</string>
+    <string name="group_cuisine_latin_american">Latino-americana</string>
+    <string name="group_cuisine_american">Americana</string>
+    <string name="group_cuisine_other">Outras</string>
+    <string name="group_type_breakfast">Café da manhã</string>
+    <string name="group_type_mains">Pratos principais</string>
+    <string name="group_type_soups">Sopas</string>
+    <string name="group_type_salads">Saladas</string>
+    <string name="group_type_sides">Acompanhamentos</string>
+    <string name="group_type_snacks">Petiscos e pastinhas</string>
+    <string name="group_type_desserts">Sobremesas</string>
+    <string name="group_type_bread">Pães e massas</string>
+    <string name="group_type_drinks">Bebidas</string>
+    <string name="group_type_sauces">Molhos</string>
+    <string name="group_type_other">Outros</string>
+    <string name="group_heading_description">%1$s, %2$s</string>
+    <string name="recipe_change_group">Mudar grupo</string>
+    <string name="group_dialog_text">O Forkbook coloca cada receita num grupo pelo título, ingredientes e modo de preparo. Escolha outro se ele errou.</string>
+    <string name="group_automatic">Automático (%1$s)</string>
 
     <!-- Origin badges (LIB-3) -->
     <string name="origin_mine">Minha</string>

@@ -50,6 +50,7 @@ import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
+import app.forkbook.core.model.TagKind
 import app.forkbook.ui.ask.AimLine
 import app.forkbook.ui.ask.presetLabel
 import app.forkbook.ui.imports.AiReviewBadge
@@ -140,7 +141,8 @@ object DraftRecipes {
                 Ingredient(newRecipeId(), it.text, groupLabel = it.group, aiName = it.aiName, aiQuery = it.aiQuery, aiGrams = it.aiGrams)
             },
             steps = draft.steps.map { Step(newRecipeId(), it.text, it.section) },
-            tags = draft.keywords.map { Tag(newRecipeId(), it) },
+            tags = draft.keywords.map { Tag(newRecipeId(), it) } +
+                draft.categories.filter { c -> draft.keywords.none { it.equals(c, ignoreCase = true) } }.map { Tag(newRecipeId(), it, TagKind.COURSE) },
         )
     }
 
@@ -161,7 +163,8 @@ object DraftRecipes {
             cookMin = recipe.cookMin,
             totalMin = recipe.totalMin.takeIf { recipe.totalMinIsManual },
             cuisine = recipe.cuisine,
-            keywords = recipe.tags.map { it.name },
+            keywords = recipe.tags.filter { it.kind != TagKind.COURSE }.map { it.name },
+            categories = recipe.tags.filter { it.kind == TagKind.COURSE }.map { it.name },
             notes = recipe.notes,
             foundFrom = null,
             ingredients = recipe.ingredients.filter { it.originalText.isNotBlank() }.map {

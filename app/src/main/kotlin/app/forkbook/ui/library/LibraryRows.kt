@@ -65,13 +65,14 @@ internal fun RecipeList(
     ask: AskResults? = null,
     aiOffer: AskAiOffer? = null,
     notices: (@Composable () -> Unit)? = null,
+    groups: List<GroupSection>? = null,
 ) {
     val state = rememberLazyListState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     // The card is added above results already on screen: bring it into view, as Forkcast's search does.
     val few = aiOffer != null && fewMatches(recipes, ask)
     LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
-    val sections = askSections(recipes, ask)
+    val sections = groups?.map { it.recipes } ?: askSections(recipes, ask)
     val title = ask?.let { askTitle(it) }
     val subtitle = ask?.let { askSubtitle(it) }
     val partly = stringResource(R.string.ask_partly)
@@ -84,7 +85,11 @@ internal fun RecipeList(
         if (few) item(key = "ask-ai-top") { AskAiCard(aiOffer!!, Modifier.padding(horizontal = 8.dp)) }
         if (title != null) item(key = "ask-title") { AskTitle(title, subtitle, Modifier.padding(horizontal = 8.dp)) }
         sections.forEachIndexed { index, section ->
-            if (index > 0) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
+            if (index > 0 && groups == null) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
+            val heading = groups?.getOrNull(index)
+            if (heading != null) {
+                item(key = heading.key) { GroupHeading(heading, Modifier.animateItem().padding(start = 8.dp, end = 16.dp, top = if (index > 0) 12.dp else 0.dp)) }
+            }
             items(section, key = { it.id }) { recipe ->
                 SwipeToDelete(
                     stringResource(R.string.recipe_delete),
@@ -226,12 +231,13 @@ internal fun RecipeGrid(
     ask: AskResults? = null,
     aiOffer: AskAiOffer? = null,
     notices: (@Composable () -> Unit)? = null,
+    groups: List<GroupSection>? = null,
 ) {
     val state = rememberLazyGridState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     val few = aiOffer != null && fewMatches(recipes, ask)
     LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
-    val sections = askSections(recipes, ask)
+    val sections = groups?.map { it.recipes } ?: askSections(recipes, ask)
     val title = ask?.let { askTitle(it) }
     val subtitle = ask?.let { askSubtitle(it) }
     val partly = stringResource(R.string.ask_partly)
@@ -247,7 +253,9 @@ internal fun RecipeGrid(
         if (few) item(key = "ask-ai-top", span = { GridItemSpan(maxLineSpan) }) { AskAiCard(aiOffer!!) }
         if (title != null) item(key = "ask-title", span = { GridItemSpan(maxLineSpan) }) { AskTitle(title, subtitle) }
         sections.forEachIndexed { index, section ->
-            if (index > 0) item(key = "ask-partly", span = { GridItemSpan(maxLineSpan) }) { AskSectionTitle(partly) }
+            if (index > 0 && groups == null) item(key = "ask-partly", span = { GridItemSpan(maxLineSpan) }) { AskSectionTitle(partly) }
+            val heading = groups?.getOrNull(index)
+            if (heading != null) item(key = heading.key, span = { GridItemSpan(maxLineSpan) }) { GroupHeading(heading, Modifier.animateItem()) }
             items(section, key = { it.id }) { recipe ->
                 GridCard(recipe, ask?.fits?.get(recipe.id), recipe.id in selection, selection.isNotEmpty(), actions, Modifier.animateItem())
             }
