@@ -43,13 +43,16 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.forkbook.Distribution
 import app.forkbook.R
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 
 @Composable
 fun HelpRoute(onBack: () -> Unit, viewModel: HelpViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    HelpScreen(state, viewModel::onEvent, onBack)
+    // The play build updates through Play, so the GitHub updater's answers don't apply (as in Forkcast).
+    val entries = remember { HelpEntry.entries.filter { it.topic != HelpTopic.UPDATES || Distribution.current.hasUpdater } }
+    HelpScreen(state, viewModel::onEvent, onBack, entries)
 }
 
 /**

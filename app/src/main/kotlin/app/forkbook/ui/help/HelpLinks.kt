@@ -5,6 +5,7 @@ import app.forkbook.core.data.backup.folder.FolderProblem
 import app.forkbook.core.data.settings.CheckFailure
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.core.network.ai.AiError
+import app.forkbook.core.network.update.UpdateError
 import app.forkbook.ui.nutrition.OnlineProblem
 
 /**
@@ -50,6 +51,13 @@ object HelpLinks {
     fun folder(problem: FolderProblem): HelpEntry = when (problem) {
         FolderProblem.NO_FOLDER, FolderProblem.FOLDER_LOST, FolderProblem.WRITE_FAILED -> HelpEntry.BACKUP_AUTO_FAILED
         FolderProblem.PASSWORD_MISSING -> HelpEntry.BACKUP_PASSWORD
+    }
+
+    /** A check or download that didn't work (Settings › Updates), as in Forkcast. */
+    fun update(error: UpdateError): HelpEntry = when (error) {
+        is UpdateError.Offline, is UpdateError.TokenRejected, is UpdateError.NoRelease, is UpdateError.RateLimited,
+        is UpdateError.Http, is UpdateError.WrongDownload,
+        -> HelpEntry.UPDATE_CHECK_FAILED
     }
 
     /** A backup that can't be restored, as in Forkcast. */

@@ -26,10 +26,11 @@ import app.forkbook.GuideLinks
 import app.forkbook.R
 
 @Composable
-fun AboutRoute(onBack: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: () -> Unit, onOpenLicenses: () -> Unit) {
+fun AboutRoute(onBack: () -> Unit, onOpenUpdates: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: () -> Unit, onOpenLicenses: () -> Unit) {
     AboutScreen(
         versionName = BuildConfig.VERSION_NAME,
         versionCode = BuildConfig.VERSION_CODE,
+        onOpenUpdates = onOpenUpdates.takeIf { Distribution.current.hasUpdater },
         donationUrl = GuideLinks.DONATION.takeIf { Distribution.current.hasDonationLink },
         onBack = onBack,
         onOpenTerms = onOpenTerms,
@@ -39,8 +40,8 @@ fun AboutRoute(onBack: () -> Unit, onOpenTerms: () -> Unit, onOpenPrivacy: () ->
 }
 
 /**
- * Settings › About, in Forkcast's order: version, Support Forkbook (github build; always there, even with the Settings
- * card hidden), the legal texts and licenses, the privacy summary and attributions. Check for updates joins in Phase 8.
+ * Settings › About, in Forkcast's order: version and Check for updates (github build), Support Forkbook (github build;
+ * always there, even with the Settings card hidden), the legal texts and licenses, the privacy summary and attributions.
  * Source and releases and Report a problem aren't shown while the repository is private, because they'd open a page
  * only the owner can see (planning/DESIGN.md §11). [donationUrl] is null in a build without the donation link.
  */
@@ -50,6 +51,7 @@ fun AboutScreen(
     versionCode: Int,
     donationUrl: String? = null,
     onBack: () -> Unit,
+    onOpenUpdates: (() -> Unit)? = null,
     onOpenTerms: () -> Unit = {},
     onOpenPrivacy: () -> Unit = {},
     onOpenLicenses: () -> Unit = {},
@@ -62,6 +64,11 @@ fun AboutScreen(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            if (onOpenUpdates != null) {
+                OutlinedButton(onClick = onOpenUpdates, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.update_check))
+                }
+            }
 
             // Voluntary tips: here and the Settings card, never a reminder or pop-up anywhere else (SET-10).
             if (donationUrl != null) {

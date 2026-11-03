@@ -41,6 +41,17 @@ data class AppSettings(
     val backup: BackupSettings = BackupSettings(),
     /** Which keys were saved, never the keys: after Android restores the app, the Library asks for them again. */
     val keyNotes: KeyNotes = KeyNotes(),
+    /** Settings › Updates (SET-7, github build). */
+    val updates: UpdateSettings = UpdateSettings(),
+)
+
+/** Settings › Updates, Forkcast's `UpdateSettings`. */
+@Serializable
+data class UpdateSettings(
+    /** "Check automatically": at most once a day, a notification when a new version is out. Nothing installs by itself. */
+    val auto: Boolean = true,
+    /** "Beta updates": pre-releases are offered too. */
+    val beta: Boolean = false,
 )
 
 /**

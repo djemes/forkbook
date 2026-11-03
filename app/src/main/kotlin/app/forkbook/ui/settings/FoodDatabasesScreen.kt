@@ -251,7 +251,7 @@ private fun YoutubeKey(savedKey: SecretText?, onKey: (String?) -> Unit, modifier
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun KeyEntry(label: String, onSave: (String) -> Unit, onCancel: (() -> Unit)?, saveLabel: String? = null, enabled: Boolean = true) {
+internal fun KeyEntry(label: String, onSave: (String) -> Unit, onCancel: (() -> Unit)?, saveLabel: String? = null, enabled: Boolean = true) {
     var key by remember { mutableStateOf("") }
     var visible by remember { mutableStateOf(false) }
     val clipboard = LocalClipboard.current

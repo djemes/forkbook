@@ -96,7 +96,8 @@ object DataModule {
 
     @Provides
     fun usdaKey(secrets: SecretStore): UsdaKeyProvider = UsdaKeyProvider { secrets.get(SecretName.USDA_API_KEY) }
-
-    /** Open Food Facts asks apps to name themselves. No version or device details: nothing identifies the user. */
-    private const val USER_AGENT = "Forkbook/1 (Android recipe app)"
 }
+
+/** Open Food Facts asks apps to name themselves, and GitHub's API wants a name. No version or device details: nothing identifies the user. */
+internal const val USER_AGENT = "Forkbook/1 (Android recipe app)"
+

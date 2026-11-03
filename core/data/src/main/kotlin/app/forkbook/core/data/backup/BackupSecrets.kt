@@ -9,8 +9,8 @@ import javax.inject.Singleton
 
 /**
  * The saved keys inside a backup (owner, 2026-10-31, as Forkcast; CLAUDE.md rule 6): the AI services' keys, the USDA
- * key and the YouTube key, in the backup's `secrets.json`. Never the backup password itself (it opens the file), and
- * never anything per phone.
+ * key and the YouTube key, in the backup's `secrets.json`. Never the backup password itself (it opens the file), the
+ * GitHub token (CLAUDE.md rule 6), or anything else per phone.
  */
 @Singleton
 class BackupSecrets @Inject constructor(private val store: SecretStore) {
@@ -33,7 +33,7 @@ class BackupSecrets @Inject constructor(private val store: SecretStore) {
     }
 
     companion object {
-        private val perPhone = setOf(SecretName.BACKUP_PASSWORD.name)
+        private val perPhone = setOf(SecretName.BACKUP_PASSWORD.name, SecretName.GITHUB_TOKEN.name)
         private val serializer = MapSerializer(String.serializer(), String.serializer())
 
         fun encode(keys: Map<String, String>): String = BackupJson.encodeToString(serializer, keys)

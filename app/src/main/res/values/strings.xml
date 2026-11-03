@@ -191,7 +191,7 @@
     <string name="settings_help">Help</string>
     <string name="settings_help_summary">Answers to common questions, and what the words mean</string>
     <string name="settings_about">About</string>
-    <string name="settings_about_summary">Version, privacy and licenses</string>
+    <string name="settings_about_summary">Version, updates, privacy and licenses</string>
     <string name="settings_licenses">Licenses</string>
     <string name="language_device">The phone’s language</string>
     <string name="appearance_theme">Theme</string>

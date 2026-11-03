@@ -3,7 +3,7 @@ package app.forkbook.ui.help
 import androidx.annotation.StringRes
 import app.forkbook.R
 
-/** Help's groups, in the order the page lists them (HELP-1), as Forkcast's. Updates join with their phase. */
+/** Help's groups, in the order the page lists them (HELP-1), as Forkcast's. Updates shows in the github build only. */
 enum class HelpTopic(@StringRes val title: Int) {
     GETTING_STARTED(R.string.help_topic_start),
     RECIPES(R.string.help_topic_recipes),
@@ -12,6 +12,7 @@ enum class HelpTopic(@StringRes val title: Int) {
     COOKING(R.string.help_topic_cooking),
     AI(R.string.help_topic_ai),
     BACKUP(R.string.help_topic_backup),
+    UPDATES(R.string.help_topic_updates),
     PRIVACY(R.string.help_topic_privacy),
     GLOSSARY(R.string.help_topic_glossary),
 }
@@ -76,9 +77,14 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     BACKUP_AUTO_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_auto, R.string.help_a_backup_auto),
     BACKUP_SAVE_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_save, R.string.help_a_backup_save),
 
+    UPDATE_HOW(HelpTopic.UPDATES, R.string.help_q_update_how, R.string.help_a_update_how),
+    UPDATE_CHECK_FAILED(HelpTopic.UPDATES, R.string.help_q_update_check, R.string.help_a_update_check),
+    UPDATE_INSTALL_FAILED(HelpTopic.UPDATES, R.string.help_q_update_install, R.string.help_a_update_install),
+
     PRIVACY_DATA(HelpTopic.PRIVACY, R.string.help_q_privacy_data, R.string.help_a_privacy_data),
     PRIVACY_KEYS(HelpTopic.PRIVACY, R.string.help_q_privacy_keys, R.string.help_a_privacy_keys),
     PRIVACY_AI(HelpTopic.PRIVACY, R.string.help_q_privacy_ai, R.string.help_a_privacy_ai),
+    PRIVACY_CRASH(HelpTopic.PRIVACY, R.string.help_q_privacy_crash, R.string.help_a_privacy_crash),
 
     TERM_KCAL(HelpTopic.GLOSSARY, R.string.help_term_kcal, R.string.help_def_kcal),
     TERM_MACROS(HelpTopic.GLOSSARY, R.string.help_term_macros, R.string.help_def_macros),

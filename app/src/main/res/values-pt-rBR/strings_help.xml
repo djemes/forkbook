@@ -126,4 +126,17 @@
     <string name="help_a_backup_auto">Se a pasta foi movida ou apagada, ou o app dela foi removido, o Forkbook não consegue chegar nela: escolha uma pasta de novo em Configurações › Backup e dados. Se salvar falhou, confira se há espaço livre, ou escolha outra pasta. O Forkbook avisa quando um backup agendado falha duas vezes seguidas, e Fazer backup agora tenta de novo na hora.</string>
     <string name="help_q_backup_save">Salvar um backup falhou</string>
     <string name="help_a_backup_save">O lugar escolhido não aceitou o arquivo. Tente de novo e escolha outro lugar, como Downloads, e confira se há espaço livre. Alguns apps de nuvem precisam de conexão para salvar.</string>
+
+    <!-- Updates (Phase 8, github build only), Forkcast's answers as they were at v1.8.9 -->
+    <string name="help_topic_updates">Atualizar o app</string>
+    <string name="help_q_update_how">Como atualizo o Forkbook?</string>
+    <string name="help_a_update_how">As atualizações vêm das versões do Forkbook no GitHub. Abra Configurações › Atualizações e toque em Procurar atualizações; quando houver uma versão nova, leia as novidades e toque em Baixar e instalar. Os seus dados ficam. Ligue a verificação automática para receber um aviso quando sair uma. O Android pergunta uma vez antes de o Forkbook poder instalar as próprias atualizações.</string>
+    <string name="help_q_update_check">Procurar atualizações falha</string>
+    <string name="help_a_update_check">Confira a conexão e tente mais tarde; o GitHub também limita quantas vezes uma rede pode verificar. Enquanto o projeto do Forkbook no GitHub for privado, a verificação precisa de um token do GitHub, adicionado em Avançado, em Configurações › Atualizações. Se o GitHub recusar o token, ele pode ter expirado. Você sempre pode baixar o APK mais novo na página de versões no GitHub.</string>
+    <string name="help_q_update_install">A atualização não instala</string>
+    <string name="help_a_update_install">O Forkbook confere cada download antes: ele precisa ser o Forkbook, mais novo que esta versão, assinado com a mesma chave e bater com o que a versão informa. Se uma conferência falhar, nada muda. Tente de novo; um download novo resolve um arquivo que se danificou no caminho. Um APK assinado com outra chave não instala por cima deste: é o Android protegendo os seus dados.</string>
+
+    <!-- Crash reports (Phase 8), Forkcast's answer -->
+    <string name="help_q_privacy_crash">O que acontece quando o Forkbook trava?</string>
+    <string name="help_a_privacy_crash">O Forkbook salva um relatório curto no celular: as versões do app e do Android, o modelo do celular e onde no código ele parou. Nunca as suas receitas, mensagens ou chaves, e nada é enviado. A Biblioteca oferece salvar o relatório para você compartilhar se quiser; ele é apagado depois de salvo ou dispensado.</string>
 </resources>

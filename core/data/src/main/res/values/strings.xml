@@ -36,4 +36,8 @@
     <string name="notif_backup_folder_lost">Forkbook can\'t reach your backup folder any more. Open Backup &amp; data and choose a folder again.</string>
     <string name="notif_backup_password_missing">Automatic backups need a backup password, and none is saved on this phone. Open Backup &amp; data to set one.</string>
     <string name="notif_backup_write_failed">The last backups couldn\'t be saved to your backup folder. Check that there\'s free space, or choose another folder.</string>
+    <!-- Updates (SET-7, Phase 8), Forkcast's words -->
+    <string name="channel_updates">Updates</string>
+    <string name="notif_update_title">Forkbook %1$s is available</string>
+    <string name="notif_update_body">Tap to see what\'s new and install it. Your data stays.</string>
 </resources>

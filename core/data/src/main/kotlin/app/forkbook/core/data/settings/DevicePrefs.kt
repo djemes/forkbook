@@ -14,7 +14,7 @@ import javax.inject.Singleton
 /**
  * State that belongs to this phone only: never in backups or Android backup (`device.xml` is excluded in
  * the backup rules), so a restored or new phone starts clean. AI consent lives here (Phase 5.1), the last backup
- * (Phase 7.2), and the backup folder and dismissed prompts (Phase 7.3), as in Forkcast.
+ * (Phase 7.2), the backup folder and dismissed prompts (Phase 7.3), and the last update notified (Phase 8), as in Forkcast.
  */
 data class DeviceState(
     /** The Terms of Use and Disclaimer accepted on this phone, null = not yet. */
@@ -38,6 +38,8 @@ data class DeviceState(
     val backupReminderDismissedAt: Long? = null,
     /** "Add your API keys again" was put off for these keys ("usda", "youtube", "ai:<profileId>"). */
     val dismissedMissingKeys: Set<String> = emptySet(),
+    /** The release tag the daily update check last notified about (Phase 8), so each version notifies once. */
+    val notifiedUpdate: String? = null,
 )
 
 /** When a backup was made, its file name, where it went (a folder's name, from Phase 7.3) and its size, if known. */
@@ -70,6 +72,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putOrRemove(FIRST_SEEN, next.firstSeenAt)
             putOrRemove(REMINDER_DISMISSED, next.backupReminderDismissedAt)
             putStringSet(DISMISSED_KEYS, next.dismissedMissingKeys)
+            putOrRemove(NOTIFIED_UPDATE, next.notifiedUpdate)
         }
         _state.value = next
     }
@@ -104,6 +107,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         firstSeenAt = long(FIRST_SEEN),
         backupReminderDismissedAt = long(REMINDER_DISMISSED),
         dismissedMissingKeys = prefs.getStringSet(DISMISSED_KEYS, null).orEmpty().toSet(),
+        notifiedUpdate = prefs.getString(NOTIFIED_UPDATE, null),
     )
 
     companion object {
@@ -126,6 +130,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val FIRST_SEEN = "firstSeenAt"
         private const val REMINDER_DISMISSED = "backupReminderDismissedAt"
         private const val DISMISSED_KEYS = "dismissedMissingKeys"
+        private const val NOTIFIED_UPDATE = "notifiedUpdate"
 
         /** Between the time and the recipient in [AI_CONSENTS] entries; recipients never contain it. */
         private const val SEP = "|"

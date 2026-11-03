@@ -26,6 +26,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import app.forkbook.Distribution
 import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.ai.AiProfileEditRoute
 import app.forkbook.ui.ai.AiProfileEditViewModel
@@ -61,6 +62,7 @@ import app.forkbook.ui.settings.NotificationsRoute
 import app.forkbook.ui.settings.SettingsActions
 import app.forkbook.ui.settings.SettingsRoute
 import app.forkbook.ui.settings.UnitsRoute
+import app.forkbook.ui.settings.UpdatesRoute
 import app.forkbook.ui.shopping.ShoppingRoute
 import app.forkbook.ui.theme.Motion
 import kotlinx.coroutines.flow.first
@@ -106,6 +108,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object AppearanceDestination
 @Serializable data object LanguageDestination
 @Serializable data object AboutDestination
+@Serializable data object UpdatesDestination
 @Serializable data object TermsDestination
 @Serializable data object PrivacyPolicyDestination
 @Serializable data object LicensesDestination
@@ -128,6 +131,9 @@ internal sealed interface OpenRequest {
     /** A backup problem: Backup & data, where it's fixed, as in Forkcast. */
     data object Backup : OpenRequest
 
+    /** "Forkbook X is available": Settings › Updates, as in Forkcast. */
+    data object Updates : OpenRequest
+
     /** Over the Library, which opens the link dialog or the search field. */
     data class Shortcut(val name: String) : OpenRequest
 
@@ -141,6 +147,7 @@ internal sealed interface OpenRequest {
                 open == OpenExtra.IMPORTS -> Imports
                 open == OpenExtra.AI_SETTINGS -> AiSettings
                 open == OpenExtra.BACKUP -> Backup
+                open == OpenExtra.UPDATES -> Updates
                 open == OpenExtra.ADD_LINK || open == OpenExtra.SEARCH -> Shortcut(open)
                 else -> null
             }
@@ -203,6 +210,7 @@ fun ForkbookNavHost(
             OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
             OpenRequest.AiSettings -> navController.navigate(AiSettingsDestination) { launchSingleTop = true }
             OpenRequest.Backup -> navController.navigate(BackupDestination) { launchSingleTop = true }
+            OpenRequest.Updates -> if (Distribution.current.hasUpdater) navController.navigate(UpdatesDestination) { launchSingleTop = true }
             is OpenRequest.Shortcut -> {
                 navController.popBackStack<LibraryDestination>(inclusive = false)
                 library.savedStateHandle[SHORTCUT] = open.name
@@ -422,6 +430,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
                 cooking = { navController.navigate(CookingSettingsDestination) },
                 mealTargets = { navController.navigate(MealTargetsDestination) },
                 notifications = { navController.navigate(NotificationsDestination) },
+                updates = { navController.navigate(UpdatesDestination) }.takeIf { Distribution.current.hasUpdater },
                 ai = { navController.navigate(AiSettingsDestination) },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) },
                 backup = { navController.navigate(BackupDestination) },
@@ -445,6 +454,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     composable<AboutDestination> {
         AboutRoute(
             onBack = back,
+            onOpenUpdates = { navController.navigate(UpdatesDestination) },
             onOpenTerms = { navController.navigate(TermsDestination) },
             onOpenPrivacy = { navController.navigate(PrivacyPolicyDestination) },
             onOpenLicenses = { navController.navigate(LicensesDestination) },
@@ -453,6 +463,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     composable<TermsDestination> { TermsRoute(onBack = back) }
     composable<PrivacyPolicyDestination> { PrivacyPolicyScreen(onBack = back) }
     composable<LicensesDestination> { LicensesScreen(onBack = back) }
+    composable<UpdatesDestination> { UpdatesRoute(onBack = back) }
     composable<HelpDestination> { HelpRoute(onBack = back) }
 }
 
