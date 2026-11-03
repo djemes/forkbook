@@ -56,21 +56,18 @@ internal class GroupDictionary(entries: List<Entry>) {
         val seen = HashSet<String>()
         var i = 0
         while (i < tokens.size) {
-            if (tokens[i] !in starts) {
-                i++
-                continue
-            }
-            val found = (minOf(longest, tokens.size - i) downTo 1).firstNotNullOfOrNull { n ->
-                val key = if (n == 1) tokens[i] else tokens.subList(i, i + n).joinToString(" ")
-                hits[key]?.let { Triple(key, it, n) }
-            }
-            if (found == null) {
-                i++
-                continue
-            }
-            val (key, phraseHits, n) = found
-            if (seen.add(key)) onFind(key, phraseHits, i)
-            i += n
+            val found = longestAt(tokens, i)
+            if (found != null && seen.add(found.first)) onFind(found.first, found.second, i)
+            i += found?.third ?: 1
+        }
+    }
+
+    /** The longest phrase starting at [i]: its key, hits and length in words. */
+    private fun longestAt(tokens: List<String>, i: Int): Triple<String, List<Hit>, Int>? {
+        if (tokens[i] !in starts) return null
+        return (minOf(longest, tokens.size - i) downTo 1).firstNotNullOfOrNull { n ->
+            val key = if (n == 1) tokens[i] else tokens.subList(i, i + n).joinToString(" ")
+            hits[key]?.let { Triple(key, it, n) }
         }
     }
 
@@ -85,7 +82,7 @@ internal class GroupDictionary(entries: List<Entry>) {
         fun plurals(word: String): Set<String> = buildSet {
             add(word)
             add(word + "s")
-            if (word.endsWith("s") || word.endsWith("x") || word.endsWith("z") || word.endsWith("ch") || word.endsWith("sh") || word.endsWith("o")) add(word + "es")
+            if (ES_ENDINGS.any { word.endsWith(it) }) add(word + "es")
             if (word.length > 2 && word.endsWith("y") && word[word.length - 2] !in "aeiou") add(word.dropLast(1) + "ies")
             if (word.endsWith("ao")) {
                 add(word.dropLast(2) + "aes")
@@ -93,7 +90,9 @@ internal class GroupDictionary(entries: List<Entry>) {
             }
             if (word.length > 3 && word.endsWith("l")) add(word.dropLast(1) + "is")
             if (word.endsWith("m")) add(word.dropLast(1) + "ns")
-            if (word.endsWith("r")) add(word + "es")
         }
+
+        /** Endings that take "es": sandwich → sandwiches, tomato → tomatoes, flor → flores. */
+        private val ES_ENDINGS = listOf("s", "x", "z", "ch", "sh", "o", "r")
     }
 }

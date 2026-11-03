@@ -37,6 +37,7 @@ data class GroupChoices(val cuisines: Set<CuisineGroup> = emptySet(), val types:
 
 /** The Library's lists: search results, and the groups and tags to filter by (LIB-4, LIB-5, LIB-12). */
 @Singleton
+@Suppress("TooManyFunctions") // The list, the Ask answer, groups and filter choices: one function per question the Library asks.
 class LibraryRepository @Inject constructor(db: ForkbookDatabase, private val recipeGroups: RecipeGroupsRepository) {
     private val dao = db.recipeDao()
 
