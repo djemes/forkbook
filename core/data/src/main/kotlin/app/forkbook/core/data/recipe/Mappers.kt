@@ -7,12 +7,15 @@ import app.forkbook.core.data.db.RecipeSummaryRow
 import app.forkbook.core.data.db.StepEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.nutrition.NutritionSummary
+import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
+import app.forkbook.core.model.TypeGroup
 
 internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     id = id,
@@ -52,6 +55,8 @@ internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     nutritionStatus = summary?.status,
     servingsEstimated = servingsEstimated,
     preferredServings = preferredServings,
+    groupCuisine = groupCorrection.cuisine?.id,
+    groupType = groupCorrection.type?.id,
 )
 
 internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: List<StepEntity>, tags: List<TagEntity>) = Recipe(
@@ -82,6 +87,7 @@ internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: Li
     updatedAt = updatedAt,
     lastCookedAt = lastCookedAt,
     timesCooked = timesCooked,
+    groupCorrection = GroupCorrection(CuisineGroup.fromId(groupCuisine), TypeGroup.fromId(groupType)),
     ingredients = ingredients.sortedBy { it.position }.map { it.toModel() },
     steps = steps.sortedBy { it.position }.map { Step(it.id, it.text, it.sectionLabel) },
     tags = tags.map { it.toModel() }.sortedBy { it.name.lowercase() },

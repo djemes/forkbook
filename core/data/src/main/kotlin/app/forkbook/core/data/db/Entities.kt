@@ -77,6 +77,12 @@ data class RecipeEntity(
     /** v9 (Phase 6.1): carbs and fat per serving, for the Ask bar's limits. Lower bounds when PARTIAL, as kcal. */
     @ColumnInfo(defaultValue = "NULL") val carbsGPerServing: Double? = null,
     @ColumnInfo(defaultValue = "NULL") val fatGPerServing: Double? = null,
+    /**
+     * v11 (Phase 8.5, LIB-12): the user's "Change group", by [CuisineGroup.id][app.forkbook.core.model.CuisineGroup.id]
+     * and [TypeGroup.id][app.forkbook.core.model.TypeGroup.id]. Null is Automatic; the groups themselves are never stored.
+     */
+    @ColumnInfo(defaultValue = "NULL") val groupCuisine: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val groupType: String? = null,
 )
 
 @Serializable
@@ -212,6 +218,20 @@ data class RecipeSummaryRow(
 
 /** A recipe's id and one ingredient's parsed name, for "similar to …" (DSC-2). */
 data class IngredientNameRow(val recipeId: String, val name: String)
+
+/** What the Library's groups read from a recipe row (LIB-12). A change to any of it places the recipe again. */
+data class GroupSourceRow(
+    val id: String,
+    val title: String,
+    val cuisine: String?,
+    val description: String?,
+    val updatedAt: Long,
+    val groupCuisine: String?,
+    val groupType: String?,
+)
+
+/** A recipe's id and one line of text: a step or a tag's name. */
+data class RecipeTextRow(val recipeId: String, val text: String)
 
 data class RecipeWithRows(
     @Embedded val recipe: RecipeEntity,

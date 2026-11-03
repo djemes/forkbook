@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.data.recipe.GroupChoices
 import app.forkbook.core.domain.UnitConversions
 import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.LibraryFilters
@@ -41,27 +42,27 @@ import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.LocalEnergyUnit
-import kotlin.math.abs
 import app.forkbook.ui.recipe.originLabel
+import kotlin.math.abs
 
 /** Library filters (LIB-5). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryFilterSheet(
     filters: LibraryFilters,
-    cuisines: List<String>,
+    groups: GroupChoices,
     tags: List<Tag>,
     onChange: (LibraryFilters) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        LibraryFilters(filters, cuisines, tags, onChange)
+        LibraryFilters(filters, groups, tags, onChange)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun LibraryFilters(filters: LibraryFilters, cuisines: List<String>, tags: List<Tag>, onChange: (LibraryFilters) -> Unit) {
+fun LibraryFilters(filters: LibraryFilters, groups: GroupChoices, tags: List<Tag>, onChange: (LibraryFilters) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Column(
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -120,14 +121,29 @@ fun LibraryFilters(filters: LibraryFilters, cuisines: List<String>, tags: List<T
             }
         }
 
+        // The Library's groups (LIB-12): only those its recipes are in, and the one picked even when it's empty now.
+        val cuisines = sortedCuisines(groups.cuisines + listOfNotNull(filters.cuisine))
         if (cuisines.isNotEmpty()) {
             Section(stringResource(R.string.filter_section_cuisine)) {
                 cuisines.forEach { cuisine ->
-                    val selected = filters.cuisine.equals(cuisine, ignoreCase = true)
+                    val selected = filters.cuisine == cuisine
                     FilterChip(
                         selected = selected,
                         onClick = { onChange(filters.copy(cuisine = if (selected) null else cuisine)) },
-                        label = { Text(cuisine) },
+                        label = { Text(stringResource(cuisineName(cuisine))) },
+                    )
+                }
+            }
+        }
+        val types = (groups.types + listOfNotNull(filters.type)).sortedBy { it.ordinal }
+        if (types.isNotEmpty()) {
+            Section(stringResource(R.string.filter_section_type)) {
+                types.forEach { type ->
+                    val selected = filters.type == type
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onChange(filters.copy(type = if (selected) null else type)) },
+                        label = { Text(stringResource(typeName(type))) },
                     )
                 }
             }

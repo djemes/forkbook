@@ -82,6 +82,7 @@ fun RecipeDetailRoute(
             onEdit = onEdit,
             onStartCooking = { onStartCooking(state.servings) },
             onToggleFavorite = viewModel::toggleFavorite,
+            onChangeGroup = { viewModel.setGroupCorrection(it) },
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onAdapt = { state.recipe?.let { adapt.open(it.id, it.title) } },
             onShare = { sharing = true },

@@ -292,6 +292,7 @@ fun LibraryRoute(
         onFilters = viewModel::setFilters,
         onClear = viewModel::clearSearchAndFilters,
         onSort = viewModel::setSort,
+        onGrouping = viewModel::setGrouping,
         onToggleLayout = viewModel::toggleLayout,
         onOpen = { if (twoPanes) selected = it else nav.openRecipe(it) },
         onToggleSelected = viewModel::toggleSelected,

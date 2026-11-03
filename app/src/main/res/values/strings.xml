@@ -66,6 +66,45 @@
     <string name="filter_section_origin">Origin</string>
     <string name="filter_section_cuisine">Cuisine</string>
     <string name="filter_section_tags">Tags</string>
+    <string name="filter_section_type">Type</string>
+    <!-- Library groups (LIB-12): worked out from each recipe. -->
+    <string name="group_by_none">Not grouped</string>
+    <string name="group_by_cuisine">By cuisine</string>
+    <string name="group_by_type">By type</string>
+    <plurals name="library_group_count">
+        <item quantity="one">%1$d recipe</item>
+        <item quantity="other">%1$d recipes</item>
+    </plurals>
+    <string name="group_cuisine_brazilian">Brazilian</string>
+    <string name="group_cuisine_portuguese">Portuguese</string>
+    <string name="group_cuisine_italian">Italian</string>
+    <string name="group_cuisine_french">French</string>
+    <string name="group_cuisine_spanish">Spanish</string>
+    <string name="group_cuisine_mediterranean">Mediterranean</string>
+    <string name="group_cuisine_middle_eastern">Middle Eastern</string>
+    <string name="group_cuisine_indian">Indian</string>
+    <string name="group_cuisine_asian">Asian</string>
+    <string name="group_cuisine_mexican">Mexican</string>
+    <string name="group_cuisine_latin_american">Latin American</string>
+    <string name="group_cuisine_american">American</string>
+    <string name="group_cuisine_other">Other</string>
+    <string name="group_type_breakfast">Breakfast</string>
+    <string name="group_type_mains">Mains</string>
+    <string name="group_type_soups">Soups</string>
+    <string name="group_type_salads">Salads</string>
+    <string name="group_type_sides">Sides</string>
+    <string name="group_type_snacks">Snacks &amp; dips</string>
+    <string name="group_type_desserts">Desserts</string>
+    <string name="group_type_bread">Bread &amp; baking</string>
+    <string name="group_type_drinks">Drinks</string>
+    <string name="group_type_sauces">Sauces</string>
+    <string name="group_type_other">Other</string>
+    <!-- A group heading for TalkBack: the group, then how many recipes, e.g. "Italian, 5 recipes". -->
+    <string name="group_heading_description">%1$s, %2$s</string>
+    <string name="recipe_change_group">Change group</string>
+    <string name="group_dialog_text">Forkbook places each recipe by its title, ingredients and steps. Pick a group if its guess is wrong.</string>
+    <!-- %1$s is the group Forkbook worked out, e.g. "Automatic (Italian)". -->
+    <string name="group_automatic">Automatic (%1$s)</string>
 
     <!-- Origin badges (LIB-3) -->
     <string name="origin_mine">Mine</string>

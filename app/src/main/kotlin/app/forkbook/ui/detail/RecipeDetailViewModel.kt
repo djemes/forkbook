@@ -14,6 +14,7 @@ import app.forkbook.core.domain.ingredient.IngredientLineParser
 import app.forkbook.core.domain.units.Scaler
 import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.UnitSystem
@@ -155,6 +156,9 @@ class RecipeDetailViewModel @AssistedInject constructor(
     }
 
     /** [copyTitle] makes the copy's title from the original's, from a string resource. */
+    /** "Change group" (LIB-12): the page doesn't change; the Library places the recipe there. */
+    fun setGroupCorrection(correction: GroupCorrection) = viewModelScope.launch { recipes.setGroupCorrection(recipeId, correction) }
+
     fun duplicate(copyTitle: (String) -> String) = viewModelScope.launch {
         recipes.duplicate(recipeId, copyTitle)?.let { eventChannel.send(DetailEvent.Duplicated(it)) }
     }

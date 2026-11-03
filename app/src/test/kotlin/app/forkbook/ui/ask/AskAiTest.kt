@@ -26,6 +26,7 @@ import app.forkbook.core.data.imports.ImportNotifications
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.model.AiProfile
@@ -81,7 +82,7 @@ class AskAiTest {
         imports = ImportRepository(db, {}, { true }, notifications, ai, CookbookFiles(context)) { 1_000L }
         val intake = ImportIntake(db, {}, { true }, ai, CookbookFiles(context)) { 1_000L }
         runBlocking { repos.recipes.save(Recipe(id = "stew", title = "Beef stew", steps = listOf(Step("s", "Cook.")))) }
-        library = LibraryViewModel(LibraryRepository(db), repos.recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
+        library = LibraryViewModel(LibraryRepository(db, RecipeGroupsRepository(db)), repos.recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
         consent = ConsentRepository(DevicePrefs(context)) { 0L }
         ideas = IdeasViewModel(ai, repos.settings, consent, intake)
     }

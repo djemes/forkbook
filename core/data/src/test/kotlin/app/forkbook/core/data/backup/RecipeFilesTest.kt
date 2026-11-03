@@ -4,23 +4,25 @@ import android.graphics.Bitmap
 import androidx.datastore.core.DataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.TestDb
+import app.forkbook.core.data.db.AiProfileEntity
 import app.forkbook.core.data.imports.DuplicateFinder
 import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.LibraryQuery
-import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TierLabel
-import app.forkbook.core.data.db.AiProfileEntity
-import kotlinx.serialization.builtins.ListSerializer
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.builtins.ListSerializer
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,7 +117,10 @@ class RecipeFilesTest {
     }
 
     @Test fun addedRecipesGetNewIdsAndAreSharedWithYou() = runTest {
-        a.repository.save(recipe("r1", "Lentil soup", listOf("200 g red lentils", "1 onion")).copy(coverImagePath = cover()))
+        a.repository.save(
+            recipe("r1", "Lentil soup", listOf("200 g red lentils", "1 onion"))
+                .copy(coverImagePath = cover(), groupCorrection = GroupCorrection(cuisine = CuisineGroup.INDIAN)),
+        )
         a.repository.save(
             recipe("r2", "Plenty's pasta", listOf("200 g spaghetti"), Origin.IMPORTED_COOKBOOK)
                 .copy(personalOnly = true, source = RecipeSource(SourcePlatform.PDF, cookbookTitle = "Plenty", cookbookPage = "12")),
@@ -134,6 +139,7 @@ class RecipeFilesTest {
         assertThat(soup.source.platform).isEqualTo(SourcePlatform.FILE)
         assertThat(soup.notes).isEqualTo("Less salt next time.")
         assertThat(soup.isFavorite).isFalse()
+        assertThat(soup.groupCorrection).isEqualTo(GroupCorrection(cuisine = CuisineGroup.INDIAN))
         assertThat(soup.createdAt).isEqualTo(50_000)
         assertThat(soup.tags.map { it.name }).containsExactly("Weekend")
         assertThat(soup.ingredients.map { it.originalText }).containsExactly("200 g red lentils", "1 onion").inOrder()

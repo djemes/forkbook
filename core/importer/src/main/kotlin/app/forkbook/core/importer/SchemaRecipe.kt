@@ -13,6 +13,9 @@ import kotlinx.serialization.json.contentOrNull
 import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 
+/** A source's own course or category: a few at most, as course tags (LIB-12). */
+private const val MAX_CATEGORIES = 3
+
 /**
  * Reads schema.org `Recipe` data (IMP-3): JSON-LD first, then microdata. This is the path that covers most recipe sites
  * with no AI. Page text is untrusted: nothing here follows a link or runs anything (planning/ARCHITECTURE.md §5).
@@ -66,6 +69,7 @@ internal object JsonLdRecipe {
             totalMin = IsoDuration.minutes(text(node["totalTime"])),
             cuisine = list(node["recipeCuisine"]).firstNotNullOfOrNull(::text),
             keywords = keywords(node["keywords"]),
+            categories = keywords(node["recipeCategory"]).take(MAX_CATEGORIES),
             ingredients = list(node["recipeIngredient"] ?: node["ingredients"]).mapNotNull(::text).map(::DraftIngredient),
             steps = steps(node["recipeInstructions"], null),
             imageUrl = image(node["image"]),
@@ -137,6 +141,7 @@ private object MicrodataRecipe {
             cookMin = IsoDuration.minutes(value("cookTime")),
             totalMin = IsoDuration.minutes(value("totalTime")),
             cuisine = value("recipeCuisine"),
+            categories = values("recipeCategory").flatMap { it.split(',') }.map { it.trim() }.filter { it.isNotEmpty() }.distinct().take(MAX_CATEGORIES),
             ingredients = (values("recipeIngredient") + values("ingredients")).map(::DraftIngredient),
             steps = instructions.flatMap(::stepsFrom),
             imageUrl = imageOf(root.selectFirst("[itemprop=image]")),
