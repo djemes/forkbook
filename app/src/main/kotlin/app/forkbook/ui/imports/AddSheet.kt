@@ -44,6 +44,8 @@ data class AddActions(
     val onPhoto: () -> Unit = {},
     val onWrite: () -> Unit = {},
     val onPasteText: () -> Unit = {},
+    /** A recipe file someone sent (IMP-14), through the system file picker. */
+    val onOpenFile: () -> Unit = {},
     val onImports: () -> Unit = {},
 )
 
@@ -85,6 +87,7 @@ fun AddSheetContent(importCount: Int, actions: AddActions) {
             }
         }
         AddRow(R.drawable.ic_content_paste, stringResource(R.string.add_paste_text), actions.onPasteText)
+        AddRow(R.drawable.ic_file_open, stringResource(R.string.add_open_file), actions.onOpenFile)
         val imports = if (importCount > 0) pluralStringResource(R.plurals.add_imports_count, importCount, importCount) else stringResource(R.string.imports_title)
         AddRow(R.drawable.ic_inbox, imports, actions.onImports)
     }

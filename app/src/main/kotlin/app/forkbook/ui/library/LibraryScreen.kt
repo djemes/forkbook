@@ -93,6 +93,8 @@ data class LibraryActions(
     val onDeleteSelected: () -> Unit = {},
     /** "Add to shopping list" for everything selected (SHOP-1). */
     val onShopSelected: () -> Unit = {},
+    /** "Share" for everything selected, as one file (IMP-14, IMP-15). */
+    val onShareSelected: () -> Unit = {},
     val onDelete: (String) -> Unit = {},
     /** "Get ideas from AI" for what the Ask bar holds (DSC-3). */
     val onIdeas: (String) -> Unit = {},
@@ -251,6 +253,9 @@ private fun SelectionBar(state: LibraryUiState, actions: LibraryActions) {
         }
         IconButton(onClick = actions.onShopSelected) {
             Icon(painterResource(R.drawable.ic_add_shopping_cart), stringResource(R.string.shopping_add_to_list))
+        }
+        IconButton(onClick = actions.onShareSelected) {
+            Icon(painterResource(R.drawable.ic_share), stringResource(R.string.share_selected))
         }
         IconButton(onClick = actions.onDeleteSelected) {
             Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.recipe_delete))

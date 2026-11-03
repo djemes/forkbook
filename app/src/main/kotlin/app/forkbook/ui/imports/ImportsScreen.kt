@@ -1,6 +1,14 @@
 package app.forkbook.ui.imports
 
+import android.content.ClipData
 import android.content.ClipboardManager
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.res.painterResource
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -42,9 +50,14 @@ import app.forkbook.core.data.ai.AiRepository
 import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.settings.ConsentRepository
+import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportJob
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.common.AppearIn
+import app.forkbook.ui.recipefile.OpenFileNav
+import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
+import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.settings.SettingsScaffold
 import app.forkbook.ui.theme.Motion
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -122,7 +135,10 @@ fun ImportsRoute(
     onReview: (String) -> Unit,
     onChooseRecipes: (String) -> Unit,
     result: ReviewResult = ReviewResult(),
+    /** A recipe file's checklist (IMP-14). */
+    onRecipeFile: (String) -> Unit = {},
     viewModel: ImportsViewModel = hiltViewModel(),
+    fileOpener: RecipeFileOpenViewModel = hiltViewModel(),
 ) {
     val jobs by viewModel.jobs.collectAsStateWithLifecycle()
     val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
@@ -153,9 +169,22 @@ fun ImportsRoute(
         )
         if (shown == SnackbarResult.ActionPerformed) viewModel.undoDiscard() else viewModel.undoExpired()
     }
+    // Open a file (IMP-14): a recipe file's checklist, or recipe JSON added here.
+    val resolver = LocalContext.current.applicationContext.contentResolver
+    val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        fileOpener.open(
+            read = { resolver.openInputStream(uri) },
+            nav = OpenFileNav(
+                onRecipeFile = onRecipeFile,
+                onFailed = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.recipe_file_unreadable)) } },
+            ),
+        )
+    }
     ImportsScreen(
         jobs = jobs,
         onBack = onBack,
+        onOpenFile = { pickFile.launch(arrayOf("*/*")) },
         snackbar = snackbar,
         ai = ai,
         actions = viewModel.ai.actions(
@@ -176,8 +205,22 @@ fun ImportsRoute(
 
 /** The Imports queue (IMP-1): one status card per entry, Forkcast's way (planning/DESIGN.md §9). */
 @Composable
-fun ImportsScreen(jobs: List<ImportJob>?, onBack: () -> Unit, actions: ImportActions, snackbar: SnackbarHostState? = null, ai: ImportAiState = ImportAiState()) {
-    SettingsScaffold(title = stringResource(R.string.imports_title), onBack = onBack, snackbarHostState = snackbar) {
+fun ImportsScreen(
+    jobs: List<ImportJob>?,
+    onBack: () -> Unit,
+    actions: ImportActions,
+    snackbar: SnackbarHostState? = null,
+    ai: ImportAiState = ImportAiState(),
+    onOpenFile: () -> Unit = {},
+) {
+    SettingsScaffold(
+        title = stringResource(R.string.imports_title),
+        onBack = onBack,
+        snackbarHostState = snackbar,
+        actions = {
+            IconButton(onClick = onOpenFile) { Icon(painterResource(R.drawable.ic_file_open), stringResource(R.string.add_open_file)) }
+        },
+    ) {
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).animateContentSize(Motion.change()),
@@ -223,6 +266,8 @@ fun PasteTextDialog(
     singleLine: Boolean = false,
     initial: String = "",
     confirm: String? = null,
+    /** "Copy the AI template" under the field (IMP-14): for Paste text, where the AI chat's answer comes back. */
+    template: Boolean = false,
 ) {
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf(initial) }
@@ -247,6 +292,19 @@ fun PasteTextDialog(
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.imports_paste)) }
+                if (template) {
+                    val copied = stringResource(R.string.ai_template_copied)
+                    val words = stringResource(R.string.ai_template, RecipeJson.TEMPLATE_SHAPE)
+                    TextButton(
+                        onClick = {
+                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copied, words))
+                            // Android 13 and later confirm a copy themselves.
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.ai_template_copy)) }
+                    HelpLink(HelpEntry.AI_TEMPLATE)
+                }
             }
         },
         confirmButton = {

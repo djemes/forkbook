@@ -8,6 +8,7 @@ import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.importer.Duplicates
 import app.forkbook.core.importer.FoundRecipe
+import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.importer.TextLinks
 import app.forkbook.core.model.AdaptGoal
 import app.forkbook.core.model.AiStep
@@ -215,17 +216,8 @@ class ImportRepository @Inject constructor(
                 parentJobId = id,
                 runStartedAt = now,
             )
-            val row = when (val outcome = Cookbooks.read(text, base)) {
-                is ImportOutcome.Ready -> child.copy(draftJson = encode(outcome.draft))
-                is ImportOutcome.NeedsAi -> if (withAi) {
-                    asked = true
-                    val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
-                    child.copy(status = status, aiStep = outcome.step, aiInput = outcome.text, draftJson = encode(outcome.base))
-                } else {
-                    child.copy(draftJson = encode(outcome.base))
-                }
-                else -> child.copy(draftJson = encode(base))
-            }
+            val row = childRow(child, Cookbooks.read(text, base), base, text, withAi)
+            if (row.status != ImportStatus.READY_FOR_REVIEW) asked = true
             dao.upsert(row)
             candidate.copy(childId = row.id)
         }
@@ -233,6 +225,26 @@ class ImportRepository @Inject constructor(
         notifications.clear(id)
         if (asked) scheduler.schedule(0L)
     }
+
+    /**
+     * One picked recipe's import: ready for review, queued to fetch its picture (recipe JSON, IMP-14), or waiting for an
+     * AI when the rules can't read it and one is set up.
+     */
+    private fun childRow(child: ImportJobEntity, outcome: ImportOutcome, base: RecipeDraft, text: String, withAi: Boolean): ImportJobEntity =
+        when (outcome) {
+            is ImportOutcome.Ready -> if (fetchesPicture(outcome.draft, text, online)) {
+                child.copy(status = ImportStatus.QUEUED, draftJson = encode(outcome.draft))
+            } else {
+                child.copy(draftJson = encode(outcome.draft))
+            }
+            is ImportOutcome.NeedsAi -> if (withAi) {
+                val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
+                child.copy(status = status, aiStep = outcome.step, aiInput = outcome.text, draftJson = encode(outcome.base))
+            } else {
+                child.copy(draftJson = encode(outcome.base))
+            }
+            else -> child.copy(draftJson = encode(base))
+        }
 
     /**
      * Whenever the app comes to the front, and after a restart or an app update: anything left unfinished gets its work
@@ -359,16 +371,23 @@ class ImportIntake @Inject constructor(
     private suspend fun addText(text: String): String {
         val now = clock.now()
         val job = ImportJobEntity(id = UUID.randomUUID().toString(), createdAt = now, kind = ImportKind.TEXT, input = text, status = ImportStatus.QUEUED, runStartedAt = now)
-        // Two recipes or more, as from a cookbook: the checklist, with no AI (IMP-8).
-        val found = Cookbooks.split(text)
+        // Two recipes or more, as from a cookbook or the AI template's JSON: the checklist, with no AI (IMP-8, IMP-14).
+        val json = RecipeJson.split(text)
+        val found = if (json.isEmpty()) {
+            Cookbooks.split(text).map { CookbookCandidate(it.title, it.firstPage, it.lastPage, it.sure) to it.text }
+        } else {
+            json.mapIndexed { i, recipe -> CookbookCandidate(recipe.title ?: untitled(i)) to recipe.text }
+        }
         if (found.size >= Cookbooks.CHECKLIST_FROM) {
-            books.saveRecipes(job.id, found.map { it.text })
-            val candidates = found.map { CookbookCandidate(it.title, it.firstPage, it.lastPage, it.sure) }
-            dao.upsert(job.copy(status = ImportStatus.CANDIDATES_READY, platform = SourcePlatform.TEXT, candidatesJson = encodeCandidates(candidates)))
+            books.saveRecipes(job.id, found.map { it.second })
+            dao.upsert(job.copy(status = ImportStatus.CANDIDATES_READY, platform = SourcePlatform.TEXT, candidatesJson = encodeCandidates(found.map { it.first })))
             return job.id
         }
         val outcome = ImportPipeline.fromText(text) as ImportOutcome.Ready
-        if (ImportPipeline.rulesRead(text) || !ai.available()) {
+        if (fetchesPicture(outcome.draft, text, online)) {
+            dao.upsert(job.copy(draftJson = encode(outcome.draft)))
+            scheduler.schedule(0L)
+        } else if (ImportPipeline.rulesRead(text) || !ai.available()) {
             dao.upsert(job.copy(status = ImportStatus.READY_FOR_REVIEW, draftJson = encode(outcome.draft)))
         } else {
             val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
@@ -503,6 +522,16 @@ class ImportIntake @Inject constructor(
         const val MAX_WORDS_AROUND_LINK = 120
     }
 }
+
+/**
+ * Recipe JSON with a link to its picture (IMP-14): while online it's queued, so the runner fetches the picture before
+ * review; offline it goes to review without one.
+ */
+private fun fetchesPicture(draft: RecipeDraft, text: String, online: OnlineCheck): Boolean =
+    draft.imageUrl != null && draft.coverPath == null && RecipeJson.holdsRecipe(text) && online.isOnline()
+
+/** A recipe in pasted JSON with no name: its place in the list, which the user sees in the checklist. */
+private fun untitled(index: Int) = "#${index + 1}"
 
 private val DraftJson = Json {
     ignoreUnknownKeys = true

@@ -77,6 +77,8 @@
     <string name="origin_ai">AI-generated</string>
     <string name="origin_ai_adapted">AI-adapted</string>
     <string name="origin_ai_adapted_from">AI-adapted from “%1$s”</string>
+    <string name="origin_shared">Shared with you</string>
+    <string name="origin_ai_converted">AI-converted</string>
     <string name="platform_instagram" translatable="false">Instagram</string>
     <string name="platform_tiktok" translatable="false">TikTok</string>
     <string name="platform_youtube" translatable="false">YouTube</string>

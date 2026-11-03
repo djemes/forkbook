@@ -69,6 +69,8 @@
     <string name="origin_ai">Gerada por IA</string>
     <string name="origin_ai_adapted">Adaptada por IA</string>
     <string name="origin_ai_adapted_from">Adaptada por IA de “%1$s”</string>
+    <string name="origin_shared">Compartilhada com você</string>
+    <string name="origin_ai_converted">Convertida por IA</string>
 
     <!-- Recipe detail -->
     <string name="recipe_edit">Editar</string>

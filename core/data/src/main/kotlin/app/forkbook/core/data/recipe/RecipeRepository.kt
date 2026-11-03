@@ -22,6 +22,7 @@ import javax.inject.Singleton
 fun newRecipeId(): String = UUID.randomUUID().toString()
 
 @Singleton
+@Suppress("TooManyFunctions") // One function per thing a screen does to a saved recipe.
 class RecipeRepository @Inject constructor(
     private val db: ForkbookDatabase,
     private val covers: CoverImageStore,
@@ -86,6 +87,14 @@ class RecipeRepository @Inject constructor(
         if (dao.recipe(snapshot.id) != null) return
         snapshot.coverImagePath?.let { discardCoverIfUnused(it) }
         nutritionDao.deleteUnusedFoods()
+    }
+
+    /**
+     * Recipes from a recipe file (IMP-14), each already given new IDs ([app.forkbook.core.domain.RecipeRules.received]),
+     * written together. The foods they use must be stored first: nutrition is calculated from them as on any save.
+     */
+    suspend fun addAll(recipes: List<Recipe>) {
+        db.withTransaction { recipes.forEach { write(it) } }
     }
 
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)

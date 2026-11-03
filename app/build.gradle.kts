@@ -128,7 +128,11 @@ android {
     testOptions {
         unitTests.isIncludeAndroidResources = true
         // Robolectric's Android 16 runtime reads JDK internals.
-        unitTests.all { it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED") }
+        // Robolectric keeps a sandbox per SDK and qualifiers; past ~1,150 tests the default 512 MB ran out, and 2 GB left CI short beside the build daemons (8.4).
+        unitTests.all {
+            it.jvmArgs("--add-exports=java.base/jdk.internal.access=ALL-UNNAMED")
+            it.maxHeapSize = "1536m"
+        }
     }
 
     packaging {

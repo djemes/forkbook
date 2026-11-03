@@ -38,7 +38,10 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
-        <!-- In the share sheet (IMP-1): saves to Imports and goes straight back. PDFs and page photos for cookbooks (IMP-8). -->
+        <!-- In the share sheet (IMP-1): saves to Imports and goes straight back. PDFs and page photos for cookbooks (IMP-8).
+             Recipe files (IMP-14) from the share sheet and "Open with": their ending has no registered type, so apps send
+             them as application/octet-stream; anything else sent that way gets "not a recipe file". An AI chat's
+             recipe JSON saved as a file (application/json) goes to Imports like pasted text. -->
         <activity
             android:name=".ShareActivity"
             android:exported="true"
@@ -52,6 +55,15 @@
                 <data android:mimeType="text/plain" />
                 <data android:mimeType="application/pdf" />
                 <data android:mimeType="image/*" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+                <data android:mimeType="application/json" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND_MULTIPLE" />

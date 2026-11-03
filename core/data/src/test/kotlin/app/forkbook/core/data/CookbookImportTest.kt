@@ -22,6 +22,7 @@ import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.Origin
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.network.HttpClientFactory
@@ -259,5 +260,47 @@ class CookbookImportTest {
         val job = queue.job(id)!!
         assertThat(job.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
         assertThat(job.candidates).isEmpty()
+    }
+
+    private fun json(title: String, image: String? = null) =
+        """{"@type": "Recipe", "forkbookTemplate": 1, "name": "$title", """ +
+            (image?.let { """"image": "$it", """ } ?: "") +
+            """"recipeIngredient": ["200 g flour", "2 eggs"], "recipeInstructions": ["Mix.", "Bake for 20 minutes."]}"""
+
+    @Test fun pastedRecipeJsonGoesToReviewLabeledAiConverted() = runTest {
+        online = false
+        val id = intake.add("Here you go:\n```json\n${json("Lemon cake", image = "https://example.com/cake.jpg")}\n```")
+        val job = queue.job(id)!!
+        // Offline, the picture is skipped and review needn't wait.
+        assertThat(job.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+        assertThat(job.draft!!.title).isEqualTo("Lemon cake")
+        assertThat(job.draft!!.ingredients.map { it.text }).containsExactly("200 g flour", "2 eggs").inOrder()
+        assertThat(job.draft!!.origin).isEqualTo(Origin.AI_CONVERTED)
+        assertThat(ai.asked).isEmpty()
+    }
+
+    @Test fun onlineAPictureLinkIsFetchedBeforeReview() = runTest {
+        val id = intake.add(json("Lemon cake", image = "https://example.com/cake.jpg"))
+        assertThat(queue.job(id)!!.status).isEqualTo(ImportStatus.QUEUED)
+        runner.runDue()
+        val job = queue.job(id)!!
+        // The test server has no picture: the recipe goes to review without one.
+        assertThat(job.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+        assertThat(job.draft!!.title).isEqualTo("Lemon cake")
+        assertThat(job.draft!!.origin).isEqualTo(Origin.AI_CONVERTED)
+    }
+
+    @Test fun severalRecipesInJsonMakeTheChecklist() = runTest {
+        online = false
+        val id = intake.add("[${json("Lemon cake")}, ${json("Pea soup")}]")
+        val book = queue.job(id)!!
+        assertThat(book.status).isEqualTo(ImportStatus.CANDIDATES_READY)
+        assertThat(book.candidates.map { it.title }).containsExactly("Lemon cake", "Pea soup").inOrder()
+        queue.importRecipes(id, setOf(1), null)
+        val child = queue.jobs.first().single { it.parentJobId == id }
+        assertThat(child.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+        assertThat(child.draft!!.title).isEqualTo("Pea soup")
+        assertThat(child.draft!!.origin).isEqualTo(Origin.AI_CONVERTED)
+        assertThat(child.draft!!.steps).hasSize(2)
     }
 }

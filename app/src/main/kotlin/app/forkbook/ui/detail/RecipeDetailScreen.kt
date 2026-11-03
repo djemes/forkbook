@@ -71,6 +71,8 @@ data class DetailActions(
     val onStartCooking: () -> Unit = {},
     val onToggleFavorite: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
+    /** "Share…": a Forkbook file or a PDF (IMP-14, IMP-15). */
+    val onShare: () -> Unit = {},
     /** "Adapt…": the Adapt sheet (DSC-5). */
     val onAdapt: () -> Unit = {},
     val onDelete: () -> Unit = {},
@@ -143,6 +145,14 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                                     onClick = {
                                         menu = false
                                         actions.onDuplicate()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.share_action)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onShare()
                                     },
                                 )
                                 DropdownMenuItem(

@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.ask.AdaptActions
 import app.forkbook.ui.ask.AdaptEvent
@@ -72,6 +73,7 @@ fun RecipeDetailRoute(
         }
     }
     var addingToShopping by rememberSaveable(id) { mutableStateOf(false) }
+    var sharing by rememberSaveable(id) { mutableStateOf(false) }
     RecipeDetailScreen(
         state = state,
         snackbar = snackbar,
@@ -82,6 +84,7 @@ fun RecipeDetailRoute(
             onToggleFavorite = viewModel::toggleFavorite,
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onAdapt = { state.recipe?.let { adapt.open(it.id, it.title) } },
+            onShare = { sharing = true },
             onDelete = onDelete,
             onBasis = viewModel::setBasis,
             onServings = {
@@ -113,6 +116,7 @@ fun RecipeDetailRoute(
             onDismiss = { addingToShopping = false },
         )
     }
+    if (sharing) ShareRecipesSheet(listOf(id), onDismiss = { sharing = false })
     AdaptLayer(adapt, nav)
 }
 

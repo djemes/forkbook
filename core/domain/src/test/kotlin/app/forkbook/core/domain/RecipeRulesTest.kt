@@ -3,7 +3,10 @@ package app.forkbook.core.domain
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeSource
+import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
+import app.forkbook.core.model.Tag
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -81,5 +84,55 @@ class RecipeRulesTest {
         val adapted = Recipe(id = "a", title = "Light lasagna", origin = Origin.AI_ADAPTED, parentRecipeId = "orig")
         val copy = RecipeRules.duplicate(adapted, newId = { "new" }, copyTitle = { it }, now = 1)
         assertThat(copy.parentRecipeId).isEqualTo("orig")
+    }
+
+    private val mine = Recipe(
+        id = "r1",
+        title = "Soup",
+        notes = "Less salt next time",
+        parentRecipeId = "r0",
+        isFavorite = true,
+        preferredServings = 2.0,
+        lastCookedAt = 500,
+        timesCooked = 3,
+        createdAt = 100,
+        updatedAt = 200,
+        ingredients = listOf(Ingredient("i1", "1 onion")),
+        steps = listOf(Step("s1", "Chop.")),
+        tags = listOf(Tag("t1", "soups")),
+    )
+
+    @Test fun aSharedRecipeLeavesThisPhonesHistoryBehind() {
+        val shared = RecipeRules.forSharing(mine, includeNotes = false)
+        assertThat(shared.notes).isNull()
+        assertThat(shared.isFavorite).isFalse()
+        assertThat(shared.preferredServings).isNull()
+        assertThat(shared.lastCookedAt).isNull()
+        assertThat(shared.timesCooked).isEqualTo(0)
+        assertThat(shared.parentRecipeId).isNull()
+        assertThat(shared.ingredients).isEqualTo(mine.ingredients)
+        assertThat(RecipeRules.forSharing(mine, includeNotes = true).notes).isEqualTo("Less salt next time")
+    }
+
+    @Test fun aReceivedRecipeGetsNewIdsAndAFreshHistory() {
+        var n = 0
+        val got = RecipeRules.received(RecipeRules.forSharing(mine, includeNotes = true), { "n${++n}" }, now = 9_000)
+        assertThat(got.id).isEqualTo("n1")
+        assertThat(got.ingredients.map { it.id }).containsExactly("n2")
+        assertThat(got.steps.map { it.id }).containsExactly("n3")
+        assertThat(got.tags.map { it.id }).containsExactly("n4")
+        assertThat(got.tags.single().name).isEqualTo("soups")
+        assertThat(got.createdAt).isEqualTo(9_000)
+        assertThat(got.updatedAt).isEqualTo(9_000)
+        assertThat(got.notes).isEqualTo("Less salt next time")
+        // Their own recipe is shared with you; one they imported keeps where it's from.
+        assertThat(got.origin).isEqualTo(Origin.SHARED)
+        assertThat(got.source.platform).isEqualTo(SourcePlatform.FILE)
+        val book = mine.copy(origin = Origin.IMPORTED_COOKBOOK, personalOnly = true, source = RecipeSource(SourcePlatform.PDF, cookbookTitle = "Plenty"))
+        val gotBook = RecipeRules.received(book, { "x" }, now = 1)
+        assertThat(gotBook.origin).isEqualTo(Origin.IMPORTED_COOKBOOK)
+        assertThat(gotBook.personalOnly).isTrue()
+        assertThat(gotBook.source.cookbookTitle).isEqualTo("Plenty")
+        assertThat(RecipeRules.received(mine.copy(origin = Origin.AI_GENERATED), { "x" }, now = 1).origin).isEqualTo(Origin.AI_GENERATED)
     }
 }

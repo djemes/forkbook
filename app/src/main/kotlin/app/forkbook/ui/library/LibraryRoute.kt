@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.ui.recipefile.OpenFileNav
+import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
+import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.ask.IdeasActions
@@ -84,6 +87,11 @@ data class HomeNav(
     /** Settings › AI services or Food databases, from "Add your API keys again". */
     val aiSettings: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
+    /** A recipe file's checklist, for the copy kept under this name (IMP-14). */
+    val recipeFile: (String) -> Unit = {},
+    /** How many recipes a recipe file just added: the snackbar says so. */
+    val addedFromFile: Int = 0,
+    val onAddedHandled: () -> Unit = {},
 )
 
 /** Where the Add button has got to. */
@@ -103,6 +111,7 @@ fun showsTwoPanes(): Boolean = calculatePaneScaffoldDirective(currentWindowAdapt
 fun LibraryRoute(
     nav: HomeNav,
     viewModel: LibraryViewModel = hiltViewModel(),
+    fileOpener: RecipeFileOpenViewModel = hiltViewModel(),
     ideas: IdeasViewModel = hiltViewModel(),
     noticesViewModel: LibraryNoticesViewModel = hiltViewModel(),
     crashViewModel: CrashReportViewModel = hiltViewModel(),
@@ -130,6 +139,7 @@ fun LibraryRoute(
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<AddStep?>(null) }
+    var sharing by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var focusSearch by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
@@ -141,6 +151,18 @@ fun LibraryRoute(
         if (uri == null) return@rememberLauncherForActivityResult
         viewModel.addPdf(resolver.displayName(uri)) { resolver.openInputStream(uri) }
         nav.imports()
+    }
+    // A recipe file or recipe JSON (IMP-14): neither has a registered type, so the picker shows every file.
+    val pickRecipeFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        fileOpener.open(
+            read = { resolver.openInputStream(uri) },
+            nav = OpenFileNav(
+                onRecipeFile = nav.recipeFile,
+                onImported = nav.imports,
+                onFailed = { scope.launch { snackbar.showSnackbar(resources.getString(R.string.recipe_file_unreadable)) } },
+            ),
+        )
     }
 
     when (adding) {
@@ -161,6 +183,10 @@ fun LibraryRoute(
                     nav.newRecipe()
                 },
                 onPasteText = { adding = AddStep.TEXT },
+                onOpenFile = {
+                    adding = null
+                    pickRecipeFile.launch(arrayOf("*/*"))
+                },
                 onImports = {
                     adding = null
                     nav.imports()
@@ -174,6 +200,8 @@ fun LibraryRoute(
                 title = stringResource(if (link) R.string.add_link else R.string.add_paste_text),
                 label = stringResource(if (link) R.string.add_link_label else R.string.add_text_label),
                 singleLine = link,
+                // The AI template goes with Paste text, where its answer comes back (IMP-14).
+                template = !link,
                 onDismiss = { adding = null },
                 onSave = { text ->
                     adding = null
@@ -186,6 +214,17 @@ fun LibraryRoute(
     }
 
     IdeasLayer(ideas, nav)
+
+    sharing?.let { ids ->
+        ShareRecipesSheet(
+            ids,
+            onDismiss = { sharing = null },
+            onShared = {
+                sharing = null
+                viewModel.clearSelection()
+            },
+        )
+    }
 
     LaunchedEffect(nav.shortcut) {
         when (nav.shortcut) {
@@ -229,6 +268,13 @@ fun LibraryRoute(
         if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoDelete() else viewModel.undo.undoExpired()
     }
 
+    LaunchedEffect(nav.addedFromFile) {
+        val added = nav.addedFromFile
+        if (added <= 0) return@LaunchedEffect
+        nav.onAddedHandled()
+        snackbar.showSnackbar(resources.getQuantityString(R.plurals.recipe_file_added, added, added))
+    }
+
     val unfavorited = state.pendingUnfavorite
     LaunchedEffect(unfavorited.map { it.id }) {
         if (unfavorited.isEmpty()) return@LaunchedEffect
@@ -262,6 +308,7 @@ fun LibraryRoute(
                 }
             }
         },
+        onShareSelected = { sharing = state.selection.toList() },
         onDelete = {
             if (selected == it) selected = null
             viewModel.delete(it)

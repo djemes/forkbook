@@ -7,6 +7,7 @@ import app.forkbook.core.domain.ImageSizing
 import app.forkbook.core.importer.BookPage
 import app.forkbook.core.importer.CookbookSegmenter
 import app.forkbook.core.importer.FoundRecipe
+import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.importer.TextRecipe
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.CookbookLimits
@@ -229,6 +230,10 @@ object Cookbooks {
      * Without one, [ImportPipeline.fallback] sends [base], words and all, to review.
      */
     fun read(text: String, base: RecipeDraft): ImportOutcome {
+        // One recipe of several pasted as JSON (IMP-14): already structured, with its own origin.
+        RecipeJson.read(text).firstOrNull()?.let { json ->
+            return ImportOutcome.Ready(json.copy(title = json.title ?: base.title, cookbookTitle = base.cookbookTitle, platform = base.platform))
+        }
         val found = TextRecipe.read(text, base.title)
         return when {
             found != null -> ImportOutcome.Ready(

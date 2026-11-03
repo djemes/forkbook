@@ -1,5 +1,6 @@
 package app.forkbook.ui.recipe
 
+import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,18 +32,26 @@ import java.io.File
 
 /** The text of a recipe's origin badge (LIB-3). */
 @Composable
-fun originLabel(origin: Origin, platform: SourcePlatform?, parentTitle: String? = null): String = when (origin) {
-    Origin.MANUAL -> stringResource(R.string.origin_mine)
-    Origin.IMPORTED_WEB -> stringResource(R.string.origin_web)
-    Origin.IMPORTED_SOCIAL -> when (platform) {
-        SourcePlatform.INSTAGRAM -> stringResource(R.string.origin_social_named, stringResource(R.string.platform_instagram))
-        SourcePlatform.TIKTOK -> stringResource(R.string.origin_social_named, stringResource(R.string.platform_tiktok))
-        SourcePlatform.YOUTUBE -> stringResource(R.string.origin_social_named, stringResource(R.string.platform_youtube))
-        else -> stringResource(R.string.origin_social)
-    }
-    Origin.IMPORTED_COOKBOOK -> stringResource(R.string.origin_cookbook)
-    Origin.AI_GENERATED -> stringResource(R.string.origin_ai)
-    Origin.AI_ADAPTED -> parentTitle?.let { stringResource(R.string.origin_ai_adapted_from, it) } ?: stringResource(R.string.origin_ai_adapted)
+fun originLabel(origin: Origin, platform: SourcePlatform?, parentTitle: String? = null): String =
+    originText(LocalResources.current, origin, platform, parentTitle)
+
+/** [originLabel] outside a screen, for a recipe's PDF (IMP-15). */
+fun originText(res: Resources, origin: Origin, platform: SourcePlatform?, parentTitle: String? = null): String = when (origin) {
+    Origin.MANUAL -> res.getString(R.string.origin_mine)
+    Origin.IMPORTED_WEB -> res.getString(R.string.origin_web)
+    Origin.IMPORTED_SOCIAL -> socialText(res, platform)
+    Origin.IMPORTED_COOKBOOK -> res.getString(R.string.origin_cookbook)
+    Origin.AI_GENERATED -> res.getString(R.string.origin_ai)
+    Origin.AI_ADAPTED -> parentTitle?.let { res.getString(R.string.origin_ai_adapted_from, it) } ?: res.getString(R.string.origin_ai_adapted)
+    Origin.SHARED -> res.getString(R.string.origin_shared)
+    Origin.AI_CONVERTED -> res.getString(R.string.origin_ai_converted)
+}
+
+private fun socialText(res: Resources, platform: SourcePlatform?): String = when (platform) {
+    SourcePlatform.INSTAGRAM -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_instagram))
+    SourcePlatform.TIKTOK -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_tiktok))
+    SourcePlatform.YOUTUBE -> res.getString(R.string.origin_social_named, res.getString(R.string.platform_youtube))
+    else -> res.getString(R.string.origin_social)
 }
 
 /** A small, consistent badge: where this recipe came from (UX principle 2). The system sets it; it's never edited. */
@@ -117,8 +127,11 @@ fun CoverImage(path: String?, modifier: Modifier = Modifier, corner: Dp = 12.dp,
 
 /** "The Weeknight Kitchen, page 12", or "pages 6–7" for a recipe that runs onto the next page. */
 @Composable
-fun cookbookSource(title: String, page: String?): String = when {
+fun cookbookSource(title: String, page: String?): String = cookbookSourceText(LocalResources.current, title, page)
+
+/** [cookbookSource] outside a screen, for a recipe's PDF (IMP-15). */
+fun cookbookSourceText(res: Resources, title: String, page: String?): String = when {
     page == null -> title
-    page.contains('–') -> stringResource(R.string.recipe_source_cookbook_pages, title, page)
-    else -> stringResource(R.string.recipe_source_cookbook_page, title, page)
+    page.contains('–') -> res.getString(R.string.recipe_source_cookbook_pages, title, page)
+    else -> res.getString(R.string.recipe_source_cookbook_page, title, page)
 }

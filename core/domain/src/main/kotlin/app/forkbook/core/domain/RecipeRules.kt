@@ -2,8 +2,9 @@ package app.forkbook.core.domain
 
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.SourcePlatform
 
-/** Rules that apply whenever a recipe is saved or copied (LIB-1, LIB-2, LIB-3). */
+/** Rules that apply whenever a recipe is saved, copied or shared (LIB-1, LIB-2, LIB-3, IMP-14). */
 object RecipeRules {
 
     /**
@@ -59,6 +60,46 @@ object RecipeRules {
         ingredients = original.ingredients.map { it.copy(id = newId()) },
         steps = original.steps.map { it.copy(id = newId()) },
     )
+
+    /**
+     * [recipe] as it goes into a recipe file (IMP-14): the recipe itself, and nothing about how it's used on this phone.
+     * Favorite, cooking history and saved servings stay here, the link to an original that isn't in the file goes, and
+     * the notes go along only when the user asks.
+     */
+    fun forSharing(recipe: Recipe, includeNotes: Boolean): Recipe = recipe.copy(
+        notes = recipe.notes.takeIf { includeNotes },
+        parentRecipeId = null,
+        isFavorite = false,
+        isDraft = false,
+        preferredServings = null,
+        lastCookedAt = null,
+        timesCooked = 0,
+    )
+
+    /**
+     * A recipe from someone's file, as it joins this Library (IMP-14): new IDs for it and every row, so nothing here is
+     * ever overwritten, and a fresh history. Their own recipe becomes "Shared with you"; one they imported keeps its
+     * origin and source, so a cookbook's recipe stays personal (LIB-7) and an AI's stays labeled (rule 14).
+     */
+    fun received(recipe: Recipe, newId: () -> String, now: Long): Recipe {
+        val theirOwn = recipe.origin == Origin.MANUAL || recipe.origin == Origin.SHARED
+        return recipe.copy(
+            id = newId(),
+            origin = if (theirOwn) Origin.SHARED else recipe.origin,
+            source = if (theirOwn) recipe.source.copy(platform = SourcePlatform.FILE) else recipe.source,
+            parentRecipeId = null,
+            isFavorite = false,
+            isDraft = false,
+            createdAt = now,
+            updatedAt = now,
+            lastCookedAt = null,
+            timesCooked = 0,
+            preferredServings = null,
+            ingredients = recipe.ingredients.map { it.copy(id = newId()) },
+            steps = recipe.steps.map { it.copy(id = newId()) },
+            tags = recipe.tags.map { it.copy(id = newId()) },
+        )
+    }
 
     private fun String?.trimToNull(): String? = this?.trim()?.takeIf { it.isNotEmpty() }
 }
