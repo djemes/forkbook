@@ -10,7 +10,23 @@ import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.backup.BackupCounts
 import app.forkbook.core.data.backup.BackupPreview
 import app.forkbook.core.data.settings.LastBackup
+import androidx.compose.runtime.remember
+import app.forkbook.core.data.backup.folder.BackupNotice
+import app.forkbook.core.data.backup.folder.FolderStatus
+import app.forkbook.core.data.secrets.MissingKey
+import app.forkbook.core.data.secrets.MissingKeysRepository
+import app.forkbook.core.model.BackupSettings
+import app.forkbook.core.model.LibraryQuery
+import app.forkbook.ui.backup.AutoBackupActions
+import app.forkbook.ui.backup.AutoBackupSection
+import app.forkbook.ui.backup.AutoBackupUiState
 import app.forkbook.ui.backup.BackupDialog
+import app.forkbook.ui.library.LibraryActions
+import app.forkbook.ui.library.LibraryNoticeCards
+import app.forkbook.ui.library.LibraryNotices
+import app.forkbook.ui.library.LibraryScreen
+import app.forkbook.ui.library.LibraryUiState
+import app.forkbook.ui.library.NoticeActions
 import app.forkbook.ui.backup.BackupPasswordSection
 import app.forkbook.ui.backup.BackupScreen
 import app.forkbook.ui.backup.BackupUiState
@@ -29,7 +45,7 @@ import java.time.Instant
 import java.util.TimeZone
 
 /**
- * Phase 7.2: Settings › Backup & data and the restore preview. The new password dialog isn't captured: like
+ * Phase 7.2 and 7.3: Settings › Backup & data with automatic backup, the restore preview, and the Library's cards. The new password dialog isn't captured: like
  * ServingsSliderTest's, a dialog with text fields never lets Compose go idle here (planning/PROGRESS.md).
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
@@ -63,8 +79,13 @@ class BackupScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
     /** A fixed time, so the "Last backup" line doesn't change from run to run. */
     private val last = LastBackup(Instant.parse("2026-10-29T03:00:00Z").toEpochMilli(), "2026-10-29_0300_forkbook-backup.forkbook", null, 1_843_200)
 
+    /** A folder chosen, automatic backup on, Balanced. */
+    private val auto = AutoBackupUiState(
+        FolderStatus("content://tree/1", "Forkbook backups", BackupSettings(days = setOf(1, 4)), last, null, hasPassword = true),
+    )
+
     @Composable
-    private fun Screen(hasPassword: Boolean, state: BackupUiState = BackupUiState()) = BackupScreen(
+    private fun Screen(hasPassword: Boolean, state: BackupUiState = BackupUiState(), autoState: AutoBackupUiState? = null) = BackupScreen(
         state = state,
         onEvent = {},
         onRestore = {},
@@ -73,6 +94,9 @@ class BackupScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
         last = last.takeIf { hasPassword },
         exampleName = "2026-10-29_0300_forkbook-backup.forkbook",
         passwordSection = { _: SnackbarHostState -> BackupPasswordSection(hasPassword, {}, {}, {}, {}) },
+        autoSection = {
+            AutoBackupSection(autoState ?: AutoBackupUiState(FolderStatus(null, null, BackupSettings(), null, null, hasPassword)), AutoBackupActions())
+        },
     )
 
     @Test fun backupNoPassword() = capture("${name}_backup") { Screen(hasPassword = false) }
@@ -82,6 +106,25 @@ class BackupScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
     @Test fun backupLargeText() {
         if (!phone) return
         capture("${name}_backup_font200", fontScale = 2f) { Screen(hasPassword = true) }
+    }
+
+    @Test fun backupAutomatic() = capture("${name}_backup_auto") { Screen(hasPassword = true, autoState = auto) }
+
+    @Test fun backupAutomaticLargeText() {
+        if (!phone) return
+        capture("${name}_backup_auto_font200", fontScale = 2f) { Screen(hasPassword = true, autoState = auto) }
+    }
+
+    @Test fun libraryCards() = capture("${name}_library_notices") {
+        LibraryScreen(
+            LibraryUiState(LibraryQuery(), emptyList(), loaded = true),
+            LibraryActions(),
+            remember { SnackbarHostState() },
+            notices = {
+                val keys = listOf(MissingKey("ai:1", "Gemini 3.5 Flash-Lite"), MissingKey(MissingKeysRepository.USDA, null))
+                LibraryNoticeCards(LibraryNotices(keys, BackupNotice.REMINDER), NoticeActions())
+            },
+        )
     }
 
     private val preview = BackupDialog.Preview(

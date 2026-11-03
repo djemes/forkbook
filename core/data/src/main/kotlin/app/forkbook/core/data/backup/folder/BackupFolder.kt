@@ -78,12 +78,13 @@ class SafBackupFolder @Inject constructor(@ApplicationContext private val contex
         return query(children, columns) { c ->
             buildList {
                 while (c.moveToNext()) {
-                    if (c.getString(4) == DocumentsContract.Document.MIME_TYPE_DIR) continue
+                    // Folders inside, and rows without a name, aren't backups.
+                    val name = c.getString(1)?.takeIf { c.getString(4) != DocumentsContract.Document.MIME_TYPE_DIR } ?: continue
                     val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, c.getString(0))
                     add(
                         FolderFile(
                             uri = uri.toString(),
-                            name = c.getString(1) ?: continue,
+                            name = name,
                             modifiedAt = if (c.isNull(2)) null else c.getLong(2).takeIf { it > 0 },
                             sizeBytes = if (c.isNull(3)) null else c.getLong(3),
                         ),

@@ -911,6 +911,14 @@
             "A_TO_Z",
             "ORDER_ADDED"
           ]
+        },
+        "backup": {
+          "type": "object",
+          "description": "Automatic backup's days, time and retention, and the backup reminder. The folder itself stays on the phone."
+        },
+        "keyNotes": {
+          "type": "object",
+          "description": "Which food-database keys were saved (never the keys), so a restored phone can ask for them again."
         }
       }
     }
