@@ -64,6 +64,7 @@ internal fun RecipeList(
     selection: Set<String>,
     ask: AskResults? = null,
     aiOffer: AskAiOffer? = null,
+    notices: (@Composable () -> Unit)? = null,
 ) {
     val state = rememberLazyListState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
@@ -79,6 +80,7 @@ internal fun RecipeList(
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = FAB_CLEARANCE),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (notices != null) item(key = "notices") { Column(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp, bottom = 8.dp)) { notices() } }
         if (few) item(key = "ask-ai-top") { AskAiCard(aiOffer!!, Modifier.padding(horizontal = 8.dp)) }
         if (title != null) item(key = "ask-title") { AskTitle(title, subtitle, Modifier.padding(horizontal = 8.dp)) }
         sections.forEachIndexed { index, section ->
@@ -217,7 +219,14 @@ private fun SelectionMark(selected: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, selection: Set<String>, ask: AskResults? = null, aiOffer: AskAiOffer? = null) {
+internal fun RecipeGrid(
+    recipes: List<RecipeSummary>,
+    actions: LibraryActions,
+    selection: Set<String>,
+    ask: AskResults? = null,
+    aiOffer: AskAiOffer? = null,
+    notices: (@Composable () -> Unit)? = null,
+) {
     val state = rememberLazyGridState()
     KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     val few = aiOffer != null && fewMatches(recipes, ask)
@@ -234,6 +243,7 @@ internal fun RecipeGrid(recipes: List<RecipeSummary>, actions: LibraryActions, s
         verticalArrangement = Arrangement.spacedBy(16.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        if (notices != null) item(key = "notices", span = { GridItemSpan(maxLineSpan) }) { notices() }
         if (few) item(key = "ask-ai-top", span = { GridItemSpan(maxLineSpan) }) { AskAiCard(aiOffer!!) }
         if (title != null) item(key = "ask-title", span = { GridItemSpan(maxLineSpan) }) { AskTitle(title, subtitle) }
         sections.forEachIndexed { index, section ->

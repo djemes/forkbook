@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="backup_auto_title">Backup automático</string>
+    <string name="backup_auto_intro">Escolha uma pasta uma vez e o Forkbook salva nela um backup criptografado nos dias que você escolher. Pode ser neste celular, num cartão SD ou na pasta de um app de nuvem (Google Drive, OneDrive e outros). O Forkbook só vê essa pasta.</string>
+    <string name="backup_auto_choose">Escolher uma pasta</string>
+    <string name="backup_auto_folder">Salvando em: %1$s</string>
+    <string name="backup_auto_folder_unnamed">Salvando na pasta que você escolheu</string>
+    <string name="backup_auto_switch">Fazer backup automaticamente</string>
+    <string name="backup_backed_up">Backup feito.</string>
+    <string name="backup_auto_change">Trocar pasta</string>
+    <string name="backup_auto_forget">Parar de usar esta pasta</string>
+    <string name="backup_auto_forget_title">Parar os backups automáticos nesta pasta?</string>
+    <string name="backup_auto_forget_body">Os backups param e o Forkbook deixa de acessar a pasta. Os backups que já estão lá continuam.</string>
+    <string name="backup_auto_days">Dias</string>
+    <string name="backup_auto_time">Horário</string>
+    <string name="backup_auto_around">Por volta das %1$s. O Android pode mudar um pouco o horário de tarefas em segundo plano.</string>
+    <string name="backup_auto_day_on">%1$s, ligado</string>
+    <string name="backup_auto_day_off">%1$s, desligado</string>
+
+    <string name="backup_problem_no_folder">Escolha uma pasta primeiro.</string>
+    <string name="backup_problem_folder_lost">O Forkbook não consegue mais acessar a pasta de backup. Ela pode ter sido movida ou apagada. Escolha uma pasta de novo.</string>
+    <string name="backup_problem_password_missing">Nenhuma senha dos backups está salva neste celular, e os backups sempre precisam de uma. Defina acima.</string>
+    <string name="backup_problem_write_failed">O backup não pôde ser salvo. Confira se há espaço livre ou escolha outra pasta.</string>
+
+    <string name="backup_ret_title">Backups a manter</string>
+    <string name="backup_ret_simple">Simples</string>
+    <string name="backup_ret_balanced">Equilibrado</string>
+    <string name="backup_ret_long">Longo prazo</string>
+    <string name="backup_ret_custom">Personalizado</string>
+    <string name="backup_ret_simple_body">Os 5 últimos backups.</string>
+    <string name="backup_ret_balanced_body">Os 7 últimos, mais um por mês durante 6 meses.</string>
+    <string name="backup_ret_long_body">Os 14 últimos, um por mês durante 12 meses e um por ano.</string>
+    <string name="backup_ret_custom_body">Escolha quantos de cada manter.</string>
+    <string name="backup_ret_recent">Últimos</string>
+    <string name="backup_ret_months">Meses, um de cada</string>
+    <string name="backup_ret_years">Anos, um de cada</string>
+    <string name="backup_ret_note">Só backups do Forkbook nesta pasta são apagados, e só depois que um backup novo foi conferido.</string>
+
+    <string name="backup_cleanup">Excluir backups antigos</string>
+    <string name="backup_cleanup_unlock_title">Desbloqueie para excluir backups antigos</string>
+    <string name="backup_cleanup_unlock_subtitle">Backups do Forkbook</string>
+    <string name="backup_cleanup_no_lock_body">Excluir backups precisa do bloqueio de tela do celular (PIN, padrão, senha, digital ou rosto), para que ninguém com seu celular na mão consiga excluí-los.</string>
+    <plurals name="backup_cleanup_title">
+        <item quantity="one">Excluir %1$d backup antigo?</item>
+        <item quantity="many">Excluir %1$d backups antigos?</item>
+        <item quantity="other">Excluir %1$d backups antigos?</item>
+    </plurals>
+    <string name="backup_cleanup_range">Os backups de %1$s a %2$s serão excluídos da sua pasta de backup. Isso não pode ser desfeito.</string>
+    <string name="backup_cleanup_single">O backup de %1$s será excluído da sua pasta de backup. Isso não pode ser desfeito.</string>
+    <string name="backup_cleanup_keep">Mantido: %1$s, o mais recente. Ele foi conferido e pode ser restaurado.</string>
+    <string name="backup_cleanup_delete">Excluir</string>
+    <string name="backup_cleanup_nothing_title">Nada para excluir</string>
+    <string name="backup_cleanup_nothing_one">Há só um backup (%1$s), e ele fica.</string>
+    <string name="backup_cleanup_nothing_none">Ainda não há backups na pasta.</string>
+    <string name="backup_cleanup_first_title">Faça um backup primeiro</string>
+    <string name="backup_cleanup_old_format">O backup mais recente (%1$s) foi feito por uma versão mais antiga do Forkbook, então nada foi excluído. Faça um backup agora e aí os antigos podem sair.</string>
+    <string name="backup_cleanup_unreadable">O backup mais recente (%1$s) não pode ser lido, então nada foi excluído. Faça um backup agora e aí os antigos podem sair.</string>
+    <string name="backup_cleanup_password">O backup mais recente (%1$s) tem uma senha diferente da salva para os backups automáticos, então não pôde ser conferido e nada foi excluído. Faça um backup agora e aí os antigos podem sair.</string>
+    <plurals name="backup_cleanup_done">
+        <item quantity="one">%1$d backup excluído. Mantido %2$s.</item>
+        <item quantity="many">%1$d backups excluídos. Mantido %2$s.</item>
+        <item quantity="other">%1$d backups excluídos. Mantido %2$s.</item>
+    </plurals>
+    <plurals name="backup_cleanup_partial">
+        <item quantity="one">%1$d backup excluído; %2$d não pôde ser excluído e fica por enquanto. Mantido %3$s.</item>
+        <item quantity="many">%1$d backups excluídos; %2$d não puderam ser excluídos e ficam por enquanto. Mantido %3$s.</item>
+        <item quantity="other">%1$d backups excluídos; %2$d não puderam ser excluídos e ficam por enquanto. Mantido %3$s.</item>
+    </plurals>
+
+    <string name="bpw_change_body">Os backups da pasta de backups são criptografados de novo com a nova senha. Cópias salvas em outros lugares continuam com a antiga.</string>
+    <plurals name="bpw_changed">
+        <item quantity="one">Senha trocada. %1$d backup da pasta agora usa a nova.</item>
+        <item quantity="many">Senha trocada. %1$d backups da pasta agora usam a nova.</item>
+        <item quantity="other">Senha trocada. %1$d backups da pasta agora usam a nova.</item>
+    </plurals>
+    <string name="bpw_change_failed">Estes backups não puderam ser atualizados e ainda abrem com a senha antiga: %1$s</string>
+    <string name="bpw_change_folder_lost">O Forkbook não consegue acessar a pasta de backups, então a senha não foi trocada. Escolha a pasta de novo e tente outra vez.</string>
+
+    <string name="nset_backup_failed_body">Quando um backup agendado falha duas vezes seguidas.</string>
+    <string name="backup_reminder">Lembrar de fazer backup</string>
+    <string name="backup_reminder_detail">Na Biblioteca, depois de 14 dias sem backup</string>
+
+    <string name="backup_notice_reminder_title">Hora de um backup</string>
+    <string name="backup_notice_reminder_body">Faz duas semanas que não há um backup. Suas receitas ficam só neste celular.</string>
+    <string name="backup_notice_back_up">Fazer backup</string>
+    <string name="backup_notice_not_now">Agora não</string>
+    <string name="missing_keys_title">Adicione suas chaves de API de novo</string>
+    <string name="missing_keys_body">O backup do próprio Android não leva chaves de API, então este celular ainda não tem: %1$s.</string>
+    <string name="missing_keys_usda">Banco de alimentos do USDA</string>
+    <string name="missing_keys_youtube">YouTube</string>
+    <string name="missing_keys_add">Adicionar chaves</string>
+    <string name="missing_keys_not_now">Agora não</string>
+
+    <string name="onb_extra_backup_title">Backup automático</string>
+    <string name="onb_extra_backup_body">Uma cópia semanal das suas receitas numa pasta que você escolhe, para que perder o celular não signifique perder as receitas.</string>
+    <string name="onb_extra_backup_needs">Precisa de uma pasta e de uma senha dos backups. Uma pasta que sincroniza com a nuvem mantém suas receitas seguras mesmo se você perder o celular.</string>
+    <string name="onb_extra_choose_folder">Escolher uma pasta</string>
+    <string name="onb_restore">Vindo de outro celular? Restaure um backup</string>
+    <string name="onb_restore_confirm">Restaurar</string>
+    <string name="onb_restore_choices">Restaurar traz de volta tudo deste backup: suas receitas e as fotos delas, a lista de compras, as configurações, os serviços de IA e suas chaves.</string>
+    <string name="onb_restore_incomplete">Esse backup não tinha suas configurações, então responda uma pergunta para terminar.</string>
+</resources>

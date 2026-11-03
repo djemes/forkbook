@@ -25,6 +25,8 @@ class NotificationsScreenTest {
     private var channel: Channel? = null
     private var countdown: Boolean? = null
     private var imports: Boolean? = null
+    private var backupFailed: Boolean? = null
+    private var reminder: Boolean? = null
     private var system = 0
 
     private fun page(settings: NotificationSettings = NotificationSettings(), allowed: Boolean = true) = compose.setContent {
@@ -37,6 +39,9 @@ class NotificationsScreenTest {
                 onTimerCountdown = { countdown = it },
                 onImports = { imports = it },
                 onBack = {},
+                onBackupFailed = { backupFailed = it },
+                backupReminder = true,
+                onBackupReminder = { reminder = it },
             )
         }
     }
@@ -72,5 +77,13 @@ class NotificationsScreenTest {
     @Test fun thereAreNoQuietHours() {
         page()
         compose.onNodeWithText("Quiet hours").assertDoesNotExist()
+    }
+
+    @Test fun backupProblemsAndTheReminderSitWithTheOthers() {
+        page(NotificationSettings(backupFailedEnabled = true))
+        compose.onNodeWithText("Backup problems").assertIsOn().performClick()
+        compose.onNodeWithText("Remind me to back up").assertIsOn().performClick()
+        assertThat(backupFailed).isFalse()
+        assertThat(reminder).isFalse()
     }
 }

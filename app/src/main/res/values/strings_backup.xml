@@ -103,8 +103,6 @@
     <string name="bpw_strength_good">Good</string>
     <string name="bpw_strength_strong">Strong</string>
     <string name="bpw_strength_label">Password strength: %1$s</string>
-    <string name="bpw_change_body">Backups you make from now on use the new password. Files you already saved keep the old one.</string>
-    <string name="bpw_changed">Password changed</string>
     <string name="bpw_remove_title">Remove the backup password?</string>
     <string name="bpw_remove_body">Back up now and Back up and share stop working until you set a password again. Backups you already have still open with the password they were made with.</string>
     <string name="bpw_keep_title">Use this password on this phone?</string>

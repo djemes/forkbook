@@ -59,7 +59,7 @@ class FoodDatabasesViewModelTest {
                 respond("[]", usdaStatus)
             },
         )
-        return FoodDatabasesViewModel(settings, secrets, UsdaClient(http) { null })
+        return FoodDatabasesViewModel(settings, secrets, UsdaClient(http) { null }, app.forkbook.testing.FakeMissingKeysRepository())
     }
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())

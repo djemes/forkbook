@@ -18,6 +18,12 @@ enum class Channel(val id: String, @StringRes val title: Int, val importance: In
 
     /** An import is ready, or needs a hand. */
     IMPORTS("imports", R.string.channel_imports, NotificationManager.IMPORTANCE_DEFAULT),
+
+    /**
+     * An automatic backup didn't run. Silent: backups run around 3:00 and Forkbook has no quiet hours, where Forkcast's
+     * channel makes a sound outside its quiet hours.
+     */
+    BACKUP_FAILED("backup_failed", R.string.channel_backup_failed, NotificationManager.IMPORTANCE_LOW),
     ;
 
     companion object {
@@ -60,6 +66,9 @@ object OpenExtra {
     fun aiSettings() = AI_SETTINGS
 
     const val AI_SETTINGS = "ai_settings"
+
+    /** Settings › Backup & data, where a backup problem is fixed. */
+    const val BACKUP = "backup"
 
     /** Long-press shortcuts (res/xml/shortcuts.xml names these values). */
     const val ADD_LINK = "link"

@@ -7,8 +7,6 @@ import app.forkbook.core.data.backup.BackupFile
 import app.forkbook.core.data.backup.BackupPreview
 import app.forkbook.core.data.backup.BackupRepository
 import app.forkbook.core.data.backup.BackupSecrets
-import app.forkbook.core.data.backup.BackupStatus
-import app.forkbook.core.data.backup.BackupStatusRepository
 import app.forkbook.core.data.backup.CoverArchive
 import app.forkbook.core.data.backup.ForkbookExport
 import app.forkbook.core.data.backup.ImportMode
@@ -16,13 +14,14 @@ import app.forkbook.core.data.backup.ImportSummary
 import app.forkbook.core.data.backup.OpenedBackupFile
 import app.forkbook.core.data.backup.ParsedBackup
 import app.forkbook.core.data.backup.RejectReason
+import app.forkbook.core.data.backup.folder.FolderBackupRepository
+import app.forkbook.core.data.backup.folder.FolderProblem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.IOException
@@ -56,6 +55,9 @@ sealed interface BackupNotice {
     data object Saved : BackupNotice
 
     data object SaveFailed : BackupNotice
+
+    /** Back up now wrote to the folder, or why it couldn't. */
+    data class Folder(val problem: FolderProblem?) : BackupNotice
 }
 
 /** How the next file from the picker is written. */
@@ -75,7 +77,7 @@ data class BackupUiState(
 )
 
 sealed interface BackupEvent {
-    /** Encrypted, where the picker says (Phase 7.3: to the folder, once one is chosen). */
+    /** Encrypted, to the folder if one is chosen, else where the picker says. */
     data object BackUpNow : BackupEvent
 
     /** Encrypted, then Android's share sheet. */
@@ -118,17 +120,13 @@ class BackupViewModel @Inject constructor(
     private val documents: DocumentIo,
     private val archive: CoverArchive,
     private val file: BackupFile,
-    private val status: BackupStatusRepository,
+    private val folder: FolderBackupRepository,
     private val secrets: BackupSecrets,
     private val shares: BackupShares,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BackupUiState())
     val state: StateFlow<BackupUiState> = _state.asStateFlow()
-
-    /** Whether a password is set (never the password) and the last backup. */
-    val backupStatus: StateFlow<BackupStatus> = status.status
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), BackupStatus(hasPassword = false, last = null))
 
     /** The parsed file waiting on Merge or Replace; kept out of UiState because it can be large. */
     private var pending: ForkbookExport? = null
@@ -155,7 +153,7 @@ class BackupViewModel @Inject constructor(
     @Suppress("CyclomaticComplexMethod") // One branch per event, as Forkcast's.
     fun onEvent(event: BackupEvent) {
         when (event) {
-            BackupEvent.BackUpNow -> _state.update { it.copy(pickBackupFile = SaveMode.ENCRYPTED) }
+            BackupEvent.BackUpNow -> backUpNow()
             BackupEvent.BackUpAndShare -> share()
             BackupEvent.Shared -> _state.update { it.copy(share = null) }
             BackupEvent.AskUnencrypted -> _state.update { it.copy(dialog = BackupDialog.UnencryptedWarning) }
@@ -164,7 +162,7 @@ class BackupViewModel @Inject constructor(
                 val pw = openedWith
                 openedWith = null
                 _state.update { it.copy(dialog = null) }
-                if (pw != null) viewModelScope.launch { status.setPassword(pw) }
+                if (pw != null) viewModelScope.launch { folder.setPassword(pw) }
             }
             is BackupEvent.SaveTo -> {
                 val mode = _state.value.pickBackupFile
@@ -189,6 +187,16 @@ class BackupViewModel @Inject constructor(
             BackupEvent.Replace -> runRestore(ImportMode.REPLACE)
             BackupEvent.DismissDialog -> dismiss()
             BackupEvent.NoticeShown -> _state.update { it.copy(notice = null) }
+        }
+    }
+
+    private fun backUpNow() = viewModelScope.launch {
+        if (folder.status.first().chosen) {
+            _state.update { it.copy(busy = true) }
+            val problem = folder.backupNow()
+            _state.update { it.copy(busy = false, notice = BackupNotice.Folder(problem)) }
+        } else {
+            _state.update { it.copy(pickBackupFile = SaveMode.ENCRYPTED) }
         }
     }
 
@@ -227,9 +235,9 @@ class BackupViewModel @Inject constructor(
         _state.update { it.copy(busy = true) }
         var size: Long? = null
         val notice = try {
-            val password = if (mode == SaveMode.ENCRYPTED) status.password() ?: throw IOException("no backup password") else null
+            val password = if (mode == SaveMode.ENCRYPTED) folder.password() ?: throw IOException("no backup password") else null
             documents.writeStream(uri) { out -> size = file.write(out, password?.toCharArray()) }
-            status.recordSaved(documents.displayName(uri) ?: file.fileName(mode == SaveMode.ENCRYPTED), size)
+            folder.recordSaved(documents.displayName(uri) ?: file.fileName(mode == SaveMode.ENCRYPTED), size)
             BackupNotice.Saved
         } catch (_: IOException) {
             BackupNotice.SaveFailed
@@ -244,14 +252,14 @@ class BackupViewModel @Inject constructor(
         _state.update { it.copy(busy = true) }
         val name = file.fileName()
         val uri = try {
-            val password = status.password() ?: throw IOException("no backup password")
+            val password = folder.password() ?: throw IOException("no backup password")
             shares.write(name) { out -> file.write(out, password.toCharArray()) }
         } catch (_: IOException) {
             null
         } catch (_: IllegalArgumentException) { // FileProvider couldn't map the file.
             null
         }
-        if (uri != null) status.recordSaved(name, null)
+        if (uri != null) folder.recordSaved(name, null)
         _state.update { it.copy(busy = false, share = uri, notice = if (uri == null) BackupNotice.SaveFailed else it.notice) }
     }
 
@@ -290,7 +298,7 @@ class BackupViewModel @Inject constructor(
             pendingSecrets = emptyMap()
             hasStagedCovers = false
             // A phone without a backup password can keep the one this backup opened with.
-            val offerPassword = dialog is BackupDialog.Done && openedWith != null && status.password() == null
+            val offerPassword = dialog is BackupDialog.Done && openedWith != null && folder.password() == null
             if (!offerPassword) openedWith = null
             _state.update { it.copy(busy = false, dialog = dialog, offerKeepPassword = offerPassword) }
             refreshSafetyBackup()
@@ -313,9 +321,5 @@ class BackupViewModel @Inject constructor(
     private fun refreshSafetyBackup() = viewModelScope.launch {
         val has = runCatching { backups.readSafetyBackup() != null }.getOrDefault(false)
         _state.update { it.copy(hasSafetyBackup = has) }
-    }
-
-    private companion object {
-        const val STOP_TIMEOUT_MS = 5_000L
     }
 }

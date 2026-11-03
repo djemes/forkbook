@@ -3,6 +3,7 @@ package app.forkbook.core.data.settings
 import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
+import app.forkbook.core.model.BackupSettings
 import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.ShoppingView
@@ -36,6 +37,20 @@ data class AppSettings(
     val mealTargets: MealTargetWords = MealTargetWords(),
     /** How the shopping list is organized: the last view picked. */
     val shoppingView: ShoppingView = ShoppingView.BY_RECIPE,
+    /** Settings › Backup & data's automatic backup and the Library's reminder (Phase 7.3). */
+    val backup: BackupSettings = BackupSettings(),
+    /** Which keys were saved, never the keys: after Android restores the app, the Library asks for them again. */
+    val keyNotes: KeyNotes = KeyNotes(),
+)
+
+/**
+ * Forkcast's `KeyNotes`: only that a key was saved, so the Library can name what a restored phone is missing (Phase 7.3).
+ * Dismissed prompts are per phone, in DevicePrefs.
+ */
+@Serializable
+data class KeyNotes(
+    val usdaKeySaved: Boolean = false,
+    val youtubeKeySaved: Boolean = false,
 )
 
 /** Settings › AI services (SET-3), as in Forkcast. Profiles live in the database; keys in the encrypted store. */
@@ -83,6 +98,8 @@ data class NotificationSettings(
     val timerCountdownEnabled: Boolean = true,
     /** "Ready to review" and "Needs a hand", when Forkbook isn't open. */
     val importsEnabled: Boolean = true,
+    /** "Backup problems": a lost folder or a missing password at once, a failed write on the second in a row (Phase 7.3). */
+    val backupFailedEnabled: Boolean = true,
 )
 
 /**

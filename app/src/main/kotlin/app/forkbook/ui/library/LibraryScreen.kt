@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.DropdownMenu
@@ -107,6 +109,8 @@ fun LibraryScreen(
     selectedId: String? = null,
     /** Rises by one when the Search shortcut arrives. */
     focusSearch: Int = 0,
+    /** Cards above the recipes (missing keys, a backup due); null when there's nothing to say. */
+    notices: (@Composable () -> Unit)? = null,
 ) {
     var showFilters by remember { mutableStateOf(false) }
     // The typed text lives here, as in Forkcast's search: the ViewModel's copy arrives a frame late, and fast typing
@@ -167,15 +171,20 @@ fun LibraryScreen(
             val offer = remember(request, actions) {
                 request.takeIf { it.isNotEmpty() }?.let { AskAiOffer(it, onIdeas = { actions.onIdeas(it) }, onWrite = { actions.onWrite(it) }) }
             }?.takeIf { !state.isSelecting }
+            // Only on the plain Library, as Forkcast's show only on Today: not over search results or a selection.
+            val cards = notices?.takeIf { !state.isNarrowed && !state.isSelecting }
             when {
                 !state.loaded -> Unit
                 state.recipes.isEmpty() && state.isNarrowed -> Column {
                     offer?.let { AskAiCard(it, Modifier.padding(horizontal = 16.dp)) }
                     NoMatches(clear)
                 }
-                state.recipes.isEmpty() -> FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
-                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer)
-                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer)
+                state.recipes.isEmpty() -> Column(Modifier.verticalScroll(rememberScrollState())) {
+                    cards?.let { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { it() } }
+                    FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
+                }
+                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer, cards)
+                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer, cards)
             }
         }
     }

@@ -1,6 +1,7 @@
 package app.forkbook.ui.help
 
 import app.forkbook.core.data.backup.RejectReason
+import app.forkbook.core.data.backup.folder.FolderProblem
 import app.forkbook.core.data.settings.CheckFailure
 import app.forkbook.core.network.FoodApiError
 import app.forkbook.core.network.ai.AiError
@@ -43,6 +44,12 @@ object HelpLinks {
         CheckFailure.MODEL -> HelpEntry.AI_MODEL
         CheckFailure.NETWORK -> HelpEntry.AI_CONNECTION
         CheckFailure.OTHER, null -> HelpEntry.AI_ODD_ANSWER
+    }
+
+    /** An automatic backup that didn't happen, as in Forkcast. */
+    fun folder(problem: FolderProblem): HelpEntry = when (problem) {
+        FolderProblem.NO_FOLDER, FolderProblem.FOLDER_LOST, FolderProblem.WRITE_FAILED -> HelpEntry.BACKUP_AUTO_FAILED
+        FolderProblem.PASSWORD_MISSING -> HelpEntry.BACKUP_PASSWORD
     }
 
     /** A backup that can't be restored, as in Forkcast. */

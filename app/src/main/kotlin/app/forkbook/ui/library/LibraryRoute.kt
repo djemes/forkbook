@@ -79,6 +79,11 @@ data class HomeNav(
     val write: (String) -> Unit = {},
     /** The AI setup guide, from the Ideas sheet's explainer. */
     val setUpAi: () -> Unit = {},
+    /** Settings › Backup & data, from "Time for a backup". */
+    val backup: () -> Unit = {},
+    /** Settings › AI services or Food databases, from "Add your API keys again". */
+    val aiSettings: () -> Unit = {},
+    val foodDatabases: () -> Unit = {},
 )
 
 /** Where the Add button has got to. */
@@ -95,8 +100,23 @@ fun showsTwoPanes(): Boolean = calculatePaneScaffoldDirective(currentWindowAdapt
  */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), ideas: IdeasViewModel = hiltViewModel()) {
+fun LibraryRoute(
+    nav: HomeNav,
+    viewModel: LibraryViewModel = hiltViewModel(),
+    ideas: IdeasViewModel = hiltViewModel(),
+    noticesViewModel: LibraryNoticesViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val noticeState by noticesViewModel.state.collectAsStateWithLifecycle()
+    val noticeActions = remember(nav) {
+        NoticeActions(
+            addKeys = { anyAi -> if (anyAi) nav.aiSettings() else nav.foodDatabases() },
+            dismissKeys = { noticesViewModel.dismissKeys() },
+            backUp = nav.backup,
+            dismissBackup = { noticesViewModel.dismissBackup() },
+        )
+    }
+    val notices: (@Composable () -> Unit)? = if (noticeState.isEmpty) null else ({ LibraryNoticeCards(noticeState, noticeActions) })
     // Only for the pane layout: the open recipe is `selected`, and Back is the NavHost's.
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val twoPanes = showsTwoPanes()
@@ -249,13 +269,17 @@ fun LibraryRoute(nav: HomeNav, viewModel: LibraryViewModel = hiltViewModel(), id
         onSettings = nav.settings,
     )
     if (!twoPanes) {
-        LibraryScreen(state = state, actions = actions, snackbar = snackbar, focusSearch = focusSearch)
+        LibraryScreen(state = state, actions = actions, snackbar = snackbar, focusSearch = focusSearch, notices = notices)
         return
     }
     ListDetailPaneScaffold(
         directive = navigator.scaffoldDirective,
         value = navigator.scaffoldValue,
-        listPane = { AnimatedPane { LibraryScreen(state = state, actions = actions, snackbar = snackbar, selectedId = selected, focusSearch = focusSearch) } },
+        listPane = {
+            AnimatedPane {
+                LibraryScreen(state = state, actions = actions, snackbar = snackbar, selectedId = selected, focusSearch = focusSearch, notices = notices)
+            }
+        },
         detailPane = {
             AnimatedPane {
                 val id = selected

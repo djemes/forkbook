@@ -10,8 +10,6 @@ import app.forkbook.core.data.backup.BackupFile
 import app.forkbook.core.data.backup.BackupPreview
 import app.forkbook.core.data.backup.BackupRepository
 import app.forkbook.core.data.backup.BackupSecrets
-import app.forkbook.core.data.backup.BackupStatus
-import app.forkbook.core.data.backup.BackupStatusRepository
 import app.forkbook.core.data.backup.CoverArchive
 import app.forkbook.core.data.backup.ForkbookExport
 import app.forkbook.core.data.backup.ImportMode
@@ -20,7 +18,8 @@ import app.forkbook.core.data.backup.Kdf
 import app.forkbook.core.data.backup.ParsedBackup
 import app.forkbook.core.data.backup.RejectReason
 import app.forkbook.core.data.secrets.SecretStore
-import app.forkbook.core.data.settings.LastBackup
+import app.forkbook.core.data.backup.folder.FolderProblem
+import app.forkbook.testing.FakeFolderBackupRepository
 import com.google.common.truth.Truth.assertThat
 import com.google.crypto.tink.Aead
 import kotlinx.coroutines.Dispatchers
@@ -56,7 +55,7 @@ class BackupViewModelTest {
     private val dispatcher = StandardTestDispatcher()
     private val backups = FakeBackupRepository()
     private val documents = FakeDocumentIo()
-    private val status = FakeBackupStatusRepository()
+    private val status = FakeFolderBackupRepository()
     private val now = Instant.parse("2026-10-18T16:05:00Z").toEpochMilli()
     private val uri: Uri = Uri.parse("content://test/file")
     private val context = ApplicationProvider.getApplicationContext<Context>()
@@ -124,10 +123,32 @@ class BackupViewModelTest {
         documents.failWrites = true
         val vm = vm()
         vm.onEvent(BackupEvent.BackUpNow)
+        settle()
         vm.onEvent(BackupEvent.SaveTo(uri))
         settle()
         assertThat(vm.state.value.notice).isEqualTo(BackupNotice.SaveFailed)
         assertThat(status.saved).isEmpty()
+    }
+
+    @Test fun backUpNowWithAFolderWritesThere() = runTest(dispatcher) {
+        status.setPassword(PASSWORD)
+        status.chooseFolder("content://tree/1")
+        val vm = vm()
+        vm.onEvent(BackupEvent.BackUpNow)
+        settle()
+        assertThat(status.backups).isEqualTo(1)
+        assertThat(vm.state.value.pickBackupFile).isNull()
+        assertThat(vm.state.value.notice).isEqualTo(BackupNotice.Folder(null))
+    }
+
+    @Test fun backUpNowToALostFolderSaysWhy() = runTest(dispatcher) {
+        status.setPassword(PASSWORD)
+        status.chooseFolder("content://tree/1")
+        status.problem = FolderProblem.FOLDER_LOST
+        val vm = vm()
+        vm.onEvent(BackupEvent.BackUpNow)
+        settle()
+        assertThat(vm.state.value.notice).isEqualTo(BackupNotice.Folder(FolderProblem.FOLDER_LOST))
     }
 
     @Test fun theUnencryptedCopyWarnsFirstAndIsReadable() = runTest(dispatcher) {
@@ -173,6 +194,7 @@ class BackupViewModelTest {
         status.setPassword(PASSWORD)
         val vm = vm()
         vm.onEvent(BackupEvent.BackUpNow)
+        settle()
         vm.onEvent(BackupEvent.SaveTo(uri))
         settle()
         documents.fileBytes[uri] = documents.writtenBytes.getValue(uri)
@@ -199,6 +221,7 @@ class BackupViewModelTest {
         status.setPassword(PASSWORD)
         val vm = vm()
         vm.onEvent(BackupEvent.BackUpNow)
+        settle()
         vm.onEvent(BackupEvent.SaveTo(uri))
         settle()
         documents.fileBytes[uri] = documents.writtenBytes.getValue(uri)
@@ -350,29 +373,4 @@ internal class FakeDocumentIo : DocumentIo {
         block(fileBytes[uri]?.inputStream() ?: throw IOException("missing"))
 
     override suspend fun displayName(uri: Uri): String? = uri.lastPathSegment
-}
-
-internal class FakeBackupStatusRepository : BackupStatusRepository {
-    private var password: String? = null
-    val saved = mutableListOf<Pair<String, Long?>>()
-    override val status = MutableStateFlow(BackupStatus(hasPassword = false, last = null))
-
-    override suspend fun recordSaved(name: String, sizeBytes: Long?) {
-        saved += name to sizeBytes
-        status.value = status.value.copy(last = LastBackup(1L, name, null, sizeBytes))
-    }
-
-    override suspend fun setPassword(password: String) {
-        this.password = password
-        status.value = status.value.copy(hasPassword = true)
-    }
-
-    override suspend fun password(): String? = password
-
-    override suspend fun changePassword(password: String) = setPassword(password)
-
-    override suspend fun removePassword() {
-        password = null
-        status.value = status.value.copy(hasPassword = false)
-    }
 }

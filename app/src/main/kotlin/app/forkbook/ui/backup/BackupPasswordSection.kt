@@ -30,23 +30,24 @@ import app.forkbook.ui.common.DeviceAuth
 import app.forkbook.ui.common.NoScreenLockDialog
 import kotlinx.coroutines.launch
 
-/** Which password dialog is open: a first one, or a change. Phase 7.3 adds the first one asked by automatic backup. */
-enum class PasswordAsk { NEW, CHANGE }
+/** Which password dialog is open: a first one (and then turn automatic backup on), or a change. */
+enum class PasswordAsk { NEW, NEW_THEN_AUTO, CHANGE }
 
 /**
  * The backup password, as Forkcast's: set once, kept until changed or removed. Showing, copying, changing and removing
- * it ask for the phone's unlock first (the same prompt as saved keys).
+ * it ask for the phone's unlock first (the same prompt as saved keys); a change re-encrypts the folder's backups.
  */
 @Composable
 fun BackupPasswordSectionRoute(
-    viewModel: BackupPasswordViewModel,
-    state: BackupPasswordUiState,
+    viewModel: AutoBackupViewModel,
+    state: AutoBackupUiState,
+    ask: PasswordAsk?,
+    onAsk: (PasswordAsk?) -> Unit,
     snackbar: SnackbarHostState,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    var ask by rememberSaveable { mutableStateOf<PasswordAsk?>(null) }
     var noLock by rememberSaveable { mutableStateOf(false) }
     var confirmRemove by rememberSaveable { mutableStateOf(false) }
     val title = stringResource(R.string.bpw_unlock_title)
@@ -57,18 +58,25 @@ fun BackupPasswordSectionRoute(
     val copied = stringResource(R.string.bpw_copied)
     val copy = rememberPasswordCopier { scope.launch { snackbar.showSnackbar(copied) } }
 
-    LaunchedEffect(state.changed) {
-        if (!state.changed) return@LaunchedEffect
+    // After a change: how many were updated, and which couldn't be.
+    LaunchedEffect(state.reencrypted) {
+        val r = state.reencrypted ?: return@LaunchedEffect
         viewModel.messageShown()
-        // Not in this effect: clearing the flag ends it, and the snackbar with it.
-        scope.launch { snackbar.showSnackbar(resources.getString(R.string.bpw_changed)) }
+        val message = when {
+            r.problem != null -> resources.getString(R.string.bpw_change_folder_lost)
+            r.failed.isNotEmpty() -> resources.getString(R.string.bpw_change_failed, r.failed.joinToString(", "))
+            else -> resources.getQuantityString(R.plurals.bpw_changed, r.updated, r.updated)
+        }
+        // Not in this effect: clearing the result ends it, and the snackbar with it.
+        scope.launch { snackbar.showSnackbar(message, withDismissAction = r.failed.isNotEmpty() || r.problem != null) }
     }
 
     BackupPasswordSection(
         hasPassword = state.status.hasPassword,
-        onSet = { ask = PasswordAsk.NEW },
+        working = state.working != null,
+        onSet = { onAsk(PasswordAsk.NEW) },
         onShow = { unlocked { viewModel.showPassword() } },
-        onChange = { unlocked { ask = PasswordAsk.CHANGE } },
+        onChange = { unlocked { onAsk(PasswordAsk.CHANGE) } },
         onRemove = { unlocked { confirmRemove = true } },
     )
 
@@ -79,10 +87,10 @@ fun BackupPasswordSectionRoute(
             title = stringResource(if (a == PasswordAsk.CHANGE) R.string.bpw_dialog_change else R.string.bpw_dialog_new),
             body = if (a == PasswordAsk.CHANGE) stringResource(R.string.bpw_change_body) else null,
             onDone = { pw ->
-                ask = null
-                if (a == PasswordAsk.CHANGE) viewModel.changePassword(pw) else viewModel.setPassword(pw)
+                onAsk(null)
+                if (a == PasswordAsk.CHANGE) viewModel.changePassword(pw) else viewModel.setPassword(pw, thenAuto = a == PasswordAsk.NEW_THEN_AUTO)
             },
-            onDismiss = { ask = null },
+            onDismiss = { onAsk(null) },
             onCopy = copy,
         )
     }

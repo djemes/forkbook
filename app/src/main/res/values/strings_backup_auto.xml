@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Phase 7.3: automatic backup, Delete old backups, reminders, missing keys and first run's restore, from Forkcast. -->
+<resources>
+    <string name="backup_auto_title">Automatic backup</string>
+    <string name="backup_auto_intro">Pick a folder once and Forkbook saves an encrypted backup there on the days you choose. It can be on this phone, an SD card, or a cloud app\'s folder (Google Drive, OneDrive and others). Forkbook only sees that folder.</string>
+    <string name="backup_auto_choose">Choose a folder</string>
+    <string name="backup_auto_folder">Saving to: %1$s</string>
+    <string name="backup_auto_folder_unnamed">Saving to the folder you chose</string>
+    <string name="backup_auto_switch">Back up automatically</string>
+    <string name="backup_backed_up">Backed up.</string>
+    <string name="backup_auto_change">Change folder</string>
+    <string name="backup_auto_forget">Stop using this folder</string>
+    <string name="backup_auto_forget_title">Stop automatic backups to this folder?</string>
+    <string name="backup_auto_forget_body">Backups stop and Forkbook lets go of the folder. Backups already there stay.</string>
+    <string name="backup_auto_days">Days</string>
+    <string name="backup_auto_time">Time</string>
+    <string name="backup_auto_around">Around %1$s. Android may move background work a little.</string>
+    <string name="backup_auto_day_on">%1$s, on</string>
+    <string name="backup_auto_day_off">%1$s, off</string>
+
+    <string name="backup_problem_no_folder">Choose a folder first.</string>
+    <string name="backup_problem_folder_lost">Forkbook can\'t reach the backup folder any more. It may have been moved or deleted. Choose a folder again.</string>
+    <string name="backup_problem_password_missing">No backup password is saved on this phone, and backups always need one. Set it above.</string>
+    <string name="backup_problem_write_failed">The backup couldn\'t be saved. Check that there\'s free space, or choose another folder.</string>
+
+    <string name="backup_ret_title">Backups to keep</string>
+    <string name="backup_ret_simple">Simple</string>
+    <string name="backup_ret_balanced">Balanced</string>
+    <string name="backup_ret_long">Long-term</string>
+    <string name="backup_ret_custom">Custom</string>
+    <string name="backup_ret_simple_body">The last 5 backups.</string>
+    <string name="backup_ret_balanced_body">The last 7, plus one a month for 6 months.</string>
+    <string name="backup_ret_long_body">The last 14, one a month for 12 months, and one a year.</string>
+    <string name="backup_ret_custom_body">Choose how many of each to keep.</string>
+    <string name="backup_ret_recent">Latest</string>
+    <string name="backup_ret_months">Months, one each</string>
+    <string name="backup_ret_years">Years, one each</string>
+    <string name="backup_ret_note">Only Forkbook backups in this folder are deleted, and only after a new backup has been checked.</string>
+
+    <string name="backup_cleanup">Delete old backups</string>
+    <string name="backup_cleanup_unlock_title">Unlock to delete old backups</string>
+    <string name="backup_cleanup_unlock_subtitle">Forkbook backups</string>
+    <string name="backup_cleanup_no_lock_body">Deleting backups needs your phone\'s screen lock (PIN, pattern, password, fingerprint or face), so nobody holding your phone can remove them.</string>
+    <plurals name="backup_cleanup_title">
+        <item quantity="one">Delete %1$d old backup?</item>
+        <item quantity="other">Delete %1$d old backups?</item>
+    </plurals>
+    <string name="backup_cleanup_range">Backups from %1$s to %2$s will be deleted from your backup folder. This can\'t be undone.</string>
+    <string name="backup_cleanup_single">The backup from %1$s will be deleted from your backup folder. This can\'t be undone.</string>
+    <string name="backup_cleanup_keep">Kept: %1$s, the newest. It was checked and can be restored.</string>
+    <string name="backup_cleanup_delete">Delete</string>
+    <string name="backup_cleanup_nothing_title">Nothing to delete</string>
+    <string name="backup_cleanup_nothing_one">There\'s only one backup (%1$s), and it\'s kept.</string>
+    <string name="backup_cleanup_nothing_none">There are no backups in the folder yet.</string>
+    <string name="backup_cleanup_first_title">Back up first</string>
+    <string name="backup_cleanup_old_format">The newest backup (%1$s) was made by an older version of Forkbook, so nothing was deleted. Back up now, then the old ones can go.</string>
+    <string name="backup_cleanup_unreadable">The newest backup (%1$s) can\'t be read, so nothing was deleted. Back up now, then the old ones can go.</string>
+    <string name="backup_cleanup_password">The newest backup (%1$s) has a password other than the one saved for automatic backups, so it couldn\'t be checked and nothing was deleted. Back up now, then the old ones can go.</string>
+    <plurals name="backup_cleanup_done">
+        <item quantity="one">Deleted %1$d backup. Kept %2$s.</item>
+        <item quantity="other">Deleted %1$d backups. Kept %2$s.</item>
+    </plurals>
+    <plurals name="backup_cleanup_partial">
+        <item quantity="one">Deleted %1$d backup; %2$d couldn\'t be deleted and stay for now. Kept %3$s.</item>
+        <item quantity="other">Deleted %1$d backups; %2$d couldn\'t be deleted and stay for now. Kept %3$s.</item>
+    </plurals>
+
+    <string name="bpw_change_body">Your backups in the backup folder are encrypted again with the new password. Copies saved anywhere else keep the old one.</string>
+    <plurals name="bpw_changed">
+        <item quantity="one">Password changed. %1$d backup in the folder now uses it.</item>
+        <item quantity="other">Password changed. %1$d backups in the folder now use it.</item>
+    </plurals>
+    <string name="bpw_change_failed">These backups couldn\'t be updated and still open with the old password: %1$s</string>
+    <string name="bpw_change_folder_lost">Forkbook can\'t reach the backup folder, so the password wasn\'t changed. Choose the folder again, then try once more.</string>
+
+    <!-- Settings › Notifications. -->
+    <string name="nset_backup_failed_body">When a scheduled backup fails twice in a row.</string>
+    <string name="backup_reminder">Remind me to back up</string>
+    <string name="backup_reminder_detail">On the Library, after 14 days without a backup</string>
+
+    <!-- The Library's cards. -->
+    <string name="backup_notice_reminder_title">Time for a backup</string>
+    <string name="backup_notice_reminder_body">There hasn\'t been a backup for two weeks. Your recipes live only on this phone.</string>
+    <string name="backup_notice_back_up">Back up</string>
+    <string name="backup_notice_not_now">Not now</string>
+    <string name="missing_keys_title">Add your API keys again</string>
+    <string name="missing_keys_body">Android\'s own backup doesn\'t carry API keys, so this phone doesn\'t have them yet: %1$s.</string>
+    <string name="missing_keys_usda">USDA food database</string>
+    <string name="missing_keys_youtube">YouTube</string>
+    <string name="missing_keys_add">Add keys</string>
+    <string name="missing_keys_not_now">Not now</string>
+
+    <!-- First run. -->
+    <string name="onb_extra_backup_title">Back up automatically</string>
+    <string name="onb_extra_backup_body">A weekly copy of your recipes in a folder you choose, so a lost phone doesn\'t mean lost recipes.</string>
+    <string name="onb_extra_backup_needs">Needs a folder and a backup password. A folder that syncs to the cloud keeps your recipes safe even if you lose the phone.</string>
+    <string name="onb_extra_choose_folder">Choose a folder</string>
+    <string name="onb_restore">Moving from another phone? Restore a backup</string>
+    <string name="onb_restore_confirm">Restore</string>
+    <string name="onb_restore_choices">Restore brings back everything from this backup: your recipes and their pictures, the shopping list, settings, AI services and their keys.</string>
+    <string name="onb_restore_incomplete">That backup didn\'t include your settings, so answer one question to finish.</string>
+</resources>

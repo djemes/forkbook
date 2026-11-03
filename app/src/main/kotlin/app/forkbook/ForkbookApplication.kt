@@ -5,10 +5,12 @@ import android.content.Context
 import android.os.StrictMode
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import app.forkbook.core.data.backup.folder.FolderBackupScheduler
 import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.nutrition.NutritionUpkeep
+import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.data.secrets.SecretStore
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
@@ -31,6 +33,10 @@ class ForkbookApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var nutritionUpkeep: Lazy<NutritionUpkeep>
 
+    @Inject lateinit var folderBackup: Lazy<FolderBackupScheduler>
+
+    @Inject lateinit var missingKeys: Lazy<MissingKeysRepository>
+
     /** Lives as long as the process. Lazy injection keeps the database work off the main thread. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -46,6 +52,11 @@ class ForkbookApplication : Application(), Configuration.Provider {
         }
         Channel.createAll(this)
         appScope.launch { secrets.get().refresh() }
+        appScope.launch {
+            // As in Forkcast: the automatic backup follows its settings, and saved keys are noted for a restored phone.
+            folderBackup.get().start(appScope)
+            missingKeys.get().start(appScope)
+        }
         appScope.launch {
             nutritionUpkeep.get().calculateMissing()
             nutritionUpkeep.get().fillCarbsAndFat()

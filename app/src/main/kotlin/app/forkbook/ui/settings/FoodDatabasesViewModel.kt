@@ -2,6 +2,7 @@ package app.forkbook.ui.settings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.data.secrets.SecretName
 import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.data.settings.FoodDatabaseSettings
@@ -46,6 +47,7 @@ class FoodDatabasesViewModel @Inject constructor(
     private val repository: SettingsRepository,
     private val secrets: SecretStore,
     private val usda: UsdaClient,
+    private val missingKeys: MissingKeysRepository,
 ) : ViewModel() {
 
     private val check = MutableStateFlow<UsdaKeyCheck?>(null)
@@ -103,11 +105,15 @@ class FoodDatabasesViewModel @Inject constructor(
 
     fun removeUsdaKey() = viewModelScope.launch {
         secrets.set(SecretName.USDA_API_KEY, null)
+        missingKeys.keyRemoved(SecretName.USDA_API_KEY)
         check.value = null
     }
 
     /** A null or blank [key] removes it. Nothing here can check a YouTube key. */
-    fun setYoutubeKey(key: String?) = viewModelScope.launch { secrets.set(SecretName.YOUTUBE_API_KEY, key) }
+    fun setYoutubeKey(key: String?) = viewModelScope.launch {
+        secrets.set(SecretName.YOUTUBE_API_KEY, key)
+        if (key.isNullOrBlank()) missingKeys.keyRemoved(SecretName.YOUTUBE_API_KEY)
+    }
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L

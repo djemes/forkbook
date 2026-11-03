@@ -35,4 +35,9 @@
         <item quantity="many">%1$d precisam de ajuda.</item>
         <item quantity="other">%1$d precisam de ajuda.</item>
     </plurals>
+    <string name="channel_backup_failed">Problemas de backup</string>
+    <string name="notif_backup_title">O backup não rodou</string>
+    <string name="notif_backup_folder_lost">O Forkbook não consegue mais acessar sua pasta de backup. Abra Backup e dados e escolha uma pasta de novo.</string>
+    <string name="notif_backup_password_missing">Os backups automáticos precisam de uma senha de backup, e nenhuma está salva neste celular. Abra Backup e dados para definir uma.</string>
+    <string name="notif_backup_write_failed">Os últimos backups não puderam ser salvos na sua pasta de backup. Confira se há espaço livre ou escolha outra pasta.</string>
 </resources>

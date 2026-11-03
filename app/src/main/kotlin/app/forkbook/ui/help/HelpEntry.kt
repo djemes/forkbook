@@ -73,6 +73,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     BACKUP_NEW_PHONE(HelpTopic.BACKUP, R.string.help_q_backup_phone, R.string.help_a_backup_phone),
     BACKUP_RESTORE_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_restore, R.string.help_a_backup_restore),
     BACKUP_PASSWORD(HelpTopic.BACKUP, R.string.help_q_backup_password, R.string.help_a_backup_password),
+    BACKUP_AUTO_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_auto, R.string.help_a_backup_auto),
     BACKUP_SAVE_FAILED(HelpTopic.BACKUP, R.string.help_q_backup_save, R.string.help_a_backup_save),
 
     PRIVACY_DATA(HelpTopic.PRIVACY, R.string.help_q_privacy_data, R.string.help_a_privacy_data),

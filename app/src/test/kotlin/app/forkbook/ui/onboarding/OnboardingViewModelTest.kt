@@ -46,6 +46,7 @@ class OnboardingViewModelTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val settings = SettingsRepository(DataStoreFactory.create(AppSettingsSerializer) { File(context.cacheDir, "settings-${UUID.randomUUID()}.json") })
     private val locale: Locale = Locale.getDefault()
+    private val folder = app.forkbook.testing.FakeFolderBackupRepository()
 
     @Before fun setUp() = Dispatchers.setMain(UnconfinedTestDispatcher())
 
@@ -54,7 +55,7 @@ class OnboardingViewModelTest {
         Locale.setDefault(locale)
     }
 
-    private fun viewModel() = OnboardingViewModel(settings, SavedStateHandle(), app.forkbook.testAiRepository(context, settings))
+    private fun viewModel() = OnboardingViewModel(settings, SavedStateHandle(), app.forkbook.testAiRepository(context, settings), folder)
 
     @Test fun `units start from the phone's region`() {
         Locale.setDefault(Locale.US)
@@ -136,5 +137,48 @@ class OnboardingViewModelTest {
         assertThat(setUp).isTrue()
         ready = true
         compose.onNodeWithText("Set up").assertDoesNotExist()
+    }
+
+    @Test fun `a restored backup with settings finishes first run`() = runTest {
+        val vm = viewModel()
+        settings.update { it.copy(units = UnitSystem.METRIC) }
+        vm.restored().join()
+        vm.finished.first()
+        assertThat(vm.state.value.restoreIncomplete).isFalse()
+    }
+
+    @Test fun `a restored backup without settings still asks the units`() = runTest {
+        val vm = viewModel()
+        vm.restored().join()
+        val state = vm.state.first { it.restoreIncomplete }
+        assertThat(state.step).isEqualTo(OnboardingStep.WELCOME)
+    }
+
+    @Test fun `the backup card is ready once a folder and a password are set`() = runTest {
+        val vm = viewModel()
+        assertThat(vm.state.value.backupReady).isFalse()
+        folder.chooseFolder("content://tree/backups")
+        folder.setPassword("correct horse battery")
+        assertThat(vm.state.first { it.backupReady }.backupReady).isTrue()
+    }
+
+    @Test fun `welcome offers Restore a backup, and the extras offer automatic backup`() {
+        var restore = false
+        var backup = false
+        var step by mutableStateOf(OnboardingStep.WELCOME)
+        compose.setContent {
+            ForkbookTheme {
+                OnboardingScreen(
+                    OnboardingUiState(step, UnitSystem.METRIC),
+                    onNext = {}, onBack = {}, onUnits = {}, onFinish = {}, onBackup = { backup = true }, onRestore = { restore = true },
+                )
+            }
+        }
+        compose.onNodeWithText("Moving from another phone? Restore a backup").performClick()
+        assertThat(restore).isTrue()
+        step = OnboardingStep.EXTRAS
+        compose.onNodeWithText("Moving from another phone? Restore a backup").assertDoesNotExist()
+        compose.onNodeWithText("Choose a folder").performScrollTo().performClick()
+        assertThat(backup).isTrue()
     }
 }
