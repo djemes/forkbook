@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.baselineprofile)
     alias(libs.plugins.roborazzi)
     alias(libs.plugins.aboutlibraries.android)
 }
@@ -69,6 +70,9 @@ android {
         versionCode = gitCommitCount
         versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // ML Kit's text recognition ships a native library per ABI (about 11 MB each). 32-bit x86 runs only on old
+        // emulators, never a phone, so it's left out; x86_64 stays for today's emulators.
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
 
     flavorDimensions += "distribution"
@@ -177,9 +181,19 @@ mapOf(
     "verifyRoborazziDebug" to "verifyRoborazziGithubDebug",
 ).forEach { (alias, task) -> tasks.register(alias) { dependsOn(task) } }
 
+// Baseline Profile (NFR-3), as Forkcast: generated on the emulator on demand and committed, so release
+// builds (CI included) use it without a device.
+baselineProfile {
+    automaticGenerationDuringBuild = false
+    saveInSrc = true
+    dexLayoutOptimization = true
+}
+
 dependencies {
     lintChecks(project(":lint-checks"))
     implementation(project(":core:model"))
+    implementation(libs.androidx.profileinstaller)
+    baselineProfile(project(":baselineprofile"))
     implementation(project(":core:domain"))
     implementation(project(":core:importer"))
     implementation(project(":core:data"))
