@@ -109,7 +109,11 @@ class PdfPictureTest {
         var opened: PdfPictureRef? = null
         compose.setContent {
             ForkbookTheme {
-                RecipeEditorScreen(EditorUiState(loaded = true, isNew = true, form = form, review = review), EditorActions(onPdfPicture = { opened = it }), remember { SnackbarHostState() })
+                RecipeEditorScreen(
+                    EditorUiState(loaded = true, isNew = true, form = form, review = review),
+                    EditorActions(onPdfPicture = { opened = it }),
+                    remember { SnackbarHostState() },
+                )
             }
         }
         compose.onNodeWithText("Choose its picture from the PDF.").assertIsDisplayed()

@@ -341,12 +341,6 @@ class ImportDiscards @Inject constructor(
     }
 }
 
-/** [job] is done with the PDF its picture was to be chosen from (Phase 8.11): gone once no other import uses it. */
-internal suspend fun releasePdf(dao: ImportDao, books: CookbookFiles, job: ImportJobEntity) {
-    val source = job.toModel().draft?.pdfPicture?.source ?: return
-    if (dao.usingPdf(source) == 0) books.delete(source)
-}
-
 /** A picture a pasted recipe carries itself (Phase 8.8), saved again like every picture: its stored path, or null. */
 fun interface InlinePictures {
     suspend fun save(bytes: ByteArray): String?

@@ -352,13 +352,6 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
     askPages(navController)
     importPages(navController, twoPanes)
     composable<RecipeEditDestination> { entry -> RecipeEditor(navController, entry, twoPanes, ::deleteRecipe) }
-    composable<PdfPictureDestination> { entry ->
-        val route = entry.toRoute<PdfPictureDestination>()
-        PdfPictureRoute(route.source, route.page, onBack = { navController.popBackStack() }) { path ->
-            navController.previousBackStackEntry?.savedStateHandle?.set(PDF_COVER, path)
-            navController.popBackStack()
-        }
-    }
 }
 
 /** "Write it with AI" (DSC-4): queued, it goes to Imports, where it's written. */
@@ -401,6 +394,14 @@ private fun NavHostController.afterAdding(added: AddedRecipes, twoPanes: Boolean
 
 /** Imports, the cookbook pages that feed it, and a recipe file's checklist. Review opens over Imports, so whatever review ends in is said there. */
 private fun NavGraphBuilder.importPages(navController: NavHostController, twoPanes: Boolean) {
+    // Review's From the PDF (Phase 8.11): the chosen cover goes back to the review that asked.
+    composable<PdfPictureDestination> { entry ->
+        val route = entry.toRoute<PdfPictureDestination>()
+        PdfPictureRoute(route.source, route.page, onBack = { navController.popBackStack() }) { path ->
+            navController.previousBackStackEntry?.savedStateHandle?.set(PDF_COVER, path)
+            navController.popBackStack()
+        }
+    }
     composable<CookbookPhotosDestination> {
         CookbookPhotosRoute(
             onBack = { navController.popBackStack() },

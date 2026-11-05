@@ -51,7 +51,8 @@ class PdfPicturesTest {
     private val discards = ImportDiscards(t.db, {}, t.covers, notifications, t.books)
     private val archive = CoverArchive(t.context)
     private val downloads = PictureDownloads(t.db, DraftPictures(pages, t.covers), t.covers, t.repository, {}, { false }) { t.now }
-    private val bundles = RecipeBundles(t.db, archive, t.repository, t.covers, downloads, DuplicateFinder(t.db), discards, AndroidPdfBooks(t.context), t.books) { t.now }
+    private val bundles = RecipeBundles(t.db, archive, t.repository, t.covers, downloads, DuplicateFinder(t.db), discards, t.books) { t.now }
+    private val matcher = PdfPictureMatcher(archive, AndroidPdfBooks(t.context))
     private val dao = t.db.importDao()
 
     @After fun tearDown() {
@@ -125,10 +126,10 @@ class PdfPicturesTest {
             Page("Green curry"),
         )
         val file = opened(recipe("Lemon tart", 2), recipe("Roast chicken", 4), recipe("Green curry", 5))
-        assertThat(bundles.waitingOnPdf(file)).isEqualTo(3)
+        assertThat(file.waitingOnPdf).isEqualTo(3)
         assertThat(file.recipes.map { it.needs }).containsExactly(emptySet<ReviewNeed>(), emptySet<ReviewNeed>(), emptySet<ReviewNeed>())
 
-        val matched = bundles.withPdf(file, book) as PdfPicked.Matched
+        val matched = matcher.withPdf(file, book) as PdfPicked.Matched
         assertThat(matched.found).isEqualTo(2)
         assertThat(matched.toChoose).isEqualTo(1)
         val rows = matched.file.recipes
@@ -137,7 +138,7 @@ class PdfPicturesTest {
         assertThat(near(colorOf(rows[1].cover!!), Color.GREEN)).isTrue()
         assertThat(rows[2].cover).isNull()
         assertThat(rows[2].needs).containsExactly(ReviewNeed.CHOOSE_PICTURE)
-        assertThat(bundles.waitingOnPdf(matched.file)).isEqualTo(1)
+        assertThat(matched.file.waitingOnPdf).isEqualTo(1)
 
         val added = bundles.add(matched.file, rows.map { it.id }.toSet())
         assertThat(added.recipeIds).hasSize(2)
@@ -168,7 +169,7 @@ class PdfPicturesTest {
             Page("Carrot cake", photo(Color.GREEN)),
         )
         val file = opened(recipe("Banana bread", 2), recipe("Apple crumble", 4), recipe("Carrot cake", 6))
-        val matched = bundles.withPdf(file, book) as PdfPicked.Matched
+        val matched = matcher.withPdf(file, book) as PdfPicked.Matched
         assertThat(matched.found).isEqualTo(3)
         assertThat(near(colorOf(matched.file.recipes[2].cover!!), Color.GREEN)).isTrue()
     }
@@ -179,7 +180,7 @@ class PdfPicturesTest {
             Page("Pancakes", Drawn(Color.RED, 40f, 300f, 250f, 190f), Drawn(Color.BLUE, 305f, 300f, 250f, 190f)),
         )
         val file = opened(recipe("Pancakes", 2), recipe("Waffles", 9))
-        val matched = bundles.withPdf(file, book) as PdfPicked.Matched
+        val matched = matcher.withPdf(file, book) as PdfPicked.Matched
         assertThat(matched.found).isEqualTo(0)
         assertThat(matched.file.recipes.map { it.needs }).containsExactly(setOf(ReviewNeed.CHOOSE_PICTURE), setOf(ReviewNeed.CHOOSE_PICTURE))
         // A page past the end is reviewed from the last page.
@@ -189,8 +190,8 @@ class PdfPicturesTest {
     @Test fun aFileThatIsntAPdfSaysSo() = runTest {
         val file = opened(recipe("Lemon tart", 2))
         val notPdf = File(t.context.cacheDir, "${UUID.randomUUID()}.pdf").apply { writeText("not a pdf") }
-        assertThat(bundles.withPdf(file, notPdf)).isEqualTo(PdfPicked.Unreadable)
+        assertThat(matcher.withPdf(file, notPdf)).isEqualTo(PdfPicked.Unreadable)
         // Nothing changed: it can be added without the pictures.
-        assertThat(bundles.waitingOnPdf(file)).isEqualTo(1)
+        assertThat(file.waitingOnPdf).isEqualTo(1)
     }
 }

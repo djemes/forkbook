@@ -58,6 +58,7 @@ import app.forkbook.core.data.backup.RecipeFileProblem
 import app.forkbook.core.data.backup.RecipeFiles
 import app.forkbook.core.data.imports.AddedRecipes
 import app.forkbook.core.data.imports.PdfPicked
+import app.forkbook.core.data.imports.PdfPictureMatcher
 import app.forkbook.core.data.imports.RecipeBundles
 import app.forkbook.core.model.ReviewNeed
 import app.forkbook.ui.help.HelpEntry
@@ -114,6 +115,7 @@ class RecipeFileViewModel @AssistedInject constructor(
     private val intake: RecipeFileIntake,
     private val files: RecipeFiles,
     private val bundles: RecipeBundles,
+    private val pdfPictures: PdfPictureMatcher,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(RecipeFileState())
     val state: StateFlow<RecipeFileState> = mutable.asStateFlow()
@@ -140,7 +142,7 @@ class RecipeFileViewModel @AssistedInject constructor(
                         recipes = result.recipes,
                         picked = result.recipes.filter { it.duplicateOf == null }.map { it.id }.toSet(),
                         json = result is OpenedRecipeFile.Drafts,
-                        pdf = PdfStep(waiting = (result as? OpenedRecipeFile.Drafts)?.let(bundles::waitingOnPdf) ?: 0),
+                        pdf = PdfStep(waiting = (result as? OpenedRecipeFile.Drafts)?.waitingOnPdf ?: 0),
                     )
                 }
             }
@@ -157,7 +159,7 @@ class RecipeFileViewModel @AssistedInject constructor(
         mutable.update { it.copy(pdf = it.pdf.copy(matching = true)) }
         viewModelScope.launch {
             val name = intake.keep(read)
-            val picked = name?.let(intake::file)?.let { bundles.withPdf(file, it) } ?: PdfPicked.Unreadable
+            val picked = name?.let(intake::file)?.let { pdfPictures.withPdf(file, it) } ?: PdfPicked.Unreadable
             val result = when (picked) {
                 is PdfPicked.Matched -> {
                     pdfName?.takeIf { it != name }?.let(intake::deleteNow)
@@ -171,7 +173,7 @@ class RecipeFileViewModel @AssistedInject constructor(
             if (picked !is PdfPicked.Matched) name?.let(intake::deleteNow)
             val now = opened as OpenedRecipeFile.Drafts
             mutable.update { s ->
-                s.copy(recipes = now.recipes, pdf = PdfStep(waiting = bundles.waitingOnPdf(now), result = result))
+                s.copy(recipes = now.recipes, pdf = PdfStep(waiting = now.waitingOnPdf, result = result))
             }
         }
     }
@@ -376,12 +378,15 @@ private fun PdfCard(step: PdfStep, enabled: Boolean, onPick: () -> Unit) {
         }
         when (result) {
             is PdfResult.Matched -> {
-                Text(
-                    if (result.found == 0) stringResource(R.string.recipe_file_pdf_found_none) else pluralStringResource(R.plurals.recipe_file_pdf_found, result.found, result.found),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
+                val found = if (result.found == 0) {
+                    stringResource(R.string.recipe_file_pdf_found_none)
+                } else {
+                    pluralStringResource(R.plurals.recipe_file_pdf_found, result.found, result.found)
+                }
+                Text(found, style = MaterialTheme.typography.bodyMedium)
                 if (result.toChoose > 0) {
-                    Text(pluralStringResource(R.plurals.recipe_file_pdf_to_choose, result.toChoose, result.toChoose), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    val toChoose = pluralStringResource(R.plurals.recipe_file_pdf_to_choose, result.toChoose, result.toChoose)
+                    Text(toChoose, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                 }
             }
             PdfResult.Locked -> Text(stringResource(R.string.recipe_file_pdf_locked), style = MaterialTheme.typography.bodyMedium, color = colors.error)

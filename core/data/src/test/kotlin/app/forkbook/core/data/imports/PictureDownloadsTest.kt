@@ -72,7 +72,7 @@ class PictureDownloadsTest {
     private val archive = CoverArchive(t.context)
     private val draftPictures = DraftPictures(pages, t.covers) { allowed }
     private val downloads = PictureDownloads(t.db, draftPictures, t.covers, t.repository, {}, { online }) { t.now }
-    private val bundles = RecipeBundles(t.db, archive, t.repository, t.covers, downloads, DuplicateFinder(t.db), discards, AndroidPdfBooks(t.context), t.books) { t.now }
+    private val bundles = RecipeBundles(t.db, archive, t.repository, t.covers, downloads, DuplicateFinder(t.db), discards, t.books) { t.now }
     private val queue = ImportRepository(t.db, {}, { online }, notifications, FakeAi(), t.books) { t.now }
     private val dao = t.db.importDao()
 

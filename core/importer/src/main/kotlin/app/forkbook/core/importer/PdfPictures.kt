@@ -142,10 +142,9 @@ object PdfPictures {
      * displayed: [crop] is the page's crop box (left, bottom, width, height) and [rotation] its turn clockwise in degrees.
      */
     fun boxOnPage(xs: List<Float>, ys: List<Float>, crop: List<Float>, rotation: Int): PageBox {
-        val (cropLeft, cropBottom, cropWidth, cropHeight) = crop
-        // Unturned: from the top left, as fractions of the page.
-        val us = xs.map { (it - cropLeft) / cropWidth }
-        val vs = ys.map { (cropBottom + cropHeight - it) / cropHeight }
+        // Unturned: from the top left, as fractions of the page. The crop box: left, bottom, width, height.
+        val us = xs.map { (it - crop[0]) / crop[2] }
+        val vs = ys.map { (crop[1] + crop[3] - it) / crop[3] }
         val (left, right) = us.min() to us.max()
         val (top, bottom) = vs.min() to vs.max()
         return when (Math.floorMod(rotation, FULL_TURN)) {
