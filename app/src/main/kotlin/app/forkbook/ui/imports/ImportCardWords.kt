@@ -116,7 +116,8 @@ private fun problemWords(problem: ImportProblem, job: ImportJob, res: Resources)
         ImportProblem.PDF_UNREADABLE -> stringResource(R.string.imports_pdf_unreadable) to stringResource(R.string.imports_pdf_unreadable_body)
         ImportProblem.PHOTOS_UNREADABLE -> stringResource(R.string.imports_photos_unreadable) to stringResource(R.string.imports_photos_unreadable_body)
         ImportProblem.PICTURES_FAILED -> job.pictures.count { it.state == PictureState.FAILED }.let { n ->
-            res.getQuantityString(R.plurals.imports_pictures_failed, n, n) to stringResource(R.string.imports_pictures_failed_body)
+            res.getQuantityString(R.plurals.imports_pictures_failed, n, n) to
+                stringResource(if (n == 1) R.string.imports_picture_failed_body else R.string.imports_pictures_failed_body)
         }
         ImportProblem.PDF_TOO_LARGE -> stringResource(R.string.imports_pdf_too_large) to
             stringResource(R.string.imports_pdf_too_large_body, count(CookbookLimits.MAX_PAGES), count(CookbookLimits.MAX_BYTES / BYTES_PER_MB))

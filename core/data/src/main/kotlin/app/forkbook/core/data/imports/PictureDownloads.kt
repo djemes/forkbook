@@ -20,6 +20,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -33,7 +35,7 @@ import javax.inject.Singleton
  * Nothing is downloaded while Settings › Imports has it off ([DraftPictures.allowed]).
  */
 @Singleton
-@Suppress("LongParameterList") // Where a picture comes from and the two places it can go.
+@Suppress("LongParameterList", "TooManyFunctions") // Where a picture comes from and the places it can go; a function per step.
 class PictureDownloads @Inject constructor(
     db: ForkbookDatabase,
     private val pictures: DraftPictures,
@@ -169,14 +171,19 @@ class PictureDownloads @Inject constructor(
      * was saved as. False when neither wants it any more.
      */
     private suspend fun place(fetch: PictureFetch, path: String): Boolean {
-        fetch.recipeId?.let { return recipes.setCoverIfNone(it, path) }
-        val job = fetch.importId?.let { dao.job(it) } ?: return false
-        if (job.status == ImportStatus.SAVED) return job.resultRecipeId?.let { recipes.setCoverIfNone(it, path) } == true
-        if (job.status == ImportStatus.DISCARDED) return false
-        val draft = job.toModel().draft ?: return false
-        if (draft.coverPath != null) return false
-        dao.upsert(job.copy(draftJson = encode(draft.copy(coverPath = path, pictureFailed = false))))
-        return true
+        val recipeId = fetch.recipeId
+        val job = if (recipeId == null) fetch.importId?.let { dao.job(it) } else null
+        val draft = job?.toModel()?.draft
+        return when {
+            recipeId != null -> recipes.setCoverIfNone(recipeId, path)
+            job == null || job.status == ImportStatus.DISCARDED -> false
+            job.status == ImportStatus.SAVED -> job.resultRecipeId?.let { recipes.setCoverIfNone(it, path) } == true
+            draft == null || draft.coverPath != null -> false
+            else -> {
+                dao.upsert(job.copy(draftJson = encode(draft.copy(coverPath = path, pictureFailed = false))))
+                true
+            }
+        }
     }
 
     /** Discarded, or Undo took the recipes out again. */
@@ -190,3 +197,15 @@ class PictureDownloads @Inject constructor(
         const val OFFLINE_RECHECK_MS = 30_000L
     }
 }
+
+private val PicturesSerializer = ListSerializer(PictureFetch.serializer())
+private val PicturesJson = Json { ignoreUnknownKeys = true }
+
+/** A pictures entry's list, kept as JSON in its row's `input` (no schema change). */
+internal fun encodePictures(pictures: List<PictureFetch>): String = PicturesJson.encodeToString(PicturesSerializer, pictures)
+
+internal fun decodePictures(json: String): List<PictureFetch> = runCatching { PicturesJson.decodeFromString(PicturesSerializer, json) }.getOrDefault(emptyList())
+
+/** Retry now: the pictures that failed wait to be downloaded again. */
+internal fun retriedPictures(json: String): String =
+    encodePictures(decodePictures(json).map { if (it.state == PictureState.FAILED) it.copy(state = PictureState.WAITING) else it })

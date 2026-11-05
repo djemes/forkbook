@@ -8,6 +8,7 @@
         <item quantity="many">%1$d fotos não puderam ser baixadas</item>
         <item quantity="other">%1$d fotos não puderam ser baixadas</item>
     </plurals>
+    <string name="imports_picture_failed_body">A receita foi adicionada sem ela. Toque em Tentar agora ou adicione uma foto.</string>
     <string name="imports_pictures_failed_body">As receitas foram adicionadas sem elas. Toque em Tentar agora ou adicione uma foto a cada uma.</string>
     <string name="imports_add_photo">Adicionar foto</string>
     <string name="imports_add_photo_for">Adicionar foto a %1$s</string>

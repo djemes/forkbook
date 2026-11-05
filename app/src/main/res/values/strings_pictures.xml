@@ -8,6 +8,7 @@
         <item quantity="one">%1$d picture couldn’t be downloaded</item>
         <item quantity="other">%1$d pictures couldn’t be downloaded</item>
     </plurals>
+    <string name="imports_picture_failed_body">The recipe was added without it. Retry now, or add a photo.</string>
     <string name="imports_pictures_failed_body">The recipes were added without them. Retry now, or add a photo to each one.</string>
     <string name="imports_add_photo">Add photo</string>
     <!-- Read by TalkBack on a recipe's Add photo button. %1$s is the recipe's title. -->

@@ -25,6 +25,7 @@ import kotlinx.serialization.json.putJsonArray
  * Read loosely, as an AI chat writes it: the envelope can be missing, a section can be a plain line, a number can be
  * a string. Untrusted like any paste: nothing here follows a link.
  */
+@Suppress("TooManyFunctions") // One reader per field's shapes, as JsonLdRecipe.
 internal object ForkbookRecipeJson {
     const val FORMAT = "forkbook-recipes"
     const val VERSION = 1
