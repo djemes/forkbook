@@ -186,7 +186,8 @@ fun RecipeEditorScreen(
                         // Hidden while "Make it fit" runs: what it would fix is on its way.
                         val check = state.aimCheck.takeIf { state.correcting == null }
                         ReviewNotes(
-                            review,
+                            // A picture added here answers "add one" / "choose one".
+                            if (form.coverPath == null) review else review.copy(gaps = review.gaps - PICTURE_GAPS),
                             actions.onOpenDuplicate,
                             actions.onImportAnyway,
                             AimActions(check, actions.onMakeServings, actions.onFit),
@@ -606,3 +607,5 @@ private fun SectionTitle(text: String) {
         modifier = Modifier.padding(top = 12.dp).semantics { heading() },
     )
 }
+
+private val PICTURE_GAPS = setOf(ReviewGap.PICTURE, ReviewGap.PDF_PICTURE)
