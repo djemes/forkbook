@@ -176,6 +176,7 @@ class ImportRepository @Inject constructor(
         // A book read as one recipe is done with its files; one with a checklist waits for its last recipe.
         if (job.kind.isBook && job.candidatesJson == null) books.delete(id)
         job.parentJobId?.let { settleBook(dao, books, it) }
+        releasePdf(dao, books, job)
     }
 
     /** A cookbook's checklist, renamed by the user. */
@@ -319,14 +320,27 @@ class ImportDiscards @Inject constructor(
         dao.upsert(job.copy(draftJson = null, aiInput = null))
         if (job.kind.isBook || job.candidatesJson != null) books.delete(id)
         job.parentJobId?.let { settleBook(dao, books, it) }
+        releasePdf(dao, books, job)
     }
 
-    /** At the start of a process, when no Undo can still be on offer: what one left behind when the app closed. */
-    suspend fun forgetDiscarded() = dao.discardedWithDrafts().forEach { forget(it) }
+    /**
+     * At the start of a process, when no Undo can still be on offer: what one left behind when the app closed, and
+     * PDFs kept for choosing pictures that no import uses any more.
+     */
+    suspend fun forgetDiscarded() {
+        dao.discardedWithDrafts().forEach { forget(it) }
+        books.ids().filter { dao.job(it) == null && dao.usingPdf(it) == 0 }.forEach { books.delete(it) }
+    }
 
     private companion object {
         val WAITING = setOf(ImportStatus.QUEUED, ImportStatus.WAITING_NETWORK, ImportStatus.FETCHING, ImportStatus.WAITING_AI_QUOTA)
     }
+}
+
+/** [job] is done with the PDF its picture was to be chosen from (Phase 8.11): gone once no other import uses it. */
+internal suspend fun releasePdf(dao: ImportDao, books: CookbookFiles, job: ImportJobEntity) {
+    val source = job.toModel().draft?.pdfPicture?.source ?: return
+    if (dao.usingPdf(source) == 0) books.delete(source)
 }
 
 /** A picture a pasted recipe carries itself (Phase 8.8), saved again like every picture: its stored path, or null. */

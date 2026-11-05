@@ -84,4 +84,20 @@ class PdfPicturesTest {
         assertThat(PdfPictures.hasWords(PdfPictures.tidy("Full price list"), PdfPictures.tidy("Rice"))).isFalse()
         assertThat(PdfPictures.hasWords(PdfPictures.tidy("Rice\npudding, serves 4"), PdfPictures.tidy("Rice Pudding"))).isTrue()
     }
+
+    @Test fun whereAPictureShowsOnATurnedPage() {
+        // A4 in points, a picture at the top left quarter: x 0–297.5, y 421–842 (y counts up from the bottom).
+        val xs = listOf(0f, 297.5f, 0f, 297.5f)
+        val ys = listOf(421f, 421f, 842f, 842f)
+        val a4 = listOf(0f, 0f, 595f, 842f)
+        fun box(rotation: Int) = PdfPictures.boxOnPage(xs, ys, a4, rotation).let { b -> listOf(b.left, b.top, b.right, b.bottom).map { "%.2f".format(java.util.Locale.ROOT, it) } }
+        assertThat(box(0)).containsExactly("0.00", "0.00", "0.50", "0.50").inOrder()
+        // Turned a quarter clockwise, the top left goes to the top right.
+        assertThat(box(90)).containsExactly("0.50", "0.00", "1.00", "0.50").inOrder()
+        assertThat(box(180)).containsExactly("0.50", "0.50", "1.00", "1.00").inOrder()
+        assertThat(box(270)).containsExactly("0.00", "0.50", "0.50", "1.00").inOrder()
+        // A crop box that starts away from 0.
+        val cropped = PdfPictures.boxOnPage(listOf(100f, 200f), listOf(100f, 300f), listOf(100f, 100f, 400f, 400f), 0)
+        assertThat(cropped).isEqualTo(PageBox(0f, 0.5f, 0.25f, 1f))
+    }
 }

@@ -83,10 +83,19 @@ data class RecipeDraft(
     val adaptGoal: AdaptGoal? = null,
     /** The file's picture for this recipe couldn't be read (Phase 8.8): review says so, and one can be added there. */
     val pictureFailed: Boolean = false,
+    /** Its picture is to be chosen from a PDF kept for it (Phase 8.11): review offers that PDF's pictures. */
+    val pdfPicture: PdfPictureRef? = null,
 ) {
     /** Enough to cook from. */
     val isRecipe: Boolean get() = !title.isNullOrBlank() && ingredients.isNotEmpty() && steps.isNotEmpty()
 }
+
+/**
+ * A PDF kept in app storage while a recipe's picture is chosen from it (Phase 8.11): [source] names the copy, [page]
+ * is the file's page, counted from 1, where the recipe's picture should be.
+ */
+@Serializable
+data class PdfPictureRef(val source: String, val page: Int)
 
 /**
  * Why a recipe from a file goes to review rather than straight into the Library (Phase 8.8). Shown on the file's
@@ -107,6 +116,9 @@ enum class ReviewNeed {
 
     /** Its picture couldn't be read. */
     PICTURE,
+
+    /** Its page of the PDF has no clear picture (Phase 8.11): one is chosen in review. */
+    CHOOSE_PICTURE,
 }
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */

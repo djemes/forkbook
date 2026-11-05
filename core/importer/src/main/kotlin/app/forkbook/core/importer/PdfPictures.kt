@@ -137,6 +137,30 @@ object PdfPictures {
         return 0
     }
 
+    /**
+     * Where something drawn at the PDF points [xs], [ys] (its corners, y up, as a PDF counts) shows on the page as it's
+     * displayed: [crop] is the page's crop box (left, bottom, width, height) and [rotation] its turn clockwise in degrees.
+     */
+    fun boxOnPage(xs: List<Float>, ys: List<Float>, crop: List<Float>, rotation: Int): PageBox {
+        val (cropLeft, cropBottom, cropWidth, cropHeight) = crop
+        // Unturned: from the top left, as fractions of the page.
+        val us = xs.map { (it - cropLeft) / cropWidth }
+        val vs = ys.map { (cropBottom + cropHeight - it) / cropHeight }
+        val (left, right) = us.min() to us.max()
+        val (top, bottom) = vs.min() to vs.max()
+        return when (Math.floorMod(rotation, FULL_TURN)) {
+            QUARTER -> PageBox(1f - bottom, left, 1f - top, right)
+            HALF -> PageBox(1f - right, 1f - bottom, 1f - left, 1f - top)
+            THREE_QUARTERS -> PageBox(top, 1f - right, bottom, 1f - left)
+            else -> PageBox(left, top, right, bottom)
+        }
+    }
+
+    private const val QUARTER = 90
+    private const val HALF = 180
+    private const val THREE_QUARTERS = 270
+    private const val FULL_TURN = 360
+
     /** Whether a page's [text] has the [title] in it, as whole words, both already [tidy]. */
     fun hasWords(text: String, title: String): Boolean = title.isNotEmpty() && " $text ".contains(" $title ")
 

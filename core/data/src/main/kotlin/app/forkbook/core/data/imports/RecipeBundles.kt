@@ -16,9 +16,13 @@ import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.importer.DraftChecks
 import app.forkbook.core.importer.ImageType
 import app.forkbook.core.importer.JsonImage
+import app.forkbook.core.importer.PdfPageContent
+import app.forkbook.core.importer.PdfPictureChoice
+import app.forkbook.core.importer.PdfPictures
 import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.PictureFetch
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.ReviewNeed
@@ -38,9 +42,22 @@ import javax.inject.Singleton
 
 /**
  * One recipe from recipe JSON, waiting on its checklist. [picture]: its picture from the file, staged and checked;
- * [needs]: why it goes to review rather than straight into the Library, empty when it can go as it is.
+ * [needs]: why it goes to review rather than straight into the Library, empty when it can go as it is; [pdfPage]: the
+ * page of a PDF with its picture (Phase 8.11), taken from there once that PDF is picked.
  */
-class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<ReviewNeed>)
+data class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<ReviewNeed>, val pdfPage: Int? = null)
+
+/** What picking the PDF with a checklist's pictures came to (Phase 8.11). */
+sealed interface PdfPicked {
+    /** [file] with the pictures found, [found] of them, and [toChoose] recipes whose picture is chosen in review. */
+    data class Matched(val file: OpenedRecipeFile.Drafts, val found: Int, val toChoose: Int) : PdfPicked
+
+    /** It needs a password. */
+    data object Locked : PdfPicked
+
+    /** Not a PDF, or one that can't be read. */
+    data object Unreadable : PdfPicked
+}
 
 /**
  * What a checklist's "Add" did, for its snackbar and its Undo: the recipes added, the imports left for review, and the
@@ -80,6 +97,8 @@ class RecipeBundles @Inject constructor(
     private val downloads: PictureDownloads,
     private val duplicates: DuplicateFinder,
     private val discards: ImportDiscards,
+    private val pdfs: PdfBooks,
+    private val books: CookbookFiles,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -166,9 +185,59 @@ class RecipeBundles @Inject constructor(
             val duplicate = duplicates.find(draft)
             val needs = check.needs + listOfNotNull(ReviewNeed.DUPLICATE.takeIf { duplicate != null }, ReviewNeed.PICTURE.takeIf { pictureFailed })
             rows += FileRecipe(id, draft.title?.trim()?.ifEmpty { null } ?: "#${i + 1}", picture, duplicate, needs, check.noAmount)
-            drafts[id] = StagedDraft(draft, picture, needs)
+            drafts[id] = StagedDraft(draft, picture, needs, item.pdfPage)
         }
         return OpenedRecipeFile.Drafts(rows, drafts)
+    }
+
+    /** Whether the checklist has recipes still waiting on a picture from a PDF's page (Phase 8.11). */
+    fun wantsPdf(file: OpenedRecipeFile.Drafts): Boolean = file.drafts.values.any { it.pdfPage != null && it.picture == null }
+
+    /**
+     * The PDF the recipes' `image_pdf_page` points into, picked on the checklist (Phase 8.11): each recipe still without
+     * a picture takes the one on its page that stands out, with the page numbers moved when the recipes' titles show
+     * they were the book's printed ones. When no picture stands out, it goes to review, where one is chosen from that
+     * PDF: [OpenedRecipeFile.Drafts.pdf] keeps it until Add.
+     */
+    suspend fun withPdf(file: OpenedRecipeFile.Drafts, pdf: File): PdfPicked = withContext(Dispatchers.IO) {
+        when (val opened = pdfs.open(pdf)) {
+            PdfOpened.Locked -> PdfPicked.Locked
+            PdfOpened.Unreadable -> PdfPicked.Unreadable
+            is PdfOpened.Ok -> opened.book.use { book ->
+                if (book.pageCount == 0) PdfPicked.Unreadable else match(file, pdf, book)
+            }
+        }
+    }
+
+    private fun match(file: OpenedRecipeFile.Drafts, pdf: File, book: PdfBook): PdfPicked.Matched {
+        val waiting = file.recipes.mapNotNull { row ->
+            file.drafts[row.id]?.takeIf { it.picture == null }?.let { staged -> staged.pdfPage?.let { Triple(row, staged, it) } }
+        }
+        val count = book.pageCount
+        val offset = PdfPictures.offset(waiting.map { (_, staged, page) -> staged.draft.title to page }, count, book::text)
+        val stage = archive.stage(CoverArchive.RECIPE_FILE_STAGING).apply { mkdirs() }
+        fun content(n: Int) = if (n in 1..count) PdfPageContent(n, book.pictures(n), "") else null
+        var found = 0
+        val rows = file.recipes.associateBy { it.id }.toMutableMap()
+        val drafts = file.drafts.toMutableMap()
+        for ((row, staged, given) in waiting) {
+            val page = given + offset
+            val here = content(page)
+            val choice = here?.let { PdfPictures.choose(it, content(page - 1), content(page + 1)) }
+            val picture = (choice as? PdfPictureChoice.Found)?.let { book.picture(page, it.picture) }?.let { stagePicture(stage, row.id, it) }
+            val updated = if (picture != null) {
+                found++
+                staged.copy(draft = staged.draft.copy(pictureFailed = false, pdfPicture = null), picture = picture, needs = staged.needs - PICTURE_NEEDS)
+            } else {
+                // The source is named at Add, when the PDF is kept for review.
+                val ref = PdfPictureRef(source = "", page = page.coerceIn(1, count))
+                staged.copy(draft = staged.draft.copy(pictureFailed = false, pdfPicture = ref), needs = staged.needs - ReviewNeed.PICTURE + ReviewNeed.CHOOSE_PICTURE)
+            }
+            drafts[row.id] = updated
+            rows[row.id] = row.copy(cover = updated.picture, needs = updated.needs)
+        }
+        val matched = OpenedRecipeFile.Drafts(file.recipes.map { rows.getValue(it.id) }, drafts, pdf)
+        return PdfPicked.Matched(matched, found, waiting.size - found)
     }
 
     /** A picture kept for the checklist, if it's a JPEG, PNG or WebP that Android can read. */
@@ -194,10 +263,16 @@ class RecipeBundles @Inject constructor(
         val added = mutableListOf<String>()
         val review = mutableListOf<String>()
         val links = mutableListOf<PictureFetch>()
+        // The PDF's pictures to choose from in review, kept once for every recipe that needs it.
+        var source: String? = null
+        suspend fun kept(): String? = source ?: file.pdf?.let { books.keepPictureSource(it) }?.also { source = it }
         chosen.forEachIndexed { i, (id, staged) ->
             val stored = staged.picture?.let { savedCover(it) }
             val lost = staged.picture != null && stored == null
-            val draft = staged.draft.copy(coverPath = stored, pictureFailed = staged.draft.pictureFailed || lost)
+            val pdf = staged.draft.pdfPicture?.takeIf { stored == null }?.let { ref -> kept()?.let { ref.copy(source = it) } }
+            // A PDF that couldn't be kept leaves review saying the picture couldn't be had.
+            val noPdf = staged.draft.pdfPicture != null && stored == null && pdf == null
+            val draft = staged.draft.copy(coverPath = stored, pictureFailed = staged.draft.pictureFailed || lost || noPdf, pdfPicture = pdf)
             val recipe = DraftRecipes.toRecipe(draft) { it }.takeIf { staged.needs.isEmpty() && !lost && RecipeRules.problems(it).isEmpty() }
             val saved = recipe?.let { recipes.save(it) }
             val link = draft.imageUrl.takeIf { stored == null }
@@ -250,6 +325,7 @@ class RecipeBundles @Inject constructor(
         const val JSON = ".json"
         const val PICTURE = ".img"
         const val MAC_FOLDER = "__MACOSX/"
+        val PICTURE_NEEDS = setOf(ReviewNeed.PICTURE, ReviewNeed.CHOOSE_PICTURE)
         val FORKBOOK_NAMES = setOf("manifest.json", "forkbook.json")
         val PICTURE_ENDINGS = listOf(".jpg", ".jpeg", ".png", ".webp")
         const val MAX_ENTRIES = 5_000

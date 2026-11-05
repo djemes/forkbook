@@ -153,6 +153,31 @@ class CookbookFiles @Inject constructor(@ApplicationContext context: Context) {
 
     suspend fun deletePdf(id: String) = withContext(Dispatchers.IO) { File(File(root, id), PDF).delete() }
 
+    /**
+     * Every folder kept here: one per cookbook import, named by its job, and one per PDF kept for choosing pictures
+     * (Phase 8.11), named by its [app.forkbook.core.model.PdfPictureRef.source].
+     */
+    suspend fun ids(): List<String> = withContext(Dispatchers.IO) { root.listFiles().orEmpty().filter { it.isDirectory }.map { it.name } }
+
+    /**
+     * A PDF a recipe file's pictures come from, moved here from where the checklist kept it, under a new name for
+     * [app.forkbook.core.model.PdfPictureRef]. Null when it couldn't be kept.
+     */
+    suspend fun keepPictureSource(pdf: File): String? = withContext(Dispatchers.IO) {
+        val id = java.util.UUID.randomUUID().toString()
+        val target = pdf(id)
+        try {
+            if (!pdf.renameTo(target)) pdf.copyTo(target, overwrite = true)
+            id
+        } catch (_: IOException) {
+            File(root, id).deleteRecursively()
+            null
+        }
+    }
+
+    /** The PDF kept as [id] by [keepPictureSource], if it's still here. */
+    fun pictureSource(id: String): File? = id.takeIf { SOURCE_ID.matches(it) }?.let { File(File(root, it), PDF) }?.takeIf { it.isFile }
+
     /** Nothing of the cookbook stays. */
     suspend fun delete(id: String) = withContext(Dispatchers.IO) {
         try {
@@ -184,6 +209,7 @@ class CookbookFiles @Inject constructor(@ApplicationContext context: Context) {
         const val PAGE_BREAK = "\u000C"
         const val BUFFER = 64 * 1024
         val TEXTS = ListSerializer(String.serializer())
+        val SOURCE_ID = Regex("^[0-9a-f-]{36}$")
     }
 }
 
