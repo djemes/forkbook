@@ -39,7 +39,6 @@ class AiChatDialogTest {
         val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
         assertThat(copied).startsWith("Turn the recipes I give you")
         assertThat(copied).contains("\"format\": \"forkbook-recipes\"")
-        assertThat(copied).endsWith("The recipes:
-")
+        assertThat(copied).endsWith("The recipes:\n")
     }
 }

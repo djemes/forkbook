@@ -58,8 +58,10 @@ class AiTemplateTest {
     }
 
     @Test fun theExampleReadsAsTheRecipeItShows() = languages.forEach { locale ->
-        val text = AiTemplate.text(resources(locale))
-        val item = RecipeJson.items(text).single()
+        val res = resources(locale)
+        val example = res.openRawResource(R.raw.ai_template_example).use { it.readBytes().decodeToString() }
+        assertThat(AiTemplate.text(res)).contains(example.trim())
+        val item = RecipeJson.items(example).single()
         val draft = item.draft
         assertThat(draft.origin).isEqualTo(Origin.AI_CONVERTED)
         assertThat(draft.servings).isEqualTo(2.0)
@@ -75,7 +77,6 @@ class AiTemplateTest {
         assertThat(draft.categories).hasSize(1)
 
         // Its cuisine and course are words from the lists above it.
-        val res = resources(locale)
         assertThat(draft.cuisine).isEqualTo(res.getString(R.string.group_cuisine_italian))
         assertThat(draft.categories.single()).isEqualTo(res.getString(R.string.group_type_mains))
     }

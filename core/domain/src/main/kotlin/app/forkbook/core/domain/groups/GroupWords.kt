@@ -351,7 +351,7 @@ internal object GroupWords {
         ),
         type(BREAKFAST, "panqueca", "toast", "torrada", w = 2.0),
         type(
-            MAINS, "main course", "main dish", "main", "entree", "prato principal", "dinner", "jantar", "janta", "supper", "lunch", "almoco",
+            MAINS, "main course", "main dish", "main", "entree", "prato principal", "pratos principais", "refeicao principal", "refeicoes principais", "dinner", "jantar", "janta", "supper", "lunch", "almoco",
             "weeknight", "one pot", "sheet pan", "casserole", "stew", "ensopado", "guisado", "cozido", "roast", "assado", "steak", "bife",
             "meatball", "almondega", "almondegas", "chops", "costeleta", "costela", "rocambole de carne", "torta salgada", "fricasse", "lamen",
             "pot roast", "bolo salgado", "chicken pie", "meat pie", "shepherds pie", "shepherd s pie", "cottage pie", "fish pie", "steak pie",
