@@ -1,6 +1,8 @@
 package app.forkbook.ui.editor
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -57,6 +59,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.domain.EditorRow
 import app.forkbook.ui.common.DiscardChangesDialog
 import app.forkbook.ui.format.Formats
@@ -80,6 +83,8 @@ data class EditorActions(
     val onPickPhoto: () -> Unit = {},
     val onTakePhoto: () -> Unit = {},
     val onRemovePhoto: () -> Unit = {},
+    /** Review of a recipe whose picture is in a PDF (Phase 8.11): its pictures, to choose one. */
+    val onPdfPicture: (PdfPictureRef) -> Unit = {},
     val onSaveDraft: () -> Unit = {},
     val onDiscardImport: () -> Unit = {},
     val onOpenDuplicate: (String) -> Unit = {},
@@ -195,7 +200,7 @@ fun RecipeEditorScreen(
                     return@LazyColumn
                 }
                 val aiRows = state.review?.aiRows.orEmpty()
-                item(key = "basics") { Basics(form, errors, state.importingCover, actions) }
+                item(key = "basics") { Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions) }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
                 rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches, aiRows = aiRows)
@@ -274,7 +279,7 @@ private fun SaveBar(state: EditorUiState, onSave: () -> Unit) {
 }
 
 @Composable
-private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boolean, actions: EditorActions) {
+private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource, actions: EditorActions) {
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
@@ -294,7 +299,7 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boo
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Cover(form.coverPath, importingCover, actions)
+        Cover(form.coverPath, cover, actions)
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NumberField(
@@ -376,11 +381,23 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, importingCover: Boo
     }
 }
 
+/** Where the cover can come from besides the phone: [pdf], in review of a recipe whose picture is in a PDF. */
+private data class CoverSource(val importing: Boolean, val pdf: PdfPictureRef?)
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Cover(path: String?, importing: Boolean, actions: EditorActions) {
+private fun Cover(path: String?, source: CoverSource, actions: EditorActions) {
+    val importing = source.importing
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (path != null) CoverImage(path, Modifier.fillMaxWidth().aspectRatio(16f / 9f))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Wraps at a large font size or with From the PDF beside the phone's two.
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            source.pdf?.let { pdf ->
+                OutlinedButton(onClick = { actions.onPdfPicture(pdf) }, enabled = !importing) {
+                    Icon(painterResource(R.drawable.ic_picture_as_pdf), contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(stringResource(R.string.editor_photo_pdf), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
             OutlinedButton(onClick = actions.onPickPhoto, enabled = !importing) {
                 Icon(painterResource(R.drawable.ic_image), contentDescription = null, modifier = Modifier.size(18.dp))
                 Text(stringResource(R.string.editor_photo_pick), modifier = Modifier.padding(start = 8.dp))

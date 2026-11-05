@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fotos das páginas de um PDF, para um arquivo de receitas que diz a página de cada uma (Fase 8.11) -->
+    <plurals name="recipe_file_pdf_intro">
+        <item quantity="one">%1$d receita tem a foto num PDF. Escolha esse PDF para tirar a foto da página.</item>
+        <item quantity="many">%1$d receitas têm as fotos num PDF. Escolha esse PDF para tirar as fotos das páginas.</item>
+        <item quantity="other">%1$d receitas têm as fotos num PDF. Escolha esse PDF para tirar as fotos das páginas.</item>
+    </plurals>
+    <string name="recipe_file_pdf_pick">Escolher o PDF</string>
+    <string name="recipe_file_pdf_pick_again">Escolher outro PDF</string>
+    <string name="recipe_file_pdf_matching">Procurando as fotos…</string>
+    <plurals name="recipe_file_pdf_found">
+        <item quantity="one">%1$d foto encontrada.</item>
+        <item quantity="many">%1$d fotos encontradas.</item>
+        <item quantity="other">%1$d fotos encontradas.</item>
+    </plurals>
+    <string name="recipe_file_pdf_found_none">Nenhuma foto se destaca nessas páginas.</string>
+    <plurals name="recipe_file_pdf_to_choose">
+        <item quantity="one">%1$d receita vai para revisão, para você escolher a foto lá.</item>
+        <item quantity="many">%1$d receitas vão para revisão, para você escolher as fotos lá.</item>
+        <item quantity="other">%1$d receitas vão para revisão, para você escolher as fotos lá.</item>
+    </plurals>
+    <string name="recipe_file_pdf_locked">Esse PDF pede senha. Salve uma cópia sem senha e escolha essa.</string>
+    <string name="recipe_file_pdf_unreadable">Não deu para ler esse arquivo como PDF.</string>
+    <string name="bulk_need_choose_picture">uma foto para escolher</string>
+
+    <string name="review_gap_pdf_picture">Escolha a foto no PDF.</string>
+    <string name="editor_photo_pdf">Do PDF</string>
+
+    <string name="pdf_picture_title">Escolher uma foto</string>
+    <string name="pdf_picture_intro">Toque na foto da receita. Se ela não estiver aqui, recorte da página.</string>
+    <string name="pdf_picture_page">Página %1$d</string>
+    <string name="pdf_picture_none">Nenhuma foto nesta página.</string>
+    <string name="pdf_picture_crop">Recortar da página</string>
+    <string name="pdf_picture_earlier">Páginas anteriores</string>
+    <string name="pdf_picture_later">Páginas seguintes</string>
+    <string name="pdf_picture_item">Foto %1$d na página %2$d</string>
+    <string name="pdf_picture_use">Usar esta foto</string>
+    <string name="pdf_picture_gone">O PDF não está mais neste celular. Escolha uma foto.</string>
+    <string name="pdf_picture_failed">Não deu para usar essa foto. Tente recortar da página.</string>
+    <string name="pdf_crop_title">Recortar da página %1$d</string>
+    <string name="pdf_crop_use">Usar esta parte</string>
+    <string name="pdf_crop_hint">Arraste o quadro ou os cantos dele em volta da foto.</string>
+    <string name="pdf_crop_area">A parte da página que fica</string>
+
+    <string name="help_q_pdf_pictures">Como as receitas pegam as fotos de um PDF?</string>
+    <string name="help_a_pdf_pictures">Quando um chat de IA lê o PDF de um livro de receitas para você, o modelo para IA pede a página com a foto de cada receita. Abra o arquivo que ele entregar, toque em Escolher o PDF na lista de receitas e escolha o mesmo PDF: o Forkbook pega a foto que se destaca em cada página, no seu celular, sem mandar o PDF para lugar nenhum. Quando as páginas são os números impressos no livro e não os do arquivo, ele acha a diferença pelos títulos das receitas. Uma receita cuja página não tem uma foto clara, ou tem várias de tamanho parecido, vai para Importações para revisão: toque em Do PDF lá para ver as fotos dessa página e das páginas em volta, ou recortar uma da página. O Forkbook guarda uma cópia do PDF até essas receitas serem salvas ou descartadas, e nunca a coloca num backup. Um PDF que pede senha não abre: salve uma cópia sem senha.</string>
+</resources>

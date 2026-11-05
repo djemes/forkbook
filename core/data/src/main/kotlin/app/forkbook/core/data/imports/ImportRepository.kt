@@ -22,6 +22,7 @@ import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.RecipeDraft
@@ -76,6 +77,9 @@ class ImportRepository @Inject constructor(
      * The page photos an import was read from, for its review: all of a book's photos, or for a recipe picked from one,
      * the photos it was found on. None for anything else.
      */
+    /** The PDF [draft]'s picture is chosen from (Phase 8.11), while it's still on the phone. */
+    fun pdfPicture(draft: RecipeDraft): PdfPictureRef? = draft.pdfPicture?.takeIf { books.pictureSource(it.source) != null }
+
     suspend fun photos(id: String): List<File> {
         val job = dao.job(id) ?: return emptyList()
         if (job.kind == ImportKind.IMAGE) return books.photos(id)

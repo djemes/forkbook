@@ -190,8 +190,8 @@ class RecipeBundles @Inject constructor(
         return OpenedRecipeFile.Drafts(rows, drafts)
     }
 
-    /** Whether the checklist has recipes still waiting on a picture from a PDF's page (Phase 8.11). */
-    fun wantsPdf(file: OpenedRecipeFile.Drafts): Boolean = file.drafts.values.any { it.pdfPage != null && it.picture == null }
+    /** How many of the checklist's recipes still wait on a picture from a PDF's page (Phase 8.11). */
+    fun waitingOnPdf(file: OpenedRecipeFile.Drafts): Int = file.drafts.values.count { it.pdfPage != null && it.picture == null }
 
     /**
      * The PDF the recipes' `image_pdf_page` points into, picked on the checklist (Phase 8.11): each recipe still without

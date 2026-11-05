@@ -1,5 +1,8 @@
 package app.forkbook.ui.recipefile
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +40,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -53,6 +57,7 @@ import app.forkbook.core.data.backup.OpenedRecipeFile
 import app.forkbook.core.data.backup.RecipeFileProblem
 import app.forkbook.core.data.backup.RecipeFiles
 import app.forkbook.core.data.imports.AddedRecipes
+import app.forkbook.core.data.imports.PdfPicked
 import app.forkbook.core.data.imports.RecipeBundles
 import app.forkbook.core.model.ReviewNeed
 import app.forkbook.ui.help.HelpEntry
@@ -72,6 +77,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
+import java.io.InputStream
 
 /**
  * A recipe file's checklist (IMP-14): every recipe it holds, ticked unless it's already here. [json]: recipe JSON or a
@@ -84,7 +90,23 @@ data class RecipeFileState(
     val picked: Set<String> = emptySet(),
     val adding: Boolean = false,
     val json: Boolean = false,
+    /** The PDF with the recipes' pictures (Phase 8.11): what it's come to so far. */
+    val pdf: PdfStep = PdfStep(),
 )
+
+/**
+ * The checklist's PDF card (Phase 8.11). [waiting]: recipes whose picture is on a PDF's page and not found yet (none:
+ * no card, unless a PDF was picked). [matching] while one is read; [result] once one was.
+ */
+data class PdfStep(val waiting: Int = 0, val matching: Boolean = false, val result: PdfResult? = null)
+
+sealed interface PdfResult {
+    data class Matched(val found: Int, val toChoose: Int) : PdfResult
+
+    data object Locked : PdfResult
+
+    data object Unreadable : PdfResult
+}
 
 @HiltViewModel(assistedFactory = RecipeFileViewModel.Factory::class)
 class RecipeFileViewModel @AssistedInject constructor(
@@ -96,6 +118,9 @@ class RecipeFileViewModel @AssistedInject constructor(
     private val mutable = MutableStateFlow(RecipeFileState())
     val state: StateFlow<RecipeFileState> = mutable.asStateFlow()
     private var opened: OpenedRecipeFile? = null
+
+    /** The picked PDF's copy, until Add keeps it for review or the checklist closes. */
+    private var pdfName: String? = null
 
     init {
         viewModelScope.launch {
@@ -115,8 +140,38 @@ class RecipeFileViewModel @AssistedInject constructor(
                         recipes = result.recipes,
                         picked = result.recipes.filter { it.duplicateOf == null }.map { it.id }.toSet(),
                         json = result is OpenedRecipeFile.Drafts,
+                        pdf = PdfStep(waiting = (result as? OpenedRecipeFile.Drafts)?.let(bundles::waitingOnPdf) ?: 0),
                     )
                 }
+            }
+        }
+    }
+
+    /**
+     * "Pick the PDF": its pictures fill the rows that point into it. A second PDF tries again for the recipes the first
+     * left without one, and replaces it.
+     */
+    fun pickPdf(read: () -> InputStream?) {
+        val file = opened as? OpenedRecipeFile.Drafts ?: return
+        if (mutable.value.pdf.matching || mutable.value.adding) return
+        mutable.update { it.copy(pdf = it.pdf.copy(matching = true)) }
+        viewModelScope.launch {
+            val name = intake.keep(read)
+            val picked = name?.let(intake::file)?.let { bundles.withPdf(file, it) } ?: PdfPicked.Unreadable
+            val result = when (picked) {
+                is PdfPicked.Matched -> {
+                    pdfName?.takeIf { it != name }?.let(intake::deleteNow)
+                    pdfName = name
+                    opened = picked.file
+                    PdfResult.Matched(picked.found, picked.toChoose)
+                }
+                PdfPicked.Locked -> PdfResult.Locked
+                PdfPicked.Unreadable -> PdfResult.Unreadable
+            }
+            if (picked !is PdfPicked.Matched) name?.let(intake::deleteNow)
+            val now = opened as OpenedRecipeFile.Drafts
+            mutable.update { s ->
+                s.copy(recipes = now.recipes, pdf = PdfStep(waiting = bundles.waitingOnPdf(now), result = result))
             }
         }
     }
@@ -150,6 +205,7 @@ class RecipeFileViewModel @AssistedInject constructor(
         // The checklist is gone: so are its copy of the file and its pictures. A few small files, so at once.
         files.closeNow()
         intake.deleteNow(name)
+        pdfName?.let(intake::deleteNow)
     }
 
     @AssistedFactory
@@ -171,6 +227,10 @@ data class RecipeFileNav(
 fun RecipeFileRoute(name: String, nav: RecipeFileNav) {
     val viewModel = hiltViewModel<RecipeFileViewModel, RecipeFileViewModel.Factory>(key = name) { it.create(name) }
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val resolver = LocalContext.current.contentResolver
+    val pickPdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let { viewModel.pickPdf { resolver.openInputStream(it) } }
+    }
     RecipeFileScreen(
         state,
         RecipeFileActions(
@@ -180,9 +240,12 @@ fun RecipeFileRoute(name: String, nav: RecipeFileNav) {
             onSelectNone = viewModel::selectNone,
             onAdd = { viewModel.add(nav.onAdded) },
             onBackup = nav.onBackup,
+            onPickPdf = { pickPdf.launch(arrayOf(PDF_TYPE)) },
         ),
     )
 }
+
+private const val PDF_TYPE = "application/pdf"
 
 data class RecipeFileActions(
     val onBack: () -> Unit = {},
@@ -191,6 +254,7 @@ data class RecipeFileActions(
     val onSelectNone: () -> Unit = {},
     val onAdd: () -> Unit = {},
     val onBackup: () -> Unit = {},
+    val onPickPdf: () -> Unit = {},
 )
 
 /**
@@ -234,6 +298,7 @@ fun RecipeFileScreen(state: RecipeFileState, actions: RecipeFileActions) {
                                 }
                                 HelpLink(if (state.json) HelpEntry.IMPORT_BULK else HelpEntry.RECIPE_FILE)
                             }
+                            if (state.pdf.waiting > 0 || state.pdf.result != null) PdfCard(state.pdf, enabled = !state.adding, onPick = actions.onPickPdf)
                         }
                     }
                     items(state.recipes, key = { it.id }) { recipe ->
@@ -286,11 +351,59 @@ private fun needsLine(recipe: FileRecipe): String? {
             ReviewNeed.NO_AMOUNT -> pluralStringResource(R.plurals.bulk_need_no_amount, recipe.noAmount, recipe.noAmount)
             ReviewNeed.NO_SERVINGS -> stringResource(R.string.bulk_need_no_servings)
             ReviewNeed.PICTURE -> stringResource(R.string.bulk_need_picture)
+            ReviewNeed.CHOOSE_PICTURE -> stringResource(R.string.bulk_need_choose_picture)
             ReviewNeed.DUPLICATE -> null
         }
     }
     if (reasons.isEmpty()) return null
     return stringResource(R.string.bulk_needs, reasons.joinToString(stringResource(R.string.list_separator)))
+}
+
+/**
+ * "N recipes have their pictures in a PDF" with Pick the PDF (Phase 8.11), in the review notes' tinted box. Once a PDF
+ * is read: what it gave, and Pick another PDF while some recipes are still without a picture.
+ */
+@Composable
+private fun PdfCard(step: PdfStep, enabled: Boolean, onPick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).background(colors.surfaceContainerLow, RoundedCornerShape(20.dp)).padding(16.dp),
+    ) {
+        val result = step.result
+        if (result == null) {
+            Text(pluralStringResource(R.plurals.recipe_file_pdf_intro, step.waiting, step.waiting), style = MaterialTheme.typography.bodyMedium)
+        }
+        when (result) {
+            is PdfResult.Matched -> {
+                Text(
+                    if (result.found == 0) stringResource(R.string.recipe_file_pdf_found_none) else pluralStringResource(R.plurals.recipe_file_pdf_found, result.found, result.found),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                if (result.toChoose > 0) {
+                    Text(pluralStringResource(R.plurals.recipe_file_pdf_to_choose, result.toChoose, result.toChoose), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                }
+            }
+            PdfResult.Locked -> Text(stringResource(R.string.recipe_file_pdf_locked), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+            PdfResult.Unreadable -> Text(stringResource(R.string.recipe_file_pdf_unreadable), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+            null -> Unit
+        }
+        if (step.matching) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.heightIn(min = 48.dp)) {
+                CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                Text(stringResource(R.string.recipe_file_pdf_matching), style = MaterialTheme.typography.bodyMedium)
+            }
+        } else if (step.waiting > 0) {
+            OutlinedButton(onClick = onPick, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+                Icon(painterResource(R.drawable.ic_picture_as_pdf), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(
+                    stringResource(if (result == null) R.string.recipe_file_pdf_pick else R.string.recipe_file_pdf_pick_again),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+        if (result != null && result !is PdfResult.Matched) HelpLink(HelpEntry.IMPORT_PDF_PICTURES)
+    }
 }
 
 @Composable
@@ -335,7 +448,7 @@ private fun AddBar(state: RecipeFileState, onAdd: () -> Unit) {
         }
         Button(
             onClick = onAdd,
-            enabled = count > 0 && !state.adding,
+            enabled = count > 0 && !state.adding && !state.pdf.matching,
             modifier = Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxWidth().heightIn(min = 56.dp),
         ) {
             Text(pluralStringResource(R.plurals.recipe_file_add, count, count))

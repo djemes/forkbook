@@ -38,6 +38,7 @@ import app.forkbook.core.model.DraftField
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
@@ -51,7 +52,7 @@ import app.forkbook.ui.nutrition.nutrientText
 import java.io.File
 
 /** One thing the import couldn't fill in, in the words the review screen uses (IMP-9). */
-enum class ReviewGap { TITLE, SERVINGS, INGREDIENTS, STEPS, TIME, PICTURE }
+enum class ReviewGap { TITLE, SERVINGS, INGREDIENTS, STEPS, TIME, PICTURE, PDF_PICTURE }
 
 /** The review screen's extra state: what the source gave, what's missing, and whether this is already in the Library. */
 data class ReviewState(
@@ -68,10 +69,21 @@ data class ReviewState(
     val photos: List<File> = emptyList(),
     /** An adapted recipe's original, a serving as it is now, for "before → after" (DSC-5). Null: not adapted, or gone. */
     val before: Map<NutrientKey, NutrientValue>? = null,
+    /** The PDF its picture is chosen from (Phase 8.11), while it's on the phone: the editor offers From the PDF. */
+    val pdf: PdfPictureRef? = null,
 ) {
     companion object {
-        fun of(jobId: String, draft: RecipeDraft, duplicateId: String?, base: Recipe? = null, photos: List<File> = emptyList()) = ReviewState(
+        @Suppress("LongParameterList") // What review shows beside the draft: each comes from its own place.
+        fun of(
+            jobId: String,
+            draft: RecipeDraft,
+            duplicateId: String?,
+            base: Recipe? = null,
+            photos: List<File> = emptyList(),
+            pdf: PdfPictureRef? = null,
+        ) = ReviewState(
             photos = photos,
+            pdf = pdf,
             jobId = jobId,
             draft = draft,
             gaps = buildList {
@@ -80,7 +92,12 @@ data class ReviewState(
                 if (draft.ingredients.isEmpty()) add(ReviewGap.INGREDIENTS)
                 if (draft.steps.isEmpty()) add(ReviewGap.STEPS)
                 if (draft.totalMin == null && draft.prepMin == null && draft.cookMin == null) add(ReviewGap.TIME)
-                if (draft.pictureFailed && draft.coverPath == null) add(ReviewGap.PICTURE)
+                when {
+                    draft.coverPath != null -> Unit
+                    pdf != null -> add(ReviewGap.PDF_PICTURE)
+                    // A PDF that's gone (a backup restored on another phone) leaves it without one.
+                    draft.pictureFailed || draft.pdfPicture != null -> add(ReviewGap.PICTURE)
+                }
             },
             sourceName = draft.siteName ?: draft.author,
             duplicateId = duplicateId,
@@ -289,6 +306,7 @@ private fun gapText(gap: ReviewGap): Int = when (gap) {
     ReviewGap.STEPS -> R.string.review_gap_steps
     ReviewGap.TIME -> R.string.review_gap_time
     ReviewGap.PICTURE -> R.string.review_gap_picture
+    ReviewGap.PDF_PICTURE -> R.string.review_gap_pdf_picture
 }
 
 private const val YOU_WROTE_LINES = 3
