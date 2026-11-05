@@ -51,6 +51,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     IMPORT_AI(HelpTopic.IMPORTS, R.string.help_q_import_ai, R.string.help_a_import_ai),
     AI_TEMPLATE(HelpTopic.IMPORTS, R.string.help_q_ai_template, R.string.help_a_ai_template),
     IMPORT_PICTURES(HelpTopic.IMPORTS, R.string.help_q_import_pictures, R.string.help_a_import_pictures),
+    IMPORT_PDF_PICTURES(HelpTopic.IMPORTS, R.string.help_q_pdf_pictures, R.string.help_a_pdf_pictures),
     IMPORT_STOPPED(HelpTopic.IMPORTS, R.string.help_q_import_stopped, R.string.help_a_import_stopped),
 
     NUTRITION_WHERE(HelpTopic.NUTRITION, R.string.help_q_nutrition_where, R.string.help_a_nutrition_where),

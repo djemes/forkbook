@@ -32,6 +32,10 @@ interface ImportDao {
     @Query("SELECT id FROM import_job WHERE status = 'DISCARDED' AND draftJson IS NOT NULL")
     suspend fun discardedWithDrafts(): List<String>
 
+    /** Imports not yet saved that still choose their picture from the PDF kept as [source] (Phase 8.11). */
+    @Query("SELECT COUNT(*) FROM import_job WHERE status != 'SAVED' AND draftJson LIKE '%' || :source || '%'")
+    suspend fun usingPdf(source: String): Int
+
     @Query("SELECT * FROM import_job WHERE findingSince >= :since ORDER BY findingSince DESC LIMIT 1")
     suspend fun findingSince(since: Long): ImportJobEntity?
 

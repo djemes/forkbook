@@ -67,6 +67,9 @@ dependencies {
     // Text recognition for scanned cookbook pages, on the phone (IMP-8), as Forkcast's label scan.
     implementation(libs.mlkit.text)
     implementation(libs.kotlinx.coroutines.play.services)
+    // A PDF page's pictures and where they sit (Phase 8.11): Android's PdfRenderer gives neither. Its BouncyCastle
+    // (jdk15to18) would clash with ours (jdk18on), and only public-key encrypted PDFs need it.
+    implementation(libs.pdfbox.android) { exclude(group = "org.bouncycastle") }
 
     testImplementation(libs.junit4)
     testImplementation(libs.truth)

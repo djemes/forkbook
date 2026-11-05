@@ -37,7 +37,9 @@ import app.forkbook.ui.backup.BackupRoute
 import app.forkbook.ui.cooking.CookingRoute
 import app.forkbook.ui.detail.DetailNav
 import app.forkbook.ui.detail.RecipeDetailRoute
+import app.forkbook.ui.editor.PdfCoverNav
 import app.forkbook.ui.editor.RecipeEditorRoute
+import app.forkbook.ui.pdfpicture.PdfPictureRoute
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpRoute
 import app.forkbook.ui.help.LocalHelp
@@ -87,6 +89,9 @@ import kotlinx.serialization.Serializable
 
 /** "Write it with AI" (DSC-4), Forkcast's Describe: [text] is what the Ask bar held. */
 @Serializable data class WriteRecipeDestination(val text: String? = null)
+
+/** Review's From the PDF (Phase 8.11): the pictures of the PDF kept as [source], from its [page]. */
+@Serializable data class PdfPictureDestination(val source: String, val page: Int)
 
 /** A cookbook's checklist (IMP-8). */
 @Serializable data class CookbookDestination(val jobId: String)
@@ -190,6 +195,9 @@ private const val REVIEW_SAVED = "review_saved"
 
 /** Key on the Imports back-stack entry: an import to discard, with Undo there. */
 private const val DISCARD_IMPORT = "discard_import"
+
+/** A cover chosen from a PDF (Phase 8.11), handed back to the review that asked: its stored path. */
+private const val PDF_COVER = "pdf_cover"
 
 /**
  * The whole app, Forkcast's model: one home, and everything else a full page with a back arrow (NAV-1).
@@ -386,6 +394,14 @@ private fun NavHostController.afterAdding(added: AddedRecipes, twoPanes: Boolean
 
 /** Imports, the cookbook pages that feed it, and a recipe file's checklist. Review opens over Imports, so whatever review ends in is said there. */
 private fun NavGraphBuilder.importPages(navController: NavHostController, twoPanes: Boolean) {
+    // Review's From the PDF (Phase 8.11): the chosen cover goes back to the review that asked.
+    composable<PdfPictureDestination> { entry ->
+        val route = entry.toRoute<PdfPictureDestination>()
+        PdfPictureRoute(route.source, route.page, onBack = { navController.popBackStack() }) { path ->
+            navController.previousBackStackEntry?.savedStateHandle?.set(PDF_COVER, path)
+            navController.popBackStack()
+        }
+    }
     composable<CookbookPhotosDestination> {
         CookbookPhotosRoute(
             onBack = { navController.popBackStack() },
@@ -438,6 +454,7 @@ private fun NavGraphBuilder.importPages(navController: NavHostController, twoPan
 @Composable
 private fun RecipeEditor(navController: NavHostController, entry: NavBackStackEntry, twoPanes: Boolean, deleteRecipe: (String) -> Unit) {
     val reviewing = entry.toRoute<RecipeEditDestination>().importJob != null
+    val pdfCover by entry.savedStateHandle.getStateFlow<String?>(PDF_COVER, null).collectAsStateWithLifecycle()
     RecipeEditorRoute(
         onSaved = { id ->
             val fromLibrary = navController.previousBackStackEntry?.destination?.hasRoute<LibraryDestination>() == true
@@ -458,6 +475,11 @@ private fun RecipeEditor(navController: NavHostController, entry: NavBackStackEn
             navController.popBackStack()
         },
         onOpenRecipe = { navController.navigate(RecipeDestination(it)) },
+        pdf = PdfCoverNav(
+            onOpen = { navController.navigate(PdfPictureDestination(it.source, it.page)) },
+            chosen = pdfCover,
+            onChosenHandled = { entry.savedStateHandle[PDF_COVER] = null },
+        ),
     )
 }
 

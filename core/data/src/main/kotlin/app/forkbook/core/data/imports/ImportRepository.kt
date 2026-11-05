@@ -22,6 +22,7 @@ import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.RecipeDraft
@@ -76,6 +77,9 @@ class ImportRepository @Inject constructor(
      * The page photos an import was read from, for its review: all of a book's photos, or for a recipe picked from one,
      * the photos it was found on. None for anything else.
      */
+    /** The PDF [draft]'s picture is chosen from (Phase 8.11), while it's still on the phone. */
+    fun pdfPicture(draft: RecipeDraft): PdfPictureRef? = draft.pdfPicture?.takeIf { books.pictureSource(it.source) != null }
+
     suspend fun photos(id: String): List<File> {
         val job = dao.job(id) ?: return emptyList()
         if (job.kind == ImportKind.IMAGE) return books.photos(id)
@@ -176,6 +180,7 @@ class ImportRepository @Inject constructor(
         // A book read as one recipe is done with its files; one with a checklist waits for its last recipe.
         if (job.kind.isBook && job.candidatesJson == null) books.delete(id)
         job.parentJobId?.let { settleBook(dao, books, it) }
+        releasePdf(dao, books, job)
     }
 
     /** A cookbook's checklist, renamed by the user. */
@@ -319,10 +324,17 @@ class ImportDiscards @Inject constructor(
         dao.upsert(job.copy(draftJson = null, aiInput = null))
         if (job.kind.isBook || job.candidatesJson != null) books.delete(id)
         job.parentJobId?.let { settleBook(dao, books, it) }
+        releasePdf(dao, books, job)
     }
 
-    /** At the start of a process, when no Undo can still be on offer: what one left behind when the app closed. */
-    suspend fun forgetDiscarded() = dao.discardedWithDrafts().forEach { forget(it) }
+    /**
+     * At the start of a process, when no Undo can still be on offer: what one left behind when the app closed, and
+     * PDFs kept for choosing pictures that no import uses any more.
+     */
+    suspend fun forgetDiscarded() {
+        dao.discardedWithDrafts().forEach { forget(it) }
+        books.ids().filter { dao.job(it) == null && dao.usingPdf(it) == 0 }.forEach { books.delete(it) }
+    }
 
     private companion object {
         val WAITING = setOf(ImportStatus.QUEUED, ImportStatus.WAITING_NETWORK, ImportStatus.FETCHING, ImportStatus.WAITING_AI_QUOTA)

@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pictures from a PDF's pages, for a recipe file whose recipes name their page (Phase 8.11) -->
+    <plurals name="recipe_file_pdf_intro">
+        <item quantity="one">%1$d recipe has its picture in a PDF. Pick that PDF to take the picture from its page.</item>
+        <item quantity="other">%1$d recipes have their pictures in a PDF. Pick that PDF to take the pictures from its pages.</item>
+    </plurals>
+    <string name="recipe_file_pdf_pick">Pick the PDF</string>
+    <string name="recipe_file_pdf_pick_again">Pick another PDF</string>
+    <string name="recipe_file_pdf_matching">Looking for the pictures…</string>
+    <plurals name="recipe_file_pdf_found">
+        <item quantity="one">Found %1$d picture.</item>
+        <item quantity="other">Found %1$d pictures.</item>
+    </plurals>
+    <string name="recipe_file_pdf_found_none">No picture stands out on those pages.</string>
+    <plurals name="recipe_file_pdf_to_choose">
+        <item quantity="one">%1$d recipe goes to review, to choose its picture there.</item>
+        <item quantity="other">%1$d recipes go to review, to choose their pictures there.</item>
+    </plurals>
+    <string name="recipe_file_pdf_locked">This PDF needs a password. Save a copy without one, then pick that.</string>
+    <string name="recipe_file_pdf_unreadable">That file couldn’t be read as a PDF.</string>
+    <!-- After "Needs a look:", with the other reasons. -->
+    <string name="bulk_need_choose_picture">a picture to choose</string>
+
+    <!-- Review -->
+    <string name="review_gap_pdf_picture">Choose its picture from the PDF.</string>
+    <string name="editor_photo_pdf">From the PDF</string>
+
+    <!-- Choosing a picture from the PDF's pages -->
+    <string name="pdf_picture_title">Choose a picture</string>
+    <string name="pdf_picture_intro">Tap the recipe’s picture. If it isn’t here, crop it from its page.</string>
+    <!-- A page of the PDF, counted from its first page. %1$d is the page. -->
+    <string name="pdf_picture_page">Page %1$d</string>
+    <string name="pdf_picture_none">No pictures on this page.</string>
+    <string name="pdf_picture_crop">Crop from the page</string>
+    <string name="pdf_picture_earlier">Earlier pages</string>
+    <string name="pdf_picture_later">Later pages</string>
+    <!-- Read by TalkBack on a picture. %1$d is the picture, %2$d the page. -->
+    <string name="pdf_picture_item">Picture %1$d on page %2$d</string>
+    <string name="pdf_picture_use">Use this picture</string>
+    <string name="pdf_picture_gone">The PDF isn’t on this phone any more. Choose a photo instead.</string>
+    <string name="pdf_picture_failed">That picture couldn’t be used. Try cropping it from the page.</string>
+    <!-- %1$d is the page. -->
+    <string name="pdf_crop_title">Crop from page %1$d</string>
+    <string name="pdf_crop_use">Use this part</string>
+    <string name="pdf_crop_hint">Drag the frame or its corners around the picture.</string>
+    <!-- Read by TalkBack on the crop frame. -->
+    <string name="pdf_crop_area">The part of the page to keep</string>
+
+    <!-- Help -->
+    <string name="help_q_pdf_pictures">How do recipes get their pictures from a PDF?</string>
+    <string name="help_a_pdf_pictures">When an AI chat reads a cookbook’s PDF for you, the AI template asks it for the page with each recipe’s picture. Open the file it gives you, tap Pick the PDF on the list of recipes, and pick the same PDF: Forkbook takes the picture that stands out on each page, on your phone, without sending the PDF anywhere. When the pages are the numbers printed in the book rather than the file’s own, it finds the difference from the recipes’ titles. A recipe whose page has no clear picture, or several of about the same size, goes to Imports for review: tap From the PDF there to see the pictures on that page and the pages around it, or crop one from the page. Forkbook keeps a copy of the PDF until those recipes are saved or discarded, and never puts it in a backup. A PDF that needs a password can’t be opened: save a copy without one.</string>
+</resources>

@@ -77,8 +77,14 @@ sealed interface OpenedRecipeFile {
     /** [export] holds only what [RecipeFiles.add] takes from it: recipes and the rows and foods they use. */
     data class Ok(override val recipes: List<FileRecipe>, val export: ForkbookExport) : OpenedRecipeFile
 
-    /** Recipe JSON, or a zip of it with pictures (Phase 8.8): [RecipeBundles.add] takes it from here, by row. */
-    data class Drafts(override val recipes: List<FileRecipe>, val drafts: Map<String, StagedDraft>) : OpenedRecipeFile
+    /**
+     * Recipe JSON, or a zip of it with pictures (Phase 8.8): [RecipeBundles.add] takes it from here, by row. [pdf]: the
+     * PDF picked for its pictures (Phase 8.11), kept for review when a recipe's picture is still to be chosen.
+     */
+    data class Drafts(override val recipes: List<FileRecipe>, val drafts: Map<String, StagedDraft>, val pdf: File? = null) : OpenedRecipeFile {
+        /** Recipes still waiting on a picture from a PDF's page (Phase 8.11). */
+        val waitingOnPdf: Int get() = drafts.values.count { it.pdfPage != null && it.picture == null }
+    }
 
     data class Rejected(val problem: RecipeFileProblem) : OpenedRecipeFile {
         override val recipes: List<FileRecipe> get() = emptyList()

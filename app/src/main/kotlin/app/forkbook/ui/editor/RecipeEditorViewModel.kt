@@ -156,7 +156,7 @@ class RecipeEditorViewModel @Inject constructor(
         base = DraftRecipes.toRecipe(draft, foundFromLine)
         // Servings the import didn't find are an estimate, so the field starts empty with 4 as its hint.
         val form = EditorForm.from(base, locale, ::newRecipeId)
-        val review = ReviewState.of(job, draft, duplicates.find(draft), base, imports.photos(job)).copy(before = before(draft))
+        val review = ReviewState.of(job, draft, duplicates.find(draft), base, imports.photos(job), imports.pdfPicture(draft)).copy(before = before(draft))
         _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = review)
     }
 

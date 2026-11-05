@@ -23,12 +23,20 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.data.recipe.newRecipeId
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
 import kotlinx.coroutines.launch
 import java.io.File
+
+/** Review's From the PDF (Phase 8.11): [onOpen] opens the picker, and [chosen] is the cover it came back with. */
+data class PdfCoverNav(
+    val onOpen: (PdfPictureRef) -> Unit = {},
+    val chosen: String? = null,
+    val onChosenHandled: () -> Unit = {},
+)
 
 /**
  * The editor with its system pickers: the Photo Picker for the gallery and the system camera app for a new
@@ -41,6 +49,7 @@ fun RecipeEditorRoute(
     onDelete: (String) -> Unit,
     onDiscardImport: (String) -> Unit = {},
     onOpenRecipe: (String) -> Unit = {},
+    pdf: PdfCoverNav = PdfCoverNav(),
     viewModel: RecipeEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -64,6 +73,12 @@ fun RecipeEditorRoute(
     }
 
     LaunchedEffect(Unit) { viewModel.load(locale) { resources.getString(R.string.review_found_from, it) } }
+    LaunchedEffect(pdf.chosen) {
+        pdf.chosen?.let { path ->
+            viewModel.edit { it.copy(coverPath = path) }
+            pdf.onChosenHandled()
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
             when (event) {
@@ -117,6 +132,7 @@ fun RecipeEditorRoute(
                 }
             },
             onRemovePhoto = { viewModel.edit { it.copy(coverPath = null) } },
+            onPdfPicture = { leaving { pdf.onOpen(it) } },
             onSaveDraft = { viewModel.endReview(locale, keep = true) },
             onDiscardImport = { viewModel.endReview(locale, keep = false) },
             onOpenDuplicate = { leaving { onOpenRecipe(it) } },

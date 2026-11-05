@@ -4,6 +4,7 @@ import android.content.Context
 import app.forkbook.core.data.ai.AiRunner
 import app.forkbook.core.data.ai.AiTasks
 import app.forkbook.core.data.imports.AndroidCookbookReader
+import app.forkbook.core.data.imports.AndroidPdfBooks
 import app.forkbook.core.data.imports.CookbookReader
 import app.forkbook.core.data.imports.LineCheck
 import app.forkbook.core.data.imports.ImportPipeline
@@ -12,6 +13,7 @@ import app.forkbook.core.data.imports.InlinePictures
 import app.forkbook.core.data.image.CoverImageStore
 import kotlinx.coroutines.CancellationException
 import app.forkbook.core.data.imports.OnlineCheck
+import app.forkbook.core.data.imports.PdfBooks
 import app.forkbook.core.data.imports.PictureDownloadsAllowed
 import app.forkbook.core.data.settings.SettingsRepository
 import kotlinx.coroutines.flow.first
@@ -56,6 +58,9 @@ object ImportModule {
 
     @Provides
     fun cookbookReader(reader: AndroidCookbookReader): CookbookReader = reader
+
+    @Provides
+    fun pdfBooks(books: AndroidPdfBooks): PdfBooks = books
 
     @Provides
     fun lineCheck(nutrition: NutritionRepository): LineCheck = LineCheck(nutrition::needsHint)

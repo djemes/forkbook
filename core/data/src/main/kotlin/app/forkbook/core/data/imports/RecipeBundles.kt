@@ -1,6 +1,5 @@
 package app.forkbook.core.data.imports
 
-import android.graphics.BitmapFactory
 import app.forkbook.core.data.Clock
 import app.forkbook.core.data.backup.BackupCrypto
 import app.forkbook.core.data.backup.CoverArchive
@@ -14,7 +13,6 @@ import app.forkbook.core.data.recipe.DraftRecipes
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.importer.DraftChecks
-import app.forkbook.core.importer.ImageType
 import app.forkbook.core.importer.JsonImage
 import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportKind
@@ -38,9 +36,10 @@ import javax.inject.Singleton
 
 /**
  * One recipe from recipe JSON, waiting on its checklist. [picture]: its picture from the file, staged and checked;
- * [needs]: why it goes to review rather than straight into the Library, empty when it can go as it is.
+ * [needs]: why it goes to review rather than straight into the Library, empty when it can go as it is; [pdfPage]: the
+ * page of a PDF with its picture (Phase 8.11), taken from there once that PDF is picked.
  */
-class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<ReviewNeed>)
+data class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<ReviewNeed>, val pdfPage: Int? = null)
 
 /**
  * What a checklist's "Add" did, for its snackbar and its Undo: the recipes added, the imports left for review, and the
@@ -80,6 +79,7 @@ class RecipeBundles @Inject constructor(
     private val downloads: PictureDownloads,
     private val duplicates: DuplicateFinder,
     private val discards: ImportDiscards,
+    private val books: CookbookFiles,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -166,21 +166,9 @@ class RecipeBundles @Inject constructor(
             val duplicate = duplicates.find(draft)
             val needs = check.needs + listOfNotNull(ReviewNeed.DUPLICATE.takeIf { duplicate != null }, ReviewNeed.PICTURE.takeIf { pictureFailed })
             rows += FileRecipe(id, draft.title?.trim()?.ifEmpty { null } ?: "#${i + 1}", picture, duplicate, needs, check.noAmount)
-            drafts[id] = StagedDraft(draft, picture, needs)
+            drafts[id] = StagedDraft(draft, picture, needs, item.pdfPage)
         }
         return OpenedRecipeFile.Drafts(rows, drafts)
-    }
-
-    /** A picture kept for the checklist, if it's a JPEG, PNG or WebP that Android can read. */
-    private fun stagePicture(stage: File, id: String, bytes: ByteArray): File? {
-        if (bytes.size > JsonImage.MAX_BYTES || ImageType.of(bytes) == null) return null
-        val file = File(stage, "$id$PICTURE")
-        file.writeBytes(bytes)
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        BitmapFactory.decodeFile(file.path, bounds)
-        if (bounds.outWidth > 0 && bounds.outHeight > 0) return file
-        file.delete()
-        return null
     }
 
     /**
@@ -194,34 +182,50 @@ class RecipeBundles @Inject constructor(
         val added = mutableListOf<String>()
         val review = mutableListOf<String>()
         val links = mutableListOf<PictureFetch>()
+        // The PDF's pictures to choose from in review, kept once for every recipe that needs it.
+        var source: String? = null
+        val kept = suspend { source ?: file.pdf?.let { books.keepPictureSource(it) }?.also { source = it } }
         chosen.forEachIndexed { i, (id, staged) ->
-            val stored = staged.picture?.let { savedCover(it) }
-            val lost = staged.picture != null && stored == null
-            val draft = staged.draft.copy(coverPath = stored, pictureFailed = staged.draft.pictureFailed || lost)
+            val (draft, lost) = ready(staged, kept)
             val recipe = DraftRecipes.toRecipe(draft) { it }.takeIf { staged.needs.isEmpty() && !lost && RecipeRules.problems(it).isEmpty() }
             val saved = recipe?.let { recipes.save(it) }
-            val link = draft.imageUrl.takeIf { stored == null }
+            val link = draft.imageUrl.takeIf { draft.coverPath == null }
             val title = draft.title?.trim()?.ifEmpty { null } ?: file.recipes.first { it.id == id }.title
             if (saved != null) {
                 added += saved.id
                 link?.let { links += PictureFetch(it, title, recipeId = saved.id) }
             } else {
-                val job = ImportJobEntity(
-                    id = id,
-                    createdAt = now + i,
-                    kind = ImportKind.TEXT,
-                    input = draft.title.orEmpty(),
-                    platform = SourcePlatform.TEXT,
-                    status = ImportStatus.READY_FOR_REVIEW,
-                    draftJson = encode(draft),
-                    runStartedAt = now,
+                dao.upsert(
+                    ImportJobEntity(
+                        id = id,
+                        createdAt = now + i,
+                        kind = ImportKind.TEXT,
+                        input = draft.title.orEmpty(),
+                        platform = SourcePlatform.TEXT,
+                        status = ImportStatus.READY_FOR_REVIEW,
+                        draftJson = encode(draft),
+                        runStartedAt = now,
+                    ),
                 )
-                dao.upsert(job)
-                review += job.id
-                link?.let { links += PictureFetch(it, title, importId = job.id) }
+                review += id
+                link?.let { links += PictureFetch(it, title, importId = id) }
             }
         }
         return AddedRecipes(added, review, downloads.queue(links))
+    }
+
+    /**
+     * [staged]'s draft as it's added: its picture saved again from the file, or the PDF to choose one from in review,
+     * kept by [kept]. Second: its picture was there but couldn't be saved.
+     */
+    private suspend fun ready(staged: StagedDraft, kept: suspend () -> String?): Pair<RecipeDraft, Boolean> {
+        val stored = staged.picture?.let { savedCover(it) }
+        val lost = staged.picture != null && stored == null
+        val wanted = staged.draft.pdfPicture?.takeIf { stored == null }
+        val pdf = wanted?.let { ref -> kept()?.let { ref.copy(source = it) } }
+        // A PDF that couldn't be kept leaves review saying the picture couldn't be had.
+        val failed = staged.draft.pictureFailed || lost || (wanted != null && pdf == null)
+        return staged.draft.copy(coverPath = stored, pictureFailed = failed, pdfPicture = pdf) to lost
     }
 
     /**
@@ -248,7 +252,6 @@ class RecipeBundles @Inject constructor(
     private companion object {
         const val HEAD = 16
         const val JSON = ".json"
-        const val PICTURE = ".img"
         const val MAC_FOLDER = "__MACOSX/"
         val FORKBOOK_NAMES = setOf("manifest.json", "forkbook.json")
         val PICTURE_ENDINGS = listOf(".jpg", ".jpeg", ".png", ".webp")
