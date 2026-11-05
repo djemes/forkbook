@@ -54,7 +54,7 @@ import app.forkbook.ui.ask.AskAiOffer
 import app.forkbook.ui.common.SwipeToDelete
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.CoverImage
-import app.forkbook.ui.recipe.OriginBadge
+import app.forkbook.ui.recipe.OriginTag
 
 @Composable
 internal fun RecipeList(
@@ -161,7 +161,6 @@ private fun RecipeRow(
     onLongClick: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    // Not secondaryContainer: the origin badge uses it and would vanish on a selected row.
     val container = if (open || selected) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.background
     val deleteLabel = stringResource(R.string.recipe_delete)
     val selectLabel = stringResource(R.string.library_select)
@@ -192,7 +191,7 @@ private fun RecipeRow(
             )
             Numbers(recipe, fit)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OriginBadge(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
+                OriginTag(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
                 recipe.totalMin?.let { TimeLabel(it) }
             }
         }
@@ -316,7 +315,7 @@ private fun GridCard(recipe: RecipeSummary, fit: AskFit?, selected: Boolean, sel
         )
         Numbers(recipe, fit)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OriginBadge(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
+            OriginTag(recipe.origin, recipe.sourcePlatform, Modifier.weight(1f, fill = false))
             recipe.totalMin?.let { TimeLabel(it) }
         }
     }

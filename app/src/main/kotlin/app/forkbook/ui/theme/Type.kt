@@ -36,6 +36,13 @@ val CookingStep = style(28, 38, FontWeight.Normal)
 val CookingIngredient = style(20, 28, FontWeight.Normal)
 
 /**
+ * A timer's countdown (8.7): the step text's size in SemiBold with tabular figures, so it reads as part of the step
+ * page and its digits never jump. The side pane on tablets has room for a larger one.
+ */
+val TimerCountdown = style(28, 36, FontWeight.SemiBold, tnum = true)
+val TimerCountdownLarge = style(45, 52, FontWeight.SemiBold, tnum = true, tracking = -0.01)
+
+/**
  * Forkcast's type roles mapped onto Material roles:
  * ring number = displayLarge, screen title = headlineSmall/titleLarge,
  * meal headers = titleMedium, body = bodyLarge, secondary = bodyMedium,

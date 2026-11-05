@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -40,6 +41,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -89,6 +91,8 @@ data class ShoppingActions(
     val onClearSelection: () -> Unit = {},
     val onDeleteSelected: () -> Unit = {},
     val onClearChecked: () -> Unit = {},
+    /** After the confirmation. */
+    val onClearAll: () -> Unit = {},
     /** By recipe, By aisle, A to Z or Order added. */
     val onView: (ShoppingView) -> Unit = {},
     /** "Move to aisle" for everything selected; remembered for those foods. */
@@ -110,12 +114,13 @@ fun ShoppingRoute(onBack: () -> Unit, viewModel: ShoppingViewModel = hiltViewMod
                     return@collect
                 }
                 is ShoppingEvent.Cleared -> event.items
+                is ShoppingEvent.ClearedAll -> event.items
                 is ShoppingEvent.Deleted -> event.items
             }
-            val message = if (event is ShoppingEvent.Cleared) {
-                resources.getQuantityString(R.plurals.shopping_cleared, items.size, items.size)
-            } else {
-                items.singleOrNull()?.let { resources.getString(R.string.shopping_deleted, it.text) }
+            val message = when (event) {
+                is ShoppingEvent.Cleared -> resources.getQuantityString(R.plurals.shopping_cleared, items.size, items.size)
+                is ShoppingEvent.ClearedAll -> resources.getQuantityString(R.plurals.shopping_cleared_all, items.size, items.size)
+                else -> items.singleOrNull()?.let { resources.getString(R.string.shopping_deleted, it.text) }
                     ?: resources.getQuantityString(R.plurals.shopping_deleted_many, items.size, items.size)
             }
             launch {
@@ -137,6 +142,7 @@ fun ShoppingRoute(onBack: () -> Unit, viewModel: ShoppingViewModel = hiltViewMod
             onClearSelection = viewModel::clearSelection,
             onDeleteSelected = viewModel::deleteSelected,
             onClearChecked = { viewModel.clearChecked() },
+            onClearAll = { viewModel.clearAll() },
             onView = { viewModel.setView(it) },
             onMoveSelected = viewModel::moveSelected,
         ),
@@ -160,6 +166,22 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     var menu by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
+    var confirmClearAll by remember { mutableStateOf(false) }
+    if (confirmClearAll) {
+        val count = state.items.size
+        AlertDialog(
+            onDismissRequest = { confirmClearAll = false },
+            title = { Text(stringResource(R.string.shopping_clear_all_title)) },
+            text = { Text(pluralStringResource(R.plurals.shopping_clear_all_body, count, count)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClearAll = false
+                    actions.onClearAll()
+                }) { Text(stringResource(R.string.shopping_clear_all_confirm)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClearAll = false }) { Text(stringResource(R.string.cancel)) } },
+        )
+    }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbar) },
@@ -192,6 +214,13 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
                                             onClick = {
                                                 menu = false
                                                 actions.onClearChecked()
+                                            },
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(R.string.shopping_clear_all)) },
+                                            onClick = {
+                                                menu = false
+                                                confirmClearAll = true
                                             },
                                         )
                                     }

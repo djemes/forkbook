@@ -67,6 +67,14 @@ class ShoppingRepositoryTest {
         t.shopping.restore(cleared)
         assertThat(items().single().checked).isTrue()
 
+        t.shopping.addText("Bread")
+        val all = t.shopping.clearAll()
+        assertThat(all.map { it.text }).containsExactly("Milk", "Bread")
+        assertThat(items()).isEmpty()
+        t.shopping.restore(all)
+        assertThat(items().map { it.text }).containsExactly("Milk", "Bread").inOrder()
+        t.shopping.delete(items().filter { it.text == "Bread" }.map { it.id })
+
         val soup = soup()
         t.shopping.addFromRecipe(soup, setOf("soup-0"), servings = 8.0)
         val onions = items().last()
