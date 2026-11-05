@@ -264,7 +264,6 @@
     <!-- The agreement (FIRST-1). The terms themselves are in strings_legal.xml. -->
     <string name="agreement_title">Before you start</string>
     <string name="agreement_intro">Please read Forkbook’s terms. You can read them again any time in Settings › About.</string>
-    <string name="agreement_changed_title">What changed</string>
     <string name="agreement_confirm_age">I am 18 or older</string>
     <string name="agreement_confirm_terms">I have read and agree to the Terms of Use and Disclaimer</string>
     <string name="agreement_accept">I agree</string>

@@ -9,7 +9,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.forkbook.R
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -17,7 +16,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** FIRST-1: two required confirmations, Decline closes, a newer version says what changed. */
+/** FIRST-1: two required confirmations, Decline closes, and one acceptance per phone. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
 class AgreementScreenTest {
@@ -26,7 +25,7 @@ class AgreementScreenTest {
 
     @Test fun agreeNeedsBothConfirmations() {
         var accepted = 0
-        compose.setContent { ForkbookTheme { AgreementScreen(whatChanged = null, onAccept = { accepted++ }, onDecline = {}) } }
+        compose.setContent { ForkbookTheme { AgreementScreen(onAccept = { accepted++ }, onDecline = {}) } }
         compose.onNodeWithText("In short").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("3. Recipes, allergens, and food safety").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("11. General").performScrollTo().assertIsDisplayed()
@@ -41,7 +40,7 @@ class AgreementScreenTest {
 
     @Test fun declineAsksThenCloses() {
         var declined = false
-        compose.setContent { ForkbookTheme { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = { declined = true }) } }
+        compose.setContent { ForkbookTheme { AgreementScreen(onAccept = {}, onDecline = { declined = true }) } }
         compose.onNodeWithText("Decline").performClick()
         compose.onNodeWithText("Back to the terms").performClick()
         assertThat(declined).isFalse()
@@ -50,17 +49,10 @@ class AgreementScreenTest {
         assertThat(declined).isTrue()
     }
 
-    /** A test build's bumped version: the note shows above the terms. */
-    @Test fun newerVersionShowsWhatChanged() {
-        compose.setContent { ForkbookTheme { AgreementScreen(whatChanged = R.string.terms_data_body, onAccept = {}, onDecline = {}) } }
-        compose.onNodeWithText("What changed").assertIsDisplayed()
-        assertThat(Agreement.needsAcceptance(acceptedVersion = 1, current = 2)).isTrue()
-        assertThat(Agreement.needsAcceptance(acceptedVersion = 2, current = 2)).isFalse()
-        assertThat(Agreement.needsAcceptance(acceptedVersion = null, current = 1)).isTrue()
-    }
-
-    /** Every version after the first explains itself. */
-    @Test fun everyNewerVersionHasANote() {
-        (2..Agreement.VERSION).forEach { assertThat(Agreement.changes).containsKey(it) }
+    /** Once accepted on a phone, a newer version never asks again (owner, 2026-11-03). */
+    @Test fun acceptedOnceIsEnough() {
+        assertThat(Agreement.needsAcceptance(acceptedVersion = null)).isTrue()
+        assertThat(Agreement.needsAcceptance(acceptedVersion = 1)).isFalse()
+        assertThat(Agreement.needsAcceptance(acceptedVersion = Agreement.VERSION)).isFalse()
     }
 }

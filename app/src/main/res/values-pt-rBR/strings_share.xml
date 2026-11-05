@@ -66,8 +66,6 @@
     <string name="help_q_ai_template">Um chat de IA pode transformar uma receita em uma que o Forkbook lê?</string>
     <string name="help_a_ai_template">Sim, com qualquer chat de IA que você já usa, sem configurar IA no Forkbook. Toque em Adicionar › Usar um chat de IA › Copiar o modelo para IA, cole no chat com a receita depois (texto, foto ou link) e envie. Copie a resposta do chat e cole em Colar texto ou, se o chat der um arquivo, abra em Adicionar › Abrir um arquivo. O Forkbook lê, com várias receitas na mesma resposta se quiser. Essas receitas ficam marcadas como Convertida por IA. Confira na revisão: uma IA pode errar. A informação nutricional delas é calculada aqui, a partir de bancos de dados de alimentos, nunca tirada do chat.</string>
 
-    <string name="agreement_changes_2">Agora dá para compartilhar receitas como arquivo ou PDF. A política de privacidade diz o que um arquivo compartilhado leva: as receitas e as fotos delas, suas notas só se você quiser, e nunca suas favoritas, lista de compras, configurações ou chaves.</string>
-
     <string name="add_ai_chat">Usar um chat de IA</string>
     <string name="ai_chat_steps">Qualquer chat de IA que você já usa pode transformar uma receita em uma que o Forkbook lê, sem configurar IA aqui.\n\n1. Copie o modelo para IA.\n2. Cole no chat, adicione a receita depois (texto, foto ou link) e envie.\n3. Copie a resposta do chat e adicione em Adicionar › Colar texto. Se o chat der um arquivo, use Adicionar › Abrir um arquivo.</string>
     <string name="ai_template_copy">Copiar o modelo para IA</string>

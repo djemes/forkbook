@@ -6,16 +6,14 @@ import app.forkbook.R
 /** The Terms of Use and Disclaimer's version (FIRST-1). */
 object Agreement {
     /**
-     * Bump only when the meaning changes (never for typos or translations), and add the new
-     * version's note to [changes]: everyone who accepted an older version sees it again with that note.
+     * Bump only when the meaning changes (never for typos or translations). It names the texts' version and is
+     * recorded with the acceptance, but never asks again: once accepted on a phone, the agreement stays accepted,
+     * whatever version that was (owner, 2026-11-03; Forkcast asks again, planning/FORKCAST_PARITY.md).
      */
-    const val VERSION = 2
+    const val VERSION = 3
 
-    /** "What changed" for each version after the first. */
-    val changes: Map<Int, Int> = mapOf(2 to R.string.agreement_changes_2)
-
-    /** Shown at start-up until this version is accepted on this phone. */
-    fun needsAcceptance(acceptedVersion: Int?, current: Int = VERSION): Boolean = acceptedVersion == null || acceptedVersion < current
+    /** Shown at start-up until some version is accepted on this phone. */
+    fun needsAcceptance(acceptedVersion: Int?): Boolean = acceptedVersion == null
 }
 
 /** A heading and its paragraphs; paragraph lines that start with "• " are bullets. */

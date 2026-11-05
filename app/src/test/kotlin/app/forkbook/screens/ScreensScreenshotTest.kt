@@ -248,7 +248,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         HelpScreen(HelpUiState(expanded = setOf(HelpEntry.NUTRITION_STATUS)), {}, {})
     }
 
-    @Test fun agreement() = capture("${name}_agreement") { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = {}) }
+    @Test fun agreement() = capture("${name}_agreement") { AgreementScreen(onAccept = {}, onDecline = {}) }
 
     @Test fun terms() = capture("${name}_terms") { TermsScreen(AgreementAcceptance(1, ACCEPTED_AT, "1.0.0"), {}) }
 
@@ -338,7 +338,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     /** The screens every install passes through, and the new settings pages, at 200 % text. */
     @Test fun familyLargeText() {
         if (size != ScreenSize.PHONE) return
-        capture("${name}_agreement_font200", fontScale = 2f) { AgreementScreen(whatChanged = null, onAccept = {}, onDecline = {}) }
+        capture("${name}_agreement_font200", fontScale = 2f) { AgreementScreen(onAccept = {}, onDecline = {}) }
         capture("${name}_first_run_welcome_font200", fontScale = 2f) { FirstRun(OnboardingStep.WELCOME) }
         capture("${name}_first_run_units_font200", fontScale = 2f) { FirstRun(OnboardingStep.UNITS) }
         capture("${name}_settings_font200", fontScale = 2f) { SettingsScreen(onBack = {}, actions = SettingsActions(updates = {})) }
