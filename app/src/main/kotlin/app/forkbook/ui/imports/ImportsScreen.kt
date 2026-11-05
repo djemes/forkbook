@@ -1,9 +1,6 @@
 package app.forkbook.ui.imports
 
-import android.content.ClipData
 import android.content.ClipboardManager
-import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Icon
@@ -50,14 +47,11 @@ import app.forkbook.core.data.ai.AiRepository
 import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.settings.ConsentRepository
-import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportJob
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.common.AppearIn
 import app.forkbook.ui.recipefile.OpenFileNav
 import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
-import app.forkbook.ui.help.HelpEntry
-import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.settings.SettingsScaffold
 import app.forkbook.ui.theme.Motion
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -266,8 +260,6 @@ fun PasteTextDialog(
     singleLine: Boolean = false,
     initial: String = "",
     confirm: String? = null,
-    /** "Copy the AI template" under the field (IMP-14): for Paste text, where the AI chat's answer comes back. */
-    template: Boolean = false,
 ) {
     val context = LocalContext.current
     var text by rememberSaveable { mutableStateOf(initial) }
@@ -292,19 +284,6 @@ fun PasteTextDialog(
                     },
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text(stringResource(R.string.imports_paste)) }
-                if (template) {
-                    val copied = stringResource(R.string.ai_template_copied)
-                    val words = stringResource(R.string.ai_template, RecipeJson.TEMPLATE_SHAPE)
-                    TextButton(
-                        onClick = {
-                            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copied, words))
-                            // Android 13 and later confirm a copy themselves.
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
-                        },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text(stringResource(R.string.ai_template_copy)) }
-                    HelpLink(HelpEntry.AI_TEMPLATE)
-                }
             }
         },
         confirmButton = {

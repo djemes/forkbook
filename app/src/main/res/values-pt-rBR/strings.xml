@@ -247,7 +247,6 @@
     <!-- The agreement (FIRST-1). The terms themselves stay in English. -->
     <string name="agreement_title">Antes de começar</string>
     <string name="agreement_intro">Leia os termos do Forkbook. Você pode lê-los de novo quando quiser em Configurações › Sobre.</string>
-    <string name="agreement_changed_title">O que mudou</string>
     <string name="agreement_confirm_age">Tenho 18 anos ou mais</string>
     <string name="agreement_confirm_terms">Li e aceito os Termos de Uso e o Aviso Legal</string>
     <string name="agreement_accept">Aceito</string>

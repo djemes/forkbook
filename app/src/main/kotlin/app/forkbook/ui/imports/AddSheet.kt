@@ -46,6 +46,8 @@ data class AddActions(
     val onPasteText: () -> Unit = {},
     /** A recipe file someone sent (IMP-14), through the system file picker. */
     val onOpenFile: () -> Unit = {},
+    /** How to use the AI template with any AI chat, and the button that copies it (IMP-14). */
+    val onAiChat: () -> Unit = {},
     val onImports: () -> Unit = {},
 )
 
@@ -88,6 +90,7 @@ fun AddSheetContent(importCount: Int, actions: AddActions) {
         }
         AddRow(R.drawable.ic_content_paste, stringResource(R.string.add_paste_text), actions.onPasteText)
         AddRow(R.drawable.ic_file_open, stringResource(R.string.add_open_file), actions.onOpenFile)
+        AddRow(R.drawable.ic_auto_awesome, stringResource(R.string.add_ai_chat), actions.onAiChat)
         val imports = if (importCount > 0) pluralStringResource(R.plurals.add_imports_count, importCount, importCount) else stringResource(R.string.imports_title)
         AddRow(R.drawable.ic_inbox, imports, actions.onImports)
     }

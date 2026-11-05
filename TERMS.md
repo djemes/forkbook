@@ -1,6 +1,6 @@
 # Forkbook — Terms of Use and Disclaimer
 
-Effective date: November 3, 2026. Agreement version 2.
+Effective date: November 5, 2026. Agreement version 3.
 
 ## In short
 
@@ -60,7 +60,7 @@ Donations are voluntary gifts to support development. They don't buy any product
 
 ## 10. Changes
 
-These terms may change in future versions. If a change matters, the app will show the new version and ask you to accept it before you continue. Smaller fixes (typos, translations) don't require new acceptance.
+These terms may change in future versions of the app. A new version comes with an app update and applies from then on, without asking you to accept it again. The current terms and privacy policy are always in Settings › About.
 
 ## 11. General
 

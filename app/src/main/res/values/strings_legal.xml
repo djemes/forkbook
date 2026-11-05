@@ -4,7 +4,8 @@
     These are the source of truth: TERMS.md and PRIVACY.md at the repository root are generated
     from this file (LegalDocsTest; run it with -Dlegal.update=true after a change).
     English only, in every app language, as in Forkcast.
-    A change in meaning bumps Agreement.VERSION and adds a "What changed" note; typo fixes don't.
+    A change in meaning bumps Agreement.VERSION and the effective dates; typo fixes don't.
+    Nobody is asked to accept again: one acceptance per phone, ever (owner, 2026-11-03).
     Body lines starting with "• " are bullets.
     Every privacy claim must be literally true of the shipped app, so each phase that adds a
     connection or a permission updates these texts.
@@ -12,7 +13,7 @@
 <resources>
     <!-- Terms of Use and Disclaimer -->
     <string name="terms_title" translatable="false">Terms of Use and Disclaimer</string>
-    <string name="terms_effective" translatable="false">Effective date: November 3, 2026. Agreement version 2.</string>
+    <string name="terms_effective" translatable="false">Effective date: November 5, 2026. Agreement version 3.</string>
 
     <string name="terms_short_heading" translatable="false">In short</string>
     <string name="terms_short_body" translatable="false">• Forkbook keeps your recipes and works out their nutrition. It is not medical or dietary advice.\n• Recipes and nutrition numbers can be wrong. Check allergens and ingredients yourself, and follow safe cooking temperatures and handling.\n• Your data stays on your phone. You are responsible for keeping your own copies.\n• AI features are optional and use your own account with an AI company. You are responsible for that account, your API keys, and any costs.\n• Forkbook is free, open-source software provided “as is”, without warranty.\nBy tapping “I agree” you confirm you are at least 18 years old and accept these terms. If you don\'t agree, don\'t use Forkbook.</string>
@@ -45,14 +46,14 @@
     <string name="terms_donations_body" translatable="false">Donations are voluntary gifts to support development. They don\'t buy any product, feature, service, support, or warranty, and they don\'t change these terms.</string>
 
     <string name="terms_changes_heading" translatable="false">10. Changes</string>
-    <string name="terms_changes_body" translatable="false">These terms may change in future versions. If a change matters, the app will show the new version and ask you to accept it before you continue. Smaller fixes (typos, translations) don\'t require new acceptance.</string>
+    <string name="terms_changes_body" translatable="false">These terms may change in future versions of the app. A new version comes with an app update and applies from then on, without asking you to accept it again. The current terms and privacy policy are always in Settings › About.</string>
 
     <string name="terms_general_heading" translatable="false">11. General</string>
     <string name="terms_general_body" translatable="false">These terms are governed by the laws of the State of Connecticut, United States, except where the law of your country requires otherwise. If any part is found unenforceable, the rest still applies. Questions: open an issue at https://github.com/djemes/forkbook/issues.</string>
 
     <!-- Privacy Policy -->
     <string name="privacy_title" translatable="false">Privacy Policy</string>
-    <string name="privacy_effective" translatable="false">Effective date: November 3, 2026.</string>
+    <string name="privacy_effective" translatable="false">Effective date: November 5, 2026.</string>
 
     <string name="privacy_summary_heading" translatable="false">Summary</string>
     <string name="privacy_summary_body" translatable="false">• Forkbook has no servers and no accounts. The developer does not collect, receive, store, or sell any of your data.\n• Your data is stored on your phone, and in backup files you create.\n• Data leaves your phone only when you use a feature that needs it, and it goes directly to the service involved, listed below.\n• No ads, no analytics, no tracking.</string>
@@ -83,7 +84,7 @@
     <string name="privacy_choices_body" translatable="false">You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, take back an AI service\'s permission or turn AI help off in Settings › AI services, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there\'s nothing for the developer to access, correct, or delete on request.</string>
 
     <string name="privacy_changes_heading" translatable="false">Changes</string>
-    <string name="privacy_changes_body" translatable="false">If this policy changes, the new version will be included in an app update and posted with the source code at https://github.com/djemes/forkbook. Significant changes will be shown in the app.</string>
+    <string name="privacy_changes_body" translatable="false">If this policy changes, the new version will be included in an app update, shown in Settings › About and posted with the source code at https://github.com/djemes/forkbook.</string>
 
     <string name="privacy_contact_heading" translatable="false">Contact</string>
     <string name="privacy_contact_body" translatable="false">Open an issue at https://github.com/djemes/forkbook/issues.</string>

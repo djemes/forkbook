@@ -16,15 +16,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * [needsAgreement]: the terms come before anything else (FIRST-1); [acceptedVersion] is the older version
- * accepted on this phone, if any, for the "What changed" note.
- */
+/** [needsAgreement]: the terms come before anything else, until accepted once on this phone (FIRST-1). */
 data class AppStartState(
     val settings: AppSettings,
     val needsOnboarding: Boolean,
     val needsAgreement: Boolean = false,
-    val acceptedVersion: Int? = null,
 )
 
 @HiltViewModel
@@ -42,7 +38,6 @@ class MainViewModel @Inject constructor(
                 settings,
                 needsOnboarding = settings.units == null,
                 needsAgreement = Agreement.needsAcceptance(agreement?.version),
-                acceptedVersion = agreement?.version,
             )
         }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 

@@ -16,8 +16,6 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -38,20 +36,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 
 /**
  * The Terms of Use and Disclaimer before anything else (FIRST-1): the summary and
- * the full text, two required confirmations, and Decline, which closes the app. [whatChanged]:
- * the note for someone who accepted an older version.
+ * the full text, two required confirmations, and Decline, which closes the app. Shown once per phone:
+ * a newer version never asks again (owner, 2026-11-03).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AgreementScreen(@StringRes whatChanged: Int?, onAccept: () -> Unit, onDecline: () -> Unit) {
+fun AgreementScreen(onAccept: () -> Unit, onDecline: () -> Unit) {
     var adult by rememberSaveable { mutableStateOf(false) }
     var agreed by rememberSaveable { mutableStateOf(false) }
     var confirmDecline by rememberSaveable { mutableStateOf(false) }
@@ -112,21 +108,6 @@ fun AgreementScreen(@StringRes whatChanged: Int?, onAccept: () -> Unit, onDeclin
                 .widthIn(max = MAX_FORM_WIDTH),
         ) {
             Text(stringResource(R.string.agreement_intro), style = MaterialTheme.typography.bodyLarge)
-            if (whatChanged != null) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(
-                            stringResource(R.string.agreement_changed_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.semantics { heading() },
-                        )
-                        Text(stringResource(whatChanged), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(top = 4.dp))
-                    }
-                }
-            }
             HorizontalDivider(Modifier.padding(vertical = 16.dp))
             LegalDocumentView(LegalTexts.terms, Modifier.padding(bottom = 16.dp))
         }

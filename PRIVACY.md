@@ -1,6 +1,6 @@
 # Forkbook — Privacy Policy
 
-Effective date: November 3, 2026.
+Effective date: November 5, 2026.
 
 ## Summary
 
@@ -52,7 +52,7 @@ You can view, edit, or delete your recipes in the app at any time, turn off onli
 
 ## Changes
 
-If this policy changes, the new version will be included in an app update and posted with the source code at https://github.com/djemes/forkbook. Significant changes will be shown in the app.
+If this policy changes, the new version will be included in an app update, shown in Settings › About and posted with the source code at https://github.com/djemes/forkbook.
 
 ## Contact
 

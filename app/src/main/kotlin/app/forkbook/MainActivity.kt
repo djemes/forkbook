@@ -20,7 +20,6 @@ import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.core.data.settings.ThemeMode
 import app.forkbook.navigation.ForkbookNavHost
 import app.forkbook.ui.common.ProvideLinkOpener
-import app.forkbook.ui.legal.Agreement
 import app.forkbook.ui.legal.AgreementScreen
 import app.forkbook.ui.nutrition.LocalEnergyUnit
 import app.forkbook.ui.theme.ForkbookTheme
@@ -69,7 +68,6 @@ class MainActivity : ComponentActivity() {
                     // The terms come before anything else, first run included (FIRST-1).
                     if (current.needsAgreement) {
                         AgreementScreen(
-                            whatChanged = current.acceptedVersion?.let { Agreement.changes[Agreement.VERSION] },
                             onAccept = viewModel::acceptAgreement,
                             onDecline = ::finishAndRemoveTask,
                         )

@@ -68,7 +68,7 @@ internal fun RecipeList(
     groups: List<GroupSection>? = null,
 ) {
     val state = rememberLazyListState()
-    KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    KeepAtTop(recipes, groups?.map { it.key }, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     // The card is added above results already on screen: bring it into view, as Forkcast's search does.
     val few = aiOffer != null && fewMatches(recipes, ask)
     LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
@@ -136,16 +136,18 @@ private fun AskTitle(title: String, subtitle: String?, modifier: Modifier = Modi
  * the list stays at the top. Runs while composing, before the list measures, which is when the request has to come.
  */
 @Composable
-private fun KeepAtTop(recipes: List<RecipeSummary>, atTop: () -> Boolean, scrollToTop: () -> Unit) {
-    val seen = remember { Seen(recipes) }
-    if (seen.recipes !== recipes) {
+private fun KeepAtTop(recipes: List<RecipeSummary>, headings: List<String>?, atTop: () -> Boolean, scrollToTop: () -> Unit) {
+    val seen = remember { Seen(recipes, headings) }
+    // Headings count too: Group by puts one above the first recipe, and the list would otherwise follow that recipe down.
+    if (seen.recipes !== recipes || seen.headings != headings) {
         if (atTop()) scrollToTop()
         seen.recipes = recipes
+        seen.headings = headings
     }
 }
 
-/** The list last laid out. Not state: changing it mustn't compose again. */
-private class Seen(var recipes: List<RecipeSummary>)
+/** The list and headings last laid out. Not state: changing them mustn't compose again. */
+private class Seen(var recipes: List<RecipeSummary>, var headings: List<String>?)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -234,7 +236,7 @@ internal fun RecipeGrid(
     groups: List<GroupSection>? = null,
 ) {
     val state = rememberLazyGridState()
-    KeepAtTop(recipes, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    KeepAtTop(recipes, groups?.map { it.key }, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     val few = aiOffer != null && fewMatches(recipes, ask)
     LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
     val sections = groups?.map { it.recipes } ?: askSections(recipes, ask)
