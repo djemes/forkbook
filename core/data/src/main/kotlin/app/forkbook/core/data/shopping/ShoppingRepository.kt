@@ -104,6 +104,9 @@ class ShoppingRepository @Inject constructor(
     /** "Clear checked": removes every ticked item and returns them, for Undo. */
     suspend fun clearChecked(): List<ShoppingItem> = delete(dao.all().filter { it.checked }.map { it.id })
 
+    /** "Clear all" (8.7): empties the list and returns what was there, for Undo. */
+    suspend fun clearAll(): List<ShoppingItem> = delete(dao.all().map { it.id })
+
     /** Undo: the items come back where they were. */
     suspend fun restore(items: List<ShoppingItem>) = dao.upsert(items.map { it.toEntity() })
 }

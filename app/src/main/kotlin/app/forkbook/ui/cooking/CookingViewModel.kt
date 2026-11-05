@@ -19,9 +19,11 @@ import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.UnitSystem
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -102,10 +104,14 @@ class CookingViewModel @Inject constructor(
 
     private val defaultUnits = settings.settings.map { it.units ?: UnitSystem.METRIC }
 
-    /** Apart from the rest, so turning a page doesn't work out every line again. One value, so the lines on screen always belong to the recipe on screen. */
+    /**
+     * Apart from the rest, so turning a page doesn't work out every line again. One value, so the lines on screen always
+     * belong to the recipe on screen. Worked out off the main thread: a long recipe's lines and steps take a moment,
+     * and the screen shows its loading line meanwhile (8.7).
+     */
     private val content = combine(recipes.observeRecipe(recipeId), servings, units, defaultUnits) { r, s, u, default ->
         r to if (r == null) CookingContent() else build(r, s ?: r.openingServings, u ?: default)
-    }
+    }.flowOn(Dispatchers.Default)
 
     val state: StateFlow<CookingUiState> = combine(content, choices, timers.timers, settings.settings) { (r, c), picked, running, s ->
         val default = s.units ?: UnitSystem.METRIC
@@ -180,9 +186,9 @@ class CookingViewModel @Inject constructor(
         /** Pure, so a test can check it without a database. */
         fun build(recipe: Recipe, servings: Double, units: UnitSystem): CookingContent {
             val factor = Scaler.factor(recipe.servings, servings)
-            val written = recipe.ingredients.map { it.originalText }
+            val mentions = StepIngredients.matcher(recipe.ingredients.map { it.originalText })
             val steps = recipe.steps.mapIndexed { index, step ->
-                val mentioned = StepIngredients.matching(step.text, written).map { recipe.ingredients[it].id }
+                val mentioned = mentions(step.text).map { recipe.ingredients[it].id }
                 CookStep(index, step.sectionLabel, StepParts.split(step.text, units), mentioned)
             }
             return CookingContent(

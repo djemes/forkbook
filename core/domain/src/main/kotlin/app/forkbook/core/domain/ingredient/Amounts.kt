@@ -57,7 +57,7 @@ internal object Amounts {
         var length = m.value.length
         // "a dozen", "two dozen"
         val rest = text.substring(length)
-        val dozen = Regex("""^\s+dozen(?![\p{L}])""", RegexOption.IGNORE_CASE).find(rest)
+        val dozen = DOZEN.find(rest)
         if (dozen != null && value != 12.0) {
             value *= 12
             length += dozen.value.length
@@ -65,6 +65,8 @@ internal object Amounts {
         return Read(value, null, length)
     }
 
+    private val DOZEN = Regex("""^\s+dozen(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    private val DECIMAL_COMMA = Regex("""^(\d+),(\d+)$""")
     private val MIXED_SPACE = Regex("""^(\d+)\s+(\d+)\s*/\s*(\d+)$""")
     private val MIXED_DASH = Regex("""^(\d+)-(\d+)/(\d+)$""")
     private val WHOLE_VULGAR = Regex("""^(\d+)\s*([$VULGAR_CLASS])$""")
@@ -93,7 +95,7 @@ internal object Amounts {
 
     /** "1.5" and "1,5" are 1.5; "1,000" is a thousand (three digits after the comma). */
     private fun decimal(t: String): Double? {
-        val comma = Regex("""^(\d+),(\d+)$""").find(t)
+        val comma = DECIMAL_COMMA.find(t)
         if (comma != null) {
             val decimals = comma.groupValues[2]
             return if (decimals.length == 3) (comma.groupValues[1] + decimals).toDouble() else "${comma.groupValues[1]}.$decimals".toDouble()

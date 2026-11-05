@@ -45,6 +45,8 @@ sealed interface ShoppingEvent {
 
     data class Cleared(val items: List<ShoppingItem>) : ShoppingEvent
 
+    data class ClearedAll(val items: List<ShoppingItem>) : ShoppingEvent
+
     data class Moved(val aisle: Aisle) : ShoppingEvent
 }
 
@@ -112,6 +114,13 @@ class ShoppingViewModel @Inject constructor(
     fun clearChecked() = viewModelScope.launch {
         val gone = shopping.clearChecked()
         if (gone.isNotEmpty()) events.send(ShoppingEvent.Cleared(gone))
+    }
+
+    /** "Clear all", after its confirmation, with Undo (8.7). */
+    fun clearAll() = viewModelScope.launch {
+        clearSelection()
+        val gone = shopping.clearAll()
+        if (gone.isNotEmpty()) events.send(ShoppingEvent.ClearedAll(gone))
     }
 
     fun undo(items: List<ShoppingItem>) = viewModelScope.launch { shopping.restore(items) }

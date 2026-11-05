@@ -8,11 +8,10 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,6 +30,7 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -52,6 +52,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -70,8 +71,12 @@ import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibrarySort
+import app.forkbook.core.model.NutritionFilters
+import app.forkbook.core.model.Tag
 import app.forkbook.ui.ask.AskAiCard
 import app.forkbook.ui.ask.AskAiOffer
+import app.forkbook.ui.format.Formats
+import app.forkbook.ui.recipe.originLabel
 import app.forkbook.ui.theme.Motion
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -316,89 +321,6 @@ private fun AskField(text: String, onText: (String) -> Unit, focus: FocusRequest
         ),
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).focusRequester(focus).onFocusChanged { onFocused(it.isFocused) },
     )
-}
-
-/** The chips wrap at large text and in longer languages, so the layout button always stays on screen. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowFilters: () -> Unit) {
-    var sortMenu by remember { mutableStateOf(false) }
-    var groupMenu by remember { mutableStateOf(false) }
-    val active = state.query.filters.activeCount
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-    ) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-            // Shows only when there's something in it (planning/DESIGN.md §5).
-            if (state.importCount > 0) {
-                AssistChip(
-                    onClick = actions.onImports,
-                    label = { Text(stringResource(R.string.library_imports_count, state.importCount)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_inbox), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-            }
-            FilterChip(
-                selected = active > 0,
-                onClick = onShowFilters,
-                label = { Text(if (active > 0) stringResource(R.string.library_filters_count, active) else stringResource(R.string.library_filters)) },
-                leadingIcon = { Icon(painterResource(R.drawable.ic_filter_list), contentDescription = null, modifier = Modifier.size(18.dp)) },
-            )
-            Box {
-                FilterChip(
-                    selected = false,
-                    onClick = { sortMenu = true },
-                    label = { Text(sortLabel(state.query.sort)) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_sort), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-                DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                    LibrarySort.entries.forEach { sort ->
-                        DropdownMenuItem(
-                            text = { Text(sortLabel(sort)) },
-                            trailingIcon = { if (sort == state.query.sort) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
-                            onClick = {
-                                sortMenu = false
-                                actions.onSort(sort)
-                            },
-                        )
-                    }
-                }
-            }
-            // "Group by" (LIB-12): the sort chip's twin, selected while the Library is grouped.
-            Box {
-                val grouping = state.query.grouping
-                FilterChip(
-                    selected = grouping != LibraryGrouping.NONE,
-                    onClick = { groupMenu = true },
-                    label = { Text(stringResource(groupingLabel(grouping))) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_category), contentDescription = null, modifier = Modifier.size(18.dp)) },
-                )
-                DropdownMenu(expanded = groupMenu, onDismissRequest = { groupMenu = false }) {
-                    LibraryGrouping.entries.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(stringResource(groupingLabel(option))) },
-                            trailingIcon = { if (option == grouping) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
-                            onClick = {
-                                groupMenu = false
-                                actions.onGrouping(option)
-                            },
-                        )
-                    }
-                }
-            }
-        }
-        // With the first row of chips when they wrap, not floating between two rows.
-        IconButton(onClick = actions.onToggleLayout, modifier = Modifier.align(Alignment.Top)) {
-            val grid = state.layout == LibraryLayout.GRID
-            Icon(
-                painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_grid_view),
-                contentDescription = stringResource(if (grid) R.string.library_show_list else R.string.library_show_grid),
-            )
-        }
-    }
 }
 
 @Composable

@@ -2,6 +2,7 @@ package app.forkbook.ui.recipe
 
 import android.content.res.Resources
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -71,6 +72,25 @@ fun OriginBadge(origin: Origin, platform: SourcePlatform?, modifier: Modifier = 
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
         )
     }
+}
+
+/**
+ * The origin on the Library's rows and cards (8.7): Forkcast's source badge (`EntryViews.kt`, `SourceBadge`), small
+ * grey text in a thin outline on the screen's own background, so a list of them stays quiet. The recipe page keeps
+ * [OriginBadge].
+ */
+@Composable
+fun OriginTag(origin: Origin, platform: SourcePlatform?, modifier: Modifier = Modifier) {
+    Text(
+        text = originLabel(origin, platform, null),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(50))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+    )
 }
 
 /** Cookbook imports are personal (LIB-7): shown quietly, never as a warning. */

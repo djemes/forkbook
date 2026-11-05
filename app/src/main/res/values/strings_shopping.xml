@@ -18,7 +18,14 @@
     <string name="shopping_item_label">Item</string>
     <string name="shopping_save">Save</string>
     <string name="shopping_your_items">Your items</string>
-    <string name="shopping_clear_checked">Clear checked</string>
+    <string name="shopping_clear_checked">Clear checked items</string>
+    <string name="shopping_clear_all">Clear all…</string>
+    <string name="shopping_clear_all_title">Clear the shopping list?</string>
+    <plurals name="shopping_clear_all_body">
+        <item quantity="one">Its %1$d item will be removed. You can undo it right after.</item>
+        <item quantity="other">All %1$d items will be removed. You can undo it right after.</item>
+    </plurals>
+    <string name="shopping_clear_all_confirm">Clear all</string>
     <string name="shopping_delete">Delete item</string>
     <plurals name="shopping_selected_count">
         <item quantity="one">%1$d selected</item>
@@ -28,6 +35,10 @@
     <plurals name="shopping_deleted_many">
         <item quantity="one">Deleted %1$d item</item>
         <item quantity="other">Deleted %1$d items</item>
+    </plurals>
+    <plurals name="shopping_cleared_all">
+        <item quantity="one">Cleared the list (%1$d item)</item>
+        <item quantity="other">Cleared the list (%1$d items)</item>
     </plurals>
     <plurals name="shopping_cleared">
         <item quantity="one">Cleared %1$d checked item</item>

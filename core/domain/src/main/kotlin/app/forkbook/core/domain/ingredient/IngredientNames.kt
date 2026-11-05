@@ -28,12 +28,19 @@ object IngredientNames {
     /** Words FTS shouldn't require: they rarely appear in USDA names. */
     private val SEARCH_STOP = setOf("and", "or", "of", "the", "a", "an", "with", "in", "for", "to", "into", "about") + DESCRIPTORS
 
+    private val PARENS = Regex("""\([^)]*\)""")
+    private val NOT_WORD = Regex("""[^\p{L}\p{N}%&'\- ]""")
+    private val SPACES = Regex("""\s+""")
+    private val SIBILANT_ES = Regex("""(ch|sh|x|ss|z)es$""")
+    private val SIBILANT = Regex("""(ch|sh|x|ss|z)$""")
+    private val CONSONANT_Y = Regex("""[^aeiou]y$""")
+
     /** "Roma Tomatoes" → "roma tomato". */
     fun normalize(name: String): String {
         val words = name.lowercase()
-            .replace(Regex("""\([^)]*\)"""), " ")
-            .replace(Regex("""[^\p{L}\p{N}%&'\- ]"""), " ")
-            .split(Regex("""\s+"""))
+            .replace(PARENS, " ")
+            .replace(NOT_WORD, " ")
+            .split(SPACES)
             .filter { it.isNotBlank() && it != "-" }
         if (words.isEmpty()) return ""
         return (words.dropLast(1) + singular(words.last())).joinToString(" ")
@@ -46,7 +53,7 @@ object IngredientNames {
             w in UNCOUNTABLE || w.length <= 3 -> w
             w.endsWith("ies") -> w.dropLast(3) + "y"
             w.endsWith("oes") -> w.dropLast(2)
-            Regex("""(ch|sh|x|ss|z)es$""").containsMatchIn(w) -> w.dropLast(2)
+            SIBILANT_ES.containsMatchIn(w) -> w.dropLast(2)
             w.endsWith("ss") || w.endsWith("us") || w.endsWith("is") -> w
             w.endsWith("s") -> w.dropLast(1)
             else -> w
@@ -70,8 +77,8 @@ object IngredientNames {
         return when {
             w in UNCOUNTABLE -> word
             IRREGULAR.containsValue(w) -> IRREGULAR.entries.first { it.value == w }.key
-            Regex("""(ch|sh|x|ss|z)$""").containsMatchIn(w) -> word + "es"
-            Regex("""[^aeiou]y$""").containsMatchIn(w) -> word.dropLast(1) + "ies"
+            SIBILANT.containsMatchIn(w) -> word + "es"
+            CONSONANT_Y.containsMatchIn(w) -> word.dropLast(1) + "ies"
             w.length <= 2 || w.endsWith("s") -> word
             else -> word + "s"
         }

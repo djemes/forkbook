@@ -54,6 +54,21 @@ class ShoppingScreenTest {
         assertThat(checked).containsExactly("b" to true)
     }
 
+    /** 8.7: Clear all asks first, and Cancel leaves the list alone. */
+    @Test fun clearAllAsksFirst() {
+        var cleared = 0
+        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onClearAll = { cleared++ })) } }
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Clear all…").performClick()
+        compose.onNodeWithText("Clear the shopping list?").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        assertThat(cleared).isEqualTo(0)
+        compose.onNodeWithContentDescription("More options").performClick()
+        compose.onNodeWithText("Clear all…").performClick()
+        compose.onNodeWithText("Clear all").performClick()
+        assertThat(cleared).isEqualTo(1)
+    }
+
     @Test fun addItemTakesOneLine() {
         val added = mutableListOf<String>()
         compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onAdd = { added += it })) } }

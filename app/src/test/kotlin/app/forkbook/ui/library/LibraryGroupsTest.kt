@@ -18,6 +18,7 @@ import app.forkbook.core.domain.groups.RecipeGrouper
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
@@ -59,6 +60,28 @@ class LibraryGroupsTest {
         compose.onNodeWithText("By type").assertIsSelected()
         compose.onNodeWithContentDescription("Mains, 1 recipe").assertIsDisplayed()
         compose.onNodeWithContentDescription("Desserts, 2 recipes").assertIsDisplayed()
+    }
+
+    /** 8.7: one row; filters in use come first as chips, and a tap on one takes it off. */
+    @Test fun activeFiltersLeadTheRowAndComeOffWithATap() {
+        compose.setContent {
+            var filters by remember { mutableStateOf(LibraryFilters(favoritesOnly = true, maxTotalMin = 30)) }
+            ForkbookTheme {
+                LibraryScreen(
+                    state = LibraryUiState(LibraryQuery(filters = filters), recipes, loaded = true, groups = groups),
+                    actions = LibraryActions(onFilters = { filters = it }),
+                    snackbar = remember { SnackbarHostState() },
+                )
+            }
+        }
+        compose.onNodeWithText("Filters (2)").assertIsSelected()
+        val filtersLeft = compose.onNodeWithText("Filters (2)").fetchSemanticsNode().boundsInRoot.left
+        val sortLeft = compose.onNodeWithText("Recently added").fetchSemanticsNode().boundsInRoot.left
+        assertThat(filtersLeft).isLessThan(sortLeft)
+        compose.onNodeWithContentDescription("Remove “Favorites”").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Filters (1)").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Remove “Favorites”").assertDoesNotExist()
     }
 
     @Test fun changeGroupOffersTheGuessAndSavesACorrection() {

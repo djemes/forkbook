@@ -46,6 +46,8 @@ import app.forkbook.ui.format.clockFormatter
 import app.forkbook.ui.format.formatEpoch
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
+import app.forkbook.ui.theme.TimerCountdown
+import app.forkbook.ui.theme.TimerCountdownLarge
 import kotlinx.coroutines.delay
 
 /** What a tray's buttons do. */
@@ -130,47 +132,68 @@ private fun TimerRow(timer: KitchenTimer, now: Long, actions: TimerActions, larg
     val content = if (ringing) colors.onPrimary else colors.onSurface
     val wide = LocalDensity.current.fontScale <= WIDE_ROW_FONT_SCALE && !large
     CompositionLocalProvider(LocalContentColor provides content) {
-        val body: @Composable (Modifier) -> Unit = { m -> TimerText(timer, now, large, m) }
         val buttons: @Composable () -> Unit = { TimerButtons(timer, actions, ringing) }
         val row = Modifier
             .fillMaxWidth()
             .background(container, RoundedCornerShape(CORNER))
-            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+            .padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)
             .then(if (ringing) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier)
-        if (wide) {
-            Row(row, verticalAlignment = Alignment.CenterVertically) {
-                body(Modifier.weight(1f))
-                buttons()
-            }
-        } else {
-            Column(row) {
-                body(Modifier.fillMaxWidth())
+        // The name is a caption above; the buttons sit centred on the countdown's line, not on name and countdown together.
+        Column(row) {
+            TimerLabel(timer, ringing)
+            if (wide) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TimerValue(timer, now, large, Modifier.weight(1f))
+                    buttons()
+                }
+            } else {
+                TimerValue(timer, now, large, Modifier.fillMaxWidth().padding(end = 12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) { buttons() }
             }
         }
     }
 }
 
+/** The timer's name, with "Paused" after it while paused. */
 @Composable
-private fun TimerText(timer: KitchenTimer, now: Long, large: Boolean, modifier: Modifier) {
+private fun TimerLabel(timer: KitchenTimer, ringing: Boolean) {
+    val typography = MaterialTheme.typography
+    val quiet = if (ringing) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(end = 12.dp)) {
+        Text(
+            timer.label,
+            style = typography.titleSmall,
+            color = quiet,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
+        )
+        if (timer.state == TimerState.PAUSED) {
+            Text(stringResource(R.string.timer_paused_state), style = typography.labelLarge, color = quiet, maxLines = 1, modifier = Modifier.padding(start = 8.dp))
+        }
+    }
+}
+
+@Composable
+private fun TimerValue(timer: KitchenTimer, now: Long, large: Boolean, modifier: Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val typography = MaterialTheme.typography
-    val time: TextStyle = if (large) typography.displayLarge else typography.displaySmall
-    Column(modifier) {
-        Text(timer.label, style = typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        when (timer.state) {
-            TimerState.RUNNING -> Text(Formats.countdown(TimerRules.timeLeft(timer, now), locale), style = time)
-            TimerState.PAUSED -> {
-                Text(Formats.countdown(TimerRules.timeLeft(timer, now), locale), style = time, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(stringResource(R.string.timer_paused_state), style = typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TimerState.RINGING -> Text(stringResource(R.string.timer_time_up), style = typography.titleMedium)
-            TimerState.DONE -> Text(
-                stringResource(R.string.timer_finished_at, clockFormatter().formatEpoch(timer.endsAt ?: 0L)),
-                style = typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+    val time: TextStyle = if (large) TimerCountdownLarge else TimerCountdown
+    when (timer.state) {
+        TimerState.RUNNING -> Text(Formats.countdown(TimerRules.timeLeft(timer, now), locale), style = time, modifier = modifier)
+        TimerState.PAUSED -> Text(
+            Formats.countdown(TimerRules.timeLeft(timer, now), locale),
+            style = time,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier,
+        )
+        TimerState.RINGING -> Text(stringResource(R.string.timer_time_up), style = time, modifier = modifier)
+        TimerState.DONE -> Text(
+            stringResource(R.string.timer_finished_at, clockFormatter().formatEpoch(timer.endsAt ?: 0L)),
+            style = typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier,
+        )
     }
 }
 

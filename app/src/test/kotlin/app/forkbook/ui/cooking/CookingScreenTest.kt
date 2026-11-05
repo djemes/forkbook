@@ -70,6 +70,15 @@ class CookingScreenTest {
         assertThat(note).isEqualTo("Used less salt")
     }
 
+    /** 8.7: from the first frame, Back and a moving line while the steps are worked out, never a blank screen. */
+    @Test fun whileLoadingBackWorks() {
+        var back = false
+        compose.setContent { ForkbookTheme { CookingScreen(CookingUiState(), CookingActions(onBack = { back = true }), ringProblem = null) } }
+        compose.onNodeWithContentDescription("Getting the recipe ready…").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        assertThat(back).isTrue()
+    }
+
     @Test fun aTemporaryUnitSaysSoAndATapGoesBack() {
         var state by mutableStateOf(base.copy(units = UnitSystem.US))
         compose.setContent {

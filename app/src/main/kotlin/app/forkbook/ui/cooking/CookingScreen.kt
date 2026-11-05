@@ -97,6 +97,8 @@ fun CookingScreen(
                         modifier = Modifier.padding(24.dp),
                     )
                 }
+                // Shown from the first frame while the steps are worked out, in the top row's place, so it never looks frozen.
+                else -> Loading(actions.onBack)
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
         }
@@ -171,6 +173,21 @@ private fun CookingBody(state: CookingUiState, actions: CookingActions, ringProb
                 goTo(page)
             }
         }
+    }
+}
+
+/** The top row's shape with a moving line where the step progress goes (8.7). */
+@Composable
+private fun Loading(onBack: () -> Unit) {
+    val loading = stringResource(R.string.cooking_loading)
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
+        IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
+        LinearProgressIndicator(
+            Modifier
+                .weight(1f)
+                .padding(start = 8.dp, end = 16.dp)
+                .semantics { contentDescription = loading },
+        )
     }
 }
 

@@ -17,7 +17,15 @@
     <string name="shopping_item_label">Item</string>
     <string name="shopping_save">Salvar</string>
     <string name="shopping_your_items">Seus itens</string>
-    <string name="shopping_clear_checked">Limpar marcados</string>
+    <string name="shopping_clear_checked">Limpar itens marcados</string>
+    <string name="shopping_clear_all">Limpar tudo…</string>
+    <string name="shopping_clear_all_title">Limpar a lista de compras?</string>
+    <plurals name="shopping_clear_all_body">
+        <item quantity="one">O %1$d item será removido. Dá para desfazer logo em seguida.</item>
+        <item quantity="many">Todos os %1$d itens serão removidos. Dá para desfazer logo em seguida.</item>
+        <item quantity="other">Todos os %1$d itens serão removidos. Dá para desfazer logo em seguida.</item>
+    </plurals>
+    <string name="shopping_clear_all_confirm">Limpar tudo</string>
     <string name="shopping_delete">Excluir item</string>
     <plurals name="shopping_selected_count">
         <item quantity="one">%1$d selecionado</item>
@@ -29,6 +37,11 @@
         <item quantity="one">%1$d item excluído</item>
         <item quantity="many">%1$d itens excluídos</item>
         <item quantity="other">%1$d itens excluídos</item>
+    </plurals>
+    <plurals name="shopping_cleared_all">
+        <item quantity="one">Lista limpa (%1$d item)</item>
+        <item quantity="many">Lista limpa (%1$d itens)</item>
+        <item quantity="other">Lista limpa (%1$d itens)</item>
     </plurals>
     <plurals name="shopping_cleared">
         <item quantity="one">%1$d item marcado removido</item>
