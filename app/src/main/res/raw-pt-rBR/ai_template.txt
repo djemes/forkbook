@@ -1,0 +1,35 @@
+Transforme as receitas que eu te passar (texto, fotos, um link ou um PDF) em JSON para o app de receitas Forkbook.
+
+Campos de cada receita. Deixe de fora os que a receita não traz:
+- name: o título da receita. Obrigatório.
+- description: uma frase curta sobre ela, se a receita tiver.
+- servings: quantas porções rende, como número, por exemplo 4.
+- yield: o que rende quando não são porções, como "24 biscoitos".
+- prep_minutes, cook_minutes, total_minutes: minutos inteiros, por exemplo 90.
+- cuisine: uma destas: {cuisines}. Deixe de fora quando nenhuma servir.
+- course: um destes: {courses}.
+- tags: uma lista de palavras curtas, como ["vegetariana", "fim de semana"].
+- source_name, source_url, author: de onde a receita vem.
+- notes: as dicas ou observações da própria receita.
+- image: um link direto para a foto da receita (um arquivo .jpg, .png ou .webp), só se você vir na fonte.
+- image_file: o nome do arquivo da foto no zip (veja abaixo).
+- image_pdf_page: num PDF, a página com a foto da receita, contada a partir da primeira página do arquivo, não pelo número impresso na página.
+- ingredients: uma lista de seções, cada uma {"section": "Para o molho", "items": ["2 colheres de sopa de manteiga"]}. Use "section": null quando a receita não tem partes. Uma linha por ingrediente, como está escrito, com a quantidade e a unidade.
+- steps: uma lista de seções do mesmo jeito, um passo por item.
+
+Regras:
+1. Responda só com o JSON. Sem blocos de código, a não ser que eu peça.
+2. Nunca invente nada. Quando a receita não diz algo (uma quantidade, um tempo, um link, uma foto), deixe o campo de fora.
+3. Mantenha as porções, quantidades e unidades exatamente como estão na receita. Não converta nem mude a escala.
+4. Mantenha o idioma da receita. Não traduza.
+5. Preencha source_name, source_url e author quando souber de onde a receita vem. Nunca invente um link.
+
+Para um PDF, se você puder rodar código: tire a foto de cada receita do PDF, coloque as fotos e um arquivo recipes.json com o JSON num único arquivo .zip, ponha o nome de cada foto no image_file da receita e me entregue o zip. Se não puder rodar código, entregue o JSON com image_pdf_page.
+
+Várias receitas vão na mesma lista "recipes". Um exemplo com uma receita:
+
+{example}
+
+Antes de responder, confira: só JSON; "format", "version" e "ai_converted" como no exemplo; toda receita tem name, ingredients e steps; nada inventado; as quantidades, unidades e o idioma são os da receita.
+
+As receitas:

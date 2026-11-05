@@ -102,14 +102,10 @@ class RecipeJsonTest {
         assertThat(RecipeJson.holdsRecipe("{\"recipeIngredient\": [\"1 egg\"]}")).isTrue()
     }
 
-    @Test fun theTemplatesShapeIsItselfReadable() {
-        // An AI chat that copies the shape with a few fields filled still gives a recipe.
-        val filled = RecipeJson.TEMPLATE_SHAPE.replace("\"name\": \"\"", "\"name\": \"Toast\"")
-        val draft = RecipeJson.read(filled).single()
-        assertThat(draft.title).isEqualTo("Toast")
+    @Test fun theFirstTemplatesAnswersStillRead() {
+        // Answers to the Phase 8.4 template, schema.org with its marker, may still be in a chat.
+        val draft = RecipeJson.read(lentils).single()
+        assertThat(draft.title).isEqualTo("Lentil soup")
         assertThat(draft.origin).isEqualTo(Origin.AI_CONVERTED)
-        assertThat(draft.sourceUrl).isNull()
-        assertThat(draft.imageUrl).isNull()
-        assertThat(draft.prepMin).isNull()
     }
 }

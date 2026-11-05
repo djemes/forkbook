@@ -37,10 +37,9 @@ class AiChatDialogTest {
 
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
-        assertThat(copied).startsWith("Turn the recipe below into JSON for the Forkbook recipe app.")
-        assertThat(copied).contains("\"forkbookTemplate\": 1")
-        // Every rule on its own line, the link rule included.
-        assertThat(copied).contains("Leave it out otherwise.\n- url:")
-        assertThat(copied).endsWith("The recipe:\n")
+        assertThat(copied).startsWith("Turn the recipes I give you")
+        assertThat(copied).contains("\"format\": \"forkbook-recipes\"")
+        assertThat(copied).endsWith("The recipes:
+")
     }
 }

@@ -1,0 +1,35 @@
+Turn the recipes I give you (text, photos, a link or a PDF) into JSON for the Forkbook recipe app.
+
+Fields for each recipe. Leave out any the recipe doesn't give:
+- name: the recipe's title. Needed.
+- description: a short line about it, if the recipe has one.
+- servings: how many servings it makes, as a number, like 4.
+- yield: what it makes when that isn't servings, like "24 cookies".
+- prep_minutes, cook_minutes, total_minutes: whole minutes, like 90.
+- cuisine: one of {cuisines}. Leave it out when none fits.
+- course: one of {courses}.
+- tags: a list of short words, like ["vegetarian", "weekend"].
+- source_name, source_url, author: where the recipe is from.
+- notes: the recipe's own tips or notes.
+- image: a direct link to the recipe's photo (a .jpg, .png or .webp file), only if you see it in the source.
+- image_file: the photo's file name in the zip (see below).
+- image_pdf_page: for a PDF, the page with the recipe's photo, counted from the file's first page, not the number printed on the page.
+- ingredients: a list of sections, each {"section": "For the sauce", "items": ["2 tbsp butter"]}. Use "section": null when the recipe has no parts. One line per ingredient, as written, with its amount and unit.
+- steps: a list of sections in the same way, one step per item.
+
+Rules:
+1. Answer with only the JSON. No code fences unless I ask for them.
+2. Never invent anything. When the recipe doesn't say something (an amount, a time, a link, a photo), leave the field out.
+3. Keep the servings, amounts and units exactly as the recipe has them. Don't convert or scale.
+4. Keep the recipe's language. Don't translate.
+5. Fill in source_name, source_url and author when you know where the recipe is from. Never make up a link.
+
+For a PDF, if you can run code: take each recipe's photo out of the PDF, put the photos and a recipes.json file with the JSON in one .zip file, name each photo in its recipe's image_file, and give me the zip. If you can't run code, give the JSON with image_pdf_page instead.
+
+Several recipes go in the one "recipes" list. An example with one recipe:
+
+{example}
+
+Before you answer, check: only JSON; "format", "version" and "ai_converted" as in the example; every recipe has a name, ingredients and steps; nothing invented; the amounts, units and language are the recipe's.
+
+The recipes:

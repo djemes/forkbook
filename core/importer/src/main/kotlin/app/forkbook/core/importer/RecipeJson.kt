@@ -8,59 +8,39 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * schema.org `Recipe` JSON pasted as text (IMP-14), most often an AI chat's answer to the AI template: code fences and
- * words around the JSON are tolerated, and every recipe in it is read, not only the first. Read with the same rules as a
- * page's JSON-LD ([JsonLdRecipe]). Pasted text is untrusted: nothing here follows a link or runs anything.
+ * Recipe JSON pasted as text or in a file (IMP-14, IMP-16): Forkbook's own shape, which the AI template asks for
+ * ([ForkbookRecipeJson], Phase 8.10), or schema.org `Recipe` JSON, read with the same rules as a page's JSON-LD
+ * ([JsonLdRecipe]). Code fences and words around the JSON are tolerated, and every recipe in it is read, not only the
+ * first. Pasted text is untrusted: nothing here follows a link or runs anything.
  *
  * Who wrote pasted JSON can't be known, so it never brings nutrition numbers (rule 2): they're calculated here, as for
- * any recipe. A recipe with the template's [MARKER] was converted by an AI chat, and is labeled so (rule 14).
+ * any recipe. A recipe the AI template's answer marks ([ForkbookRecipeJson.AI_FIELD], or the older template's
+ * [MARKER]) was converted by an AI chat, and is labeled so (rule 14).
  */
 object RecipeJson {
-    /** The field the AI template asks the AI chat to keep in every recipe. */
+    /** The field the first AI template (Phase 8.4) asked the AI chat to keep in every schema.org recipe; still read. */
     const val MARKER = "forkbookTemplate"
-
-    /**
-     * The shape the AI template asks for, filled in by the AI chat. Field names are schema.org's, the same in every
-     * language; the template's words around it are in the app's resources.
-     */
-    val TEMPLATE_SHAPE = """
-        {
-          "@context": "https://schema.org",
-          "@type": "Recipe",
-          "$MARKER": 1,
-          "name": "",
-          "description": "",
-          "recipeYield": "",
-          "prepTime": "",
-          "cookTime": "",
-          "totalTime": "",
-          "recipeCuisine": "",
-          "recipeCategory": "",
-          "keywords": "",
-          "url": "",
-          "image": "",
-          "recipeIngredient": [""],
-          "recipeInstructions": [{ "@type": "HowToStep", "text": "" }]
-        }
-    """.trimIndent()
 
     /** One recipe's JSON, for the checklist a paste of several makes: [title] to show, [text] to read again on import. */
     data class Found(val title: String?, val text: String)
 
-    /** One recipe and its picture, which can be a link, the picture itself, or a file's name in a zip (Phase 8.8). */
-    class Item(val draft: RecipeDraft, val image: JsonImage?)
+    /**
+     * One recipe and its picture, which can be a link, the picture itself, or a file's name in a zip (Phase 8.8).
+     * [pdfPage]: the page of a PDF with its picture, for recipes an AI chat read from a cookbook's PDF (Phase 8.10).
+     */
+    class Item(val draft: RecipeDraft, val image: JsonImage?, val pdfPage: Int? = null)
 
     /** Every recipe in [text], in order; empty when it holds no recipe JSON. */
-    fun read(text: String): List<RecipeDraft> = nodes(text).map(::draft)
+    fun read(text: String): List<RecipeDraft> = nodes(text).map { it.draft() }
 
     /**
      * Every recipe in [text] with its picture, for a file's checklist. [maxChars]: a file may be bigger than a paste,
      * since its pictures can be in it.
      */
-    fun items(text: String, maxChars: Int = MAX_CHARS): List<Item> = nodes(text, maxChars).map { Item(draft(it), firstImage(it["image"])) }
+    fun items(text: String, maxChars: Int = MAX_CHARS): List<Item> = nodes(text, maxChars).map { it.item() }
 
     /** Each recipe in [text] as JSON of its own, so one picked from a checklist reads back as itself. */
-    fun split(text: String): List<Found> = nodes(text).map { Found(draft(it).title, it.toString()) }
+    fun split(text: String): List<Found> = nodes(text).map { Found(it.draft().title, it.text()) }
 
     /** How many recipes [text] holds. */
     fun count(text: String): Int = nodes(text).size
@@ -68,18 +48,35 @@ object RecipeJson {
     /** Whether [text] holds recipe JSON. */
     fun holdsRecipe(text: String, maxChars: Int = MAX_CHARS): Boolean = nodes(text, maxChars).isNotEmpty()
 
-    private fun draft(node: JsonObject): RecipeDraft {
-        // The picture is read on its own: as base64 it can be millions of characters, which the text rules needn't see.
-        val read = JsonLdRecipe.draft(JsonObject(node - "image"))
-        return read.copy(
-            sourceUrl = JsonLdRecipe.text(node["url"])?.takeIf(::isWebLink),
-            imageUrl = (firstImage(node["image"]) as? JsonImage.Web)?.url,
-            statedNutritionJson = null,
-            origin = if (node.containsKey(MARKER)) Origin.AI_CONVERTED else null,
-        )
+    /** One recipe found, in either shape. */
+    private sealed interface Node {
+        fun draft(): RecipeDraft
+        fun item(): Item
+        fun text(): String
     }
 
-    /** The recipe objects in [text]: inside code fences when there are any, else the JSON among the words. */
+    private class Forkbook(val node: ForkbookRecipeJson.Node) : Node {
+        override fun draft() = ForkbookRecipeJson.draft(node)
+        override fun item() = Item(draft(), ForkbookRecipeJson.image(node), ForkbookRecipeJson.pdfPage(node))
+        override fun text() = ForkbookRecipeJson.single(node)
+    }
+
+    private class Schema(val node: JsonObject) : Node {
+        override fun draft(): RecipeDraft {
+            // The picture is read on its own: as base64 it can be millions of characters, which the text rules needn't see.
+            val read = JsonLdRecipe.draft(JsonObject(node - "image"))
+            return read.copy(
+                sourceUrl = JsonLdRecipe.text(node["url"])?.takeIf(::isWebLink),
+                imageUrl = (firstImage(node["image"]) as? JsonImage.Web)?.url,
+                statedNutritionJson = null,
+                origin = if (node.containsKey(MARKER)) Origin.AI_CONVERTED else null,
+            )
+        }
+
+        override fun item() = Item(draft(), firstImage(node["image"]))
+        override fun text() = node.toString()
+    }
+
     /** The first picture in `image`: a string, a list, or an `ImageObject` with its `url` or `contentUrl`. */
     private fun firstImage(element: JsonElement?): JsonImage? = when (element) {
         is JsonArray -> element.firstNotNullOfOrNull(::firstImage)
@@ -88,7 +85,8 @@ object RecipeJson {
         else -> null
     }
 
-    private fun nodes(text: String, maxChars: Int = MAX_CHARS): List<JsonObject> {
+    /** The recipe objects in [text]: inside code fences when there are any, else the JSON among the words. */
+    private fun nodes(text: String, maxChars: Int = MAX_CHARS): List<Node> {
         if (text.length > maxChars || text.none { it == '{' }) return emptyList()
         val blocks = FENCE.findAll(text).map { it.groupValues[1] }.toList().ifEmpty { listOf(text) }
         return blocks.flatMap { block -> parse(block)?.let(::recipesIn).orEmpty() }.take(MAX_RECIPES)
@@ -104,14 +102,17 @@ object RecipeJson {
         .sortedBy { it.first }
         .firstNotNullOfOrNull { (start, end) -> runCatching { JsonLdRecipe.json.parseToJsonElement(block.substring(start, end + 1)) }.getOrNull() }
 
-    /** Typed `Recipe` objects first; an AI chat that left out `@type` still wrote ingredient lists. */
-    private fun recipesIn(root: JsonElement): List<JsonObject> = JsonLdRecipe.recipes(root).ifEmpty {
+    /**
+     * Forkbook's own shape first, then typed `Recipe` objects; an AI chat that left out `@type` still wrote ingredient
+     * lists.
+     */
+    private fun recipesIn(root: JsonElement): List<Node> = ForkbookRecipeJson.recipes(root)?.map(::Forkbook) ?: JsonLdRecipe.recipes(root).ifEmpty {
         when (root) {
             is JsonObject -> listOf(root)
             is JsonArray -> root.filterIsInstance<JsonObject>()
             else -> emptyList()
         }.filter { it.containsKey("recipeIngredient") }
-    }
+    }.map(::Schema)
 
     private fun isWebLink(url: String): Boolean = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
 

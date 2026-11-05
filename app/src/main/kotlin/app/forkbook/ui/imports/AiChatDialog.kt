@@ -14,9 +14,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import app.forkbook.R
-import app.forkbook.core.importer.RecipeJson
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
 
@@ -28,7 +28,7 @@ import app.forkbook.ui.help.HelpLink
 fun AiChatDialog(onDismiss: () -> Unit) {
     val context = LocalContext.current
     val copied = stringResource(R.string.ai_template_copied)
-    val words = stringResource(R.string.ai_template, RecipeJson.TEMPLATE_SHAPE)
+    val resources = LocalResources.current
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_ai_chat)) },
@@ -41,7 +41,7 @@ fun AiChatDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 onClick = {
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copied, words))
+                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copied, AiTemplate.text(resources)))
                     // Android 13 and later confirm a copy themselves.
                     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
                     onDismiss()

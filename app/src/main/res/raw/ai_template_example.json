@@ -1,0 +1,30 @@
+{
+  "format": "forkbook-recipes",
+  "version": 1,
+  "ai_converted": true,
+  "recipes": [
+    {
+      "name": "Margherita pizza",
+      "description": "A thin, crisp base with tomato and mozzarella.",
+      "servings": 2,
+      "prep_minutes": 20,
+      "cook_minutes": 10,
+      "total_minutes": 110,
+      "cuisine": "Italian",
+      "course": "Mains",
+      "tags": ["pizza", "weekend"],
+      "source_name": "Example Kitchen",
+      "source_url": "https://example.com/margherita-pizza",
+      "image": "https://example.com/photos/margherita-pizza.jpg",
+      "notes": "Heat the oven for 30 minutes before baking.",
+      "ingredients": [
+        { "section": "Dough", "items": ["300 g flour", "190 ml warm water", "7 g dried yeast", "1 tsp salt"] },
+        { "section": "Topping", "items": ["100 g passata", "200 g mozzarella", "Basil leaves (optional)"] }
+      ],
+      "steps": [
+        { "section": "Dough", "items": ["Mix the flour, water, yeast and salt, and knead for 10 minutes.", "Cover and leave to rise for 1 hour."] },
+        { "section": null, "items": ["Stretch the dough thin, spread the passata and add the mozzarella.", "Bake at 250 °C for 10 minutes and add the basil."] }
+      ]
+    }
+  ]
+}
