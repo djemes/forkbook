@@ -115,10 +115,17 @@ internal fun RecipeList(
 }
 
 
-/** The recipes matching every word, then the ones matching some ("Partly matching"). */
+/**
+ * The recipes matching every word, then the ones matching some ("Partly matching"). With none matching every word, the
+ * heading still shows, above them all, so "italian dessert" doesn't read as if Italian mains were desserts.
+ */
 private fun askSections(recipes: List<RecipeSummary>, ask: AskResults?): List<List<RecipeSummary>> {
     val full = ask?.fullMatches ?: return listOf(recipes)
-    return if (full in 1 until recipes.size) listOf(recipes.take(full), recipes.drop(full)) else listOf(recipes)
+    return when {
+        full == 0 && recipes.isNotEmpty() -> listOf(emptyList(), recipes)
+        full in 1 until recipes.size -> listOf(recipes.take(full), recipes.drop(full))
+        else -> listOf(recipes)
+    }
 }
 
 @Composable

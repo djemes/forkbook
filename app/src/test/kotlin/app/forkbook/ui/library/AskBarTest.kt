@@ -17,6 +17,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.NoAi
+import app.forkbook.R
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.imports.CookbookFiles
 import app.forkbook.core.data.imports.ImportIntake
@@ -98,6 +99,19 @@ class AskBarTest {
         assertThat(viewModel.state.value.query.text).isEqualTo("chicken, Asian")
         compose.onNodeWithText("820 kcal · 38 g protein").assertIsDisplayed()
         compose.onNodeWithContentDescription("Remove “Asian”").assertIsDisplayed()
+    }
+
+    /** Nothing matches every word: what matches some is still shown, under "Partly matching" (Phase 8.9). */
+    @Test fun withNoFullMatchTheRestIsMarkedPartly() {
+        compose.setContent {
+            val state by viewModel.state.collectAsStateWithLifecycle()
+            ForkbookTheme {
+                LibraryScreen(state, LibraryActions(onText = viewModel::setText), remember { SnackbarHostState() })
+            }
+        }
+        compose.onNodeWithText("Ask for a recipe…").performTextInput("japanese dessert")
+        compose.waitUntil(TIMEOUT_MS) { compose.onAllNodesWithText(context.getString(R.string.ask_partly)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Chicken teriyaki bowl").assertIsDisplayed()
     }
 
     private companion object {
