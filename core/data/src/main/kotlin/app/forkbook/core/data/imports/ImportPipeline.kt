@@ -61,6 +61,8 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         ImportKind.IMAGE -> ImportOutcome.Failed(ImportProblem.PHOTOS_UNREADABLE)
         // A written or adapted recipe is only ever an AI step; one here has lost it.
         ImportKind.WRITE, ImportKind.ADAPT -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
+        // Pictures are downloaded by [PictureDownloads], never through here.
+        ImportKind.PICTURES -> ImportOutcome.Failed(ImportProblem.PICTURES_FAILED)
         ImportKind.URL -> when (SourceClassifier.classify(job.input)) {
             null -> ImportOutcome.Failed(ImportProblem.NOT_A_PAGE)
             SourcePlatform.TIKTOK -> tiktok(job.input)

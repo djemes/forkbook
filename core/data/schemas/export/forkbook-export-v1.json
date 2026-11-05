@@ -968,6 +968,10 @@
         "updates": {
           "type": "object",
           "description": "Settings › Updates: check automatically, beta updates. The GitHub token is never here."
+        },
+        "imports": {
+          "type": "object",
+          "description": "Settings › Imports (Phase 8.10): downloadPictures, whether pictures are downloaded from their links."
         }
       }
     }

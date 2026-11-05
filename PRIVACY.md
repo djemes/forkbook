@@ -18,6 +18,7 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - Tapping Search online in the food picker sends what you searched for to USDA FoodData Central and Open Food Facts, whichever are turned on in Settings › Food databases. Their privacy policies apply.
 - Checking a USDA key sends that key to USDA FoodData Central.
 - Importing a link asks that website for the page and its picture, directly from your phone. For TikTok and YouTube links, Forkbook asks their public preview service, and for a YouTube video with your key added, the YouTube Data API. Those sites' privacy policies apply.
+- Recipes you import from a file or paste can link to their pictures, on any website. Forkbook downloads each picture directly from your phone from the site the link points to, which sees your IP address, like when visiting any website. You can turn off downloading pictures, for these recipes and for imported links, in Settings › Imports.
 - AI help is optional. Once you set up an AI service and allow it to receive recipes, Forkbook sends it the words of the recipe it is asked to read or change, such as a page's text or a post's caption, and, when you ask it for recipe ideas, to write a recipe or to adapt one, your request and the meal's targets (such as “at most 650 kcal”), directly from your phone with your key, to the service you chose: Google Gemini, Anthropic Claude, or a server you set up. Testing a service sends it a short test message. Forkbook never sends your weight, goals, age, sex, or health data to an AI service. That service's privacy policy and terms apply. Some free AI plans let the service use what you send to improve its products, and people may review it.
 - Checking for or downloading app updates, yourself in Settings › Updates or once a day when automatic checks are on, sends a request to GitHub with the GitHub token you added. Your IP address is visible to GitHub, like when visiting any website. GitHub's privacy statement applies.
 - A crash report goes only where you save it. Attaching it to an issue on GitHub shares only what you post. GitHub's privacy statement applies.
@@ -48,7 +49,7 @@ Data is stored in the app's private storage on your device. API keys are encrypt
 
 ## Your choices
 
-You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, take back an AI service's permission or turn AI help off in Settings › AI services, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
+You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, turn off downloading recipe pictures in Settings › Imports, take back an AI service's permission or turn AI help off in Settings › AI services, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
 
 ## Changes
 

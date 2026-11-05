@@ -42,7 +42,8 @@ class RecipeBundlesTest {
     private val notifications = ImportNotifications(t.context, notifier, t.settings)
     private val discards = ImportDiscards(t.db, {}, t.covers, notifications, t.books)
     private val archive = CoverArchive(t.context)
-    private val bundles = RecipeBundles(t.db, archive, t.repository, t.covers, DraftPictures(pages, t.covers), DuplicateFinder(t.db), discards, { false }) { t.now }
+    private val downloads = PictureDownloads(t.db, DraftPictures(pages, t.covers), t.covers, t.repository, {}, { false }) { t.now }
+    private val bundles = RecipeBundles(t.db, archive, t.repository, t.covers, downloads, DuplicateFinder(t.db), discards) { t.now }
     private val dao = t.db.importDao()
 
     @After fun tearDown() {

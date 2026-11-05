@@ -123,6 +123,12 @@ enum class ImportKind {
 
     /** A recipe an AI adapts (DSC-5, Phase 6.3): [ImportJob.input] is the original's title. */
     ADAPT,
+
+    /**
+     * Pictures downloaded from their links after a recipe file's Add (Phase 8.10): [ImportJob.input] holds the
+     * [PictureFetch]es as JSON, and [ImportJob.pictures] reads them.
+     */
+    PICTURES,
     ;
 
     /** A cookbook whose pages Forkbook reads on the phone. */
@@ -172,7 +178,27 @@ enum class ImportProblem {
 
     /** No page photo could be opened, or no words were found on them. */
     PHOTOS_UNREADABLE,
+
+    /** Some of the pictures of recipes just added couldn't be downloaded (Phase 8.10). */
+    PICTURES_FAILED,
 }
+
+/** Where a picture's download is. Stored by enum name; add new ones at the end. */
+@Serializable
+enum class PictureState { WAITING, DONE, FAILED }
+
+/**
+ * One picture to download from its [url] for a recipe just added from a file (Phase 8.10): for [recipeId] in the
+ * Library, or for [importId], waiting in Imports for review. [title] is the recipe's, for the card's list.
+ */
+@Serializable
+data class PictureFetch(
+    val url: String,
+    val title: String,
+    val recipeId: String? = null,
+    val importId: String? = null,
+    val state: PictureState = PictureState.WAITING,
+)
 
 /** How much of a PDF Forkbook takes on. */
 object CookbookLimits {
@@ -309,6 +335,8 @@ data class ImportJob(
     val bookTitle: String? = null,
     val pagesRead: Int = 0,
     val pageCount: Int? = null,
+    /** For [ImportKind.PICTURES]: each picture and where its download is. */
+    val pictures: List<PictureFetch> = emptyList(),
 ) {
     /** A PDF or page photos still being read. */
     val readingBook: Boolean get() = kind.isBook && candidates.isEmpty() && draft == null && aiStep == null

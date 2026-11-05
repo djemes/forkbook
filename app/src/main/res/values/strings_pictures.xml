@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pictures downloaded from their links after a recipe file's Add (Phase 8.10) -->
+    <string name="imports_pictures">Downloading pictures</string>
+    <!-- %1$s of %2$s pictures, formatted numbers. -->
+    <string name="imports_pictures_progress">%1$s of %2$s</string>
+    <plurals name="imports_pictures_failed">
+        <item quantity="one">%1$d picture couldn’t be downloaded</item>
+        <item quantity="other">%1$d pictures couldn’t be downloaded</item>
+    </plurals>
+    <string name="imports_picture_failed_body">The recipe was added without it. Retry now, or add a photo.</string>
+    <string name="imports_pictures_failed_body">The recipes were added without them. Retry now, or add a photo to each one.</string>
+    <string name="imports_add_photo">Add photo</string>
+    <!-- Read by TalkBack on a recipe's Add photo button. %1$s is the recipe's title. -->
+    <string name="imports_add_photo_for">Add photo for %1$s</string>
+    <string name="imports_add_photo_unreadable">That photo couldn’t be read. Pick another.</string>
+    <plurals name="details_pictures">
+        <item quantity="one">%1$d picture from a link</item>
+        <item quantity="other">%1$d pictures from links</item>
+    </plurals>
+    <!-- One line per picture that couldn't be downloaded, in Details. %1$s is the recipe's title, %2$s the link. -->
+    <string name="details_picture_failed">%1$s: %2$s</string>
+
+    <string name="help_q_import_pictures">Why didn’t some pictures download?</string>
+    <string name="help_a_import_pictures">When recipes you add from a file link to their pictures, Forkbook downloads them after Add, while the recipes are already in your Library. Imports shows how far it is, and waits for a connection when there’s none. A picture can’t be downloaded when its link is wrong or gone, the site turns Forkbook away, or the file isn’t a JPEG, PNG or WebP picture. Tap Retry now to try again, or Add photo to pick one from your phone. An AI chat can make up a link that looks right: the AI template asks it not to. To bring recipes in without pictures from links, turn off Settings › Imports › Download recipe pictures.</string>
+
+    <!-- Settings › Imports (SET-12) -->
+    <string name="settings_imports">Imports</string>
+    <string name="settings_imports_summary">Pictures from links</string>
+    <string name="settings_download_pictures">Download recipe pictures</string>
+    <string name="settings_download_pictures_summary">When a recipe you import links to its picture, Forkbook downloads it from that site. Off, those recipes come in without it; pictures inside a file still come in.</string>
+</resources>

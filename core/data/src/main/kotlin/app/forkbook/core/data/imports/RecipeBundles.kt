@@ -19,16 +19,12 @@ import app.forkbook.core.importer.JsonImage
 import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.PictureFetch
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.ReviewNeed
 import app.forkbook.core.model.SourcePlatform
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -46,18 +42,21 @@ import javax.inject.Singleton
  */
 class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<ReviewNeed>)
 
-/** What a checklist's "Add" did, for its snackbar and its Undo: the recipes added, and the imports left for review. */
-data class AddedRecipes(val recipeIds: List<String>, val reviewIds: List<String>) {
+/**
+ * What a checklist's "Add" did, for its snackbar and its Undo: the recipes added, the imports left for review, and the
+ * Imports entry downloading their pictures, if any.
+ */
+data class AddedRecipes(val recipeIds: List<String>, val reviewIds: List<String>, val picturesId: String? = null) {
     val isEmpty: Boolean get() = recipeIds.isEmpty() && reviewIds.isEmpty()
 
     /** As one string, to hand to the page that shows the snackbar. IDs are UUIDs, so the separators can't be in them. */
-    fun encode(): String = recipeIds.joinToString(",") + "|" + reviewIds.joinToString(",")
+    fun encode(): String = recipeIds.joinToString(",") + "|" + reviewIds.joinToString(",") + "|" + picturesId.orEmpty()
 
     companion object {
         fun decode(text: String?): AddedRecipes? {
-            val parts = text?.split('|')?.takeIf { it.size == 2 } ?: return null
+            val parts = text?.split('|')?.takeIf { it.size == 2 || it.size == 3 } ?: return null
             fun ids(part: String) = part.split(',').filter { it.isNotBlank() }
-            return AddedRecipes(ids(parts[0]), ids(parts[1])).takeUnless { it.isEmpty }
+            return AddedRecipes(ids(parts[0]), ids(parts[1]), parts.getOrNull(2)?.ifBlank { null }).takeUnless { it.isEmpty }
         }
     }
 }
@@ -66,7 +65,7 @@ data class AddedRecipes(val recipeIds: List<String>, val reviewIds: List<String>
  * Many recipes at once from recipe JSON (Phase 8.8): a `.json` or `.txt` file, a paste of several recipes, or a plain
  * zip of JSON files with their pictures beside them, named in each recipe's `image`. It shows the same checklist as a
  * Forkbook file. What can be added as it is goes straight into the Library; what needs a look ([ReviewNeed]) goes to
- * Imports for review. Nothing is sent anywhere, except a picture link fetched while online.
+ * Imports for review. Nothing is sent anywhere, except picture links, downloaded after Add ([PictureDownloads]).
  *
  * A file is untrusted: sizes and counts are capped, a picture is known by its bytes and decoded and saved again before
  * it's kept, and no name in a zip is ever used as a path.
@@ -78,10 +77,9 @@ class RecipeBundles @Inject constructor(
     private val archive: CoverArchive,
     private val recipes: RecipeRepository,
     private val covers: CoverImageStore,
-    private val pictures: DraftPictures,
+    private val downloads: PictureDownloads,
     private val duplicates: DuplicateFinder,
     private val discards: ImportDiscards,
-    private val online: OnlineCheck,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -161,7 +159,8 @@ class RecipeBundles @Inject constructor(
             }
             val picture = bytes?.let { stagePicture(stage, id, it) }
             val failed = item.image == JsonImage.Broken || item.image is JsonImage.Named || item.image is JsonImage.Inline
-            val pictureFailed = failed && picture == null
+            // A file's picture that can't be had falls back to its link, downloaded after Add (Phase 8.10).
+            val pictureFailed = failed && picture == null && item.draft.imageUrl == null
             val draft = item.draft.copy(platform = SourcePlatform.TEXT, pictureFailed = pictureFailed)
             val check = DraftChecks.check(draft)
             val duplicate = duplicates.find(draft)
@@ -186,22 +185,26 @@ class RecipeBundles @Inject constructor(
 
     /**
      * "Add N recipes": the picked recipes, in the file's order. Each one with nothing to look at is saved, with its
-     * picture saved again from the file or fetched from its link while online; the rest wait in Imports for review.
+     * picture saved again from the file; the rest wait in Imports for review. Pictures with only a link are downloaded
+     * afterwards, in the background, by one Imports entry ([PictureDownloads]).
      */
     suspend fun add(file: OpenedRecipeFile.Drafts, picked: Set<String>): AddedRecipes {
         val chosen = file.recipes.filter { it.id in picked }.mapNotNull { row -> file.drafts[row.id]?.let { row.id to it } }
-        val linked = fetchLinks(chosen.map { it.second })
         val now = clock.now()
         val added = mutableListOf<String>()
         val review = mutableListOf<String>()
+        val links = mutableListOf<PictureFetch>()
         chosen.forEachIndexed { i, (id, staged) ->
             val stored = staged.picture?.let { savedCover(it) }
             val lost = staged.picture != null && stored == null
-            val draft = staged.draft.copy(coverPath = stored ?: linked[staged], pictureFailed = staged.draft.pictureFailed || lost)
+            val draft = staged.draft.copy(coverPath = stored, pictureFailed = staged.draft.pictureFailed || lost)
             val recipe = DraftRecipes.toRecipe(draft) { it }.takeIf { staged.needs.isEmpty() && !lost && RecipeRules.problems(it).isEmpty() }
             val saved = recipe?.let { recipes.save(it) }
+            val link = draft.imageUrl.takeIf { stored == null }
+            val title = draft.title?.trim()?.ifEmpty { null } ?: file.recipes.first { it.id == id }.title
             if (saved != null) {
                 added += saved.id
+                link?.let { links += PictureFetch(it, title, recipeId = saved.id) }
             } else {
                 val job = ImportJobEntity(
                     id = id,
@@ -215,29 +218,22 @@ class RecipeBundles @Inject constructor(
                 )
                 dao.upsert(job)
                 review += job.id
+                link?.let { links += PictureFetch(it, title, importId = job.id) }
             }
         }
-        return AddedRecipes(added, review)
+        return AddedRecipes(added, review, downloads.queue(links))
     }
 
-    /** Undo on the snackbar: the recipes go from the Library and the imports from Imports, with their pictures. */
+    /**
+     * Undo on the snackbar: the recipes go from the Library and the imports from Imports, with their pictures, and the
+     * downloads stop.
+     */
     suspend fun undo(added: AddedRecipes) {
-        added.recipeIds.forEach { id -> recipes.delete(id)?.let { recipes.forget(it) } }
-        added.reviewIds.forEach { id ->
+        (added.reviewIds + listOfNotNull(added.picturesId)).forEach { id ->
             discards.discard(id)
             discards.forget(id)
         }
-    }
-
-    /** Picture links, fetched a few at a time while online; offline they're skipped, as for pasted JSON. */
-    private suspend fun fetchLinks(drafts: List<StagedDraft>): Map<StagedDraft, String> {
-        if (!online.isOnline()) return emptyMap()
-        val gate = Semaphore(PARALLEL_FETCHES)
-        return coroutineScope {
-            drafts.filter { it.picture == null && it.draft.imageUrl != null }.map { staged ->
-                async { gate.withPermit { staged.draft.imageUrl?.let { pictures.save(it) }?.let { staged to it } } }
-            }.awaitAll().filterNotNull().toMap()
-        }
+        added.recipeIds.forEach { id -> recipes.delete(id)?.let { recipes.forget(it) } }
     }
 
     private suspend fun savedCover(file: File): String? = try {
@@ -259,7 +255,6 @@ class RecipeBundles @Inject constructor(
         const val MAX_ENTRIES = 5_000
         const val MAX_RECIPES = 500
         const val MAX_ZIP_JSON = 64L * 1024 * 1024
-        const val PARALLEL_FETCHES = 4
 
         /** The byte-order mark some editors put first; written by code point so it shows in the source. */
         val BOM = Char(0xFEFF).toString()

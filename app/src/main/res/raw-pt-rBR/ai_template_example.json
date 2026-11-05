@@ -1,0 +1,30 @@
+{
+  "format": "forkbook-recipes",
+  "version": 1,
+  "ai_converted": true,
+  "recipes": [
+    {
+      "name": "Pizza margherita",
+      "description": "Massa fina e crocante, com tomate e muçarela.",
+      "servings": 2,
+      "prep_minutes": 20,
+      "cook_minutes": 10,
+      "total_minutes": 110,
+      "cuisine": "Italiana",
+      "course": "Refeições principais",
+      "tags": ["pizza", "fim de semana"],
+      "source_name": "Cozinha de Exemplo",
+      "source_url": "https://example.com/pizza-margherita",
+      "image": "https://example.com/fotos/pizza-margherita.jpg",
+      "notes": "Aqueça o forno por 30 minutos antes de assar.",
+      "ingredients": [
+        { "section": "Massa", "items": ["300 g de farinha de trigo", "190 ml de água morna", "7 g de fermento biológico seco", "1 colher de chá de sal"] },
+        { "section": "Cobertura", "items": ["100 g de passata de tomate", "200 g de muçarela", "Folhas de manjericão (opcional)"] }
+      ],
+      "steps": [
+        { "section": "Massa", "items": ["Misture a farinha, a água, o fermento e o sal, e sove por 10 minutos.", "Cubra e deixe crescer por 1 hora."] },
+        { "section": null, "items": ["Abra a massa bem fina, espalhe a passata e coloque a muçarela.", "Asse a 250 °C por 10 minutos e acrescente o manjericão."] }
+      ]
+    }
+  ]
+}

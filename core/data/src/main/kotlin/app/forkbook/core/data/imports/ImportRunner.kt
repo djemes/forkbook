@@ -76,9 +76,9 @@ class ImportRunner @Inject constructor(
      * waiting for a connection comes back after [OFFLINE_RECHECK_MS]; the work itself won't start until there is one.
      */
     suspend fun runDue(): Long? {
-        dao.unfinished().filter { !it.readingBook && (it.nextTryAt ?: 0L) <= clock.now() }.forEach { run(it) }
-        // A cookbook's pages are read by [readBooks], which needs no connection.
-        val left = dao.unfinished().filterNot { it.readingBook }
+        dao.unfinished().filter { !it.readingBook && it.kind != ImportKind.PICTURES && (it.nextTryAt ?: 0L) <= clock.now() }.forEach { run(it) }
+        // A cookbook's pages are read by [readBooks], which needs no connection; pictures by [PictureDownloads].
+        val left = dao.unfinished().filterNot { it.readingBook || it.kind == ImportKind.PICTURES }
         if (left.isEmpty()) return null
         val next = left.mapNotNull { it.nextTryAt }.minOrNull() ?: return OFFLINE_RECHECK_MS
         return (next - clock.now()).coerceAtLeast(0L)

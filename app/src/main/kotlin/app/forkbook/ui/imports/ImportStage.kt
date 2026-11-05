@@ -9,6 +9,7 @@ import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.PictureState
 import app.forkbook.core.network.ai.AiError
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLinks
@@ -26,6 +27,9 @@ sealed interface ImportStage {
 
     /** A cookbook's recipes are found: the checklist, then its recipes' progress. */
     data object Book : ImportStage
+
+    /** Downloading the pictures of recipes just added from a file: [done] of [total] (Phase 8.10). */
+    data class Pictures(val done: Int, val total: Int) : ImportStage
 
     /** Queued for an AI: it runs once there's a connection. */
     data object Starting : ImportStage
@@ -77,6 +81,9 @@ sealed interface ImportStage {
             val lastFailure = thisRun.lastOrNull { !it.ok }
             val next = job.nextTryAt
             if (job.readingBook && job.status in BOOK_READING) return ReadingBook(job.pagesRead, job.pageCount)
+            if (job.kind == ImportKind.PICTURES && job.status in PICTURES_RUNNING) {
+                return Pictures(job.pictures.count { it.state != PictureState.WAITING }, job.pictures.size)
+            }
             return when (job.status) {
                 ImportStatus.CANDIDATES_READY -> Book
                 ImportStatus.FETCHING -> when (job.phase) {
@@ -99,6 +106,7 @@ sealed interface ImportStage {
         }
 
         private val BOOK_READING = setOf(ImportStatus.QUEUED, ImportStatus.FETCHING, ImportStatus.WAITING_NETWORK)
+        private val PICTURES_RUNNING = setOf(ImportStatus.QUEUED, ImportStatus.FETCHING)
 
         /** A failure from another service earlier in the same try: the chain moved on from it. */
         private fun earlierFailure(thisRun: List<AttemptRecord>, job: ImportJob): AttemptRecord? =
@@ -150,6 +158,7 @@ fun ImportJob.help(problem: ImportProblem): HelpEntry = when (problem) {
     ImportProblem.STOPPED -> HelpEntry.IMPORT_STOPPED
     ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE -> HelpEntry.IMPORT_PDF
     ImportProblem.PHOTOS_UNREADABLE -> HelpEntry.IMPORT_PHOTOS
+    ImportProblem.PICTURES_FAILED -> HelpEntry.IMPORT_PICTURES
 }
 
 /** A book's Help says how to get its pages read; a page's, where else the recipe may be. */
@@ -163,5 +172,6 @@ private fun noRecipeHelp(kind: ImportKind): HelpEntry = when (kind) {
 fun ImportStage.waitHelp(): HelpEntry? = when (this) {
     is ImportStage.LimitWaiting -> HelpEntry.AI_LIMITS
     is ImportStage.TryingAgain -> last?.let { HelpLinks.ai(aiErrorFromCode(it.result, it.message)) }
+    is ImportStage.Pictures -> HelpEntry.IMPORT_PICTURES
     else -> null
 }

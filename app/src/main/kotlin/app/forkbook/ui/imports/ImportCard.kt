@@ -1,6 +1,10 @@
 package app.forkbook.ui.imports
 
 import android.content.res.Resources
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
@@ -47,6 +51,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.onClick
@@ -62,6 +67,7 @@ import app.forkbook.core.model.AttemptRecord
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
+import app.forkbook.core.model.PictureState
 import app.forkbook.ui.ai.BackupModelCard
 import app.forkbook.ui.ai.aiErrorMessage
 import app.forkbook.ui.format.clockFormatter
@@ -92,6 +98,8 @@ data class ImportActions(
     val onAddBackup: () -> Unit = {},
     /** A cookbook's checklist (IMP-8). */
     val onChooseRecipes: (String) -> Unit = {},
+    /** "Add photo" for picture number [Int] of a pictures entry that couldn't be downloaded (Phase 8.10). */
+    val onAddPhoto: (String, Int, Uri) -> Unit = { _, _, _ -> },
 )
 
 /**
@@ -156,6 +164,9 @@ fun ImportCard(
                 words.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                 if (stage == ImportStage.Working) LinearProgressIndicator(Modifier.fillMaxWidth())
                 if (stage is ImportStage.ReadingBook) ReadingProgress(stage)
+                if (stage is ImportStage.Pictures) {
+                    LinearProgressIndicator(progress = { if (stage.total == 0) 0f else stage.done.toFloat() / stage.total }, modifier = Modifier.fillMaxWidth())
+                }
                 stage.step?.let { Steps(it) }
                 if (stage is ImportStage.Failed && stage.tried.isNotEmpty()) Tried(stage.tried)
             }
@@ -366,6 +377,10 @@ private fun Fixes(job: ImportJob, problem: ImportProblem, actions: ImportActions
         }
         // Nothing to try again: the Help entry says what to do with the file.
         ImportProblem.PDF_LOCKED, ImportProblem.PDF_UNREADABLE, ImportProblem.PDF_TOO_LARGE, ImportProblem.PHOTOS_UNREADABLE -> Unit
+        ImportProblem.PICTURES_FAILED -> {
+            Wide(R.string.imports_retry, primary = true) { actions.onRetry(job.id) }
+            MissingPictures(job, actions)
+        }
         ImportProblem.AI_NEEDS_PERMISSION -> {
             Wide(R.string.imports_allow, primary = true) { actions.onAllow(job.id) }
             if (job.canReviewWithoutAi) {
@@ -376,6 +391,31 @@ private fun Fixes(job: ImportJob, problem: ImportProblem, actions: ImportActions
         }
         // With an AI step these are AiFixes'; without one there's nothing left to ask, so Retry.
         ImportProblem.AI_FAILED -> Wide(R.string.imports_retry, primary = true) { actions.onRetry(job.id) }
+    }
+}
+
+/** The recipes whose pictures couldn't be downloaded, each with Add photo, which opens Android's photo picker. */
+@Composable
+private fun MissingPictures(job: ImportJob, actions: ImportActions) {
+    var picking by rememberSaveable { mutableStateOf<Int?>(null) }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        val index = picking
+        picking = null
+        if (uri != null && index != null) actions.onAddPhoto(job.id, index, uri)
+    }
+    job.pictures.withIndex().filter { it.value.state == PictureState.FAILED }.forEach { (i, fetch) ->
+        val description = stringResource(R.string.imports_add_photo_for, fetch.title)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(fetch.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            OutlinedButton(
+                onClick = {
+                    picking = i
+                    pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = LocalContentColor.current),
+                modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+            ) { Text(stringResource(R.string.imports_add_photo)) }
+        }
     }
 }
 
@@ -406,8 +446,12 @@ private fun Details(job: ImportJob) {
             ImportKind.IMAGE -> (job.pageCount ?: 0).let { res.getQuantityString(R.plurals.details_photos, it, it) }
             ImportKind.WRITE -> res.getString(R.string.details_request, job.input)
             ImportKind.ADAPT -> res.getString(R.string.details_adapt, job.input)
+            ImportKind.PICTURES -> job.pictures.size.let { res.getQuantityString(R.plurals.details_pictures, it, it) }
         }
         Text(source, style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
+        job.pictures.filter { it.state == PictureState.FAILED }.forEach {
+            Text(res.getString(R.string.details_picture_failed, it.title, it.url), style = small, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         if (job.attempts.isNotEmpty()) {
             Text(stringResource(R.string.details_requests), style = MaterialTheme.typography.labelLarge)
             job.attempts.asReversed().forEach { a ->

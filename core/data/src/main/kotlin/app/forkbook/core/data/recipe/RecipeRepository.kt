@@ -100,6 +100,12 @@ class RecipeRepository @Inject constructor(
 
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
 
+    /**
+     * A downloaded picture as the cover of a recipe that still has none (Phase 8.10). False when the recipe is gone or
+     * got a cover meanwhile: the caller deletes the picture.
+     */
+    suspend fun setCoverIfNone(id: String, path: String): Boolean = dao.setCoverIfNone(id, path, clock.now()) > 0
+
     /** "Change group" (LIB-12): only the correction is stored; Automatic clears it. */
     suspend fun setGroupCorrection(id: String, correction: GroupCorrection) =
         dao.setGroupCorrection(id, correction.cuisine?.id, correction.type?.id, clock.now())

@@ -1,5 +1,6 @@
 package app.forkbook.ui.imports
 
+import android.net.Uri
 import android.content.ClipboardManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,6 +46,7 @@ import androidx.lifecycle.viewModelScope
 import app.forkbook.R
 import app.forkbook.core.data.ai.AiRepository
 import app.forkbook.core.data.imports.ImportDiscards
+import app.forkbook.core.data.imports.PictureDownloads
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.core.model.ImportJob
@@ -69,6 +71,7 @@ import javax.inject.Inject
 class ImportsViewModel @Inject constructor(
     private val imports: ImportRepository,
     private val discards: ImportDiscards,
+    private val downloads: PictureDownloads,
     ai: AiRepository,
     consent: ConsentRepository,
 ) : ViewModel() {
@@ -110,6 +113,19 @@ class ImportsViewModel @Inject constructor(
 
     fun findingFullRecipe(id: String) = viewModelScope.launch { imports.findingFullRecipe(id) }
 
+    private val photoFailed = MutableStateFlow(false)
+
+    /** "Add photo" picked one that couldn't be read: the page says so once. */
+    val addPhotoFailed: StateFlow<Boolean> = photoFailed.asStateFlow()
+
+    fun addPhoto(id: String, index: Int, uri: Uri) = viewModelScope.launch {
+        if (!downloads.addPhoto(id, index, uri)) photoFailed.value = true
+    }
+
+    fun addPhotoFailedShown() {
+        photoFailed.value = false
+    }
+
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
     }
@@ -144,9 +160,15 @@ fun ImportsRoute(
     val undo by viewModel.pendingUndo.collectAsStateWithLifecycle()
     val ai by viewModel.aiState.collectAsStateWithLifecycle()
     val consentAsk by viewModel.ai.consent.ask.collectAsStateWithLifecycle()
+    val photoFailed by viewModel.addPhotoFailed.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    LaunchedEffect(photoFailed) {
+        if (!photoFailed) return@LaunchedEffect
+        viewModel.addPhotoFailedShown()
+        scope.launch { snackbar.showSnackbar(resources.getString(R.string.imports_add_photo_unreadable)) }
+    }
     LaunchedEffect(result.saved) {
         if (!result.saved) return@LaunchedEffect
         result.onSavedShown()
@@ -196,6 +218,7 @@ fun ImportsRoute(
                 onUseWhatsThere = { viewModel.useWhatsThere(it) },
                 onFindFullRecipe = { viewModel.findingFullRecipe(it) },
                 onChooseRecipes = onChooseRecipes,
+                onAddPhoto = { id, index, uri -> viewModel.addPhoto(id, index, uri) },
             ),
         ),
     )

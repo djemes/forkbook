@@ -276,7 +276,9 @@ class ImportRepository @Inject constructor(
         // A run in progress would be cut off mid-request, already counted by the service: let it finish.
         if (job.status == ImportStatus.FETCHING) return
         val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
-        dao.upsert(change(job.cleared()).copy(status = status, problem = null, tries = 0, nextTryAt = null, runStartedAt = clock.now()))
+        // A pictures entry tries again the ones that failed.
+        val input = if (job.kind == ImportKind.PICTURES) retriedPictures(job.input) else job.input
+        dao.upsert(change(job.cleared()).copy(status = status, input = input, problem = null, tries = 0, nextTryAt = null, runStartedAt = clock.now()))
         notifications.clear(id)
         scheduler.schedule(0L)
     }
@@ -608,6 +610,7 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     bookTitle = bookTitle,
     pagesRead = pagesRead,
     pageCount = pageCount,
+    pictures = if (kind == ImportKind.PICTURES) decodePictures(input) else emptyList(),
 )
 
 /**
