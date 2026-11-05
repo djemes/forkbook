@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Várias receitas de uma vez, de JSON de receitas ou de um zip, e a dica de título em uma receita (Fase 8.8). -->
+<resources>
+    <plurals name="bulk_intro">
+        <item quantity="one">%1$d receita encontrada. Marque para adicionar à sua Biblioteca.</item>
+        <item quantity="many">%1$d receitas encontradas. Marque as que quer adicionar à sua Biblioteca.</item>
+        <item quantity="other">%1$d receitas encontradas. Marque as que quer adicionar à sua Biblioteca.</item>
+    </plurals>
+    <string name="bulk_review_note">As receitas marcadas com Precisa de revisão vão para Importações, para você conferir antes de entrarem na sua Biblioteca.</string>
+    <string name="bulk_needs">Precisa de revisão: %1$s</string>
+    <string name="bulk_need_incomplete">não é uma receita completa</string>
+    <string name="bulk_need_no_servings">sem porções</string>
+    <plurals name="bulk_need_no_amount">
+        <item quantity="one">%1$d linha sem quantidade</item>
+        <item quantity="many">%1$d linhas sem quantidade</item>
+        <item quantity="other">%1$d linhas sem quantidade</item>
+    </plurals>
+    <string name="bulk_need_picture">a foto não pode ser lida</string>
+    <plurals name="bulk_added">
+        <item quantity="one">%1$d receita adicionada.</item>
+        <item quantity="many">%1$d receitas adicionadas.</item>
+        <item quantity="other">%1$d receitas adicionadas.</item>
+    </plurals>
+    <plurals name="bulk_review">
+        <item quantity="one">%1$d precisa de revisão.</item>
+        <item quantity="many">%1$d precisam de revisão.</item>
+        <item quantity="other">%1$d precisam de revisão.</item>
+    </plurals>
+    <string name="bulk_added_and_review">%1$s %2$s</string>
+    <plurals name="bulk_only_review">
+        <item quantity="one">%1$d receita precisa de revisão.</item>
+        <item quantity="many">%1$d receitas precisam de revisão.</item>
+        <item quantity="other">%1$d receitas precisam de revisão.</item>
+    </plurals>
+    <string name="review_gap_picture">Não deu para ler a foto do arquivo. Adicione uma, se quiser.</string>
+
+    <string name="heading_hint">“%1$s” parece um título. Transformar em grupo?</string>
+    <string name="heading_hint_make">Transformar em grupo</string>
+    <string name="heading_hint_keep">Manter</string>
+
+    <string name="help_q_bulk_import">Como adiciono várias receitas de uma vez?</string>
+    <string name="help_a_bulk_import">Abra um arquivo de JSON de receitas em Adicionar › Abrir um arquivo, ou cole várias receitas em Colar texto. Um zip também serve: os arquivos JSON com as fotos ao lado, cada uma indicada no image da sua receita. O Forkbook mostra todas as receitas: marque as que quer e toque em Adicionar. A maioria vai direto para a sua Biblioteca. As marcadas com Precisa de revisão vão antes para Importações: uma que não é uma receita completa, não diz as porções, tem linhas de ingredientes sem quantidade (fora a gosto, uma pitada ou opcional), parece uma que você já tem ou tem uma foto que não pode ser lida. As fotos podem ser JPEG, PNG ou WebP, de até 15 MB cada. Desfazer, na mensagem que aparece depois, tira todas de novo. A informação nutricional é sempre calculada aqui, a partir de bancos de dados de alimentos.</string>
+</resources>

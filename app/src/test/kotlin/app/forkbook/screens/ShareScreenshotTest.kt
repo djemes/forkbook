@@ -16,6 +16,7 @@ import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.backup.FileRecipe
 import app.forkbook.core.data.backup.RecipeFileProblem
 import app.forkbook.core.model.EnergyUnit
+import app.forkbook.core.model.ReviewNeed
 import app.forkbook.ui.recipefile.RecipeFileActions
 import app.forkbook.ui.recipefile.RecipeFileScreen
 import app.forkbook.ui.recipefile.RecipeFileState
@@ -96,6 +97,26 @@ class ShareScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pr
     )
 
     @Test fun recipeFile() = capture("${name}_recipe_file") { RecipeFileScreen(checklist, RecipeFileActions()) }
+
+    /** Recipe JSON in bulk (Phase 8.8): rows that need a look say why. */
+    private val bulk = RecipeFileState(
+        loaded = true,
+        json = true,
+        recipes = listOf(
+            FileRecipe("1", "Weeknight chicken curry", null, duplicateOf = null),
+            FileRecipe("2", "Focaccia with rosemary and sea salt", null, duplicateOf = null, needs = setOf(ReviewNeed.NO_SERVINGS, ReviewNeed.NO_AMOUNT), noAmount = 2),
+            FileRecipe("3", "Pão de queijo", null, duplicateOf = "x", needs = setOf(ReviewNeed.DUPLICATE)),
+            FileRecipe("4", "Lemon tart", null, duplicateOf = null, needs = setOf(ReviewNeed.PICTURE)),
+        ),
+        picked = setOf("1", "2", "4"),
+    )
+
+    @Test fun bulkJson() = capture("${name}_bulk_json") { RecipeFileScreen(bulk, RecipeFileActions()) }
+
+    @Test fun bulkJsonLargeText() {
+        if (!phone) return
+        capture("${name}_bulk_json_font200", fontScale = 2f) { RecipeFileScreen(bulk, RecipeFileActions()) }
+    }
 
     @Test fun recipeFileLargeText() {
         if (!phone) return

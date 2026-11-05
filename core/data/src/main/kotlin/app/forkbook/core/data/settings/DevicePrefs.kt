@@ -40,6 +40,8 @@ data class DeviceState(
     val dismissedMissingKeys: Set<String> = emptySet(),
     /** The release tag the daily update check last notified about (Phase 8), so each version notifies once. */
     val notifiedUpdate: String? = null,
+    /** Ingredient lines kept as lines with Keep on the heading hint (Phase 8.8), as "recipeId/ingredientId". */
+    val keptHeadings: Set<String> = emptySet(),
 )
 
 /** When a backup was made, its file name, where it went (a folder's name, from Phase 7.3) and its size, if known. */
@@ -73,6 +75,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putOrRemove(REMINDER_DISMISSED, next.backupReminderDismissedAt)
             putStringSet(DISMISSED_KEYS, next.dismissedMissingKeys)
             putOrRemove(NOTIFIED_UPDATE, next.notifiedUpdate)
+            putStringSet(KEPT_HEADINGS, next.keptHeadings)
         }
         _state.value = next
     }
@@ -108,6 +111,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         backupReminderDismissedAt = long(REMINDER_DISMISSED),
         dismissedMissingKeys = prefs.getStringSet(DISMISSED_KEYS, null).orEmpty().toSet(),
         notifiedUpdate = prefs.getString(NOTIFIED_UPDATE, null),
+        keptHeadings = prefs.getStringSet(KEPT_HEADINGS, null).orEmpty().toSet(),
     )
 
     companion object {
@@ -128,6 +132,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val LAST_ERROR = "lastBackupError"
         private const val FAILURES = "backupFailures"
         private const val FIRST_SEEN = "firstSeenAt"
+        private const val KEPT_HEADINGS = "keptHeadings"
         private const val REMINDER_DISMISSED = "backupReminderDismissedAt"
         private const val DISMISSED_KEYS = "dismissedMissingKeys"
         private const val NOTIFIED_UPDATE = "notifiedUpdate"

@@ -1,5 +1,6 @@
 package app.forkbook.ui.detail
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,8 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -70,6 +73,7 @@ internal fun Ingredients(state: DetailUiState, actions: DetailActions) {
         SectionTitle(stringResource(R.string.recipe_ingredients))
         if (ingredients.isNotEmpty()) ServingsControls(state, actions)
         if (ingredients.isEmpty()) Placeholder(stringResource(R.string.recipe_no_ingredients))
+        state.headingHint?.let { HeadingHint(it, actions) }
         var group: String? = null
         ingredients.forEach { ingredient ->
             if (ingredient.groupLabel != group) {
@@ -116,6 +120,28 @@ internal fun Ingredients(state: DetailUiState, actions: DetailActions) {
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.shopping_add_to_list))
             }
+        }
+    }
+}
+
+/**
+ * "'Toppings' looks like a heading. Make it a group?" (Phase 8.8): for a line an import left that reads like a group's
+ * heading. Make it a group turns it into one; Keep leaves it a line and the hint doesn't come back for it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun HeadingHint(text: String, actions: DetailActions) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerLow, RoundedCornerShape(12.dp))
+            .padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp),
+    ) {
+        Text(stringResource(R.string.heading_hint, text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End), modifier = Modifier.fillMaxWidth()) {
+            TextButton(onClick = actions.onKeepHeading, modifier = Modifier.heightIn(min = MIN_TOUCH_HEIGHT)) { Text(stringResource(R.string.heading_hint_keep)) }
+            TextButton(onClick = actions.onMakeGroup, modifier = Modifier.heightIn(min = MIN_TOUCH_HEIGHT)) { Text(stringResource(R.string.heading_hint_make)) }
         }
     }
 }

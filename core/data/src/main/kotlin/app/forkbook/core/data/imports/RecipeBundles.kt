@@ -49,6 +49,17 @@ class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<Rev
 /** What a checklist's "Add" did, for its snackbar and its Undo: the recipes added, and the imports left for review. */
 data class AddedRecipes(val recipeIds: List<String>, val reviewIds: List<String>) {
     val isEmpty: Boolean get() = recipeIds.isEmpty() && reviewIds.isEmpty()
+
+    /** As one string, to hand to the page that shows the snackbar. IDs are UUIDs, so the separators can't be in them. */
+    fun encode(): String = recipeIds.joinToString(",") + "|" + reviewIds.joinToString(",")
+
+    companion object {
+        fun decode(text: String?): AddedRecipes? {
+            val parts = text?.split('|')?.takeIf { it.size == 2 } ?: return null
+            fun ids(part: String) = part.split(',').filter { it.isNotBlank() }
+            return AddedRecipes(ids(parts[0]), ids(parts[1])).takeUnless { it.isEmpty }
+        }
+    }
 }
 
 /**

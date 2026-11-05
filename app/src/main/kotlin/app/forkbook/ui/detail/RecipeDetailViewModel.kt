@@ -57,6 +57,8 @@ data class DetailUiState(
     val chosenServings: Double? = null,
     /** Each ingredient at [servings], in the recipe's own units, by id. */
     val lines: Map<String, CookingLine> = emptyMap(),
+    /** An ingredient line that reads like a group's heading, for the hint above the list (Phase 8.8). */
+    val headingHint: String? = null,
 ) {
     /** How many servings the page shows. */
     val servings: Double get() = chosenServings ?: recipe?.openingServings ?: 1.0

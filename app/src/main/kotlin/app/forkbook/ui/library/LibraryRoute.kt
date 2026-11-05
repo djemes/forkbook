@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.ui.recipefile.AddedSnackbar
 import app.forkbook.ui.recipefile.OpenFileNav
 import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
 import app.forkbook.ui.share.ShareRecipesSheet
@@ -90,8 +91,8 @@ data class HomeNav(
     val foodDatabases: () -> Unit = {},
     /** A recipe file's checklist, for the copy kept under this name (IMP-14). */
     val recipeFile: (String) -> Unit = {},
-    /** How many recipes a recipe file just added: the snackbar says so. */
-    val addedFromFile: Int = 0,
+    /** What a recipe file just added ([app.forkbook.core.data.imports.AddedRecipes.encode]): the snackbar says so, with Undo. */
+    val addedFromFile: String? = null,
     val onAddedHandled: () -> Unit = {},
 )
 
@@ -205,8 +206,8 @@ fun LibraryRoute(
                 onDismiss = { adding = null },
                 onSave = { text ->
                     adding = null
-                    viewModel.addImport(text)
-                    nav.imports()
+                    // Several recipes in JSON make the checklist; anything else goes to Imports (Phase 8.8).
+                    fileOpener.openText(text, OpenFileNav(onRecipeFile = nav.recipeFile, onImported = nav.imports))
                 },
             )
         }
@@ -269,12 +270,7 @@ fun LibraryRoute(
         if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoDelete() else viewModel.undo.undoExpired()
     }
 
-    LaunchedEffect(nav.addedFromFile) {
-        val added = nav.addedFromFile
-        if (added <= 0) return@LaunchedEffect
-        nav.onAddedHandled()
-        snackbar.showSnackbar(resources.getQuantityString(R.plurals.recipe_file_added, added, added))
-    }
+    AddedSnackbar(nav.addedFromFile, nav.onAddedHandled, snackbar)
 
     val unfavorited = state.pendingUnfavorite
     LaunchedEffect(unfavorited.map { it.id }) {

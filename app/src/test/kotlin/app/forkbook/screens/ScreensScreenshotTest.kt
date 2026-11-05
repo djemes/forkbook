@@ -197,6 +197,11 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         RecipeDetailScreen(DetailUiState(loaded = true, recipe = SampleRecipes.curry), DetailActions(onBack = {}))
     }
 
+    /** The heading hint above the ingredients (Phase 8.8). */
+    @Test fun recipeDetailHeadingHint() = capture("${name}_detail_heading_hint") {
+        RecipeDetailScreen(DetailUiState(loaded = true, recipe = SampleRecipes.curry, headingHint = "Toppings"), DetailActions(onBack = {}))
+    }
+
     @Test fun editor() = capture("${name}_editor") {
         var n = 0
         val form = EditorForm.from(SampleRecipes.curry, Locale.US) { "header${n++}" }

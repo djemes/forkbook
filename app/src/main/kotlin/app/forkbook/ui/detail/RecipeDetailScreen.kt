@@ -88,6 +88,9 @@ data class DetailActions(
     val onAddToShopping: () -> Unit = {},
     /** Opens the match picker for one ingredient (NUT-3). */
     val onChooseFood: (String) -> Unit = {},
+    /** The heading hint's two answers (Phase 8.8). */
+    val onMakeGroup: () -> Unit = {},
+    val onKeepHeading: () -> Unit = {},
     val picker: PickerActions = PickerActions(),
 )
 

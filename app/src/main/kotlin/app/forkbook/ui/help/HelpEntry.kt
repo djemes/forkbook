@@ -42,6 +42,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     IMPORT_UNREACHABLE(HelpTopic.IMPORTS, R.string.help_q_import_unreachable, R.string.help_a_import_unreachable),
     IMPORT_NO_RECIPE(HelpTopic.IMPORTS, R.string.help_q_import_no_recipe, R.string.help_a_import_no_recipe),
     IMPORT_COOKBOOK(HelpTopic.IMPORTS, R.string.help_q_import_cookbook, R.string.help_a_import_cookbook),
+    IMPORT_BULK(HelpTopic.IMPORTS, R.string.help_q_bulk_import, R.string.help_a_bulk_import),
     IMPORT_PDF(HelpTopic.IMPORTS, R.string.help_q_import_pdf, R.string.help_a_import_pdf),
     IMPORT_PHOTOS(HelpTopic.IMPORTS, R.string.help_q_import_photos, R.string.help_a_import_photos),
     CAMERA(HelpTopic.IMPORTS, R.string.help_q_camera, R.string.help_a_camera),
