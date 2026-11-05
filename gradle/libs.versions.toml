@@ -38,6 +38,9 @@ work = "2.12.0"
 # HTML for imports (R4). MIT. Checked 2026-10-31: newest, of 2026-08-26.
 jsoup = "1.23.2"
 hiltWork = "1.4.0"
+# Pictures from PDF pages (Phase 8.11, owner OK 2026-11-05). Apache-2.0. Checked 2026-11-05 on Maven Central:
+# 2.0.27.0 of 2023-01-02 is the newest (PDFBox 2.0.27). BouncyCastle is left out (only public-key encryption needs it).
+pdfboxAndroid = "2.0.27.0"
 exifinterface = "1.4.2"
 coil = "3.6.3"
 reorderable = "3.1.0"
@@ -111,6 +114,7 @@ camera-core = { module = "androidx.camera:camera-core", version.ref = "camerax" 
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camerax" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camerax" }
 camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camerax" }
+pdfbox-android = { module = "com.tom-roush:pdfbox-android", version.ref = "pdfboxAndroid" }
 mlkit-text = { module = "com.google.mlkit:text-recognition", version.ref = "mlkitText" }
 kotlinx-coroutines-play-services = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-play-services", version.ref = "coroutines" }
 
