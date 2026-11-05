@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.CookingSettings
+import app.forkbook.core.data.settings.ImportSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.settings.ThemeMode
 import app.forkbook.core.model.EnergyUnit
@@ -39,6 +40,10 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
 
     fun setCooking(change: (CookingSettings) -> CookingSettings) = viewModelScope.launch {
         repository.update { it.copy(cooking = change(it.cooking)) }
+    }
+
+    fun setImports(change: (ImportSettings) -> ImportSettings) = viewModelScope.launch {
+        repository.update { it.copy(imports = change(it.imports)) }
     }
 
     /** [amount] in kcal, grams or minutes; null brings the default back (SET-5). */

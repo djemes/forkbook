@@ -115,6 +115,10 @@ interface RecipeDao {
     @Query("UPDATE recipe SET isFavorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean)
 
+    /** A cover for a recipe that has none (Phase 8.10): 1 when it was set, 0 when the recipe is gone or has one. */
+    @Query("UPDATE recipe SET coverImagePath = :path, updatedAt = :now WHERE id = :id AND coverImagePath IS NULL")
+    suspend fun setCoverIfNone(id: String, path: String, now: Long): Int
+
     @Query("UPDATE recipe SET preferredServings = :servings WHERE id = :id")
     suspend fun setPreferredServings(id: String, servings: Double?)
 

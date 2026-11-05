@@ -55,6 +55,7 @@ data class SettingsActions(
     /** Null in builds without the updater (the play build). */
     val updates: (() -> Unit)? = null,
     val ai: () -> Unit = {},
+    val imports: () -> Unit = {},
     val foodDatabases: () -> Unit = {},
     val backup: () -> Unit = {},
     val appearance: () -> Unit = {},
@@ -133,6 +134,7 @@ fun SettingsScreen(
 
         Group(R.string.settings_group_connections)
         Item(R.string.settings_ai, R.string.settings_ai_summary, actions.ai)
+        Item(R.string.settings_imports, R.string.settings_imports_summary, actions.imports)
         Item(R.string.settings_food_databases, R.string.settings_food_databases_summary, actions.foodDatabases)
         Item(R.string.settings_backup_data, R.string.settings_backup_data_summary, actions.backup)
 

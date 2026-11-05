@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Pictures downloaded from their links after a recipe file's Add (Phase 8.10) -->
+    <string name="imports_pictures">Baixando fotos</string>
+    <string name="imports_pictures_progress">%1$s de %2$s</string>
+    <plurals name="imports_pictures_failed">
+        <item quantity="one">%1$d foto não pôde ser baixada</item>
+        <item quantity="many">%1$d fotos não puderam ser baixadas</item>
+        <item quantity="other">%1$d fotos não puderam ser baixadas</item>
+    </plurals>
+    <string name="imports_pictures_failed_body">As receitas foram adicionadas sem elas. Toque em Tentar agora ou adicione uma foto a cada uma.</string>
+    <string name="imports_add_photo">Adicionar foto</string>
+    <string name="imports_add_photo_for">Adicionar foto a %1$s</string>
+    <string name="imports_add_photo_unreadable">Não foi possível ler essa foto. Escolha outra.</string>
+    <plurals name="details_pictures">
+        <item quantity="one">%1$d foto de um link</item>
+        <item quantity="many">%1$d fotos de links</item>
+        <item quantity="other">%1$d fotos de links</item>
+    </plurals>
+    <string name="details_picture_failed">%1$s: %2$s</string>
+
+    <string name="help_q_import_pictures">Por que algumas fotos não foram baixadas?</string>
+    <string name="help_a_import_pictures">Quando as receitas que você adiciona de um arquivo têm links para as fotos, o Forkbook baixa as fotos depois de Adicionar, com as receitas já na sua Biblioteca. Importações mostra o andamento e espera uma conexão quando não há. Uma foto não pode ser baixada quando o link está errado ou não existe mais, o site recusa o Forkbook, ou o arquivo não é uma imagem JPEG, PNG ou WebP. Toque em Tentar agora, ou em Adicionar foto para escolher uma do seu celular. Um chat de IA pode inventar um link que parece certo: o modelo para IA pede que não faça isso. Para trazer receitas sem as fotos dos links, desligue Configurações › Importações › Baixar fotos das receitas.</string>
+
+    <!-- Settings › Imports (SET-12) -->
+    <string name="settings_imports">Importações</string>
+    <string name="settings_imports_summary">Fotos de links</string>
+    <string name="settings_download_pictures">Baixar fotos das receitas</string>
+    <string name="settings_download_pictures_summary">Quando uma receita que você importa tem um link para a foto, o Forkbook baixa a foto desse site. Desligado, essas receitas chegam sem ela; as fotos dentro de um arquivo continuam vindo.</string>
+</resources>

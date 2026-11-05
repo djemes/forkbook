@@ -29,12 +29,15 @@ class ImportWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
     private val runner: ImportRunner,
+    private val downloads: PictureDownloads,
     private val scheduler: WorkManagerImportScheduler,
 ) : CoroutineWorker(context, params) {
 
     // Only itself: waking the book reader from here would wake this worker back (NFR-5).
     override suspend fun doWork(): Result {
-        runner.runDue()?.let { scheduler.scheduleImports(it) }
+        val imports = runner.runDue()
+        val pictures = downloads.runDue()
+        listOfNotNull(imports, pictures).minOrNull()?.let { scheduler.scheduleImports(it) }
         return Result.success()
     }
 }
@@ -118,11 +121,30 @@ class WorkManagerImportScheduler @Inject constructor(@ApplicationContext private
     }
 }
 
-/** Keeps a draft's picture in app storage, so review shows it and a page's later change can't lose it. */
+/** Settings › Imports' "Download recipe pictures" (Phase 8.10): off, no picture is downloaded from a link. */
+fun interface PictureDownloadsAllowed {
+    suspend fun allowed(): Boolean
+
+    companion object {
+        val Always = PictureDownloadsAllowed { true }
+    }
+}
+
+/**
+ * Keeps a draft's picture in app storage, so review shows it and a page's later change can't lose it. Nothing is
+ * downloaded while Settings › Imports has it off.
+ */
 @Singleton
-class DraftPictures @Inject constructor(private val pages: PageClient, private val covers: CoverImageStore) {
+class DraftPictures @Inject constructor(
+    private val pages: PageClient,
+    private val covers: CoverImageStore,
+    private val setting: PictureDownloadsAllowed = PictureDownloadsAllowed.Always,
+) {
+    suspend fun allowed(): Boolean = setting.allowed()
+
     /** Its stored path. Null when it can't be had: a recipe is fine without one. */
     suspend fun save(url: String): String? {
+        if (!setting.allowed()) return null
         val bytes = pages.image(url) ?: return null
         return try {
             covers.importBytes(bytes)

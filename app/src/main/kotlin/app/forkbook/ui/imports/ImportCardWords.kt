@@ -13,6 +13,7 @@ import app.forkbook.core.model.CookbookLimits
 import app.forkbook.core.model.ImportJob
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
+import app.forkbook.core.model.PictureState
 import app.forkbook.ui.ai.aiErrorMessage
 import app.forkbook.ui.format.clockFormatter
 import app.forkbook.ui.format.formatEpoch
@@ -44,6 +45,11 @@ internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProg
             )
         }
         ImportStage.Book -> bookWords(job, book, res)
+        is ImportStage.Pictures -> CardWords(
+            R.drawable.ic_image,
+            stringResource(R.string.imports_pictures),
+            stringResource(R.string.imports_pictures_progress, count(stage.done), count(stage.total)),
+        )
         ImportStage.Starting -> CardWords(
             R.drawable.ic_auto_awesome,
             stringResource(R.string.imports_starting),
@@ -109,6 +115,9 @@ private fun problemWords(problem: ImportProblem, job: ImportJob, res: Resources)
         ImportProblem.PDF_LOCKED -> stringResource(R.string.imports_pdf_locked) to stringResource(R.string.imports_pdf_locked_body)
         ImportProblem.PDF_UNREADABLE -> stringResource(R.string.imports_pdf_unreadable) to stringResource(R.string.imports_pdf_unreadable_body)
         ImportProblem.PHOTOS_UNREADABLE -> stringResource(R.string.imports_photos_unreadable) to stringResource(R.string.imports_photos_unreadable_body)
+        ImportProblem.PICTURES_FAILED -> job.pictures.count { it.state == PictureState.FAILED }.let { n ->
+            res.getQuantityString(R.plurals.imports_pictures_failed, n, n) to stringResource(R.string.imports_pictures_failed_body)
+        }
         ImportProblem.PDF_TOO_LARGE -> stringResource(R.string.imports_pdf_too_large) to
             stringResource(R.string.imports_pdf_too_large_body, count(CookbookLimits.MAX_PAGES), count(CookbookLimits.MAX_BYTES / BYTES_PER_MB))
         ImportProblem.CAPTION_HIDDEN -> stringResource(R.string.imports_caption_hidden) to stringResource(R.string.imports_caption_hidden_body)

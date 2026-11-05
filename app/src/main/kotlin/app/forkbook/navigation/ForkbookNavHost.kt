@@ -57,6 +57,7 @@ import app.forkbook.ui.recipefile.RecipeFileRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
 import app.forkbook.ui.settings.CookingSettingsRoute
+import app.forkbook.ui.settings.ImportSettingsRoute
 import app.forkbook.ui.settings.FoodDatabasesRoute
 import app.forkbook.ui.settings.LanguageRoute
 import app.forkbook.ui.settings.LicensesScreen
@@ -102,6 +103,7 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
 @Serializable data object CookingSettingsDestination
+@Serializable data object ImportSettingsDestination
 @Serializable data object MealTargetsDestination
 @Serializable data object NotificationsDestination
 @Serializable data object FoodDatabasesDestination
@@ -489,6 +491,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
                 notifications = { navController.navigate(NotificationsDestination) },
                 updates = { navController.navigate(UpdatesDestination) }.takeIf { Distribution.current.hasUpdater },
                 ai = { navController.navigate(AiSettingsDestination) },
+                imports = { navController.navigate(ImportSettingsDestination) },
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) },
                 backup = { navController.navigate(BackupDestination) },
                 appearance = { navController.navigate(AppearanceDestination) },
@@ -501,6 +504,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
     }
     composable<UnitsDestination> { UnitsRoute(onBack = back) }
     composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back) }
+    composable<ImportSettingsDestination> { ImportSettingsRoute(onBack = back) }
     composable<MealTargetsDestination> { MealTargetsRoute(onBack = back) }
     composable<NotificationsDestination> { NotificationsRoute(onBack = back) }
     composable<FoodDatabasesDestination> { FoodDatabasesRoute(onBack = back) }

@@ -12,6 +12,9 @@ import app.forkbook.core.data.imports.InlinePictures
 import app.forkbook.core.data.image.CoverImageStore
 import kotlinx.coroutines.CancellationException
 import app.forkbook.core.data.imports.OnlineCheck
+import app.forkbook.core.data.imports.PictureDownloadsAllowed
+import app.forkbook.core.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.first
 import app.forkbook.core.data.imports.WorkManagerImportScheduler
 import app.forkbook.core.data.net.ConnectivityNetworkWaiter
 import app.forkbook.core.data.nutrition.NutritionRepository
@@ -56,6 +59,11 @@ object ImportModule {
 
     @Provides
     fun lineCheck(nutrition: NutritionRepository): LineCheck = LineCheck(nutrition::needsHint)
+
+    /** Settings › Imports' "Download recipe pictures" (Phase 8.10). */
+    @Provides
+    fun pictureDownloadsAllowed(settings: SettingsRepository): PictureDownloadsAllowed =
+        PictureDownloadsAllowed { settings.settings.first().imports.downloadPictures }
 
     /** A pasted recipe's own picture (Phase 8.8): decoded and saved again; one Android can't read is none. */
     @Provides

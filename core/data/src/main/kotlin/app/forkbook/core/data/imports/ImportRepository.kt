@@ -22,6 +22,8 @@ import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.PictureFetch
+import app.forkbook.core.model.PictureState
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeAim
 import app.forkbook.core.model.RecipeDraft
@@ -276,11 +278,15 @@ class ImportRepository @Inject constructor(
         // A run in progress would be cut off mid-request, already counted by the service: let it finish.
         if (job.status == ImportStatus.FETCHING) return
         val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
-        dao.upsert(change(job.cleared()).copy(status = status, problem = null, tries = 0, nextTryAt = null, runStartedAt = clock.now()))
+        // A pictures entry tries again the ones that failed.
+        val input = if (job.kind == ImportKind.PICTURES) encodePictures(decodePictures(job.input).map { it.retried() }) else job.input
+        dao.upsert(change(job.cleared()).copy(status = status, input = input, problem = null, tries = 0, nextTryAt = null, runStartedAt = clock.now()))
         notifications.clear(id)
         scheduler.schedule(0L)
     }
 }
+
+private fun PictureFetch.retried() = if (state == PictureState.FAILED) copy(state = PictureState.WAITING) else this
 
 /** Discard with Undo (Forkcast's rule for anything destructive): two steps, like a recipe's delete, restore and forget. */
 @Singleton
@@ -608,7 +614,14 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     bookTitle = bookTitle,
     pagesRead = pagesRead,
     pageCount = pageCount,
+    pictures = if (kind == ImportKind.PICTURES) decodePictures(input) else emptyList(),
 )
+
+private val PicturesSerializer = ListSerializer(PictureFetch.serializer())
+
+internal fun encodePictures(pictures: List<PictureFetch>): String = DraftJson.encodeToString(PicturesSerializer, pictures)
+
+internal fun decodePictures(json: String): List<PictureFetch> = runCatching { DraftJson.decodeFromString(PicturesSerializer, json) }.getOrDefault(emptyList())
 
 /**
  * A cookbook whose imported recipes are all saved or discarded has done its job: its card goes, and its files with

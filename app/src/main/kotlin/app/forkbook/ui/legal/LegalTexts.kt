@@ -10,7 +10,7 @@ object Agreement {
      * recorded with the acceptance, but never asks again: once accepted on a phone, the agreement stays accepted,
      * whatever version that was (owner, 2026-11-03; Forkcast asks again, planning/FORKCAST_PARITY.md).
      */
-    const val VERSION = 3
+    const val VERSION = 4
 
     /** Shown at start-up until some version is accepted on this phone. */
     fun needsAcceptance(acceptedVersion: Int?): Boolean = acceptedVersion == null

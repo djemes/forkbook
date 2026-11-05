@@ -43,6 +43,18 @@ data class AppSettings(
     val keyNotes: KeyNotes = KeyNotes(),
     /** Settings › Updates (SET-7, github build). */
     val updates: UpdateSettings = UpdateSettings(),
+    /** Settings › Imports (SET-12, Phase 8.10). */
+    val imports: ImportSettings = ImportSettings(),
+)
+
+/** Settings › Imports (SET-12). */
+@Serializable
+data class ImportSettings(
+    /**
+     * "Download recipe pictures": a recipe's picture is downloaded from its link when it's imported, from a page or a
+     * file. Off, recipes come in without the pictures their links point to; pictures inside a file still come in.
+     */
+    val downloadPictures: Boolean = true,
 )
 
 /** Settings › Updates, Forkcast's `UpdateSettings`. */
