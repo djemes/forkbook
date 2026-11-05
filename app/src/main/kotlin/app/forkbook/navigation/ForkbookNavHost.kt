@@ -52,6 +52,7 @@ import app.forkbook.ui.library.showsTwoPanes
 import app.forkbook.ui.onboarding.OnboardingRoute
 import app.forkbook.ui.photos.CookbookPhotosRoute
 import app.forkbook.ui.recipefile.RecipeFileNav
+import app.forkbook.core.data.imports.AddedRecipes
 import app.forkbook.ui.recipefile.RecipeFileRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
@@ -361,6 +362,26 @@ private fun NavGraphBuilder.askPages(navController: NavHostController) {
     }
 }
 
+/**
+ * After a checklist's Add: back to the Library, which says how many came in, and a single recipe opens too. When some
+ * wait for review: to Imports, where they are (Phase 8.8). Either says what came in, with Undo.
+ */
+private fun NavHostController.afterAdding(added: AddedRecipes, twoPanes: Boolean) {
+    if (added.reviewIds.isNotEmpty()) {
+        navigate(ImportsDestination) {
+            popUpTo<RecipeFileDestination> { inclusive = true }
+            launchSingleTop = true
+        }
+        currentBackStackEntry?.savedStateHandle?.set(ADDED_FROM_FILE, added.encode())
+        return
+    }
+    val library = runCatching { getBackStackEntry<LibraryDestination>() }.getOrNull()
+    library?.savedStateHandle?.set(ADDED_FROM_FILE, added.encode())
+    popBackStack<LibraryDestination>(inclusive = false)
+    val one = added.recipeIds.singleOrNull() ?: return
+    if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navigate(RecipeDestination(one))
+}
+
 /** Imports, the cookbook pages that feed it, and a recipe file's checklist. Review opens over Imports, so whatever review ends in is said there. */
 private fun NavGraphBuilder.importPages(navController: NavHostController, twoPanes: Boolean) {
     composable<CookbookPhotosDestination> {
@@ -380,25 +401,7 @@ private fun NavGraphBuilder.importPages(navController: NavHostController, twoPan
             entry.toRoute<RecipeFileDestination>().name,
             RecipeFileNav(
                 onBack = { navController.popBackStack() },
-                // Back to the Library, which says how many came in; a single recipe opens too. When some wait for
-                // review: to Imports, where they are (Phase 8.8). Either says what came in, with Undo.
-                onAdded = { added ->
-                    if (added.reviewIds.isNotEmpty()) {
-                        navController.navigate(ImportsDestination) {
-                            popUpTo<RecipeFileDestination> { inclusive = true }
-                            launchSingleTop = true
-                        }
-                        navController.currentBackStackEntry?.savedStateHandle?.set(ADDED_FROM_FILE, added.encode())
-                        return@RecipeFileNav
-                    }
-                    val library = runCatching { navController.getBackStackEntry<LibraryDestination>() }.getOrNull()
-                    library?.savedStateHandle?.set(ADDED_FROM_FILE, added.encode())
-                    navController.popBackStack<LibraryDestination>(inclusive = false)
-                    val one = added.recipeIds.singleOrNull()
-                    if (one != null) {
-                        if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navController.navigate(RecipeDestination(one))
-                    }
-                },
+                onAdded = { added -> navController.afterAdding(added, twoPanes) },
                 onBackup = {
                     navController.navigate(BackupDestination) { popUpTo<RecipeFileDestination> { inclusive = true } }
                 },

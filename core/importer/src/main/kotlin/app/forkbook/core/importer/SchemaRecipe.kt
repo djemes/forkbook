@@ -25,6 +25,7 @@ internal object SchemaRecipe {
 }
 
 /** Sites write JSON-LD loosely, so every field takes the shapes seen in the wild: a value, a list, or an object around either. */
+@Suppress("TooManyFunctions") // One reader per field's shapes: steps, ingredient groups, keywords, pictures, names.
 internal object JsonLdRecipe {
 
     val json = Json {

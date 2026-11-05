@@ -57,7 +57,7 @@ object RecipeJson {
      * Every recipe in [text] with its picture, for a file's checklist. [maxChars]: a file may be bigger than a paste,
      * since its pictures can be in it.
      */
-    fun items(text: String, maxChars: Int = MAX_CHARS): List<Item> = nodes(text, maxChars).map { Item(draft(it), imageOf(it)) }
+    fun items(text: String, maxChars: Int = MAX_CHARS): List<Item> = nodes(text, maxChars).map { Item(draft(it), firstImage(it["image"])) }
 
     /** Each recipe in [text] as JSON of its own, so one picked from a checklist reads back as itself. */
     fun split(text: String): List<Found> = nodes(text).map { Found(draft(it).title, it.toString()) }
@@ -73,7 +73,7 @@ object RecipeJson {
         val read = JsonLdRecipe.draft(JsonObject(node - "image"))
         return read.copy(
             sourceUrl = JsonLdRecipe.text(node["url"])?.takeIf(::isWebLink),
-            imageUrl = (imageOf(node) as? JsonImage.Web)?.url,
+            imageUrl = (firstImage(node["image"]) as? JsonImage.Web)?.url,
             statedNutritionJson = null,
             origin = if (node.containsKey(MARKER)) Origin.AI_CONVERTED else null,
         )
@@ -81,8 +81,6 @@ object RecipeJson {
 
     /** The recipe objects in [text]: inside code fences when there are any, else the JSON among the words. */
     /** The first picture in `image`: a string, a list, or an `ImageObject` with its `url` or `contentUrl`. */
-    private fun imageOf(node: JsonObject): JsonImage? = firstImage(node["image"])
-
     private fun firstImage(element: JsonElement?): JsonImage? = when (element) {
         is JsonArray -> element.firstNotNullOfOrNull(::firstImage)
         is JsonObject -> firstImage(element["url"]) ?: firstImage(element["contentUrl"])

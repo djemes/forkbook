@@ -144,7 +144,8 @@ class RecipeBundlesTest {
     }
 
     @Test fun aRecipeAlreadyHereIsADuplicate() = runTest {
-        t.repository.save(Recipe(id = "r1", title = "Clean rice", servings = 4.0, ingredients = listOf(Ingredient("i1", "200 g rice"), Ingredient("i2", "1 onion")), steps = listOf(Step("s1", "Cook it."))))
+        val lines = listOf(Ingredient("i1", "200 g rice"), Ingredient("i2", "1 onion"))
+        t.repository.save(Recipe(id = "r1", title = "Clean rice", servings = 4.0, ingredients = lines, steps = listOf(Step("s1", "Cook it."))))
         val file = opened(file(recipe("Clean rice")))
         assertThat(file.recipes.single().duplicateOf).isEqualTo("r1")
         assertThat(file.recipes.single().needs).containsExactly(ReviewNeed.DUPLICATE)
