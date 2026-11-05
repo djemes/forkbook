@@ -1,5 +1,7 @@
 package app.forkbook.core.domain.ingredient
 
+import java.util.concurrent.ConcurrentHashMap
+
 /** Text clean-up and word lists the line parser shares. English for now. */
 internal object LineText {
 
@@ -37,13 +39,26 @@ internal object LineText {
     )
 
     private val BULLETS = Regex("""^[\s•·▢☐□◻■▪●○◦*–—-]+(?=\S)""")
+    private val EMPTY_PARENS = Regex("""\(\s*\)""")
+    private val SPACE_COMMA = Regex("""\s+,""")
+    private val COMMAS = Regex(""",\s*,+""")
+    private val SPACES = Regex("""\s+""")
+    private val WIDE_SPACES = Regex("""[    ]""")
+
+    /**
+     * Patterns built from a word or phrase, compiled once each. Parsing a line used to compile one per word it tried,
+     * which made cooking mode's first frame wait seconds on a long recipe (8.7). The keys are the parser's own lists.
+     */
+    private val leading = ConcurrentHashMap<String, Regex>()
+    private val wholeWords = ConcurrentHashMap<String, Regex>()
+    private val longestFirst = ConcurrentHashMap<List<String>, List<String>>()
 
     /** Unicode fraction slash, dashes and spaces made plain; bullets and checkbox glyphs dropped. */
     fun clean(line: String): String = line
         .replace('⁄', '/')
         .replace('∕', '/')
-        .replace(Regex("""[    ]"""), " ")
-        .replace(Regex("""\s+"""), " ")
+        .replace(WIDE_SPACES, " ")
+        .replace(SPACES, " ")
         .trim()
         .let { text ->
             // A leading "-" before a digit is a bullet, never a negative amount.
@@ -86,8 +101,9 @@ internal object LineText {
 
     /** The first of [words] at the start of [text] (as a canonical size: "big" → "large") and the text after it. */
     fun readWord(text: String, words: List<String>): Pair<String?, String?> {
-        for (w in words.sortedByDescending { it.length }) {
-            val m = Regex("""^${Regex.escape(w)}(?![\p{L}])\s*""", RegexOption.IGNORE_CASE).find(text) ?: continue
+        for (w in longestFirst.getOrPut(words) { words.sortedByDescending { it.length } }) {
+            val pattern = leading.getOrPut(w) { Regex("""^${Regex.escape(w)}(?![\p{L}])\s*""", RegexOption.IGNORE_CASE) }
+            val m = pattern.find(text) ?: continue
             val canonical = when (val dashed = w.replace(" ", "-")) {
                 "big" -> "large"
                 "xl" -> "extra-large"
@@ -109,17 +125,17 @@ internal object LineText {
 
     /** Removes [phrase] (whole words, any case) from [text]; returns the rest and whether it was there. */
     fun remove(text: String, phrase: String): Pair<String, Boolean> {
-        val r = Regex("""(?<![\p{L}])${Regex.escape(phrase)}(?![\p{L}])""", RegexOption.IGNORE_CASE)
+        val r = wholeWords.getOrPut(phrase) { Regex("""(?<![\p{L}])${Regex.escape(phrase)}(?![\p{L}])""", RegexOption.IGNORE_CASE) }
         if (!r.containsMatchIn(text)) return text to false
         return tidy(r.replace(text, " ")) to true
     }
 
     /** Collapses spaces and stray punctuation left behind after removing words. */
     fun tidy(text: String): String = text
-        .replace(Regex("""\(\s*\)"""), " ")
-        .replace(Regex("""\s+,"""), ",")
-        .replace(Regex(""",\s*,+"""), ",")
-        .replace(Regex("""\s+"""), " ")
+        .replace(EMPTY_PARENS, " ")
+        .replace(SPACE_COMMA, ",")
+        .replace(COMMAS, ",")
+        .replace(SPACES, " ")
         .trim()
         .trim(',', ';', '-', ' ', '–')
         .trim()

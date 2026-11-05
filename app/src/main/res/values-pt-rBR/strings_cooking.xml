@@ -135,4 +135,5 @@
     <string name="servings_save_default">Salvar como porções padrão</string>
     <string name="servings_default_saved">Esta receita agora abre com %1$s</string>
     <string name="servings_estimate">≈ estimativa</string>
+    <string name="cooking_loading">Preparando a receita…</string>
 </resources>

@@ -136,4 +136,5 @@
     <string name="servings_default_saved">This recipe opens at %1$s now</string>
     <!-- Next to servings the source didn't give, set to 4 for now. -->
     <string name="servings_estimate">≈ estimate</string>
+    <string name="cooking_loading">Getting the recipe ready…</string>
 </resources>
