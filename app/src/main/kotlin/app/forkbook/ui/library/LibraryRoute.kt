@@ -51,6 +51,7 @@ import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.imports.ImportLinks
 import app.forkbook.ui.imports.AddActions
 import app.forkbook.ui.imports.AddSheet
+import app.forkbook.ui.imports.AiChatDialog
 import app.forkbook.ui.imports.PDF_TYPE
 import app.forkbook.ui.imports.PasteTextDialog
 import app.forkbook.ui.imports.displayName
@@ -95,7 +96,7 @@ data class HomeNav(
 )
 
 /** Where the Add button has got to. */
-private enum class AddStep { SHEET, LINK, TEXT }
+private enum class AddStep { SHEET, LINK, TEXT, AI_CHAT }
 
 /** From 840 dp wide the window holds the list and a recipe side by side (NAV-3). */
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
@@ -183,6 +184,7 @@ fun LibraryRoute(
                     nav.newRecipe()
                 },
                 onPasteText = { adding = AddStep.TEXT },
+                onAiChat = { adding = AddStep.AI_CHAT },
                 onOpenFile = {
                     adding = null
                     pickRecipeFile.launch(arrayOf("*/*"))
@@ -200,8 +202,6 @@ fun LibraryRoute(
                 title = stringResource(if (link) R.string.add_link else R.string.add_paste_text),
                 label = stringResource(if (link) R.string.add_link_label else R.string.add_text_label),
                 singleLine = link,
-                // The AI template goes with Paste text, where its answer comes back (IMP-14).
-                template = !link,
                 onDismiss = { adding = null },
                 onSave = { text ->
                     adding = null
@@ -210,6 +210,7 @@ fun LibraryRoute(
                 },
             )
         }
+        AddStep.AI_CHAT -> AiChatDialog(onDismiss = { adding = null })
         null -> Unit
     }
 
