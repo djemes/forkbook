@@ -1,5 +1,6 @@
 package app.forkbook.ui.imports
 
+import app.forkbook.core.data.recipe.DraftRecipes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -26,7 +27,6 @@ import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TierLabel
 import app.forkbook.core.network.ai.AiError
-import app.forkbook.ui.editor.DraftRecipes
 import app.forkbook.ui.editor.ReviewGap
 import app.forkbook.ui.editor.ReviewState
 import app.forkbook.ui.help.HelpEntry

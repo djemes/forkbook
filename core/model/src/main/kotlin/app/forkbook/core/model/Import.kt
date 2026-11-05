@@ -81,9 +81,32 @@ data class RecipeDraft(
     val parentTitle: String? = null,
     /** What Adapt was asked to do. */
     val adaptGoal: AdaptGoal? = null,
+    /** The file's picture for this recipe couldn't be read (Phase 8.8): review says so, and one can be added there. */
+    val pictureFailed: Boolean = false,
 ) {
     /** Enough to cook from. */
     val isRecipe: Boolean get() = !title.isNullOrBlank() && ingredients.isNotEmpty() && steps.isNotEmpty()
+}
+
+/**
+ * Why a recipe from a file goes to review rather than straight into the Library (Phase 8.8). Shown on the file's
+ * checklist; never stored.
+ */
+enum class ReviewNeed {
+    /** No title, no ingredients or no steps: it couldn't be read as a whole recipe. */
+    INCOMPLETE,
+
+    /** Ingredient lines with no amount, other than "to taste", a pinch or optional. */
+    NO_AMOUNT,
+
+    /** It doesn't say how many servings it makes. */
+    NO_SERVINGS,
+
+    /** Already in the Library (IMP-10). */
+    DUPLICATE,
+
+    /** Its picture couldn't be read. */
+    PICTURE,
 }
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */

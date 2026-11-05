@@ -8,6 +8,9 @@ import app.forkbook.core.data.imports.CookbookReader
 import app.forkbook.core.data.imports.LineCheck
 import app.forkbook.core.data.imports.ImportPipeline
 import app.forkbook.core.data.imports.ImportScheduler
+import app.forkbook.core.data.imports.InlinePictures
+import app.forkbook.core.data.image.CoverImageStore
+import kotlinx.coroutines.CancellationException
 import app.forkbook.core.data.imports.OnlineCheck
 import app.forkbook.core.data.imports.WorkManagerImportScheduler
 import app.forkbook.core.data.net.ConnectivityNetworkWaiter
@@ -53,6 +56,19 @@ object ImportModule {
 
     @Provides
     fun lineCheck(nutrition: NutritionRepository): LineCheck = LineCheck(nutrition::needsHint)
+
+    /** A pasted recipe's own picture (Phase 8.8): decoded and saved again; one Android can't read is none. */
+    @Provides
+    fun inlinePictures(covers: CoverImageStore): InlinePictures = InlinePictures { bytes ->
+        try {
+            covers.importBytes(bytes)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+            // ImageDecoder throws several kinds for a picture it can't read.
+            null
+        }
+    }
 
     @Provides
     fun onlineCheck(@ApplicationContext context: Context): OnlineCheck = OnlineCheck { ConnectivityNetworkWaiter(context).isOnline() }

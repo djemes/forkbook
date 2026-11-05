@@ -70,7 +70,7 @@ internal object JsonLdRecipe {
             cuisine = list(node["recipeCuisine"]).firstNotNullOfOrNull(::text),
             keywords = keywords(node["keywords"]),
             categories = keywords(node["recipeCategory"]).take(MAX_CATEGORIES),
-            ingredients = list(node["recipeIngredient"] ?: node["ingredients"]).mapNotNull(::text).map(::DraftIngredient),
+            ingredients = ingredients(node["recipeIngredient"] ?: node["ingredients"], null),
             steps = steps(node["recipeInstructions"], null),
             imageUrl = image(node["image"]),
             author = list(node["author"]).firstNotNullOfOrNull(::name),
@@ -88,6 +88,24 @@ internal object JsonLdRecipe {
             when {
                 items != null -> steps(items, text(element["name"]) ?: section)
                 else -> listOfNotNull(text(element["text"]) ?: text(element["name"]) ?: text(element["description"])).map { DraftStep(it, section) }
+            }
+        }
+    }
+
+    /**
+     * Ingredient lines, each a string as schema.org has them, or in groups the way steps have sections: a `HowToSection`
+     * with a `name` and its lines in `itemListElement` (Phase 8.8). An item written as an object gives its text.
+     */
+    private fun ingredients(element: JsonElement?, group: String?): List<DraftIngredient> = when (element) {
+        null, JsonNull -> emptyList()
+        is JsonArray -> element.flatMap { ingredients(it, group) }
+        is JsonPrimitive -> listOfNotNull(text(element)).map { DraftIngredient(it, group) }
+        is JsonObject -> {
+            val items = element["itemListElement"] ?: element["recipeIngredient"]
+            if (items != null) {
+                ingredients(items, text(element["name"]) ?: group)
+            } else {
+                listOfNotNull(text(element["text"]) ?: text(element["name"]) ?: text(element["description"])).map { DraftIngredient(it, group) }
             }
         }
     }

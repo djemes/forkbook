@@ -1,0 +1,284 @@
+package app.forkbook.core.data.imports
+
+import android.graphics.BitmapFactory
+import app.forkbook.core.data.Clock
+import app.forkbook.core.data.backup.BackupCrypto
+import app.forkbook.core.data.backup.CoverArchive
+import app.forkbook.core.data.backup.FileRecipe
+import app.forkbook.core.data.backup.OpenedRecipeFile
+import app.forkbook.core.data.backup.RecipeFileProblem
+import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.db.ImportJobEntity
+import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.recipe.DraftRecipes
+import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.importer.DraftChecks
+import app.forkbook.core.importer.ImageType
+import app.forkbook.core.importer.JsonImage
+import app.forkbook.core.importer.RecipeJson
+import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.RecipeDraft
+import app.forkbook.core.model.ReviewNeed
+import app.forkbook.core.model.SourcePlatform
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipFile
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * One recipe from recipe JSON, waiting on its checklist. [picture]: its picture from the file, staged and checked;
+ * [needs]: why it goes to review rather than straight into the Library, empty when it can go as it is.
+ */
+class StagedDraft(val draft: RecipeDraft, val picture: File?, val needs: Set<ReviewNeed>)
+
+/** What a checklist's "Add" did, for its snackbar and its Undo: the recipes added, and the imports left for review. */
+data class AddedRecipes(val recipeIds: List<String>, val reviewIds: List<String>) {
+    val isEmpty: Boolean get() = recipeIds.isEmpty() && reviewIds.isEmpty()
+}
+
+/**
+ * Many recipes at once from recipe JSON (Phase 8.8): a `.json` or `.txt` file, a paste of several recipes, or a plain
+ * zip of JSON files with their pictures beside them, named in each recipe's `image`. It shows the same checklist as a
+ * Forkbook file. What can be added as it is goes straight into the Library; what needs a look ([ReviewNeed]) goes to
+ * Imports for review. Nothing is sent anywhere, except a picture link fetched while online.
+ *
+ * A file is untrusted: sizes and counts are capped, a picture is known by its bytes and decoded and saved again before
+ * it's kept, and no name in a zip is ever used as a path.
+ */
+@Singleton
+@Suppress("LongParameterList") // What adding a recipe takes: its pictures, its save, its review, its duplicate check.
+class RecipeBundles @Inject constructor(
+    db: ForkbookDatabase,
+    private val archive: CoverArchive,
+    private val recipes: RecipeRepository,
+    private val covers: CoverImageStore,
+    private val pictures: DraftPictures,
+    private val duplicates: DuplicateFinder,
+    private val discards: ImportDiscards,
+    private val online: OnlineCheck,
+    private val clock: Clock,
+) {
+    private val dao = db.importDao()
+
+    /**
+     * [file] read for its checklist, when it's recipe JSON or a zip of it; null for anything else (a Forkbook file, a
+     * backup, a file that's neither), which [app.forkbook.core.data.backup.RecipeFiles] reads and names.
+     */
+    suspend fun open(file: File): OpenedRecipeFile? = withContext(Dispatchers.IO) {
+        val head = file.inputStream().use { input -> ByteArray(HEAD).let { it.copyOf(input.read(it).coerceAtLeast(0)) } }
+        when {
+            BackupCrypto.isEncrypted(head) -> null
+            isZip(head) -> openZip(file)
+            file.length() > RecipeJson.MAX_FILE_CHARS -> null
+            else -> {
+                val items = RecipeJson.items(text(file.readBytes()), RecipeJson.MAX_FILE_CHARS)
+                if (items.isEmpty()) null else staged(items.map { it to null })
+            }
+        }
+    }
+
+    /** Pasted or shared text with several recipes in it, read the same way as a file. Empty: there were none. */
+    suspend fun openText(text: String): OpenedRecipeFile? = withContext(Dispatchers.IO) {
+        val items = RecipeJson.items(text)
+        if (items.isEmpty()) null else staged(items.map { it to null })
+    }
+
+    /** A zip with recipe JSON in it; a Forkbook file or a backup is left to their reader. */
+    private suspend fun openZip(file: File): OpenedRecipeFile? = try {
+        ZipFile(file).use { zip ->
+            val entries = zip.entries().asSequence().take(MAX_ENTRIES + 1).toList()
+            val names = entries.map { it.name }
+            when {
+                FORKBOOK_NAMES.any { it in names } -> null
+                entries.size > MAX_ENTRIES -> OpenedRecipeFile.Rejected(RecipeFileProblem.UNREADABLE)
+                else -> readZip(zip, entries.filter { !it.isDirectory && !it.name.startsWith(MAC_FOLDER) })
+            }
+        }
+    } catch (_: IOException) {
+        // A broken zip, or one with a name Android won't open ("../").
+        OpenedRecipeFile.Rejected(RecipeFileProblem.UNREADABLE)
+    }
+
+    private suspend fun readZip(zip: ZipFile, entries: List<ZipEntry>): OpenedRecipeFile {
+        val jsons = entries.filter { it.name.endsWith(JSON, ignoreCase = true) }.sortedBy { it.name }
+        var total = 0L
+        val items = jsons.flatMap { entry ->
+            val bytes = zip.getInputStream(entry).use { readAtMost(it, RecipeJson.MAX_FILE_CHARS) } ?: throw IOException("too large")
+            total += bytes.size
+            if (total > MAX_ZIP_JSON) throw IOException("too large")
+            val folder = entry.name.substringBeforeLast('/', "")
+            RecipeJson.items(text(bytes), RecipeJson.MAX_FILE_CHARS).map { it to folder }
+        }.take(MAX_RECIPES)
+        if (items.isEmpty()) return OpenedRecipeFile.Rejected(RecipeFileProblem.EMPTY)
+        val pictures = entries.filter { e -> PICTURE_ENDINGS.any { e.name.endsWith(it, ignoreCase = true) } }
+        return staged(items) { name, folder -> find(pictures, name, folder)?.let { entry -> zip.getInputStream(entry).use { readAtMost(it, JsonImage.MAX_BYTES) } } }
+    }
+
+    /**
+     * The checklist's rows: each recipe's picture staged and checked, and what sends it to review. [named] reads a
+     * picture a recipe names, from its zip; outside one, a name finds nothing.
+     */
+    private suspend fun staged(
+        items: List<Pair<RecipeJson.Item, String?>>,
+        named: (String, String?) -> ByteArray? = { _, _ -> null },
+    ): OpenedRecipeFile.Drafts {
+        archive.discardStaged(CoverArchive.RECIPE_FILE_STAGING)
+        val stage = archive.stage(CoverArchive.RECIPE_FILE_STAGING).apply { mkdirs() }
+        val rows = mutableListOf<FileRecipe>()
+        val drafts = mutableMapOf<String, StagedDraft>()
+        items.forEachIndexed { i, (item, folder) ->
+            val id = UUID.randomUUID().toString()
+            val bytes = when (val image = item.image) {
+                is JsonImage.Inline -> image.bytes
+                is JsonImage.Named -> named(image.name, folder)
+                else -> null
+            }
+            val picture = bytes?.let { stagePicture(stage, id, it) }
+            val failed = item.image == JsonImage.Broken || item.image is JsonImage.Named || item.image is JsonImage.Inline
+            val pictureFailed = failed && picture == null
+            val draft = item.draft.copy(platform = SourcePlatform.TEXT, pictureFailed = pictureFailed)
+            val check = DraftChecks.check(draft)
+            val duplicate = duplicates.find(draft)
+            val needs = check.needs + listOfNotNull(ReviewNeed.DUPLICATE.takeIf { duplicate != null }, ReviewNeed.PICTURE.takeIf { pictureFailed })
+            rows += FileRecipe(id, draft.title?.trim()?.ifEmpty { null } ?: "#${i + 1}", picture, duplicate, needs, check.noAmount)
+            drafts[id] = StagedDraft(draft, picture, needs)
+        }
+        return OpenedRecipeFile.Drafts(rows, drafts)
+    }
+
+    /** A picture kept for the checklist, if it's a JPEG, PNG or WebP that Android can read. */
+    private fun stagePicture(stage: File, id: String, bytes: ByteArray): File? {
+        if (bytes.size > JsonImage.MAX_BYTES || ImageType.of(bytes) == null) return null
+        val file = File(stage, "$id$PICTURE")
+        file.writeBytes(bytes)
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.path, bounds)
+        if (bounds.outWidth > 0 && bounds.outHeight > 0) return file
+        file.delete()
+        return null
+    }
+
+    /**
+     * "Add N recipes": the picked recipes, in the file's order. Each one with nothing to look at is saved, with its
+     * picture saved again from the file or fetched from its link while online; the rest wait in Imports for review.
+     */
+    suspend fun add(file: OpenedRecipeFile.Drafts, picked: Set<String>): AddedRecipes {
+        val chosen = file.recipes.filter { it.id in picked }.mapNotNull { row -> file.drafts[row.id]?.let { row.id to it } }
+        val linked = fetchLinks(chosen.map { it.second })
+        val now = clock.now()
+        val added = mutableListOf<String>()
+        val review = mutableListOf<String>()
+        chosen.forEachIndexed { i, (id, staged) ->
+            val stored = staged.picture?.let { savedCover(it) }
+            val lost = staged.picture != null && stored == null
+            val draft = staged.draft.copy(coverPath = stored ?: linked[staged], pictureFailed = staged.draft.pictureFailed || lost)
+            val recipe = DraftRecipes.toRecipe(draft) { it }.takeIf { staged.needs.isEmpty() && !lost && RecipeRules.problems(it).isEmpty() }
+            val saved = recipe?.let { recipes.save(it) }
+            if (saved != null) {
+                added += saved.id
+            } else {
+                val job = ImportJobEntity(
+                    id = id,
+                    createdAt = now + i,
+                    kind = ImportKind.TEXT,
+                    input = draft.title.orEmpty(),
+                    platform = SourcePlatform.TEXT,
+                    status = ImportStatus.READY_FOR_REVIEW,
+                    draftJson = encode(draft),
+                    runStartedAt = now,
+                )
+                dao.upsert(job)
+                review += job.id
+            }
+        }
+        return AddedRecipes(added, review)
+    }
+
+    /** Undo on the snackbar: the recipes go from the Library and the imports from Imports, with their pictures. */
+    suspend fun undo(added: AddedRecipes) {
+        added.recipeIds.forEach { id -> recipes.delete(id)?.let { recipes.forget(it) } }
+        added.reviewIds.forEach { id ->
+            discards.discard(id)
+            discards.forget(id)
+        }
+    }
+
+    /** Picture links, fetched a few at a time while online; offline they're skipped, as for pasted JSON. */
+    private suspend fun fetchLinks(drafts: List<StagedDraft>): Map<StagedDraft, String> {
+        if (!online.isOnline()) return emptyMap()
+        val gate = Semaphore(PARALLEL_FETCHES)
+        return coroutineScope {
+            drafts.filter { it.picture == null && it.draft.imageUrl != null }.map { staged ->
+                async { gate.withPermit { staged.draft.imageUrl?.let { pictures.save(it) }?.let { staged to it } } }
+            }.awaitAll().filterNotNull().toMap()
+        }
+    }
+
+    private suspend fun savedCover(file: File): String? = try {
+        covers.importBytes(withContext(Dispatchers.IO) { file.readBytes() })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("TooGenericExceptionCaught") _: Exception) {
+        // ImageDecoder throws several kinds for a picture it can't read; the recipe goes to review without it.
+        null
+    }
+
+    private companion object {
+        const val HEAD = 16
+        const val JSON = ".json"
+        const val PICTURE = ".img"
+        const val MAC_FOLDER = "__MACOSX/"
+        val FORKBOOK_NAMES = setOf("manifest.json", "forkbook.json")
+        val PICTURE_ENDINGS = listOf(".jpg", ".jpeg", ".png", ".webp")
+        const val MAX_ENTRIES = 5_000
+        const val MAX_RECIPES = 500
+        const val MAX_ZIP_JSON = 64L * 1024 * 1024
+        const val PARALLEL_FETCHES = 4
+
+        /** The byte-order mark some editors put first; written by code point so it shows in the source. */
+        val BOM = Char(0xFEFF).toString()
+
+        fun isZip(head: ByteArray): Boolean = head.size >= 4 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() && head[2] == 3.toByte() && head[3] == 4.toByte()
+
+        fun text(bytes: ByteArray): String = bytes.decodeToString().removePrefix(BOM)
+
+        /** A picture a recipe names: the same path, then beside its JSON, then the only file with that name anywhere. */
+        fun find(pictures: List<ZipEntry>, name: String, folder: String?): ZipEntry? {
+            val wanted = name.trim().removePrefix("./").replace('\\', '/')
+            pictures.firstOrNull { it.name == wanted }?.let { return it }
+            if (!folder.isNullOrEmpty()) pictures.firstOrNull { it.name == "$folder/$wanted" }?.let { return it }
+            val base = wanted.substringAfterLast('/')
+            return pictures.filter { it.name.substringAfterLast('/').equals(base, ignoreCase = true) }.singleOrNull()
+        }
+
+        /** Stops as soon as [max] is passed, so a crafted entry can't fill the phone's memory. */
+        fun readAtMost(input: InputStream, max: Int): ByteArray? {
+            val out = ByteArrayOutputStream()
+            val chunk = ByteArray(CHUNK)
+            while (true) {
+                val n = input.read(chunk)
+                if (n < 0) break
+                out.write(chunk, 0, n)
+                if (out.size() > max) return null
+            }
+            return out.toByteArray()
+        }
+
+        const val CHUNK = 64 * 1024
+    }
+}
