@@ -72,10 +72,8 @@ class ShareActivity : ComponentActivity() {
                     Toast.makeText(this@ShareActivity, R.string.share_saved, Toast.LENGTH_SHORT).show()
                 }
                 text.isEmpty() -> Toast.makeText(this@ShareActivity, R.string.share_nothing, Toast.LENGTH_SHORT).show()
-                else -> {
-                    imports.add(text)
-                    Toast.makeText(this@ShareActivity, R.string.share_saved, Toast.LENGTH_SHORT).show()
-                }
+                // Several recipes in JSON make the checklist in the app, like a file (Phase 8.8); anything else goes to Imports.
+                else -> opened(files.openText(text))
             }
             finish()
         }
@@ -97,9 +95,11 @@ class ShareActivity : ComponentActivity() {
         }
     }
 
-    /** A recipe file opens its checklist in the app; recipe JSON goes to Imports, like a shared text. */
-    private suspend fun openRecipeFile(uri: Uri) {
-        when (val opened = files.open { contentResolver.openInputStream(uri) }) {
+    /** A file opens its checklist in the app. */
+    private suspend fun openRecipeFile(uri: Uri) = opened(files.open { contentResolver.openInputStream(uri) })
+
+    private fun opened(opened: OpenedFile) {
+        when (opened) {
             OpenedFile.Unreadable -> Toast.makeText(this, R.string.recipe_file_unreadable, Toast.LENGTH_LONG).show()
             is OpenedFile.Imported -> Toast.makeText(this, R.string.share_saved, Toast.LENGTH_SHORT).show()
             is OpenedFile.RecipeFile -> startActivity(

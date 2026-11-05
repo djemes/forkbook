@@ -52,6 +52,9 @@ import app.forkbook.core.data.backup.FileRecipe
 import app.forkbook.core.data.backup.OpenedRecipeFile
 import app.forkbook.core.data.backup.RecipeFileProblem
 import app.forkbook.core.data.backup.RecipeFiles
+import app.forkbook.core.data.imports.AddedRecipes
+import app.forkbook.core.data.imports.RecipeBundles
+import app.forkbook.core.model.ReviewNeed
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
 import app.forkbook.ui.recipe.CoverImage
@@ -70,13 +73,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** A recipe file's checklist (IMP-14): every recipe it holds, ticked unless it's already here. */
+/**
+ * A recipe file's checklist (IMP-14): every recipe it holds, ticked unless it's already here. [json]: recipe JSON or a
+ * zip of it (Phase 8.8), whose rows say what needs a look.
+ */
 data class RecipeFileState(
     val loaded: Boolean = false,
     val problem: RecipeFileProblem? = null,
     val recipes: List<FileRecipe> = emptyList(),
     val picked: Set<String> = emptySet(),
     val adding: Boolean = false,
+    val json: Boolean = false,
 )
 
 @HiltViewModel(assistedFactory = RecipeFileViewModel.Factory::class)
@@ -84,26 +91,32 @@ class RecipeFileViewModel @AssistedInject constructor(
     @Assisted private val name: String,
     private val intake: RecipeFileIntake,
     private val files: RecipeFiles,
+    private val bundles: RecipeBundles,
 ) : ViewModel() {
     private val mutable = MutableStateFlow(RecipeFileState())
     val state: StateFlow<RecipeFileState> = mutable.asStateFlow()
-    private var opened: OpenedRecipeFile.Ok? = null
+    private var opened: OpenedRecipeFile? = null
 
     init {
         viewModelScope.launch {
             val file = intake.file(name)
             val result = try {
-                file?.inputStream()?.use { files.open(it) } ?: OpenedRecipeFile.Rejected(RecipeFileProblem.UNREADABLE)
+                file?.let { bundles.open(it) ?: it.inputStream().use { input -> files.open(input) } } ?: OpenedRecipeFile.Rejected(RecipeFileProblem.UNREADABLE)
             } catch (_: IOException) {
                 OpenedRecipeFile.Rejected(RecipeFileProblem.UNREADABLE)
             }
             mutable.value = when (result) {
-                is OpenedRecipeFile.Ok -> {
+                is OpenedRecipeFile.Rejected -> RecipeFileState(loaded = true, problem = result.problem)
+                else -> {
                     opened = result
                     // Every recipe, so it's clear what comes in; one already here starts unticked (owner, 2026-11-03).
-                    RecipeFileState(loaded = true, recipes = result.recipes, picked = result.recipes.filter { it.duplicateOf == null }.map { it.id }.toSet())
+                    RecipeFileState(
+                        loaded = true,
+                        recipes = result.recipes,
+                        picked = result.recipes.filter { it.duplicateOf == null }.map { it.id }.toSet(),
+                        json = result is OpenedRecipeFile.Drafts,
+                    )
                 }
-                is OpenedRecipeFile.Rejected -> RecipeFileState(loaded = true, problem = result.problem)
             }
         }
     }
@@ -114,15 +127,21 @@ class RecipeFileViewModel @AssistedInject constructor(
 
     fun selectNone() = mutable.update { it.copy(picked = emptySet()) }
 
-    /** Adds the ticked recipes, then [onDone] with their new IDs. */
-    fun add(onDone: (List<String>) -> Unit) {
+    /** Adds the ticked recipes, then [onDone] with what went to the Library and what waits in Imports for review. */
+    fun add(onDone: (AddedRecipes) -> Unit) {
         val s = mutable.value
         val file = opened ?: return
         if (s.adding || s.picked.isEmpty()) return
         mutable.value = s.copy(adding = true)
         viewModelScope.launch {
             // Once started it finishes, even if the page is left mid-way.
-            val added = withContext(NonCancellable) { files.add(file, s.picked) }
+            val added = withContext(NonCancellable) {
+                when (file) {
+                    is OpenedRecipeFile.Ok -> AddedRecipes(files.add(file, s.picked), emptyList())
+                    is OpenedRecipeFile.Drafts -> bundles.add(file, s.picked)
+                    is OpenedRecipeFile.Rejected -> AddedRecipes(emptyList(), emptyList())
+                }
+            }
             onDone(added)
         }
     }
@@ -142,8 +161,8 @@ class RecipeFileViewModel @AssistedInject constructor(
 /** Where the checklist goes when it's done. */
 data class RecipeFileNav(
     val onBack: () -> Unit = {},
-    /** Added: the new recipes' IDs. */
-    val onAdded: (List<String>) -> Unit = {},
+    /** Added: the new recipes, and the imports left for review. */
+    val onAdded: (AddedRecipes) -> Unit = {},
     /** A backup was opened: Settings › Backup & data, where it's restored. */
     val onBackup: () -> Unit = {},
 )
@@ -203,13 +222,17 @@ fun RecipeFileScreen(state: RecipeFileState, actions: RecipeFileActions) {
                 ) {
                     item(key = "intro") {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-                            Text(pluralStringResource(R.plurals.recipe_file_intro, state.recipes.size, state.recipes.size), style = MaterialTheme.typography.bodyLarge)
+                            val intro = if (state.json) R.plurals.bulk_intro else R.plurals.recipe_file_intro
+                            Text(pluralStringResource(intro, state.recipes.size, state.recipes.size), style = MaterialTheme.typography.bodyLarge)
+                            if (state.recipes.any { it.needs.any { need -> need != ReviewNeed.DUPLICATE } }) {
+                                Text(stringResource(R.string.bulk_review_note), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.Center) {
                                 if (state.recipes.size > 1) {
                                     TextButton(onClick = actions.onSelectAll, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.recipe_file_select_all)) }
                                     TextButton(onClick = actions.onSelectNone, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.recipe_file_select_none)) }
                                 }
-                                HelpLink(HelpEntry.RECIPE_FILE)
+                                HelpLink(if (state.json) HelpEntry.IMPORT_BULK else HelpEntry.RECIPE_FILE)
                             }
                         }
                     }
@@ -249,8 +272,25 @@ private fun RecipeRow(recipe: FileRecipe, checked: Boolean, onToggle: () -> Unit
             if (recipe.duplicateOf != null) {
                 Text(stringResource(R.string.recipe_file_already), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            needsLine(recipe)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
+}
+
+/** "Needs a look: no servings · 3 lines with no amount", or null when it goes straight in. A duplicate says so on its own line. */
+@Composable
+private fun needsLine(recipe: FileRecipe): String? {
+    val reasons = recipe.needs.sorted().mapNotNull { need ->
+        when (need) {
+            ReviewNeed.INCOMPLETE -> stringResource(R.string.bulk_need_incomplete)
+            ReviewNeed.NO_AMOUNT -> pluralStringResource(R.plurals.bulk_need_no_amount, recipe.noAmount, recipe.noAmount)
+            ReviewNeed.NO_SERVINGS -> stringResource(R.string.bulk_need_no_servings)
+            ReviewNeed.PICTURE -> stringResource(R.string.bulk_need_picture)
+            ReviewNeed.DUPLICATE -> null
+        }
+    }
+    if (reasons.isEmpty()) return null
+    return stringResource(R.string.bulk_needs, reasons.joinToString(stringResource(R.string.list_separator)))
 }
 
 @Composable

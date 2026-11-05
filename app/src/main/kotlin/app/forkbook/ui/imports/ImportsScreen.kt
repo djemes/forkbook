@@ -50,6 +50,7 @@ import app.forkbook.core.data.settings.ConsentRepository
 import app.forkbook.core.model.ImportJob
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.common.AppearIn
+import app.forkbook.ui.recipefile.AddedSnackbar
 import app.forkbook.ui.recipefile.OpenFileNav
 import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
 import app.forkbook.ui.settings.SettingsScaffold
@@ -114,12 +115,17 @@ class ImportsViewModel @Inject constructor(
     }
 }
 
-/** What review left for this page to say or do: "Saved to your Library", or a discard to offer Undo for. */
+/**
+ * What review left for this page to say or do: "Saved to your Library", or a discard to offer Undo for. [added]: what a
+ * file's checklist brought in when some of it waits here for review (Phase 8.8), as [app.forkbook.ui.recipefile.AddedSnackbar] takes it.
+ */
 data class ReviewResult(
     val saved: Boolean = false,
     val onSavedShown: () -> Unit = {},
     val discard: String? = null,
     val onDiscardHandled: () -> Unit = {},
+    val added: String? = null,
+    val onAddedHandled: () -> Unit = {},
 )
 
 @Composable
@@ -163,7 +169,8 @@ fun ImportsRoute(
         )
         if (shown == SnackbarResult.ActionPerformed) viewModel.undoDiscard() else viewModel.undoExpired()
     }
-    // Open a file (IMP-14): a recipe file's checklist, or recipe JSON added here.
+    AddedSnackbar(result.added, result.onAddedHandled, snackbar)
+    // Open a file (IMP-14): every file opens the checklist.
     val resolver = LocalContext.current.applicationContext.contentResolver
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult

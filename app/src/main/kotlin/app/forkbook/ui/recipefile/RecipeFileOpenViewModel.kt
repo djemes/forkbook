@@ -11,21 +11,25 @@ import javax.inject.Inject
 data class OpenFileNav(
     /** A recipe file's checklist, for the copy kept under this name. */
     val onRecipeFile: (String) -> Unit = {},
-    /** Recipe JSON went to Imports. */
+    /** Text went to Imports. */
     val onImported: () -> Unit = {},
     val onFailed: () -> Unit = {},
 )
 
-/** "Open a file" in Add and Imports (IMP-14): a recipe file's checklist, or recipe JSON into Imports. */
+/** "Open a file" in Add and Imports (IMP-14), and Paste text: the checklist for a file or several recipes, else Imports. */
 @HiltViewModel
 class RecipeFileOpenViewModel @Inject constructor(private val files: IncomingFiles) : ViewModel() {
     fun open(read: () -> InputStream?, nav: OpenFileNav) {
-        viewModelScope.launch {
-            when (val opened = files.open(read)) {
-                is OpenedFile.RecipeFile -> nav.onRecipeFile(opened.name)
-                is OpenedFile.Imported -> nav.onImported()
-                OpenedFile.Unreadable -> nav.onFailed()
-            }
-        }
+        viewModelScope.launch { go(files.open(read), nav) }
+    }
+
+    fun openText(text: String, nav: OpenFileNav) {
+        viewModelScope.launch { go(files.openText(text), nav) }
+    }
+
+    private fun go(opened: OpenedFile, nav: OpenFileNav) = when (opened) {
+        is OpenedFile.RecipeFile -> nav.onRecipeFile(opened.name)
+        is OpenedFile.Imported -> nav.onImported()
+        OpenedFile.Unreadable -> nav.onFailed()
     }
 }

@@ -52,6 +52,7 @@ import app.forkbook.ui.library.showsTwoPanes
 import app.forkbook.ui.onboarding.OnboardingRoute
 import app.forkbook.ui.photos.CookbookPhotosRoute
 import app.forkbook.ui.recipefile.RecipeFileNav
+import app.forkbook.core.data.imports.AddedRecipes
 import app.forkbook.ui.recipefile.RecipeFileRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
@@ -176,7 +177,10 @@ private const val DELETE_AI_PROFILE = "delete_ai_profile"
 /** Key on the Library's back-stack entry: a launcher shortcut for it to act on. */
 private const val SHORTCUT = "shortcut"
 
-/** Key on the Library's back-stack entry: how many recipes a recipe file just added, for its snackbar. */
+/**
+ * Key on the Library's or Imports' back-stack entry: what a checklist's Add brought in, for its snackbar and Undo
+ * ([app.forkbook.core.data.imports.AddedRecipes.encode]).
+ */
 private const val ADDED_FROM_FILE = "added_from_file"
 
 /** Key on the Imports back-stack entry: review saved its recipe. */
@@ -282,7 +286,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
         val openRequest by entry.savedStateHandle.getStateFlow<String?>(OPEN_RECIPE, null).collectAsStateWithLifecycle()
         val deleteRequest by entry.savedStateHandle.getStateFlow<String?>(DELETE_RECIPE, null).collectAsStateWithLifecycle()
         val shortcut by entry.savedStateHandle.getStateFlow<String?>(SHORTCUT, null).collectAsStateWithLifecycle()
-        val addedFromFile by entry.savedStateHandle.getStateFlow(ADDED_FROM_FILE, 0).collectAsStateWithLifecycle()
+        val addedFromFile by entry.savedStateHandle.getStateFlow<String?>(ADDED_FROM_FILE, null).collectAsStateWithLifecycle()
         ClearFocusOnArrival()
         home(
             HomeNav(
@@ -307,7 +311,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 foodDatabases = { navController.navigate(FoodDatabasesDestination) { launchSingleTop = true } },
                 recipeFile = { navController.navigate(RecipeFileDestination(it)) },
                 addedFromFile = addedFromFile,
-                onAddedHandled = { entry.savedStateHandle[ADDED_FROM_FILE] = 0 },
+                onAddedHandled = { entry.savedStateHandle[ADDED_FROM_FILE] = null },
             ),
         )
     }
@@ -358,6 +362,26 @@ private fun NavGraphBuilder.askPages(navController: NavHostController) {
     }
 }
 
+/**
+ * After a checklist's Add: back to the Library, which says how many came in, and a single recipe opens too. When some
+ * wait for review: to Imports, where they are (Phase 8.8). Either says what came in, with Undo.
+ */
+private fun NavHostController.afterAdding(added: AddedRecipes, twoPanes: Boolean) {
+    if (added.reviewIds.isNotEmpty()) {
+        navigate(ImportsDestination) {
+            popUpTo<RecipeFileDestination> { inclusive = true }
+            launchSingleTop = true
+        }
+        currentBackStackEntry?.savedStateHandle?.set(ADDED_FROM_FILE, added.encode())
+        return
+    }
+    val library = runCatching { getBackStackEntry<LibraryDestination>() }.getOrNull()
+    library?.savedStateHandle?.set(ADDED_FROM_FILE, added.encode())
+    popBackStack<LibraryDestination>(inclusive = false)
+    val one = added.recipeIds.singleOrNull() ?: return
+    if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navigate(RecipeDestination(one))
+}
+
 /** Imports, the cookbook pages that feed it, and a recipe file's checklist. Review opens over Imports, so whatever review ends in is said there. */
 private fun NavGraphBuilder.importPages(navController: NavHostController, twoPanes: Boolean) {
     composable<CookbookPhotosDestination> {
@@ -377,16 +401,7 @@ private fun NavGraphBuilder.importPages(navController: NavHostController, twoPan
             entry.toRoute<RecipeFileDestination>().name,
             RecipeFileNav(
                 onBack = { navController.popBackStack() },
-                // Back to the Library, which says how many came in; a single recipe opens too.
-                onAdded = { ids ->
-                    val library = runCatching { navController.getBackStackEntry<LibraryDestination>() }.getOrNull()
-                    library?.savedStateHandle?.set(ADDED_FROM_FILE, ids.size)
-                    navController.popBackStack<LibraryDestination>(inclusive = false)
-                    val one = ids.singleOrNull()
-                    if (one != null) {
-                        if (twoPanes) library?.savedStateHandle?.set(OPEN_RECIPE, one) else navController.navigate(RecipeDestination(one))
-                    }
-                },
+                onAdded = { added -> navController.afterAdding(added, twoPanes) },
                 onBackup = {
                     navController.navigate(BackupDestination) { popUpTo<RecipeFileDestination> { inclusive = true } }
                 },
@@ -399,6 +414,7 @@ private fun NavGraphBuilder.importPages(navController: NavHostController, twoPan
     composable<ImportsDestination> { entry ->
         val saved by entry.savedStateHandle.getStateFlow(REVIEW_SAVED, false).collectAsStateWithLifecycle()
         val discard by entry.savedStateHandle.getStateFlow<String?>(DISCARD_IMPORT, null).collectAsStateWithLifecycle()
+        val added by entry.savedStateHandle.getStateFlow<String?>(ADDED_FROM_FILE, null).collectAsStateWithLifecycle()
         ImportsRoute(
             onBack = { navController.popBackStack() },
             onReview = { navController.navigate(RecipeEditDestination(importJob = it)) },
@@ -409,6 +425,8 @@ private fun NavGraphBuilder.importPages(navController: NavHostController, twoPan
                 onSavedShown = { entry.savedStateHandle[REVIEW_SAVED] = false },
                 discard = discard,
                 onDiscardHandled = { entry.savedStateHandle[DISCARD_IMPORT] = null },
+                added = added,
+                onAddedHandled = { entry.savedStateHandle[ADDED_FROM_FILE] = null },
             ),
         )
     }

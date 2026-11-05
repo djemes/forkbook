@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.core.domain.ingredient.HeadingLines
 import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.ask.AdaptActions
@@ -42,7 +43,10 @@ fun RecipeDetailRoute(
 ) {
     val viewModel = hiltViewModel<RecipeDetailViewModel, RecipeDetailViewModel.Factory>(key = id) { it.create(id) }
     val adapt = hiltViewModel<AdaptViewModel>(key = "adapt-$id")
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val headings = hiltViewModel<HeadingHintViewModel, HeadingHintViewModel.Factory>(key = "headings-$id") { it.create(id) }
+    val page by viewModel.state.collectAsStateWithLifecycle()
+    val hint by headings.hint.collectAsStateWithLifecycle()
+    val state = page.copy(headingHint = hint?.let { HeadingLines.label(it.originalText) })
     // The slider's number goes with the page, so it survives process death too (PageServings says why it's kept here).
     var savedServings by rememberSaveable(id) { mutableStateOf<Double?>(null) }
     LaunchedEffect(viewModel) { savedServings?.let(viewModel.servings::set) }
@@ -95,6 +99,8 @@ fun RecipeDetailRoute(
             onSaveDefaultServings = { viewModel.servings.saveDefault() },
             onAddToShopping = { addingToShopping = true },
             onChooseFood = { viewModel.openPicker(it) },
+            onMakeGroup = headings::makeGroup,
+            onKeepHeading = headings::keep,
             picker = PickerActions(
                 onQuery = viewModel::setQuery,
                 onSearchOnline = { viewModel.searchOnline() },

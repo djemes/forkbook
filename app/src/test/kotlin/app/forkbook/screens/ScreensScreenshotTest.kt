@@ -1,5 +1,6 @@
 package app.forkbook.screens
 
+import app.forkbook.core.data.recipe.DraftRecipes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -63,7 +64,6 @@ import app.forkbook.ui.detail.ChangeGroupChoices
 import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
 import app.forkbook.ui.detail.RecipeDetailScreen
-import app.forkbook.ui.editor.DraftRecipes
 import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState
@@ -195,6 +195,11 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Test fun recipeDetail() = capture("${name}_detail") {
         RecipeDetailScreen(DetailUiState(loaded = true, recipe = SampleRecipes.curry), DetailActions(onBack = {}))
+    }
+
+    /** The heading hint above the ingredients (Phase 8.8). */
+    @Test fun recipeDetailHeadingHint() = capture("${name}_detail_heading_hint") {
+        RecipeDetailScreen(DetailUiState(loaded = true, recipe = SampleRecipes.curry, headingHint = "Toppings"), DetailActions(onBack = {}))
     }
 
     @Test fun editor() = capture("${name}_editor") {

@@ -18,7 +18,10 @@ import app.forkbook.R
 import app.forkbook.core.data.backup.FileRecipe
 import app.forkbook.core.model.EnergyUnit
 import app.forkbook.screens.SampleRecipes
+import app.forkbook.core.data.imports.AddedRecipes
+import app.forkbook.core.model.ReviewNeed
 import app.forkbook.ui.recipefile.RecipeFileActions
+import app.forkbook.ui.recipefile.addedMessage
 import app.forkbook.ui.recipefile.RecipeFileScreen
 import app.forkbook.ui.recipefile.RecipeFileState
 import app.forkbook.ui.theme.ForkbookTheme
@@ -102,6 +105,42 @@ class ShareTest {
         compose.onNodeWithText("Focaccia").performClick()
         compose.onNodeWithText(context.resources.getQuantityString(R.plurals.recipe_file_add, 1, 1)).assertIsEnabled().performClick()
         assertThat(added).isEqualTo(1)
+    }
+
+    @Test fun bulkRowsSayWhatNeedsALook() {
+        compose.setContent {
+            ForkbookTheme {
+                RecipeFileScreen(
+                    RecipeFileState(
+                        loaded = true,
+                        json = true,
+                        recipes = listOf(
+                            FileRecipe("1", "Lentil soup", null, null),
+                            FileRecipe("2", "Focaccia", null, null, needs = setOf(ReviewNeed.NO_SERVINGS, ReviewNeed.NO_AMOUNT), noAmount = 3),
+                        ),
+                        picked = setOf("1", "2"),
+                    ),
+                    RecipeFileActions(),
+                )
+            }
+        }
+        val res = context.resources
+        compose.onNodeWithText(res.getQuantityString(R.plurals.bulk_intro, 2, 2)).assertExists()
+        compose.onNodeWithText(context.getString(R.string.bulk_review_note)).assertExists()
+        val reasons = res.getQuantityString(R.plurals.bulk_need_no_amount, 3, 3) + context.getString(R.string.list_separator) + context.getString(R.string.bulk_need_no_servings)
+        compose.onNodeWithText(context.getString(R.string.bulk_needs, reasons)).assertExists()
+        compose.onNodeWithText(res.getQuantityString(R.plurals.recipe_file_add, 2, 2)).assertIsEnabled()
+    }
+
+    @Test fun theSnackbarSaysWhatCameInAndWhatWaits() {
+        val res = context.resources
+        assertThat(addedMessage(res, AddedRecipes(listOf("a", "b"), emptyList()))).isEqualTo(res.getQuantityString(R.plurals.recipe_file_added, 2, 2))
+        assertThat(addedMessage(res, AddedRecipes(List(24) { "r$it" }, listOf("x", "y", "z")))).isEqualTo("Added 24 recipes. 3 need review.")
+        assertThat(addedMessage(res, AddedRecipes(emptyList(), listOf("x")))).isEqualTo("1 recipe needs review.")
+        val added = AddedRecipes(listOf("a", "b"), listOf("c"))
+        assertThat(AddedRecipes.decode(added.encode())).isEqualTo(added)
+        assertThat(AddedRecipes.decode(null)).isNull()
+        assertThat(AddedRecipes.decode("|")).isNull()
     }
 
     private val labels = PdfLabels("Ingredients", "Steps", "Nutrition per serving", "Notes", "Made with Forkbook")

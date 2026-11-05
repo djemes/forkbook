@@ -1,5 +1,6 @@
 package app.forkbook.screens
 
+import app.forkbook.core.data.recipe.DraftRecipes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +32,6 @@ import app.forkbook.ui.ask.IdeasUiState
 import app.forkbook.ui.ask.WriteActions
 import app.forkbook.ui.ask.WriteRecipeScreen
 import app.forkbook.ui.ask.WriteUiState
-import app.forkbook.ui.editor.DraftRecipes
 import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState

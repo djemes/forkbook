@@ -8,6 +8,7 @@ import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.importer.Duplicates
 import app.forkbook.core.importer.FoundRecipe
+import app.forkbook.core.importer.JsonImage
 import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.importer.TextLinks
 import app.forkbook.core.model.AdaptGoal
@@ -326,14 +327,25 @@ class ImportDiscards @Inject constructor(
     }
 }
 
+/** A picture a pasted recipe carries itself (Phase 8.8), saved again like every picture: its stored path, or null. */
+fun interface InlinePictures {
+    suspend fun save(bytes: ByteArray): String?
+
+    companion object {
+        val None = InlinePictures { null }
+    }
+}
+
 /** Everything enters the queue here (IMP-1, IMP-2): saved first, so nothing is lost if the app closes or the phone is offline. */
 @Singleton
+@Suppress("LongParameterList") // What each way in needs; tests leave out [inlinePictures].
 class ImportIntake @Inject constructor(
     db: ForkbookDatabase,
     private val scheduler: ImportScheduler,
     private val online: OnlineCheck,
     private val ai: AiTasks,
     private val books: CookbookFiles,
+    private val inlinePictures: InlinePictures = InlinePictures.None,
     private val clock: Clock,
 ) {
     private val dao = db.importDao()
@@ -383,7 +395,7 @@ class ImportIntake @Inject constructor(
             dao.upsert(job.copy(status = ImportStatus.CANDIDATES_READY, platform = SourcePlatform.TEXT, candidatesJson = encodeCandidates(found.map { it.first })))
             return job.id
         }
-        val outcome = ImportPipeline.fromText(text) as ImportOutcome.Ready
+        val outcome = withInlinePicture(ImportPipeline.fromText(text) as ImportOutcome.Ready, text)
         if (fetchesPicture(outcome.draft, text, online)) {
             dao.upsert(job.copy(draftJson = encode(outcome.draft)))
             scheduler.schedule(0L)
@@ -395,6 +407,15 @@ class ImportIntake @Inject constructor(
             scheduler.schedule(0L)
         }
         return job.id
+    }
+
+    /** Recipe JSON with its picture in it, as a data URI or base64: saved now, or marked for review when it can't be read. */
+    private suspend fun withInlinePicture(outcome: ImportOutcome.Ready, text: String): ImportOutcome.Ready {
+        val image = RecipeJson.items(text).firstOrNull()?.image ?: return outcome
+        val bytes = (image as? JsonImage.Inline)?.bytes
+        if (bytes == null && image != JsonImage.Broken) return outcome
+        val path = bytes?.let { inlinePictures.save(it) }
+        return ImportOutcome.Ready(outcome.draft.copy(coverPath = path, pictureFailed = path == null))
     }
 
     /**

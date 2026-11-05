@@ -1,5 +1,6 @@
 package app.forkbook.screens
 
+import app.forkbook.core.data.recipe.DraftRecipes
 import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -14,7 +15,6 @@ import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
-import app.forkbook.ui.editor.DraftRecipes
 import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState

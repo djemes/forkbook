@@ -5,6 +5,7 @@ import app.forkbook.core.model.RecipeDraft
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * schema.org `Recipe` JSON pasted as text (IMP-14), most often an AI chat's answer to the AI template: code fences and
@@ -46,28 +47,49 @@ object RecipeJson {
     /** One recipe's JSON, for the checklist a paste of several makes: [title] to show, [text] to read again on import. */
     data class Found(val title: String?, val text: String)
 
+    /** One recipe and its picture, which can be a link, the picture itself, or a file's name in a zip (Phase 8.8). */
+    class Item(val draft: RecipeDraft, val image: JsonImage?)
+
     /** Every recipe in [text], in order; empty when it holds no recipe JSON. */
     fun read(text: String): List<RecipeDraft> = nodes(text).map(::draft)
+
+    /**
+     * Every recipe in [text] with its picture, for a file's checklist. [maxChars]: a file may be bigger than a paste,
+     * since its pictures can be in it.
+     */
+    fun items(text: String, maxChars: Int = MAX_CHARS): List<Item> = nodes(text, maxChars).map { Item(draft(it), firstImage(it["image"])) }
 
     /** Each recipe in [text] as JSON of its own, so one picked from a checklist reads back as itself. */
     fun split(text: String): List<Found> = nodes(text).map { Found(draft(it).title, it.toString()) }
 
+    /** How many recipes [text] holds. */
+    fun count(text: String): Int = nodes(text).size
+
     /** Whether [text] holds recipe JSON. */
-    fun holdsRecipe(text: String): Boolean = nodes(text).isNotEmpty()
+    fun holdsRecipe(text: String, maxChars: Int = MAX_CHARS): Boolean = nodes(text, maxChars).isNotEmpty()
 
     private fun draft(node: JsonObject): RecipeDraft {
-        val read = JsonLdRecipe.draft(node)
+        // The picture is read on its own: as base64 it can be millions of characters, which the text rules needn't see.
+        val read = JsonLdRecipe.draft(JsonObject(node - "image"))
         return read.copy(
             sourceUrl = JsonLdRecipe.text(node["url"])?.takeIf(::isWebLink),
-            imageUrl = read.imageUrl?.takeIf(::isWebLink),
+            imageUrl = (firstImage(node["image"]) as? JsonImage.Web)?.url,
             statedNutritionJson = null,
             origin = if (node.containsKey(MARKER)) Origin.AI_CONVERTED else null,
         )
     }
 
     /** The recipe objects in [text]: inside code fences when there are any, else the JSON among the words. */
-    private fun nodes(text: String): List<JsonObject> {
-        if (text.length > MAX_CHARS || text.none { it == '{' }) return emptyList()
+    /** The first picture in `image`: a string, a list, or an `ImageObject` with its `url` or `contentUrl`. */
+    private fun firstImage(element: JsonElement?): JsonImage? = when (element) {
+        is JsonArray -> element.firstNotNullOfOrNull(::firstImage)
+        is JsonObject -> firstImage(element["url"]) ?: firstImage(element["contentUrl"])
+        is JsonPrimitive -> if (element.isString) JsonImage.of(element.content) else null
+        else -> null
+    }
+
+    private fun nodes(text: String, maxChars: Int = MAX_CHARS): List<JsonObject> {
+        if (text.length > maxChars || text.none { it == '{' }) return emptyList()
         val blocks = FENCE.findAll(text).map { it.groupValues[1] }.toList().ifEmpty { listOf(text) }
         return blocks.flatMap { block -> parse(block)?.let(::recipesIn).orEmpty() }.take(MAX_RECIPES)
     }
@@ -97,6 +119,9 @@ object RecipeJson {
     private val OPENERS = listOf('{' to '}', '[' to ']')
 
     /** A long cookbook's worth; pasted text past this isn't read as JSON. */
-    private const val MAX_CHARS = 2_000_000
+    const val MAX_CHARS = 2_000_000
+
+    /** Recipe JSON in a file, pictures and all: past this, a zip with the pictures beside it is the way (Phase 8.8). */
+    const val MAX_FILE_CHARS = 24 * 1024 * 1024
     private const val MAX_RECIPES = 500
 }

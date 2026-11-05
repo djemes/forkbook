@@ -1,5 +1,6 @@
 package app.forkbook.screens
 
+import app.forkbook.core.data.recipe.DraftRecipes
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.material3.SnackbarHostState
@@ -24,7 +25,6 @@ import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TierLabel
-import app.forkbook.ui.editor.DraftRecipes
 import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState

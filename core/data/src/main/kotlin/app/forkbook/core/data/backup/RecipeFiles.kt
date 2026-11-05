@@ -6,6 +6,8 @@ import app.forkbook.core.data.db.RecipeTagEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.imports.DuplicateFinder
+import app.forkbook.core.data.imports.RecipeBundles
+import app.forkbook.core.data.imports.StagedDraft
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.recipe.newRecipeId
 import app.forkbook.core.data.recipe.toEntity
@@ -14,6 +16,7 @@ import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
+import app.forkbook.core.model.ReviewNeed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -53,14 +56,33 @@ data class RecipeFileManifest(
 /** Why a file can't be opened as recipes. Each has its own words and Help entry. */
 enum class RecipeFileProblem { UNREADABLE, IS_BACKUP, NEWER_VERSION, EMPTY }
 
-/** One recipe in an opened file, for its checklist. [duplicateOf] is the recipe already in this Library (IMP-10). */
-data class FileRecipe(val id: String, val title: String, val cover: File?, val duplicateOf: String?)
+/**
+ * One recipe in an opened file, for its checklist. [duplicateOf] is the recipe already in this Library (IMP-10).
+ * [needs]: why a recipe from recipe JSON goes to review when added (Phase 8.8), with [noAmount] lines that have no
+ * amount; a Forkbook file's recipes need none.
+ */
+data class FileRecipe(
+    val id: String,
+    val title: String,
+    val cover: File?,
+    val duplicateOf: String?,
+    val needs: Set<ReviewNeed> = emptySet(),
+    val noAmount: Int = 0,
+)
 
 sealed interface OpenedRecipeFile {
-    /** [export] holds only what [RecipeFiles.add] takes from it: recipes and the rows and foods they use. */
-    data class Ok(val recipes: List<FileRecipe>, val export: ForkbookExport) : OpenedRecipeFile
+    /** The checklist's rows. */
+    val recipes: List<FileRecipe>
 
-    data class Rejected(val problem: RecipeFileProblem) : OpenedRecipeFile
+    /** [export] holds only what [RecipeFiles.add] takes from it: recipes and the rows and foods they use. */
+    data class Ok(override val recipes: List<FileRecipe>, val export: ForkbookExport) : OpenedRecipeFile
+
+    /** Recipe JSON, or a zip of it with pictures (Phase 8.8): [RecipeBundles.add] takes it from here, by row. */
+    data class Drafts(override val recipes: List<FileRecipe>, val drafts: Map<String, StagedDraft>) : OpenedRecipeFile
+
+    data class Rejected(val problem: RecipeFileProblem) : OpenedRecipeFile {
+        override val recipes: List<FileRecipe> get() = emptyList()
+    }
 }
 
 /**
