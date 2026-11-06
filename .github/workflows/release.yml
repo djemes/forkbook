@@ -5,9 +5,19 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Builds an existing tag again with this workflow, when its own run failed for reasons outside the code (a lost
+  # runner). The tag never moves (CLAUDE.md rule 16); it's checked out and released as if just pushed.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and release, e.g. v1.0.0-beta.4'
+        required: true
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ inputs.tag || github.ref_name }}
 
 permissions:
   contents: write
@@ -17,8 +27,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
+      - name: Check the tag
+        run: |
+          case "$TAG" in v*) ;; *) echo "::error::Not a release tag: $TAG"; exit 1 ;; esac
+
       - uses: actions/checkout@v7
         with:
+          ref: refs/tags/${{ env.TAG }}
           fetch-depth: 0 # versionCode = commit count
 
       - uses: actions/setup-java@v6
@@ -48,7 +63,7 @@ jobs:
           FORKBOOK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           FORKBOOK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           FORKBOOK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew assembleGithubRelease -PversionName="${GITHUB_REF_NAME#v}" --stacktrace
+        run: ./gradlew assembleGithubRelease -PversionName="${TAG#v}" --stacktrace
 
       - name: Verify signature, name the APK, write SHA256SUMS
         run: |
@@ -56,22 +71,22 @@ jobs:
           BUILD_TOOLS="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
           "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
           # Forkbook-vX.Y.Z.apk; the in-app updater takes any .apk and checks it against SHA256SUMS.
-          cp "$APK" "Forkbook-$GITHUB_REF_NAME.apk"
-          sha256sum "Forkbook-$GITHUB_REF_NAME.apk" > SHA256SUMS
+          cp "$APK" "Forkbook-$TAG.apk"
+          sha256sum "Forkbook-$TAG.apk" > SHA256SUMS
           cat SHA256SUMS
           # R8's mapping, to read the code locations in a saved crash report (they're shortened in release builds).
-          cp app/build/outputs/mapping/githubRelease/mapping.txt "Forkbook-$GITHUB_REF_NAME-mapping.txt"
+          cp app/build/outputs/mapping/githubRelease/mapping.txt "Forkbook-$TAG-mapping.txt"
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${TAG#v}"
           case "$VERSION" in *-*) PRERELEASE="--prerelease" ;; *) PRERELEASE="" ;; esac
           # Notes for users, written in .github/release-notes/<tag>.md; the commit list otherwise.
-          NOTES=".github/release-notes/$GITHUB_REF_NAME.md"
+          NOTES=".github/release-notes/$TAG.md"
           if [ -f "$NOTES" ]; then NOTES_ARGS=(--notes-file "$NOTES"); else NOTES_ARGS=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" "Forkbook-$GITHUB_REF_NAME.apk" SHA256SUMS "Forkbook-$GITHUB_REF_NAME-mapping.txt" \
+          gh release create "$TAG" "Forkbook-$TAG.apk" SHA256SUMS "Forkbook-$TAG-mapping.txt" \
             --title "Forkbook $VERSION" "${NOTES_ARGS[@]}" $PRERELEASE
 
       - name: Remove signing key
