@@ -1,9 +1,9 @@
 package app.forkbook.ui.backup
 
-import android.app.Activity
 import android.content.Intent
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -248,7 +248,7 @@ fun BackupScreen(
  */
 @Composable
 internal fun RecreateForLanguage(pending: Boolean, onEvent: (BackupEvent) -> Unit) {
-    val activity = LocalContext.current as? Activity
+    val activity = LocalActivity.current
     LaunchedEffect(pending) {
         if (pending) {
             onEvent(BackupEvent.LanguageShown)

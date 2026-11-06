@@ -31,9 +31,6 @@ import app.forkbook.core.network.ai.AdaptRecipeTask
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
@@ -570,10 +567,6 @@ private fun fetchesPicture(draft: RecipeDraft, text: String, online: OnlineCheck
 /** A recipe in pasted JSON with no name: its place in the list, which the user sees in the checklist. */
 private fun untitled(index: Int) = "#${index + 1}"
 
-private val DraftJson = Json {
-    ignoreUnknownKeys = true
-    encodeDefaults = false
-}
 
 private val AttemptsSerializer = ListSerializer(AttemptRecord.serializer())
 
@@ -591,15 +584,6 @@ internal fun decodeMisses(text: String?): Set<NutrientKey> =
     text.orEmpty().split(',').mapNotNull { name -> NutrientKey.entries.firstOrNull { it.name == name.trim() } }.toSet()
 
 internal fun encode(draft: RecipeDraft): String = DraftJson.encodeToString(RecipeDraft.serializer(), draft)
-
-/** A draft as a JSON object, for a backup's recipes waiting for review (Phase 8.12). */
-internal fun draftToJson(draft: RecipeDraft): JsonObject = DraftJson.encodeToJsonElement(RecipeDraft.serializer(), draft).jsonObject
-
-/** A backup's draft; null when it can't be read (a newer app's value this one doesn't know). */
-internal fun draftFromJson(json: JsonObject): RecipeDraft? = runCatching { DraftJson.decodeFromJsonElement(RecipeDraft.serializer(), json) }.getOrNull()
-
-/** A stored draft, or null when there's none or it can't be read. */
-internal fun decodeDraft(json: String?): RecipeDraft? = json?.let { runCatching { DraftJson.decodeFromString(RecipeDraft.serializer(), it) }.getOrNull() }
 
 internal fun encodeAttempts(attempts: List<AttemptRecord>): String = DraftJson.encodeToString(AttemptsSerializer, attempts)
 
