@@ -32,6 +32,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
@@ -590,6 +592,15 @@ internal fun decodeMisses(text: String?): Set<NutrientKey> =
 
 internal fun encode(draft: RecipeDraft): String = DraftJson.encodeToString(RecipeDraft.serializer(), draft)
 
+/** A draft as a JSON object, for a backup's recipes waiting for review (Phase 8.12). */
+internal fun draftToJson(draft: RecipeDraft): JsonObject = DraftJson.encodeToJsonElement(RecipeDraft.serializer(), draft).jsonObject
+
+/** A backup's draft; null when it can't be read (a newer app's value this one doesn't know). */
+internal fun draftFromJson(json: JsonObject): RecipeDraft? = runCatching { DraftJson.decodeFromJsonElement(RecipeDraft.serializer(), json) }.getOrNull()
+
+/** A stored draft, or null when there's none or it can't be read. */
+internal fun decodeDraft(json: String?): RecipeDraft? = json?.let { runCatching { DraftJson.decodeFromString(RecipeDraft.serializer(), it) }.getOrNull() }
+
 internal fun encodeAttempts(attempts: List<AttemptRecord>): String = DraftJson.encodeToString(AttemptsSerializer, attempts)
 
 /** An unreadable log reads as empty: it's for troubleshooting, never worth failing over. */
@@ -602,7 +613,7 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     input = input,
     platform = platform,
     status = status,
-    draft = draftJson?.let { runCatching { DraftJson.decodeFromString(RecipeDraft.serializer(), it) }.getOrNull() },
+    draft = decodeDraft(draftJson),
     problem = problem,
     tries = tries,
     nextTryAt = nextTryAt,

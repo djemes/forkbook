@@ -1,5 +1,6 @@
 package app.forkbook.ui.backup
 
+import android.app.Activity
 import android.content.Intent
 import android.text.format.DateUtils
 import android.text.format.Formatter
@@ -238,6 +239,22 @@ fun BackupScreen(
     }
 
     state.dialog?.let { BackupDialogs(it, onEvent, onUnencryptedContinue = onUnencryptedContinue) }
+    RecreateForLanguage(state.recreateForLanguage, onEvent)
+}
+
+/**
+ * Before Android 13, a language a Replace restored shows once the activity is recreated, as Settings › Language does;
+ * the restore's summary stays open across it.
+ */
+@Composable
+internal fun RecreateForLanguage(pending: Boolean, onEvent: (BackupEvent) -> Unit) {
+    val activity = LocalContext.current as? Activity
+    LaunchedEffect(pending) {
+        if (pending) {
+            onEvent(BackupEvent.LanguageShown)
+            activity?.recreate()
+        }
+    }
 }
 
 /** Looks disabled without a password but stays tappable; TalkBack hears why. */
@@ -391,6 +408,7 @@ private fun PreviewText(preview: BackupPreview, covers: Int, keys: Int, newPhone
             Text(stringResource(R.string.backup_preview_recipes, recipes))
             if (shoppingItems > 0) Text(stringResource(R.string.backup_preview_shopping, shoppingItems))
             if (aiServices > 0) Text(stringResource(R.string.backup_preview_ai_services, aiServices))
+            if (reviews > 0) Text(stringResource(R.string.backup_preview_reviews, reviews))
         }
         if (keys > 0) Text(stringResource(R.string.backup_preview_keys, keys))
         if (preview.aiServers.isNotEmpty()) AiServersNote(preview.aiServers)

@@ -13,13 +13,15 @@ import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.settings.AppSettings
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 /**
- * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v1.json`).
+ * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v2.json`).
  * Field names mirror the Room entities. What a backup holds (owner, 2026-11-02): recipes with their lines, steps and tags,
- * the foods they use, confirmed ingredient matches, the shopping list, AI services and usage, and settings. Not in it:
- * timers, the AI answer cache and imports. No secrets: keys travel in the backup's own `secrets.json`, and
- * [AppSettings] holds none. Readers ignore unknown fields.
+ * the foods they use, confirmed ingredient matches, the shopping list, AI services and usage, and settings; since
+ * schema 2 (Phase 8.12) also recipes waiting for review in Imports, the app's language and the heading hint's Keep
+ * answers. Not in it: timers, the AI answer cache and imports still being read. No secrets: keys travel in the backup's
+ * own `secrets.json`, and [AppSettings] holds none. Readers ignore unknown fields.
  */
 @Serializable
 data class ForkbookExport(
@@ -41,14 +43,43 @@ data class ForkbookExport(
     val aiProfiles: List<AiProfileEntity> = emptyList(),
     val usageRecords: List<UsageRecordEntity> = emptyList(),
     val settings: AppSettings? = null,
+    /** Recipes waiting for review in Imports, with their pictures in the zip (schema 2). */
+    val imports: List<ReviewImport> = emptyList(),
+    /** Settings › Language (schema 2); null in a file that doesn't say, so nothing changes. Applied by a Replace. */
+    val appLanguage: LanguageChoice? = null,
+    /** Ingredient lines kept as lines on the heading hint, "recipeId/ingredientId" (schema 2); null when the file doesn't say. */
+    val keptHeadings: List<String>? = null,
 ) {
     companion object {
         const val APP = "Forkbook"
 
-        /** v1 is the first format (Phase 7.2, user database v10). */
-        const val SCHEMA_VERSION = 1
+        /** v1 is the first format (Phase 7.2, user database v10); v2 adds [imports], [appLanguage] and [keptHeadings] (Phase 8.12). */
+        const val SCHEMA_VERSION = 2
 
-        /** The oldest export this version restores: its own and the one before it, once there is one (rule 15). */
+        /** The oldest export this version restores: its own and the one before it (rule 15). */
         const val OLDEST_IMPORTED = 1
     }
 }
+
+/** Settings › Language: [tag] is a language tag ("pt-BR"), or null to follow the device. */
+@Serializable
+data class LanguageChoice(val tag: String?)
+
+/**
+ * A recipe waiting for review in Imports (`import_job` with status READY_FOR_REVIEW, schema 2). [kind], [platform] and
+ * [aiStep] are enum names, read leniently as the database does; [draft] is the found recipe, and a draft this version
+ * can't read leaves its row out. Its picture, `draft.coverPath`, travels in the zip's `images/` with the recipes' covers.
+ * A PDF kept for choosing a picture never travels, so such a draft arrives saying its picture couldn't be had.
+ */
+@Serializable
+data class ReviewImport(
+    val id: String,
+    val createdAt: Long,
+    val kind: String,
+    val input: String,
+    val platform: String? = null,
+    val bookTitle: String? = null,
+    val aiStep: String? = null,
+    val aiInput: String? = null,
+    val draft: JsonObject,
+)

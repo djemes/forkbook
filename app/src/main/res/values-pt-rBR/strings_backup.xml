@@ -7,7 +7,7 @@
     <string name="backup_ok">OK</string>
     <string name="backup_working">Trabalhando…</string>
     <string name="backup_title">Backups</string>
-    <string name="backup_contents">Todo backup guarda tudo: suas receitas e as fotos delas, a lista de compras, as configurações e os serviços de IA com as chaves. Importações ainda em andamento ou esperando revisão não entram.</string>
+    <string name="backup_contents">Todo backup guarda tudo: suas receitas e as fotos delas, as receitas esperando revisão em Importações, a lista de compras, as configurações e os serviços de IA com as chaves. Importações ainda em andamento não entram.</string>
     <string name="backup_now">Fazer backup agora</string>
     <string name="backup_share">Fazer backup e compartilhar</string>
     <string name="backup_needs_password">Defina primeiro uma senha dos backups. Os backups são sempre criptografados com ela.</string>
@@ -45,6 +45,7 @@
     <string name="backup_preview_recipes">Receitas: %1$d</string>
     <string name="backup_preview_shopping">Itens da lista de compras: %1$d</string>
     <string name="backup_preview_ai_services">Serviços de IA: %1$d</string>
+    <string name="backup_preview_reviews">Receitas para revisar em Importações: %1$d</string>
     <string name="backup_preview_keys">Chaves salvas: %1$d</string>
     <string name="backup_preview_covers">Fotos de receitas: %1$d</string>
     <string name="backup_preview_no_covers">Nenhuma foto de receita neste arquivo.</string>

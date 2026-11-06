@@ -9,8 +9,8 @@ import androidx.room.Upsert
 
 /**
  * Whole-table access for backups (Phase 7.2), as Forkcast's `BackupDao`. Only what a backup holds: timers, the AI
- * answer cache and imports are left out (planning/TECHNICAL_DECISIONS.md, 2026-11-02), and the search index is rebuilt
- * from the recipes.
+ * answer cache and imports still being read are left out (planning/TECHNICAL_DECISIONS.md, 2026-11-02 and 2026-11-05),
+ * and the search index is rebuilt from the recipes.
  */
 @Suppress("TooManyFunctions") // One read, one write and one clear per table.
 @Dao
@@ -36,6 +36,18 @@ interface BackupDao {
     @Query("SELECT * FROM ai_profile") suspend fun aiProfiles(): List<AiProfileEntity>
 
     @Query("SELECT * FROM usage_record") suspend fun usageRecords(): List<UsageRecordEntity>
+
+    /** Recipes waiting for review in Imports (Phase 8.12); a picture download's entry is never one. */
+    @Query("SELECT * FROM import_job WHERE status = 'READY_FOR_REVIEW' AND draftJson IS NOT NULL AND kind != 'PICTURES'")
+    suspend fun reviewImports(): List<ImportJobEntity>
+
+    /** Every import's draft, for the pictures they use. */
+    @Query("SELECT draftJson FROM import_job WHERE draftJson IS NOT NULL")
+    suspend fun importDrafts(): List<String>
+
+    /** An import already on this phone, whatever its state, is never replaced by a backup's copy. */
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertImports(rows: List<ImportJobEntity>): List<Long>
 
     /** Cover files the recipes use now, relative to `filesDir`. */
     @Query("SELECT DISTINCT coverImagePath FROM recipe WHERE coverImagePath IS NOT NULL")

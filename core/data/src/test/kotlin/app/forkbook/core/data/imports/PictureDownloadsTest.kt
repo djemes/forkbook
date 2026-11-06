@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.datastore.core.DataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.FakeAi
+import app.forkbook.core.data.FakeAppLanguage
 import app.forkbook.core.data.TestDb
 import app.forkbook.core.data.backup.CoverArchive
 import app.forkbook.core.data.backup.OpenedRecipeFile
@@ -11,6 +12,7 @@ import app.forkbook.core.data.backup.RecipeFiles
 import app.forkbook.core.data.backup.RoomBackupRepository
 import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
@@ -272,7 +274,7 @@ class PictureDownloadsTest {
 
     private fun files(db: TestDb): RecipeFiles = runBlocking {
         val settings = DataStoreFactory.create(AppSettingsSerializer) { File(db.context.cacheDir, "pd-settings-${UUID.randomUUID()}.json") }
-        val backups = RoomBackupRepository(db.context, db.db, settings, { db.now }, "1.0.0")
+        val backups = RoomBackupRepository(db.context, db.db, settings, { db.now }, "1.0.0", DevicePrefs(db.context), FakeAppLanguage())
         RecipeFiles(db.db, backups, db.repository, CoverArchive(db.context), db.covers, DuplicateFinder(db.db), "1.0.0") { db.now }
     }
 }

@@ -71,9 +71,10 @@ class BackupScreenTest {
     }
 
     @Test fun thePreviewShowsWhatsInTheFileAndNamesCustomServers() {
-        val preview = BackupPreview(null, "1.0.0", BackupCounts(recipes = 42, shoppingItems = 6, aiServices = 1), aiServers = listOf("192.168.1.20:11434"))
+        val preview = BackupPreview(null, "1.0.0", BackupCounts(recipes = 42, shoppingItems = 6, aiServices = 1, reviews = 3), aiServers = listOf("192.168.1.20:11434"))
         show(BackupUiState(dialog = BackupDialog.Preview(preview, isSafetyBackup = false, covers = 30, keys = 2)), hasPassword = true)
         compose.onNodeWithText(context.getString(R.string.backup_preview_recipes, 42)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.backup_preview_reviews, 3)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.backup_preview_covers, 30)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.backup_preview_keys, 2)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.backup_ai_servers, "192.168.1.20:11434")).assertIsDisplayed()

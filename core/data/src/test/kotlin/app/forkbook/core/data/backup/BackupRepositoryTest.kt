@@ -3,21 +3,32 @@ package app.forkbook.core.data.backup
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.DataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.data.FakeAppLanguage
 import app.forkbook.core.data.TestDb
 import app.forkbook.core.data.db.AiProfileEntity
 import app.forkbook.core.data.db.AisleMemoryEntity
+import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.db.MatchMemoryEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.settings.AppSettings
+import app.forkbook.core.data.imports.decodeDraft
+import app.forkbook.core.data.imports.encode
 import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.DraftIngredient
+import app.forkbook.core.model.DraftStep
 import app.forkbook.core.model.GroupCorrection
+import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.SourcePlatform
@@ -52,8 +63,14 @@ class BackupRepositoryTest {
     private val b = TestDb()
     private val settingsA = settingsStore()
     private val settingsB = settingsStore()
-    private val repoA = RoomBackupRepository(a.context, a.db, settingsA, { a.now }, "1.0.0").also { it.zone = ZoneOffset.UTC }
-    private val repoB = RoomBackupRepository(b.context, b.db, settingsB, { b.now }, "1.0.0").also { it.zone = ZoneOffset.UTC }
+    private val languageA = FakeAppLanguage()
+    private val languageB = FakeAppLanguage()
+
+    /** Both phones' DevicePrefs share one file here (one test context); each keeps its own state in memory. */
+    private val prefsA = DevicePrefs(a.context)
+    private val prefsB = DevicePrefs(b.context)
+    private val repoA = RoomBackupRepository(a.context, a.db, settingsA, { a.now }, "1.0.0", prefsA, languageA).also { it.zone = ZoneOffset.UTC }
+    private val repoB = RoomBackupRepository(b.context, b.db, settingsB, { b.now }, "1.0.0", prefsB, languageB).also { it.zone = ZoneOffset.UTC }
 
     @After fun tearDown() {
         a.close()
@@ -100,6 +117,18 @@ class BackupRepositoryTest {
         AiProfileEntity(id, "Service $id", provider, "m", baseUrl, TierLabel.FREE, 0, true, false, null, 1_000, updatedAt)
 
     private fun ok(text: String) = repoB.parse(text) as ParsedBackup.Ok
+
+    private fun job(id: String, status: ImportStatus, draft: RecipeDraft?, kind: ImportKind = ImportKind.URL) =
+        ImportJobEntity(id, createdAt = 2_000, kind = kind, input = "https://example.com/$id", status = status, draftJson = draft?.let(::encode))
+
+    private fun draft(title: String, cover: String? = null, pdf: PdfPictureRef? = null) = RecipeDraft(
+        title = title,
+        servings = 2.0,
+        ingredients = listOf(DraftIngredient("2 eggs")),
+        steps = listOf(DraftStep("Whisk.")),
+        coverPath = cover,
+        pdfPicture = pdf,
+    )
 
     /** The rows as sets: tables are read without an order. */
     private fun ForkbookExport.rows() = listOf(recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, aiProfiles, usageRecords)
@@ -219,8 +248,8 @@ class BackupRepositoryTest {
         seedA()
         val good = repoA.exportJson()
         assertThat(repoB.parse("""{"app":"Forkcast","schemaVersion":9}""")).isEqualTo(ParsedBackup.Rejected(RejectReason.NOT_FORKBOOK))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 1", "\"schemaVersion\": 2"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 1", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
+        assertThat(repoB.parse(good.replace("\"schemaVersion\": 2", "\"schemaVersion\": 3"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
+        assertThat(repoB.parse(good.replace("\"schemaVersion\": 2", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
         assertThat(repoB.parse("not json at all")).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         assertThat(repoB.parse(good.replace("\"servings\": 4.0", "\"servings\": \"many\""))).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         // A line pointing at a recipe that isn't in the file.
@@ -234,17 +263,117 @@ class BackupRepositoryTest {
         assertThat(export.recipes.first { it.id == "r1" }.coverImagePath).isNull()
     }
 
+    @Test fun recipesWaitingForReviewTravelWithTheirPictures() = runTest {
+        val dao = a.db.importDao()
+        dao.upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette", cover = "covers/bbbb-2222.jpg")))
+        dao.upsert(job("queued", ImportStatus.QUEUED, null))
+        dao.upsert(job("saved", ImportStatus.SAVED, draft("Saved one")))
+        dao.upsert(job("pictures", ImportStatus.READY_FOR_REVIEW, draft("Not a recipe"), kind = ImportKind.PICTURES))
+
+        val parsed = ok(repoA.exportJson())
+        assertThat(parsed.export.imports.map { it.id }).containsExactly("review")
+        assertThat(parsed.preview.counts.reviews).isEqualTo(1)
+
+        val summary = repoB.import(parsed.export, ImportMode.MERGE)
+        assertThat(summary.added).isEqualTo(1)
+        val restored = b.db.importDao().job("review")!!
+        assertThat(restored.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+        assertThat(restored.kind).isEqualTo(ImportKind.URL)
+        assertThat(decodeDraft(restored.draftJson)!!.title).isEqualTo("Omelette")
+        // Its picture is kept from the zip once the restore is done.
+        assertThat(repoB.coversInUse()).contains("covers/bbbb-2222.jpg")
+
+        // Already here: merged again, it's left as it is, whatever happened to it on this phone.
+        b.db.importDao().upsert(restored.copy(status = ImportStatus.DISCARDED))
+        val again = repoB.import(parsed.export, ImportMode.MERGE)
+        assertThat(again.added).isEqualTo(0)
+        assertThat(again.unchanged).isEqualTo(1)
+        assertThat(b.db.importDao().job("review")!!.status).isEqualTo(ImportStatus.DISCARDED)
+    }
+
+    @Test fun replaceKeepsThisPhonesImportsAndAddsTheFiles() = runTest {
+        b.db.importDao().upsert(job("mine", ImportStatus.QUEUED, null))
+        a.db.importDao().upsert(job("theirs", ImportStatus.READY_FOR_REVIEW, draft("Pancakes")))
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.REPLACE)
+        assertThat(b.db.importDao().job("mine")).isNotNull()
+        assertThat(b.db.importDao().job("theirs")!!.status).isEqualTo(ImportStatus.READY_FOR_REVIEW)
+    }
+
+    @Test fun aReviewWhosePictureWasToComeFromAPdfSaysItCouldntBeHad() = runTest {
+        a.db.importDao().upsert(job("pdf", ImportStatus.READY_FOR_REVIEW, draft("Tart", pdf = PdfPictureRef("1234abcd", 12)), kind = ImportKind.TEXT))
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.MERGE)
+        val restored = decodeDraft(b.db.importDao().job("pdf")!!.draftJson)!!
+        assertThat(restored.pdfPicture).isNull()
+        assertThat(restored.pictureFailed).isTrue()
+    }
+
+    @Test fun aReviewsPictureOutsideTheCoversFolderAndAnUnreadableDraftStayBehind() = runTest {
+        a.db.importDao().upsert(job("r", ImportStatus.READY_FOR_REVIEW, draft("Soup", cover = "covers/cccc-3333.jpg")))
+        a.db.importDao().upsert(job("bad", ImportStatus.READY_FOR_REVIEW, draft("Stew")))
+        val tricked = repoA.exportJson()
+            .replace("covers/cccc-3333.jpg", "../shared_prefs/device.xml")
+            .replace("\"title\": \"Stew\"", "\"title\": {\"no\": 1}")
+        val export = ok(tricked).export
+        assertThat(export.imports.map { it.id }).containsExactly("r")
+        repoB.import(export, ImportMode.MERGE)
+        assertThat(decodeDraft(b.db.importDao().job("r")!!.draftJson)!!.coverPath).isNull()
+    }
+
+    @Test fun replaceSetsTheFilesLanguageAndMergeKeepsThisPhones() = runTest {
+        languageA.tag = "pt-BR"
+        val file = ok(repoA.exportJson()).export
+        assertThat(file.appLanguage).isEqualTo(LanguageChoice("pt-BR"))
+
+        assertThat(repoB.import(file, ImportMode.MERGE).languageChanged).isFalse()
+        assertThat(languageB.tag).isNull()
+        assertThat(repoB.import(file, ImportMode.REPLACE).languageChanged).isTrue()
+        assertThat(languageB.tag).isEqualTo("pt-BR")
+        assertThat(repoB.import(file, ImportMode.REPLACE).languageChanged).isFalse()
+
+        // "Follow the device" travels too; a file that doesn't say leaves the language alone.
+        languageA.tag = null
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.REPLACE)
+        assertThat(languageB.tag).isNull()
+        languageB.tag = "en"
+        repoB.import(file.copy(appLanguage = null), ImportMode.REPLACE)
+        assertThat(languageB.tag).isEqualTo("en")
+    }
+
+    @Test fun keepAnswersJoinThisPhones() = runTest {
+        prefsA.update { it.copy(keptHeadings = setOf("r1/i0", "r1/i2")) }
+        prefsB.update { it.copy(keptHeadings = setOf("mine/i1")) }
+        val file = ok(repoA.exportJson()).export
+        assertThat(file.keptHeadings).containsExactly("r1/i0", "r1/i2").inOrder()
+        repoB.import(file, ImportMode.MERGE)
+        assertThat(prefsB.state.value.keptHeadings).containsExactly("r1/i0", "r1/i2", "mine/i1")
+    }
+
+    /** Rule 15: a backup from beta.3 and before (schema 1, without the new parts) still restores, and changes none of them. */
+    @Test fun aVersionOneBackupStillRestores() = runTest {
+        seedA()
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        val v1 = JsonObject(json - "imports" - "appLanguage" - "keptHeadings" + ("schemaVersion" to JsonPrimitive(1))).toString()
+        languageB.tag = "en"
+        prefsB.update { it.copy(keptHeadings = setOf("mine/i1")) }
+        val summary = repoB.import(ok(v1).export, ImportMode.REPLACE)
+        assertThat(summary.added).isEqualTo(2 + 1 + 1)
+        assertThat(languageB.tag).isEqualTo("en")
+        assertThat(prefsB.state.value.keptHeadings).containsExactly("mine/i1")
+        assertThat(b.repository.get("r1")!!.title).isEqualTo("Focaccia")
+    }
+
     @Test fun schemaFileMatchesExport() = runTest {
         seedA()
+        a.db.importDao().upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette")))
         val export = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
-        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v1.json").readText()).jsonObject
+        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v2.json").readText()).jsonObject
         val defs = schema.getValue("\$defs").jsonObject
 
         assertThat(schema.getValue("properties").jsonObject.keys).containsExactlyElementsIn(export.keys)
         val tables = mapOf(
             "recipes" to "recipe", "ingredients" to "ingredient", "steps" to "step", "tags" to "tag", "recipeTags" to "recipeTag",
             "foods" to "food", "matchMemory" to "matchMemory", "shoppingItems" to "shoppingItem", "aisleMemory" to "aisleMemory",
-            "aiProfiles" to "aiProfile", "usageRecords" to "usageRecord",
+            "aiProfiles" to "aiProfile", "usageRecords" to "usageRecord", "imports" to "reviewImport",
         )
         tables.forEach { (table, def) ->
             val row = export.getValue(table).jsonArray.first().jsonObject
@@ -252,6 +381,10 @@ class BackupRepositoryTest {
         }
         val settingsDef = defs.getValue("settings").jsonObject.getValue("properties").jsonObject
         assertThat(settingsDef.keys).containsExactlyElementsIn(export.getValue("settings").jsonObject.keys)
+        val languageDef = defs.getValue("languageChoice").jsonObject.getValue("properties").jsonObject
+        assertThat(languageDef.keys).containsExactlyElementsIn(export.getValue("appLanguage").jsonObject.keys)
+        assertThat(schema.getValue("properties").jsonObject.getValue("schemaVersion").jsonObject.getValue("enum").jsonArray.single().jsonPrimitive.content)
+            .isEqualTo(ForkbookExport.SCHEMA_VERSION.toString())
 
         fun enumOf(vararg path: String): List<String> {
             var node: JsonObject = defs

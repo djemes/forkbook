@@ -6,12 +6,24 @@ import androidx.room.withTransaction
 import app.forkbook.core.data.Clock
 import app.forkbook.core.data.db.BackupDao
 import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.db.RecipeEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.image.CoverImageStore
+import app.forkbook.core.data.imports.decodeDraft
+import app.forkbook.core.data.imports.draftFromJson
+import app.forkbook.core.data.imports.draftToJson
+import app.forkbook.core.data.imports.encode
 import app.forkbook.core.data.recipe.toFts
 import app.forkbook.core.data.recipe.toModel
+import app.forkbook.core.data.settings.AppLanguageStore
 import app.forkbook.core.data.settings.AppSettings
+import app.forkbook.core.data.settings.DevicePrefs
+import app.forkbook.core.model.AiStep
+import app.forkbook.core.model.ImportKind
+import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.RecipeDraft
+import app.forkbook.core.model.SourcePlatform
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -43,6 +55,8 @@ data class BackupCounts(
     val recipes: Int,
     val shoppingItems: Int,
     val aiServices: Int,
+    /** Recipes waiting for review in Imports (schema 2). */
+    val reviews: Int = 0,
 )
 
 data class BackupPreview(
@@ -68,6 +82,8 @@ data class ImportSummary(
     val updated: Int,
     /** Skipped because this phone's copy is the same or newer (Merge only). */
     val unchanged: Int,
+    /** A Replace changed the app's language: before Android 13 the screen showing has to be recreated. */
+    val languageChanged: Boolean = false,
 )
 
 /** The backup's data, checked and restored (Forkcast SPEC §4.11). */
@@ -80,7 +96,7 @@ interface BackupRepository {
 
     suspend fun import(export: ForkbookExport, mode: ImportMode): ImportSummary
 
-    /** The covers recipes use now (`covers/<name>.jpg`): after a restore, the staged ones among them are kept. */
+    /** The covers recipes and imports use now (`covers/<name>.jpg`): after a restore, the staged ones among them are kept. */
     suspend fun coversInUse(): List<String>
 
     /** The newest safety copy taken before a Replace, or null if there is none. */
@@ -90,8 +106,12 @@ interface BackupRepository {
 /**
  * Forkcast's backup import, for recipes. Merge moves a recipe with its lines, steps and tags, and the newest edit wins
  * (owner, 2026-11-02); the shopping list, remembered matches and aisles, and AI services merge row by row the same way.
- * Settings stay as they are on a Merge. Replace writes a safety copy to app storage first, then wipes and restores. The
- * search index is rebuilt for every recipe written.
+ * Settings stay as they are on a Merge. Replace writes a safety copy to app storage first, then wipes and restores, and
+ * sets the file's language. The search index is rebuilt for every recipe written.
+ *
+ * Both add the file's recipes waiting for review that this phone doesn't have, and leave this phone's imports as they
+ * are: one still being read here is in no file, so wiping it would lose work no Undo brings back (Phase 8.12). Keep
+ * answers on the heading hint join this phone's.
  */
 @Suppress("TooManyFunctions") // Export, checking, two kinds of restore and their helpers belong together.
 @Singleton
@@ -101,6 +121,8 @@ class RoomBackupRepository @Inject constructor(
     private val settings: DataStore<AppSettings>,
     private val clock: Clock,
     @param:Named(APP_VERSION) private val appVersion: String,
+    private val devicePrefs: DevicePrefs,
+    private val language: AppLanguageStore,
 ) : BackupRepository {
     private val dao: BackupDao = db.backupDao()
     private val recipeDao = db.recipeDao()
@@ -126,8 +148,13 @@ class RoomBackupRepository @Inject constructor(
             aisleMemory = dao.aisleMemory(),
             aiProfiles = dao.aiProfiles(),
             usageRecords = dao.usageRecords(),
+            imports = dao.reviewImports().mapNotNull { it.toReviewImport() },
         )
-    }.copy(settings = settings.data.first())
+    }.copy(
+        settings = settings.data.first(),
+        appLanguage = LanguageChoice(language.current()),
+        keptHeadings = devicePrefs.state.value.keptHeadings.sorted(),
+    )
 
     override fun parse(text: String): ParsedBackup {
         val root = try {
@@ -151,6 +178,11 @@ class RoomBackupRepository @Inject constructor(
         // A cover is a file name in the covers folder; anything else never enters the database.
         val safe = export.copy(
             recipes = export.recipes.map { r -> r.copy(coverImagePath = r.coverImagePath?.takeIf(CoverImageStore::isValidPath)) },
+            // A draft this version can't read stays behind; a picture is a file name in the covers folder, as above.
+            imports = export.imports.distinctBy { it.id }.mapNotNull { row ->
+                val draft = draftFromJson(row.draft) ?: return@mapNotNull null
+                row.copy(draft = draftToJson(draft.copy(coverPath = draft.coverPath?.takeIf(CoverImageStore::isValidPath))))
+            },
         )
         return ParsedBackup.Ok(safe, preview(safe))
     }
@@ -160,7 +192,8 @@ class RoomBackupRepository @Inject constructor(
         ImportMode.MERGE -> merge(export)
     }
 
-    override suspend fun coversInUse(): List<String> = dao.coverPaths()
+    override suspend fun coversInUse(): List<String> =
+        (dao.coverPaths() + dao.importDrafts().mapNotNull { decodeDraft(it)?.coverPath }).filter(CoverImageStore::isValidPath).distinct()
 
     override suspend fun readSafetyBackup(): String? = withContext(Dispatchers.IO) {
         safetyDir.listFiles { f -> f.name.endsWith(".json") }?.maxByOrNull { it.name }?.readText()
@@ -182,11 +215,16 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertAisleMemory(export.aisleMemory)
             dao.upsertAiProfiles(aiProfiles)
             dao.upsertUsageRecords(export.usageRecords)
+            dao.insertImports(export.imports.map { it.toEntity() })
             reindex(export.recipes.map { it.id })
         }
         export.settings?.let { imported -> settings.updateData { imported } }
-        val restored = export.recipes.size + export.shoppingItems.size + export.aiProfiles.count { it.deletedAt == null }
-        return ImportSummary(ImportMode.REPLACE, added = restored, updated = 0, unchanged = 0)
+        keepHeadings(export)
+        val languageChanged = export.appLanguage?.let { choice ->
+            (choice.tag != language.current()).also { changed -> if (changed) language.set(choice.tag) }
+        } ?: false
+        val restored = export.recipes.size + export.shoppingItems.size + export.aiProfiles.count { it.deletedAt == null } + export.imports.size
+        return ImportSummary(ImportMode.REPLACE, added = restored, updated = 0, unchanged = 0, languageChanged = languageChanged)
     }
 
     /** Settings are kept as they are on a merge; they have no edit times to compare. */
@@ -204,8 +242,16 @@ class RoomBackupRepository @Inject constructor(
             newer(localProfiles, export.aiProfiles.filter { it.deletedAt == null }, { it.id }, { it.updatedAt }, tally)
             dao.upsertAiProfiles(ImportedAiServers.guard(profiles, localProfiles))
             dao.upsertUsageRecords(newer(dao.usageRecords(), export.usageRecords, { it.id }, { it.updatedAt }, null))
+            dao.insertImports(export.imports.map { it.toEntity() }).forEach { rowId -> if (rowId == -1L) tally.unchanged++ else tally.added++ }
         }
+        keepHeadings(export)
         return ImportSummary(ImportMode.MERGE, tally.added, tally.updated, tally.unchanged)
+    }
+
+    /** The file's Keep answers join this phone's: each names a recipe's line, so one for a recipe not here does nothing. */
+    private fun keepHeadings(export: ForkbookExport) {
+        val kept = export.keptHeadings?.filter { it.length <= MAX_KEPT_KEY }.orEmpty()
+        if (kept.isNotEmpty()) devicePrefs.update { it.copy(keptHeadings = it.keptHeadings + kept) }
     }
 
     /**
@@ -291,6 +337,7 @@ class RoomBackupRepository @Inject constructor(
         const val SAFETY_DIR = "safety-backups"
         private const val KEEP_SAFETY_BACKUPS = 3
         private const val SQL_CHUNK = 500
+        private const val MAX_KEPT_KEY = 200
         private val FILE_STAMP: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss")
     }
 }
@@ -302,6 +349,40 @@ val BackupJson = Json {
     ignoreUnknownKeys = true
     prettyPrint = true
 }
+
+/**
+ * A recipe waiting for review, as a backup holds it. Links to a cookbook's entry or another import stay behind, and a
+ * PDF kept for choosing its picture never travels, so the draft says its picture couldn't be had.
+ */
+private fun ImportJobEntity.toReviewImport(): ReviewImport? {
+    val draft = decodeDraft(draftJson) ?: return null
+    val travelling = if (draft.pdfPicture != null) draft.copy(pdfPicture = null, pictureFailed = draft.coverPath == null) else draft
+    return ReviewImport(
+        id = id,
+        createdAt = createdAt,
+        kind = kind.name,
+        input = input,
+        platform = platform?.name,
+        bookTitle = bookTitle,
+        aiStep = aiStep?.name,
+        aiInput = aiInput,
+        draft = draftToJson(travelling),
+    )
+}
+
+/** Back in the Imports queue, waiting for review. [RoomBackupRepository.parse] has already checked that the draft reads. */
+private fun ReviewImport.toEntity(): ImportJobEntity = ImportJobEntity(
+    id = id,
+    createdAt = createdAt,
+    kind = ImportKind.entries.firstOrNull { it.name == kind } ?: ImportKind.TEXT,
+    input = input,
+    platform = SourcePlatform.entries.firstOrNull { it.name == platform },
+    status = ImportStatus.READY_FOR_REVIEW,
+    draftJson = encode(draftFromJson(draft) ?: RecipeDraft()),
+    aiStep = AiStep.entries.firstOrNull { it.name == aiStep },
+    aiInput = aiInput,
+    bookTitle = bookTitle,
+)
 
 private fun JsonObject.string(name: String): String? = runCatching { get(name)?.jsonPrimitive?.content }.getOrNull()
 
@@ -321,6 +402,7 @@ internal fun preview(export: ForkbookExport): BackupPreview = BackupPreview(
         recipes = export.recipes.size,
         shoppingItems = export.shoppingItems.size,
         aiServices = export.aiProfiles.count { it.deletedAt == null },
+        reviews = export.imports.size,
     ),
     aiServers = ImportedAiServers.names(export.aiProfiles),
 )
