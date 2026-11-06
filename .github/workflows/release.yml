@@ -36,12 +36,17 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/forkbook-release.jks"
           echo "FORKBOOK_KEYSTORE_FILE=$RUNNER_TEMP/forkbook-release.jks" >> "$GITHUB_ENV"
 
-      - name: Test and build signed release
+      # Two steps, as in ci.yml, so the unit tests and R8 never share the runner's memory: in one Gradle call the
+      # runner was lost about 11 minutes in, twice (beta.3 and beta.4). VERIFY that memory was the cause.
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Build signed release
         env:
           FORKBOOK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           FORKBOOK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           FORKBOOK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-        run: ./gradlew testDebugUnitTest assembleGithubRelease -PversionName="${GITHUB_REF_NAME#v}" --stacktrace
+        run: ./gradlew assembleGithubRelease -PversionName="${GITHUB_REF_NAME#v}" --stacktrace
 
       - name: Verify signature, name the APK, write SHA256SUMS
         run: |
