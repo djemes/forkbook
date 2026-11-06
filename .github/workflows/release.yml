@@ -36,10 +36,12 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/forkbook-release.jks"
           echo "FORKBOOK_KEYSTORE_FILE=$RUNNER_TEMP/forkbook-release.jks" >> "$GITHUB_ENV"
 
-      # Two steps, as in ci.yml, so the unit tests and R8 never share the runner's memory: in one Gradle call the
-      # runner was lost about 11 minutes in, twice (beta.3 and beta.4). VERIFY that memory was the cause.
+      # Two steps, so the unit tests and R8 never share the runner's memory: in one Gradle call the runner was lost
+      # about 11 minutes in, twice (beta.3 and beta.4), on a private repository's 2-CPU, ~7 GB runner. VERIFY that
+      # memory was the cause. Only the github build's tests: it's the one shipped, and CI runs both flavors, with the
+      # screenshot checks, on the same commit before it's tagged (RELEASING step 1).
       - name: Unit tests
-        run: ./gradlew testDebugUnitTest --stacktrace
+        run: ./gradlew testGithubDebugUnitTest --stacktrace
 
       - name: Build signed release
         env:
