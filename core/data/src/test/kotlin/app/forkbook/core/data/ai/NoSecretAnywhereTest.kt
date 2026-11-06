@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.data.FakeAppLanguage
 import app.forkbook.core.data.backup.BackupFile
 import app.forkbook.core.data.backup.BackupSecrets
 import app.forkbook.core.data.backup.CoverArchive
@@ -104,7 +105,7 @@ class NoSecretAnywhereTest {
         secrets.setAiKey("p1", aiKey)
         secrets.set(SecretName.USDA_API_KEY, usdaKey)
         secrets.set(SecretName.BACKUP_PASSWORD, backupPassword)
-        val repo = RoomBackupRepository(context, db, settings, { 1L }, "1.0.0")
+        val repo = RoomBackupRepository(context, db, settings, { 1L }, "1.0.0", DevicePrefs(context), FakeAppLanguage())
         val file = BackupFile(repo, CoverArchive(context), BackupSecrets(secrets), "1.0.0") { 1L }
             .also { it.kdf = Kdf(memoryKiB = 8 * 1024, iterations = 1, parallelism = 1) }
 

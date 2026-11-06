@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The heading hint on a recipe page (Phase 8.8): the first ingredient line that reads like a group's heading and wasn't
- * kept as a line on this phone. "Keep" is remembered on this phone only, like Forkbook's other dismissed prompts.
+ * kept as a line. "Keep" is remembered in DevicePrefs, and backups carry it (Phase 8.12).
  */
 @HiltViewModel(assistedFactory = HeadingHintViewModel.Factory::class)
 class HeadingHintViewModel @AssistedInject constructor(

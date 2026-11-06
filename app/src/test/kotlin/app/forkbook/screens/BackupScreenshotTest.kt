@@ -128,7 +128,7 @@ class BackupScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, p
     }
 
     private val preview = BackupDialog.Preview(
-        BackupPreview(Instant.parse("2026-10-29T03:00:00Z"), "1.0.0", BackupCounts(recipes = 42, shoppingItems = 6, aiServices = 2), listOf("192.168.1.20:11434")),
+        BackupPreview(Instant.parse("2026-10-29T03:00:00Z"), "1.0.0", BackupCounts(recipes = 42, shoppingItems = 6, aiServices = 2, reviews = 3), listOf("192.168.1.20:11434")),
         isSafetyBackup = false,
         covers = 30,
         keys = 2,

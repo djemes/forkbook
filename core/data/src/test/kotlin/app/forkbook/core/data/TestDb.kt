@@ -56,3 +56,12 @@ class TestDb(online: MockEngine? = null) {
         fun shared(context: Context): FoodDatabase = foodDbInstance?.takeIf { it.isOpen } ?: FoodDbFiles.open(context).also { foodDbInstance = it }
     }
 }
+
+/** Settings › Language in memory, for backups (Phase 8.12). */
+class FakeAppLanguage(var tag: String? = null) : app.forkbook.core.data.settings.AppLanguageStore {
+    override fun current(): String? = tag
+
+    override fun set(tag: String?) {
+        this.tag = tag
+    }
+}

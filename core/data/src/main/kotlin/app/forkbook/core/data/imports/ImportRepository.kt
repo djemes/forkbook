@@ -31,7 +31,6 @@ import app.forkbook.core.network.ai.AdaptRecipeTask
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.InputStream
 import java.util.UUID
@@ -568,10 +567,6 @@ private fun fetchesPicture(draft: RecipeDraft, text: String, online: OnlineCheck
 /** A recipe in pasted JSON with no name: its place in the list, which the user sees in the checklist. */
 private fun untitled(index: Int) = "#${index + 1}"
 
-private val DraftJson = Json {
-    ignoreUnknownKeys = true
-    encodeDefaults = false
-}
 
 private val AttemptsSerializer = ListSerializer(AttemptRecord.serializer())
 
@@ -602,7 +597,7 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     input = input,
     platform = platform,
     status = status,
-    draft = draftJson?.let { runCatching { DraftJson.decodeFromString(RecipeDraft.serializer(), it) }.getOrNull() },
+    draft = decodeDraft(draftJson),
     problem = problem,
     tries = tries,
     nextTryAt = nextTryAt,

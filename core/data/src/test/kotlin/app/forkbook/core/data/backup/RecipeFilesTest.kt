@@ -3,10 +3,12 @@ package app.forkbook.core.data.backup
 import android.graphics.Bitmap
 import androidx.datastore.core.DataStoreFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.data.FakeAppLanguage
 import app.forkbook.core.data.TestDb
 import app.forkbook.core.data.db.AiProfileEntity
 import app.forkbook.core.data.imports.DuplicateFinder
 import app.forkbook.core.data.settings.AppSettingsSerializer
+import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
@@ -50,7 +52,7 @@ class RecipeFilesTest {
 
     private fun files(t: TestDb): RecipeFiles {
         val settings = DataStoreFactory.create(AppSettingsSerializer) { File(t.context.cacheDir, "rf-settings-${UUID.randomUUID()}.json") }
-        val backups = RoomBackupRepository(t.context, t.db, settings, { t.now }, "1.0.0")
+        val backups = RoomBackupRepository(t.context, t.db, settings, { t.now }, "1.0.0", DevicePrefs(t.context), FakeAppLanguage())
         return RecipeFiles(t.db, backups, t.repository, CoverArchive(t.context), t.covers, DuplicateFinder(t.db), "1.0.0") { t.now }
     }
 

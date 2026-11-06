@@ -7,7 +7,7 @@
     <string name="backup_ok">OK</string>
     <string name="backup_working">Working…</string>
     <string name="backup_title">Backups</string>
-    <string name="backup_contents">Every backup holds everything: your recipes and their pictures, the shopping list, settings, and AI services with their keys. Imports still in progress or waiting for review aren\'t included.</string>
+    <string name="backup_contents">Every backup holds everything: your recipes and their pictures, recipes waiting for review in Imports, the shopping list, settings, and AI services with their keys. Imports still in progress aren\'t included.</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_share">Back up and share</string>
     <string name="backup_needs_password">Set a backup password first. Backups are always encrypted with it.</string>
@@ -45,6 +45,7 @@
     <string name="backup_preview_recipes">Recipes: %1$d</string>
     <string name="backup_preview_shopping">Shopping list items: %1$d</string>
     <string name="backup_preview_ai_services">AI services: %1$d</string>
+    <string name="backup_preview_reviews">Recipes to review in Imports: %1$d</string>
     <string name="backup_preview_keys">Saved keys: %1$d</string>
     <string name="backup_preview_covers">Recipe pictures: %1$d</string>
     <string name="backup_preview_no_covers">No recipe pictures in this file.</string>

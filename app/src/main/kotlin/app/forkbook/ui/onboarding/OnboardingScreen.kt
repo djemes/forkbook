@@ -53,6 +53,7 @@ import app.forkbook.ui.backup.BackupDialog
 import app.forkbook.ui.backup.BackupDialogs
 import app.forkbook.ui.backup.BackupEvent
 import app.forkbook.ui.backup.BackupViewModel
+import app.forkbook.ui.backup.RecreateForLanguage
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import app.forkbook.ui.settings.UnitsChoice
 
@@ -92,6 +93,7 @@ fun OnboardingRoute(
         onRestore = { pick.launch(arrayOf("*/*")) },
     )
     backupState.dialog?.let { BackupDialogs(it, backup::onEvent, newPhone = true) }
+    RecreateForLanguage(backupState.recreateForLanguage, backup::onEvent)
 }
 
 /** First run, Forkcast's layout: a progress bar, one question at a time, and one big button. Forkbook asks only for units. */

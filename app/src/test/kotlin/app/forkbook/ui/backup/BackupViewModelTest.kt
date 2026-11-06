@@ -37,6 +37,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.ConscryptMode
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -251,6 +252,31 @@ class BackupViewModelTest {
         assertThat(vm.state.value.dialog).isEqualTo(BackupDialog.Done(ImportSummary(ImportMode.MERGE, 3, 1, 2)))
     }
 
+    /** Android 13 and later recreate the activity for a new language themselves. */
+    @Test fun aRestoredLanguageNeedsNoRecreateOnAndroid13AndLater() = runTest(dispatcher) {
+        assertThat(replaceChangingTheLanguage().state.value.recreateForLanguage).isFalse()
+    }
+
+    @Config(sdk = [32])
+    @Test fun beforeAndroid13ARestoredLanguageRecreatesTheScreenOnce() = runTest(dispatcher) {
+        val vm = replaceChangingTheLanguage()
+        assertThat(vm.state.value.recreateForLanguage).isTrue()
+        vm.onEvent(BackupEvent.LanguageShown)
+        assertThat(vm.state.value.recreateForLanguage).isFalse()
+        assertThat(vm.state.value.dialog).isInstanceOf(BackupDialog.Done::class.java)
+    }
+
+    private suspend fun TestScope.replaceChangingTheLanguage(): BackupViewModel {
+        backups.languageChanged = true
+        documents.fileBytes[uri] = backupOf("good")
+        val vm = vm()
+        vm.onEvent(BackupEvent.Open(uri))
+        settle()
+        vm.onEvent(BackupEvent.Replace)
+        settle()
+        return vm
+    }
+
     @Test fun replaceNeedsConfirmationAndOffersUndo() = runTest(dispatcher) {
         documents.fileBytes[uri] = backupOf("good")
         val vm = vm()
@@ -331,6 +357,7 @@ internal class FakeBackupRepository : BackupRepository {
     val imports = mutableListOf<ImportMode>()
     var safetyBackup: String? = null
     var failImport = false
+    var languageChanged = false
 
     override suspend fun export() = EXPORT
 
@@ -344,7 +371,7 @@ internal class FakeBackupRepository : BackupRepository {
         if (failImport) throw IllegalStateException("disk full")
         imports += mode
         if (mode == ImportMode.REPLACE) safetyBackup = "good"
-        return ImportSummary(mode, added = 3, updated = 1, unchanged = 2)
+        return ImportSummary(mode, added = 3, updated = 1, unchanged = 2, languageChanged = languageChanged)
     }
 
     override suspend fun coversInUse(): List<String> = emptyList()

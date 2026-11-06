@@ -40,7 +40,10 @@ data class DeviceState(
     val dismissedMissingKeys: Set<String> = emptySet(),
     /** The release tag the daily update check last notified about (Phase 8), so each version notifies once. */
     val notifiedUpdate: String? = null,
-    /** Ingredient lines kept as lines with Keep on the heading hint (Phase 8.8), as "recipeId/ingredientId". */
+    /**
+     * Ingredient lines kept as lines with Keep on the heading hint (Phase 8.8), as "recipeId/ingredientId". The one item
+     * here that backups carry (Phase 8.12): it belongs to recipes, not to the phone.
+     */
     val keptHeadings: Set<String> = emptySet(),
 )
 

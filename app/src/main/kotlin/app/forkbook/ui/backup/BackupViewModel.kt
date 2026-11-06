@@ -1,6 +1,7 @@
 package app.forkbook.ui.backup
 
 import android.net.Uri
+import android.os.Build
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.backup.BackupFile
@@ -74,6 +75,8 @@ data class BackupUiState(
     val share: Uri? = null,
     /** After the summary closes, ask [BackupDialog.KeepPassword]. */
     val offerKeepPassword: Boolean = false,
+    /** A Replace set the backup's language: before Android 13 the screen recreates its activity to show it. */
+    val recreateForLanguage: Boolean = false,
 )
 
 sealed interface BackupEvent {
@@ -92,6 +95,9 @@ sealed interface BackupEvent {
 
     /** Keeps the password a restored backup was opened with as this phone's backup password. */
     data object KeepPassword : BackupEvent
+
+    /** The activity is being recreated for the restored language. */
+    data object LanguageShown : BackupEvent
 
     /** The picker returned where to save (null = canceled). */
     data class SaveTo(val uri: Uri?) : BackupEvent
@@ -186,6 +192,7 @@ class BackupViewModel @Inject constructor(
             BackupEvent.AskReplace -> _state.update { it.copy(dialog = BackupDialog.ConfirmReplace) }
             BackupEvent.Replace -> runRestore(ImportMode.REPLACE)
             BackupEvent.DismissDialog -> dismiss()
+            BackupEvent.LanguageShown -> _state.update { it.copy(recreateForLanguage = false) }
             BackupEvent.NoticeShown -> _state.update { it.copy(notice = null) }
         }
     }
@@ -300,7 +307,9 @@ class BackupViewModel @Inject constructor(
             // A phone without a backup password can keep the one this backup opened with.
             val offerPassword = dialog is BackupDialog.Done && openedWith != null && folder.password() == null
             if (!offerPassword) openedWith = null
-            _state.update { it.copy(busy = false, dialog = dialog, offerKeepPassword = offerPassword) }
+            // Android 13 and later recreate the activity themselves when the app's language changes.
+            val recreate = dialog is BackupDialog.Done && dialog.summary.languageChanged && Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+            _state.update { it.copy(busy = false, dialog = dialog, offerKeepPassword = offerPassword, recreateForLanguage = recreate) }
             refreshSafetyBackup()
         }
     }

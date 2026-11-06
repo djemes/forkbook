@@ -1,6 +1,7 @@
 package app.forkbook.core.data.backup
 
 import app.forkbook.core.data.Clock
+import app.forkbook.core.data.imports.draftFromJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -35,6 +36,8 @@ data class BackupManifest(
     val covers: Int = 0,
     /** How many saved keys `secrets.json` holds. */
     val keys: Int = 0,
+    /** Recipes waiting for review in Imports (export schema 2). */
+    val reviews: Int = 0,
 ) {
     companion object {
         const val FORMAT = "forkbook-backup"
@@ -86,7 +89,8 @@ class BackupFile @Inject constructor(
     suspend fun write(out: OutputStream, password: CharArray?): Long = withContext(Dispatchers.IO) {
         val export = backups.export()
         val json = BackupJson.encodeToString(ForkbookExport.serializer(), export)
-        val covers = export.recipes.mapNotNull { it.coverImagePath }.distinct()
+        // The recipes' covers and the pictures of recipes waiting for review.
+        val covers = (export.recipes.mapNotNull { it.coverImagePath } + export.imports.mapNotNull { draftFromJson(it.draft)?.coverPath }).distinct()
         val keys = secrets.forBackup()
         val manifest = BackupManifest(
             appVersion = appVersion,
@@ -95,6 +99,7 @@ class BackupFile @Inject constructor(
             recipes = export.recipes.size,
             covers = covers.size,
             keys = keys.size,
+            reviews = export.imports.size,
         )
         val counted = CountingStream(out)
         try {
