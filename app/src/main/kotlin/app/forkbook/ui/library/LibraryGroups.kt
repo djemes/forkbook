@@ -1,18 +1,24 @@
 package app.forkbook.ui.library
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -20,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.domain.Pins
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.RecipeGroups
@@ -28,8 +35,27 @@ import app.forkbook.core.model.TypeGroup
 import java.text.Collator
 import java.text.NumberFormat
 
-/** One headed part of the Library when it's grouped (LIB-12). */
-internal data class GroupSection(val key: String, val title: String, val recipes: List<RecipeSummary>)
+/**
+ * One part of the Library: a group when it's grouped (LIB-12), or Pinned (LIB-13). [title] is null for the part under
+ * Pinned when the Library isn't grouped, which has no heading.
+ */
+internal data class GroupSection(val key: String, val title: String?, val recipes: List<RecipeSummary>, val pinned: Boolean = false)
+
+/**
+ * The Library's parts when the Ask bar is empty: Pinned first when anything the filters let through is pinned, then
+ * the groups, or the rest under no heading. Null when there's one plain list, or while searching (best-match order).
+ */
+@Composable
+internal fun librarySections(split: Pins.Split, groups: Map<String, RecipeGroups>, grouping: LibraryGrouping, searching: Boolean): List<GroupSection>? {
+    if (searching) return null
+    val rest = groupSections(split.others, groups, grouping)
+    if (split.pinned.isEmpty()) return rest
+    val pinned = GroupSection(PINNED_KEY, stringResource(R.string.library_pinned), split.pinned, pinned = true)
+    return listOf(pinned) + (rest ?: listOfNotNull(split.others.takeIf { it.isNotEmpty() }?.let { GroupSection(UNPINNED_KEY, null, it) }))
+}
+
+private const val PINNED_KEY = "pinned"
+private const val UNPINNED_KEY = "unpinned"
 
 /**
  * The Library in groups, each in the user's sort: types in their own order, cuisines A to Z in the app's language,
@@ -56,12 +82,58 @@ internal fun groupSections(recipes: List<RecipeSummary>, groups: Map<String, Rec
     }
 }
 
-/** A group's heading with its count on the right, like the meal headings on Forkcast's Today. */
+/**
+ * A group's heading with its count on the right, like the meal headings on Forkcast's Today. Pinned's adds Reorder (or
+ * Done while reordering) before the count when there are two or more to order.
+ */
 @Composable
-internal fun GroupHeading(section: GroupSection, modifier: Modifier = Modifier) {
+internal fun GroupHeading(
+    section: GroupSection,
+    modifier: Modifier = Modifier,
+    reordering: Boolean = false,
+    onReorder: (() -> Unit)? = null,
+) {
+    val title = section.title ?: return
     val locale = LocalConfiguration.current.locales[0]
     val count = section.recipes.size
-    val spoken = stringResource(R.string.group_heading_description, section.title, pluralStringResource(R.plurals.library_group_count, count, count))
+    val spoken = stringResource(R.string.group_heading_description, title, pluralStringResource(R.plurals.library_group_count, count, count))
+    if (section.pinned) {
+        Column(modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f).clearAndSetSemantics {
+                        heading()
+                        contentDescription = spoken
+                    },
+                ) {
+                    Icon(painterResource(R.drawable.ic_push_pin), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                    Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                }
+                if (onReorder != null && (reordering || count > 1)) {
+                    TextButton(onClick = onReorder, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(if (reordering) R.string.library_pinned_reorder_done else R.string.library_pinned_reorder))
+                    }
+                }
+                Text(
+                    NumberFormat.getIntegerInstance(locale).format(count),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 8.dp).clearAndSetSemantics {},
+                )
+            }
+            if (reordering) {
+                Text(
+                    stringResource(R.string.library_pinned_reorder_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 4.dp),
+                )
+            }
+        }
+        return
+    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -72,7 +144,7 @@ internal fun GroupHeading(section: GroupSection, modifier: Modifier = Modifier) 
                 contentDescription = spoken
             },
     ) {
-        Text(section.title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
         Text(
             NumberFormat.getIntegerInstance(locale).format(count),
             style = MaterialTheme.typography.labelLarge,

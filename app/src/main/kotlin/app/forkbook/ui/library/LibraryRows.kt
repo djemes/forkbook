@@ -55,6 +55,8 @@ import app.forkbook.ui.common.SwipeToDelete
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginTag
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @Composable
 internal fun RecipeList(
@@ -66,8 +68,11 @@ internal fun RecipeList(
     aiOffer: AskAiOffer? = null,
     notices: (@Composable () -> Unit)? = null,
     groups: List<GroupSection>? = null,
+    /** Reorder on the Pinned heading is open (LIB-13): pinned rows get a handle and nothing else. */
+    reordering: Boolean = false,
 ) {
     val state = rememberLazyListState()
+    val reorder = rememberReorderableLazyListState(state) { from, to -> actions.onMovePin(from.key as String, to.key as String) }
     KeepAtTop(recipes, groups?.map { it.key }, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     // The card is added above results already on screen: bring it into view, as Forkcast's search does.
     val few = aiOffer != null && fewMatches(recipes, ask)
@@ -87,8 +92,23 @@ internal fun RecipeList(
         sections.forEachIndexed { index, section ->
             if (index > 0 && groups == null) item(key = "ask-partly") { AskSectionTitle(partly, Modifier.padding(start = 8.dp, top = 8.dp)) }
             val heading = groups?.getOrNull(index)
-            if (heading != null) {
-                item(key = heading.key) { GroupHeading(heading, Modifier.animateItem().padding(start = 8.dp, end = 16.dp, top = if (index > 0) 12.dp else 0.dp)) }
+            if (heading?.title != null) {
+                item(key = heading.key) {
+                    GroupHeading(
+                        heading,
+                        Modifier.animateItem().padding(start = 8.dp, end = 16.dp, top = if (index > 0) 12.dp else 0.dp),
+                        reordering = reordering,
+                        onReorder = actions.onReorderPins.takeIf { heading.pinned },
+                    )
+                }
+            }
+            if (heading?.pinned == true && reordering) {
+                items(section, key = { it.id }) { recipe ->
+                    ReorderableItem(reorder, key = recipe.id) { dragging ->
+                        PinnedReorderRow(recipe, dragging, Modifier.draggableHandle(), actions)
+                    }
+                }
+                return@forEachIndexed
             }
             items(section, key = { it.id }) { recipe ->
                 SwipeToDelete(
@@ -100,6 +120,7 @@ internal fun RecipeList(
                     RecipeRow(
                         recipe,
                         fit = ask?.fits?.get(recipe.id),
+                        showPin = ask != null && recipe.isPinned,
                         open = recipe.id == selectedId,
                         selecting = selection.isNotEmpty(),
                         selected = recipe.id in selection,
@@ -158,9 +179,11 @@ private class Seen(var recipes: List<RecipeSummary>, var headings: List<String>?
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
+@Suppress("LongParameterList") // A row's state and its actions.
 private fun RecipeRow(
     recipe: RecipeSummary,
     fit: AskFit?,
+    showPin: Boolean,
     open: Boolean,
     selecting: Boolean,
     selected: Boolean,
@@ -202,6 +225,7 @@ private fun RecipeRow(
                 recipe.totalMin?.let { TimeLabel(it) }
             }
         }
+        if (showPin) PinMark()
         if (recipe.isFavorite) {
             Icon(
                 painterResource(R.drawable.ic_star),
@@ -210,6 +234,61 @@ private fun RecipeRow(
                 modifier = Modifier.size(20.dp),
             )
         }
+    }
+}
+
+/** The small pin on a search result: search ignores pins, but still says which recipes are pinned (LIB-13). */
+@Composable
+private fun PinMark(modifier: Modifier = Modifier) {
+    Icon(
+        painterResource(R.drawable.ic_push_pin),
+        contentDescription = stringResource(R.string.recipe_pin_on),
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier.size(18.dp),
+    )
+}
+
+/**
+ * A pinned recipe while Reorder is open (LIB-13): the editor's handle on the right, Move up and Move down for TalkBack.
+ * Taps do nothing here, so a drag can't open the recipe by mistake.
+ */
+@Composable
+private fun PinnedReorderRow(recipe: RecipeSummary, dragging: Boolean, handle: Modifier, actions: LibraryActions) {
+    val moveUp = stringResource(R.string.editor_move_up)
+    val moveDown = stringResource(R.string.editor_move_down)
+    val container = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp)
+            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(container)
+            .semantics(mergeDescendants = true) {
+                customActions = listOf(
+                    CustomAccessibilityAction(moveUp) { actions.onMovePinBy(recipe.id, -1); true },
+                    CustomAccessibilityAction(moveDown) { actions.onMovePinBy(recipe.id, 1); true },
+                )
+            }
+            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
+    ) {
+        CoverImage(recipe.coverImagePath, Modifier.size(48.dp), corner = 8.dp, iconSize = 20.dp)
+        Text(
+            recipe.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            painterResource(R.drawable.ic_drag_handle),
+            contentDescription = stringResource(R.string.editor_reorder),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = handle.padding(12.dp),
+        )
     }
 }
 
@@ -263,9 +342,13 @@ internal fun RecipeGrid(
         sections.forEachIndexed { index, section ->
             if (index > 0 && groups == null) item(key = "ask-partly", span = { GridItemSpan(maxLineSpan) }) { AskSectionTitle(partly) }
             val heading = groups?.getOrNull(index)
-            if (heading != null) item(key = heading.key, span = { GridItemSpan(maxLineSpan) }) { GroupHeading(heading, Modifier.animateItem()) }
+            if (heading?.title != null) {
+                item(key = heading.key, span = { GridItemSpan(maxLineSpan) }) {
+                    GroupHeading(heading, Modifier.animateItem(), onReorder = actions.onReorderPins.takeIf { heading.pinned })
+                }
+            }
             items(section, key = { it.id }) { recipe ->
-                GridCard(recipe, ask?.fits?.get(recipe.id), recipe.id in selection, selection.isNotEmpty(), actions, Modifier.animateItem())
+                GridCard(recipe, ask?.fits?.get(recipe.id), ask != null && recipe.isPinned, recipe.id in selection, selection.isNotEmpty(), actions, Modifier.animateItem())
             }
         }
         if (aiOffer != null && !few) item(key = "ask-ai-end", span = { GridItemSpan(maxLineSpan) }) { AskAiButtons(aiOffer) }
@@ -275,7 +358,15 @@ internal fun RecipeGrid(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 @Suppress("LongParameterList") // A card's state and its actions.
-private fun GridCard(recipe: RecipeSummary, fit: AskFit?, selected: Boolean, selecting: Boolean, actions: LibraryActions, modifier: Modifier = Modifier) {
+private fun GridCard(
+    recipe: RecipeSummary,
+    fit: AskFit?,
+    showPin: Boolean,
+    selected: Boolean,
+    selecting: Boolean,
+    actions: LibraryActions,
+    modifier: Modifier = Modifier,
+) {
     val deleteLabel = stringResource(R.string.recipe_delete)
     val selectLabel = stringResource(R.string.library_select)
     Column(
@@ -294,13 +385,23 @@ private fun GridCard(recipe: RecipeSummary, fit: AskFit?, selected: Boolean, sel
     ) {
         Box {
             CoverImage(recipe.coverImagePath, Modifier.fillMaxWidth().aspectRatio(4f / 3f))
-            if (recipe.isFavorite) {
-                Icon(
-                    painterResource(R.drawable.ic_star),
-                    contentDescription = stringResource(R.string.recipe_favorite_on),
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(20.dp),
-                )
+            if (recipe.isFavorite || showPin) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), RoundedCornerShape(10.dp))
+                        .padding(3.dp),
+                ) {
+                    if (showPin) PinMark()
+                    if (recipe.isFavorite) {
+                        Icon(
+                            painterResource(R.drawable.ic_star),
+                            contentDescription = stringResource(R.string.recipe_favorite_on),
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
             }
             if (selecting) {
                 Box(

@@ -185,6 +185,33 @@ class BackupRepositoryTest {
         assertThat(b.context.filesDir.resolve(RoomBackupRepository.SAFETY_DIR).list()!!.toList()).hasSize(3)
     }
 
+    /** Pins (LIB-13) travel in backups; Merge keeps this phone's pins and puts the file's new pinned recipes below them. */
+    @Test fun pinsTravelAndMergeKeepsThisPhonesFirst() = runTest {
+        seedA()
+        a.repository.pin(listOf("r1"))
+        a.repository.pin(listOf("r2"))
+        val file = ok(repoA.exportJson()).export
+        repoB.import(file, ImportMode.REPLACE)
+        assertThat(b.repository.get("r2")!!.pinOrder!!).isLessThan(b.repository.get("r1")!!.pinOrder!!)
+        // A file from before pins existed reads as nothing pinned.
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        val older = JsonObject(json + ("recipes" to JsonArray(json.getValue("recipes").jsonArray.map { JsonObject(it.jsonObject - "pinOrder") }))).toString()
+        repoB.import(ok(older).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r1")!!.pinOrder).isNull()
+
+        val c = TestDb()
+        val repoC = RoomBackupRepository(c.context, c.db, settingsStore(), { c.now }, "1.0.0", DevicePrefs(c.context), FakeAppLanguage())
+        c.now = 500
+        c.repository.save(recipe("r1", "Old focaccia", listOf("flour")))
+        c.repository.save(recipe("only-c", "Pancakes", listOf("2 eggs")))
+        c.repository.pin(listOf("only-c"))
+        repoC.import(file, ImportMode.MERGE)
+        val pinned = c.library.library(LibraryQuery()).filter { it.isPinned }.sortedBy { it.pinOrder }.map { it.id }
+        // r1 came from the file but this phone had it unpinned: a pin isn't an edit, so it stays unpinned.
+        assertThat(pinned).containsExactly("only-c", "r2").inOrder()
+        c.close()
+    }
+
     @Test fun mergeTakesTheNewerRecipeWithItsLinesAndKeepsAnOlderOne() = runTest {
         // This phone edited Focaccia before the backup was made, and has a recipe of its own.
         b.now = 500

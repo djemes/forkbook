@@ -74,6 +74,9 @@ sealed interface DetailEvent {
 
     data class Unfavorited(val title: String) : DetailEvent
 
+    /** Unpinned from the page: [undo] puts it back where it was among the pinned. */
+    data class Unpinned(val title: String, val undo: () -> Unit) : DetailEvent
+
     data class DefaultServingsSaved(val servings: Double) : DetailEvent
 
     /** "Added to shopping list" (SHOP-1). */
@@ -154,6 +157,19 @@ class RecipeDetailViewModel @AssistedInject constructor(
         viewModelScope.launch {
             recipes.setFavorite(recipe.id, !recipe.isFavorite)
             if (recipe.isFavorite) eventChannel.send(DetailEvent.Unfavorited(recipe.title))
+        }
+    }
+
+    /** "Pin to top" puts it above the other pinned recipes; "Unpin" offers Undo, like a favorite (LIB-13). */
+    fun togglePin() {
+        val recipe = state.value.recipe ?: return
+        viewModelScope.launch {
+            if (recipe.pinOrder == null) {
+                recipes.pin(listOf(recipe.id))
+            } else {
+                val was = recipes.unpin(listOf(recipe.id))
+                eventChannel.send(DetailEvent.Unpinned(recipe.title) { viewModelScope.launch { recipes.restorePins(was) } })
+            }
         }
     }
 

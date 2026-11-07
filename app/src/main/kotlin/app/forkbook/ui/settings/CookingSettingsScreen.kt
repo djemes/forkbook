@@ -32,6 +32,9 @@ fun CookingSettingsScreen(settings: CookingSettings, onChange: ((CookingSettings
             ToggleRow(stringResource(R.string.cooking_use_clock), stringResource(R.string.cooking_use_clock_body), settings.useClockApp) { on ->
                 onChange { it.copy(useClockApp = on) }
             }
+            ToggleRow(stringResource(R.string.cooking_unpin_after), stringResource(R.string.cooking_unpin_after_body), settings.unpinAfterCooking) { on ->
+                onChange { it.copy(unpinAfterCooking = on) }
+            }
         }
         Text(
             stringResource(R.string.cooking_timer_options_note),

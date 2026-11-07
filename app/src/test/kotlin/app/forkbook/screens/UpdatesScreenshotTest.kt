@@ -9,7 +9,6 @@ import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.update.UpdateCheck
 import app.forkbook.core.network.update.Release
 import app.forkbook.core.network.update.ReleaseAsset
-import app.forkbook.ui.common.SecretText
 import app.forkbook.ui.settings.UpdateUi
 import app.forkbook.ui.settings.UpdatesActions
 import app.forkbook.ui.settings.UpdatesScreen
@@ -55,14 +54,11 @@ class UpdatesScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, 
     )
 
     @Composable
-    private fun Screen(ui: UpdateUi, token: SecretText? = SecretText("github_pat_example_0000")) =
-        UpdatesScreen(versionName = "1.0.0", onBack = {}, state = UpdatesState(ui = ui, token = token), actions = UpdatesActions())
+    private fun Screen(ui: UpdateUi) = UpdatesScreen(versionName = "1.0.0", onBack = {}, state = UpdatesState(ui = ui), actions = UpdatesActions())
 
     @Test fun available() = capture("${name}_updates") { Screen(UpdateUi.Result(UpdateCheck.Available(release))) }
 
     @Test fun upToDate() = capture("${name}_updates_up_to_date") { Screen(UpdateUi.Result(UpdateCheck.UpToDate("v1.0.0"))) }
-
-    @Test fun needsToken() = capture("${name}_updates_no_token") { Screen(UpdateUi.Result(UpdateCheck.NeedsToken), token = null) }
 
     @Test fun availableLargeText() {
         if (!phone) return

@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -83,7 +84,7 @@ private data class Choices(val page: Int, val servings: Double?, val units: Unit
  */
 @HiltViewModel
 class CookingViewModel @Inject constructor(
-    recipes: RecipeRepository,
+    private val recipes: RecipeRepository,
     private val settings: SettingsRepository,
     private val record: CookingRecord,
     private val timers: TimerEngine,
@@ -163,11 +164,17 @@ class CookingViewModel @Inject constructor(
         settings.update { it.copy(notifications = it.notifications.copy(permissionAsked = true)) }
     }
 
-    /** Records the date, once, however the button is tapped (CK-11). */
-    fun done(note: String?) = viewModelScope.launch {
+    /**
+     * Records the date, once, however the button is tapped (CK-11). With "Unpin after cooking" on (LIB-13), a pinned
+     * recipe leaves the top of the Library and [onUnpinned] gets the Undo.
+     */
+    fun done(note: String?, onUnpinned: (undo: suspend () -> Unit) -> Unit = {}) = viewModelScope.launch {
         if (finished.value) return@launch
         savedState[KEY_FINISHED] = true
         record.markCooked(recipeId, note)
+        if (!settings.settings.first().cooking.unpinAfterCooking) return@launch
+        val was = recipes.unpin(listOf(recipeId))
+        if (was.isNotEmpty()) onUnpinned { recipes.restorePins(was) }
     }
 
     companion object {

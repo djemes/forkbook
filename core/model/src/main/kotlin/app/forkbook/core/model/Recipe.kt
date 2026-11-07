@@ -35,6 +35,8 @@ data class Recipe(
     /** The source's own nutrition numbers, kept apart from calculated ones. Raw JSON. */
     val statedNutritionJson: String? = null,
     val isFavorite: Boolean = false,
+    /** "Pin to top" (LIB-13): null when not pinned. */
+    val pinOrder: Long? = null,
     val isDraft: Boolean = false,
     val createdAt: Long = 0,
     val updatedAt: Long = 0,

@@ -110,6 +110,8 @@ data class CookingSettings(
     val keepScreenOn: Boolean = true,
     /** Tapping a duration hands the timer to the phone's clock (CK-6). */
     val useClockApp: Boolean = false,
+    /** "Unpin after cooking" (LIB-13): Done cooking takes a pinned recipe off the top of the Library, with Undo. */
+    val unpinAfterCooking: Boolean = false,
 )
 
 /** Settings › Notifications (SET-9). */

@@ -2,19 +2,16 @@ package app.forkbook.core.data.update
 
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.forkbook.core.data.secrets.SecretName
-import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.network.update.GitHubReleases
+import app.forkbook.core.network.update.UpdateError
 import app.forkbook.core.network.update.UpdateHttpClientFactory
 import com.google.common.truth.Truth.assertThat
-import com.google.crypto.tink.Aead
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import io.ktor.utils.io.ByteReadChannel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -26,7 +23,6 @@ import java.security.MessageDigest
 class UpdateRepositoryTest {
 
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-    private val secrets = SecretStore(File(context.filesDir, "secrets-${System.nanoTime()}/store.bin"), { XorAead() }, Dispatchers.Unconfined)
 
     private val apkBytes = "not really an apk".toByteArray()
     private val apkHash = MessageDigest.getInstance("SHA-256").digest(apkBytes).joinToString("") { "%02x".format(it) }
@@ -68,22 +64,22 @@ class UpdateRepositoryTest {
             }
         }
 
-        fun repo() = GitHubUpdateRepository(context, GitHubReleases(UpdateHttpClientFactory.create("Forkbook/test", engine), "djemes/forkbook"), secrets)
+        fun repo() = GitHubUpdateRepository(context, GitHubReleases(UpdateHttpClientFactory.create("Forkbook/test", engine), "djemes/forkbook"))
     }
 
-    @Test fun publicRepositoryNeedsNoToken() = runTest {
+    @Test fun publicRepositorySendsNoToken() = runTest {
         val gh = FakeGitHub()
         val check = gh.repo().check("1.5.0", includeBetas = false)
         assertThat((check as UpdateCheck.Available).release.tag).isEqualTo("v1.6.0")
         assertThat(gh.auths).containsExactly(null)
     }
 
-    @Test fun privateRepositoryAsksForATokenThenUsesIt() = runTest {
+    /** While the repository is private, GitHub answers 404 and the check says it found no release (8.13: no token). */
+    @Test fun privateRepositoryFindsNothing() = runTest {
         val gh = FakeGitHub(private = true)
-        assertThat(gh.repo().check("1.5.0", includeBetas = false)).isEqualTo(UpdateCheck.NeedsToken)
-        secrets.set(SecretName.GITHUB_TOKEN, "tok")
-        assertThat(gh.repo().check("1.5.0", includeBetas = false)).isInstanceOf(UpdateCheck.Available::class.java)
-        assertThat(gh.auths.last()).isEqualTo("Bearer tok")
+        val check = gh.repo().check("1.5.0", includeBetas = false)
+        assertThat((check as UpdateCheck.Failed).error).isInstanceOf(UpdateError.NoRelease::class.java)
+        assertThat(gh.auths).containsExactly(null)
     }
 
     @Test fun betasOnlyWhenAsked() = runTest {
@@ -116,10 +112,5 @@ class UpdateRepositoryTest {
         assertThat(downloadWith(FakeGitHub(sums = null))).isEqualTo(Download.Refused(ApkProblem.NOT_AN_APK))
         assertThat(downloadWith(FakeGitHub(digest = null))).isEqualTo(Download.Refused(ApkProblem.NOT_AN_APK))
         assertThat(downloadWith(FakeGitHub(sums = null, digest = null))).isEqualTo(Download.Refused(ApkProblem.NO_CHECKSUM))
-    }
-
-    private class XorAead : Aead {
-        override fun encrypt(plaintext: ByteArray, associatedData: ByteArray) = plaintext.map { (it.toInt() xor 0x5A).toByte() }.toByteArray()
-        override fun decrypt(ciphertext: ByteArray, associatedData: ByteArray) = encrypt(ciphertext, associatedData)
     }
 }

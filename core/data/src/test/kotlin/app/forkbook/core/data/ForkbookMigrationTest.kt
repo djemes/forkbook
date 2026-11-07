@@ -304,6 +304,33 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v12 adds "Pin to top"; nothing starts pinned and everything else stays. */
+    @Test fun migrate11To12() {
+        helper.createDatabase(DB, 11).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                    timesCooked, servingsEstimated, groupCuisine)
+                VALUES ('r1', 'Lasagna', 4.0, 0, 'MANUAL', 0, 1, 0, 10, 10, 0, 0, 'italian')
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 12, true, ForkbookMigrations.MIGRATION_11_12).use { db ->
+            db.query("SELECT title, isFavorite, groupCuisine, pinOrder FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Lasagna")
+                assertThat(c.getInt(1)).isEqualTo(1)
+                assertThat(c.getString(2)).isEqualTo("italian")
+                assertThat(c.isNull(3)).isTrue()
+            }
+            db.execSQL("UPDATE recipe SET pinOrder = -1 WHERE id = 'r1'")
+            db.query("SELECT pinOrder FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getLong(0)).isEqualTo(-1L)
+            }
+        }
+    }
+
     /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
     @Test fun recipesFromBeforeV9GetCarbsAndFat() {
         val t = TestDb()

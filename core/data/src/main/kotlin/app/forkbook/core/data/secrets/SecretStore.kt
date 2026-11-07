@@ -34,13 +34,13 @@ enum class SecretName {
      * backup file (BackupSecrets leaves it out), and never trimmed, so it opens exactly what it locked.
      */
     BACKUP_PASSWORD,
-
-    /**
-     * Settings › Updates' GitHub token (SET-7), needed while the repository is private: fine-grained, Contents read-only
-     * on this repository. Per phone, like the backup password: never inside a backup file (BackupSecrets leaves it out).
-     */
-    GITHUB_TOKEN,
 }
+
+/**
+ * Names once stored and no longer used, deleted from the store when the app starts. `GITHUB_TOKEN` was Settings › Updates'
+ * token while the repository was private (until Phase 8.13); the updater is tokenless now, as Forkcast's.
+ */
+internal val RETIRED_SECRETS = setOf("GITHUB_TOKEN")
 
 /**
  * API keys at rest, ported from Forkcast: one file, `files/secrets/store.bin`, encrypted with Tink
@@ -100,8 +100,13 @@ class SecretStore(
         mutex.withLock { persist(values.filterValues { it.isNotBlank() }) }
     }
 
-    /** Loads presence at startup. */
-    suspend fun refresh() = withContext(io) { mutex.withLock { publish(readAll()) } }
+    /** Loads presence at startup, and deletes [RETIRED_SECRETS]. */
+    suspend fun refresh() = withContext(io) {
+        mutex.withLock {
+            val all = readAll()
+            if (all.keys.any { it in RETIRED_SECRETS }) persist(all - RETIRED_SECRETS) else publish(all)
+        }
+    }
 
     private fun persist(all: Map<String, String>) {
         file.parentFile?.mkdirs()

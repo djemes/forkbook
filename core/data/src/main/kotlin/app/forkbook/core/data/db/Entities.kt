@@ -83,6 +83,11 @@ data class RecipeEntity(
      */
     @ColumnInfo(defaultValue = "NULL") val groupCuisine: String? = null,
     @ColumnInfo(defaultValue = "NULL") val groupType: String? = null,
+    /**
+     * v12 (Phase 8.13, LIB-13): "Pin to top". Null is not pinned; pinned recipes show smallest first. Like [isFavorite],
+     * changing it doesn't touch [updatedAt], and recipe files never carry it.
+     */
+    @ColumnInfo(defaultValue = "NULL") val pinOrder: Long? = null,
 )
 
 @Serializable
@@ -214,6 +219,7 @@ data class RecipeSummaryRow(
     val fatGPerServing: Double?,
     val nutritionStatus: NutritionStatus?,
     val parentRecipeId: String?,
+    val pinOrder: Long?,
 )
 
 /** A recipe's id and one ingredient's parsed name, for "similar to …" (DSC-2). */

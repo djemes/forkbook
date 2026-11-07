@@ -37,9 +37,8 @@ object GuideLinks {
     // The same Ko-fi page as Forkcast.
     const val DONATION = "https://ko-fi.com/gabemomp"
 
-    // GitHub: where releases are published, and the updater's token page (Forkcast's, at v1.8.9).
+    // GitHub: where releases are published.
     const val GITHUB_REPO = "djemes/forkbook"
     const val GITHUB_URL = "https://github.com/$GITHUB_REPO"
     const val GITHUB_RELEASES = "$GITHUB_URL/releases"
-    const val GITHUB_TOKEN_NEW = "https://github.com/settings/personal-access-tokens/new"
 }

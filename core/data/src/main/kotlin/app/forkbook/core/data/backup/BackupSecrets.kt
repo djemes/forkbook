@@ -1,5 +1,6 @@
 package app.forkbook.core.data.backup
 
+import app.forkbook.core.data.secrets.RETIRED_SECRETS
 import app.forkbook.core.data.secrets.SecretName
 import app.forkbook.core.data.secrets.SecretStore
 import kotlinx.serialization.builtins.MapSerializer
@@ -33,7 +34,8 @@ class BackupSecrets @Inject constructor(private val store: SecretStore) {
     }
 
     companion object {
-        private val perPhone = setOf(SecretName.BACKUP_PASSWORD.name, SecretName.GITHUB_TOKEN.name)
+        /** Never inside a backup or taken from one: the backup password, and names no longer used. */
+        private val perPhone = setOf(SecretName.BACKUP_PASSWORD.name) + RETIRED_SECRETS
         private val serializer = MapSerializer(String.serializer(), String.serializer())
 
         fun encode(keys: Map<String, String>): String = BackupJson.encodeToString(serializer, keys)

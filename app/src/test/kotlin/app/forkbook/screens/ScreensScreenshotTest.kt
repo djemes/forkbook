@@ -189,6 +189,34 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         LibraryWithDetail(libraryState, DetailUiState(loaded = true, recipe = SampleRecipes.curry))
     }
 
+    /** Pinned (LIB-13): the pinned recipes head the list under their own heading, the rest follow in the sort. */
+    @Test fun libraryPinned() = capture("${name}_library_pinned") {
+        LibraryScreen(libraryState.copy(recipes = SampleRecipes.pinnedLibrary), LibraryActions(), remember { SnackbarHostState() })
+    }
+
+    /** Pinned stays above the groups. */
+    @Test fun libraryPinnedByType() = capture("${name}_library_pinned_by_type") {
+        LibraryScreen(
+            libraryState.copy(recipes = SampleRecipes.pinnedLibrary, query = LibraryQuery(grouping = LibraryGrouping.TYPE), groups = SampleRecipes.libraryGroups),
+            LibraryActions(),
+            remember { SnackbarHostState() },
+        )
+    }
+
+    /** Reorder on the Pinned heading: a handle per pinned recipe, in rows whatever the layout. */
+    @Test fun libraryPinnedReorder() = capture("${name}_library_pinned_reorder") {
+        LibraryScreen(
+            libraryState.copy(recipes = SampleRecipes.pinnedLibrary, reordering = true, layout = LibraryLayout.GRID),
+            LibraryActions(),
+            remember { SnackbarHostState() },
+        )
+    }
+
+    /** The recipe page's pin, beside the star, while pinned. */
+    @Test fun recipeDetailPinned() = capture("${name}_detail_pinned") {
+        RecipeDetailScreen(DetailUiState(loaded = true, recipe = SampleRecipes.curry.copy(pinOrder = 0)), DetailActions(onBack = {}))
+    }
+
     @Test fun libraryEmpty() = capture("${name}_library_empty") {
         LibraryScreen(LibraryUiState(loaded = true), LibraryActions(), remember { SnackbarHostState() })
     }

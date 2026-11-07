@@ -31,6 +31,16 @@ class SecretStoreTest {
 
     private fun store(file: File, key: Byte = 0x5A) = SecretStore(file, { TestAead(key) }, Dispatchers.Unconfined)
 
+    /** The updater's GitHub token is gone since 8.13: a phone that saved one has it deleted at the next start. */
+    @Test fun retiredNamesAreDeletedOnRefresh() = runTest {
+        val file = File(tmp.root, "secrets/store.bin")
+        val s = store(file)
+        s.set(SecretName.USDA_API_KEY, "abc")
+        s.replaceAll(s.exportAll() + ("GITHUB_TOKEN" to "github_pat_x"))
+        store(file).refresh()
+        assertThat(store(file).exportAll()).containsExactly(SecretName.USDA_API_KEY.name, "abc")
+    }
+
     @Test fun roundTripOverwriteAndClear() = runTest {
         val file = File(tmp.root, "secrets/store.bin")
         val s = store(file)

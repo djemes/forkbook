@@ -149,7 +149,16 @@ fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel
             },
             onDone = { note ->
                 val date = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-                viewModel.done(note.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.cooking_note_line, date, it) })
+                viewModel.done(note.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.cooking_note_line, date, it) }) { undo ->
+                    scope.launch {
+                        val result = snackbar.showSnackbar(
+                            message = resources.getString(R.string.cooking_unpinned),
+                            actionLabel = resources.getString(R.string.action_undo),
+                            duration = SnackbarDuration.Long,
+                        )
+                        if (result == SnackbarResult.ActionPerformed) undo()
+                    }
+                }
             },
         ),
     )

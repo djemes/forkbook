@@ -14,7 +14,12 @@ class LibraryUndo(private val recipes: RecipeRepository, private val scope: Coro
     private val deletedRecipes = MutableStateFlow<List<Recipe>>(emptyList())
     private val unfavoritedRecipes = MutableStateFlow<List<RecipeSummary>>(emptyList())
 
+    private val unpinnedRecipes = MutableStateFlow(Unpinned())
+
     val deleted: StateFlow<List<Recipe>> = deletedRecipes.asStateFlow()
+
+    /** Recipes just unpinned from the selection bar, and where each was, while their Undo is offered (LIB-13). */
+    val unpinned: StateFlow<Unpinned> = unpinnedRecipes.asStateFlow()
     val unfavorited: StateFlow<List<RecipeSummary>> = unfavoritedRecipes.asStateFlow()
 
     /** Deletes now and offers Undo. A second delete ends the first one's Undo. */
@@ -60,4 +65,22 @@ class LibraryUndo(private val recipes: RecipeRepository, private val scope: Coro
     fun unfavoriteExpired() {
         unfavoritedRecipes.value = emptyList()
     }
+
+    fun unpin(picked: List<RecipeSummary>) {
+        scope.launch { unpinnedRecipes.value = Unpinned(picked, recipes.unpin(picked.map { it.id })) }
+    }
+
+    fun undoUnpin() {
+        scope.launch {
+            val was = unpinnedRecipes.value.orders
+            unpinnedRecipes.value = Unpinned()
+            recipes.restorePins(was)
+        }
+    }
+
+    fun unpinExpired() {
+        unpinnedRecipes.value = Unpinned()
+    }
+
+    data class Unpinned(val recipes: List<RecipeSummary> = emptyList(), val orders: Map<String, Long> = emptyMap())
 }

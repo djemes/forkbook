@@ -98,6 +98,14 @@ data class LibraryActions(
     val onToggleSelected: (String) -> Unit = {},
     val onClearSelection: () -> Unit = {},
     val onFavoriteSelected: () -> Unit = {},
+    /** "Pin to top" or "Unpin" for everything selected (LIB-13). */
+    val onPinSelected: () -> Unit = {},
+    /** Reorder and Done on the Pinned heading. */
+    val onReorderPins: () -> Unit = {},
+    /** A pinned recipe dragged over another one, by id. */
+    val onMovePin: (String, String) -> Unit = { _, _ -> },
+    /** TalkBack's Move up (-1) and Move down (1) for a pinned recipe. */
+    val onMovePinBy: (String, Int) -> Unit = { _, _ -> },
     val onDeleteSelected: () -> Unit = {},
     /** "Add to shopping list" for everything selected (SHOP-1). */
     val onShopSelected: () -> Unit = {},
@@ -183,8 +191,10 @@ fun LibraryScreen(
             }?.takeIf { !state.isSelecting }
             // Only on the plain Library, as Forkcast's show only on Today: not over search results or a selection.
             val cards = notices?.takeIf { !state.isNarrowed && !state.isSelecting }
-            // While the Ask bar holds something, its answer is in best-match order instead (LIB-12).
-            val sections = groupSections(state.recipes, state.groups, state.query.grouping).takeIf { state.ask == null }
+            // Pinned first, then the groups (LIB-12, LIB-13). While the Ask bar holds something, its answer is in
+            // best-match order instead, with a small pin on pinned results.
+            val searching = state.ask != null
+            val sections = librarySections(state.split, state.groups, state.query.grouping, searching)
             when {
                 !state.loaded -> Unit
                 state.recipes.isEmpty() && state.isNarrowed -> Column {
@@ -195,8 +205,9 @@ fun LibraryScreen(
                     cards?.let { Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)) { it() } }
                     FirstLibraryCard(actions.onCreate, Modifier.padding(16.dp))
                 }
-                state.layout == LibraryLayout.GRID -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer, cards, sections)
-                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer, cards, sections)
+                // Reordering is done in rows, whatever the layout: a handle per row, and Move up / Move down for TalkBack.
+                state.layout == LibraryLayout.GRID && !state.reordering -> RecipeGrid(state.recipes, rowActions, state.selection, state.ask, offer, cards, sections)
+                else -> RecipeList(state.recipes, rowActions, selectedId, state.selection, state.ask, offer, cards, sections, state.reordering)
             }
         }
     }
@@ -259,6 +270,13 @@ private fun SelectionBar(state: LibraryUiState, actions: LibraryActions) {
             Icon(
                 painterResource(if (all) R.drawable.ic_star else R.drawable.ic_star_outline),
                 stringResource(if (all) R.string.recipe_favorite_remove else R.string.recipe_favorite_add),
+            )
+        }
+        IconButton(onClick = actions.onPinSelected) {
+            val all = state.allSelectedPinned
+            Icon(
+                painterResource(if (all) R.drawable.ic_push_pin else R.drawable.ic_push_pin_outline),
+                stringResource(if (all) R.string.recipe_pin_remove else R.string.recipe_pin_add),
             )
         }
         IconButton(onClick = actions.onShopSelected) {
