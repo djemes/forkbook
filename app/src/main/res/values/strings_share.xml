@@ -2,7 +2,6 @@
 <!-- Sharing recipes as a Forkbook file or a PDF, opening a recipe file, and the AI template (Phase 8.4: IMP-14, IMP-15). -->
 <resources>
     <!-- Sharing -->
-    <string name="share_action">Share…</string>
     <string name="share_selected">Share</string>
     <string name="review_converted">Converted by an AI chat</string>
     <!-- %1$s is the recipe's title. -->
@@ -62,7 +61,7 @@
 
     <!-- Help -->
     <string name="help_q_recipe_share">How do I share recipes?</string>
-    <string name="help_a_recipe_share">On a recipe, tap ⋮ › Share…. For several, touch and hold one in the Library, tap the others, then tap Share at the top. Choose a Forkbook file for someone with Forkbook, who can add the recipes to their Library with their pictures and nutrition, or a PDF for anyone, to read or print, with one page per recipe. Your notes stay on this phone unless you turn on Include my notes. Favorites, cooking history and your shopping list never go. Recipes from a cookbook are for personal use: share them only as you would lend the book.</string>
+    <string name="help_a_recipe_share">On a recipe, tap Share at the top. For several, touch and hold one in the Library, tap the others, then tap Share at the top. Choose a PDF for anyone, to read or print, with one page per recipe, or a Forkbook file for someone with Forkbook, who can add the recipes to their Library with their pictures and nutrition. Your notes stay on this phone unless you turn on Include my notes. Favorites, cooking history and your shopping list never go. Recipes from a cookbook are for personal use: share them only as you would lend the book.</string>
     <string name="help_q_recipe_file">How do I add recipes someone sent me?</string>
     <string name="help_a_recipe_file">Open the .forkbook-recipes file with Forkbook from the app it came in, or tap Add › Open a file (also at the top of Imports). Forkbook lists the recipes in it: tick the ones you want and tap Add. Recipes you already have start unticked. Added recipes never replace anything in your Library. If the file can\'t be opened, it may be damaged or not a recipe file: ask for it again. A file made by a newer Forkbook needs an update first. A backup (.forkbook) is restored in Settings › Backup &amp; data instead.</string>
     <string name="help_q_ai_template">Can an AI chat turn a recipe into one Forkbook reads?</string>
@@ -73,4 +72,6 @@
     <string name="ai_chat_steps">Any AI chat you already use can turn a recipe into one Forkbook reads, without setting up AI here.\n\n1. Copy the AI template.\n2. Paste it into the chat, add the recipe after it (text, a photo or a link) and send.\n3. Copy the chat\'s answer and add it with Add › Paste text. If the chat gives you a file, use Add › Open a file.</string>
     <string name="ai_template_copy">Copy the AI template</string>
     <string name="ai_template_copied">AI template copied</string>
+    <!-- The Share button in the recipe page's top bar, for TalkBack. -->
+    <string name="share_recipe">Share recipe</string>
 </resources>

@@ -77,7 +77,7 @@ data class DetailActions(
     val onDuplicate: () -> Unit = {},
     /** "Change group" saved (LIB-12). */
     val onChangeGroup: (GroupCorrection) -> Unit = {},
-    /** "Share…": a Forkbook file or a PDF (IMP-14, IMP-15). */
+    /** Share, in the top bar: a PDF or a Forkbook file (IMP-14, IMP-15). */
     val onShare: () -> Unit = {},
     /** "Adapt…": the Adapt sheet (DSC-5). */
     val onAdapt: () -> Unit = {},
@@ -136,6 +136,10 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                                 tint = if (recipe.isFavorite) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
+                        // Share sits in the bar (owner, 8.14), not in ⋮: the bar has no title, so nothing it could crowd.
+                        IconButton(onClick = actions.onShare) {
+                            Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share_recipe))
+                        }
                         Box {
                             IconButton(onClick = { menu = true }) {
                                 Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
@@ -171,14 +175,6 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                                     onClick = {
                                         menu = false
                                         changeGroup = true
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(stringResource(R.string.share_action)) },
-                                    leadingIcon = { Icon(painterResource(R.drawable.ic_share), contentDescription = null) },
-                                    onClick = {
-                                        menu = false
-                                        actions.onShare()
                                     },
                                 )
                                 DropdownMenuItem(

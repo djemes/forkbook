@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -60,6 +61,10 @@ class ShareTest {
         }
         compose.onNodeWithText(context.getString(R.string.share_title_one, "Lentil soup")).assertExists()
         compose.onNodeWithText(context.getString(R.string.share_notes)).assertIsOff()
+        // PDF is preselected (8.14); a Forkbook file is one tap away, and back.
+        compose.onNodeWithText(context.getString(R.string.share_format_pdf)).assertIsSelected()
+        compose.onNodeWithText(context.getString(R.string.share_format_file)).performClick()
+        compose.onNodeWithText(context.getString(R.string.share_format_file)).assertIsSelected()
         compose.onNodeWithText(context.getString(R.string.share_format_pdf)).performClick()
         compose.onNodeWithText(context.getString(R.string.share_notes)).performClick()
         compose.onNodeWithText(context.getString(R.string.share_notes)).assertIsOn()
