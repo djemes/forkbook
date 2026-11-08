@@ -996,6 +996,15 @@
             "ORDER_ADDED"
           ]
         },
+        "library": {
+          "description": "Added in app 1.0 (Phase 8.14): the Library's layout, sort and Group by, the last ones picked. Filters are never kept. Missing in older files: list, recently added, not grouped.",
+          "type": "object",
+          "properties": {
+            "layout": { "type": "string", "enum": ["LIST", "GRID"] },
+            "sort": { "type": "string", "enum": ["RECENTLY_ADDED", "RECENTLY_COOKED", "TITLE"] },
+            "grouping": { "type": "string", "enum": ["NONE", "CUISINE", "TYPE"] }
+          }
+        },
         "backup": {
           "type": "object",
           "description": "Automatic backup's days, time and retention, and the backup reminder. The folder itself stays on the phone."

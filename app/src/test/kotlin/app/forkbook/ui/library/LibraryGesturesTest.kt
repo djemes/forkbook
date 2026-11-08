@@ -14,6 +14,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import app.forkbook.core.model.LibraryLayout
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.RecipeSummary

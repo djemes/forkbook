@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Compartilhar receitas como arquivo do Forkbook ou PDF, abrir um arquivo de receitas e o modelo para IA (Fase 8.4). -->
 <resources>
-    <string name="share_action">Compartilhar…</string>
     <string name="share_selected">Compartilhar</string>
     <string name="review_converted">Convertida por um chat de IA</string>
     <string name="share_title_one">Compartilhar “%1$s”</string>
@@ -60,7 +59,7 @@
     <string name="recipe_file_empty">Este arquivo não tem receitas.</string>
 
     <string name="help_q_recipe_share">Como compartilho receitas?</string>
-    <string name="help_a_recipe_share">Em uma receita, toque em ⋮ › Compartilhar…. Para várias, toque e segure uma na Biblioteca, toque nas outras e depois em Compartilhar no alto. Escolha um arquivo do Forkbook para quem usa o Forkbook, que pode adicionar as receitas à Biblioteca com as fotos e a informação nutricional, ou um PDF para qualquer pessoa ler ou imprimir, com uma página por receita. Suas notas ficam neste celular, a não ser que você ligue Incluir minhas notas. Favoritas, histórico de preparo e lista de compras nunca vão. Receitas de livros são para uso pessoal: compartilhe só como você emprestaria o livro.</string>
+    <string name="help_a_recipe_share">Em uma receita, toque em Compartilhar no alto. Para várias, toque e segure uma na Biblioteca, toque nas outras e depois em Compartilhar no alto. Escolha um PDF para qualquer pessoa ler ou imprimir, com uma página por receita, ou um arquivo do Forkbook para quem usa o Forkbook, que pode adicionar as receitas à Biblioteca com as fotos e a informação nutricional. Suas notas ficam neste celular, a não ser que você ligue Incluir minhas notas. Favoritas, histórico de preparo e lista de compras nunca vão. Receitas de livros são para uso pessoal: compartilhe só como você emprestaria o livro.</string>
     <string name="help_q_recipe_file">Como adiciono receitas que alguém me mandou?</string>
     <string name="help_a_recipe_file">Abra o arquivo .forkbook-recipes com o Forkbook a partir do app em que ele chegou, ou toque em Adicionar › Abrir um arquivo (também no alto de Importações). O Forkbook mostra as receitas do arquivo: marque as que quer e toque em Adicionar. As que você já tem começam desmarcadas. Receitas adicionadas nunca substituem nada na sua Biblioteca. Se o arquivo não abrir, ele pode estar danificado ou não ser um arquivo de receitas: peça de novo. Um arquivo feito por um Forkbook mais novo precisa de uma atualização antes. Um backup (.forkbook) é restaurado em Configurações › Backup e dados.</string>
     <string name="help_q_ai_template">Um chat de IA pode transformar uma receita em uma que o Forkbook lê?</string>
@@ -70,4 +69,5 @@
     <string name="ai_chat_steps">Qualquer chat de IA que você já usa pode transformar uma receita em uma que o Forkbook lê, sem configurar IA aqui.\n\n1. Copie o modelo para IA.\n2. Cole no chat, adicione a receita depois (texto, foto ou link) e envie.\n3. Copie a resposta do chat e adicione em Adicionar › Colar texto. Se o chat der um arquivo, use Adicionar › Abrir um arquivo.</string>
     <string name="ai_template_copy">Copiar o modelo para IA</string>
     <string name="ai_template_copied">Modelo para IA copiado</string>
+    <string name="share_recipe">Compartilhar receita</string>
 </resources>

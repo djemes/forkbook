@@ -18,9 +18,12 @@ import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.data.settings.LibraryView
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryGrouping
+import app.forkbook.core.model.LibraryLayout
+import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.TypeGroup
 import app.forkbook.testing.TestRepositories
@@ -28,6 +31,7 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,10 +59,15 @@ class LibraryViewModelTest {
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
         repos = TestRepositories(context, db)
         recipes = repos.recipes
+        viewModel = newViewModel()
+    }
+
+    /** A Library as the app makes it when it starts: a new ViewModel over the same database and settings. */
+    private fun newViewModel(): LibraryViewModel {
         val notifications = ImportNotifications(context, Notifier(context), repos.settings)
         val imports = ImportRepository(db, {}, { true }, notifications, NoAi, CookbookFiles(context)) { 1_000L }
         val intake = ImportIntake(db, {}, { true }, NoAi, CookbookFiles(context)) { 1_000L }
-        viewModel = LibraryViewModel(LibraryRepository(db, RecipeGroupsRepository(db)), recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
+        return LibraryViewModel(LibraryRepository(db, RecipeGroupsRepository(db)), recipes, imports, intake, SavedStateHandle(), repos.settings, repos.shopping)
     }
 
     @After fun tearDown() {
@@ -257,6 +266,38 @@ class LibraryViewModelTest {
             assertThat(awaitItem().layout).isEqualTo(LibraryLayout.LIST)
             viewModel.toggleLayout()
             while (awaitItem().layout != LibraryLayout.GRID) Unit
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    /** 8.14: list or grid, sort and Group by come back after a restart; filters and the Ask bar start empty. */
+    @Test fun viewOptionsStickAcrossARestartAndFiltersDont() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie", isFavorite = true))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        viewModel.state.test {
+            awaitState { it.recipes.size == 2 }
+            viewModel.toggleLayout()
+            viewModel.setSort(LibrarySort.TITLE)
+            viewModel.setGrouping(LibraryGrouping.TYPE)
+            viewModel.setFilters(LibraryFilters(favoritesOnly = true))
+            awaitState { it.layout == LibraryLayout.GRID && it.query.sort == LibrarySort.TITLE && it.query.grouping == LibraryGrouping.TYPE && it.recipes.size == 1 }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertThat(repos.settings.settings.first().library).isEqualTo(LibraryView(LibraryLayout.GRID, LibrarySort.TITLE, LibraryGrouping.TYPE))
+
+        val restarted = newViewModel()
+        restarted.state.test {
+            val state = awaitState { it.recipes.size == 2 }
+            assertThat(state.layout).isEqualTo(LibraryLayout.GRID)
+            assertThat(state.query.sort).isEqualTo(LibrarySort.TITLE)
+            assertThat(state.query.grouping).isEqualTo(LibraryGrouping.TYPE)
+            assertThat(state.query.filters).isEqualTo(LibraryFilters())
+            assertThat(state.query.text).isEmpty()
+            // Clear takes off filters and the search, never the view.
+            restarted.setFilters(LibraryFilters(favoritesOnly = true))
+            awaitState { it.recipes.size == 1 }
+            restarted.clearSearchAndFilters()
+            assertThat(awaitState { it.recipes.size == 2 }.query.sort).isEqualTo(LibrarySort.TITLE)
             cancelAndIgnoreRemainingEvents()
         }
     }

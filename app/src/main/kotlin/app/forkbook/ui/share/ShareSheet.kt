@@ -64,7 +64,8 @@ import javax.inject.Inject
 data class ShareState(
     val ids: List<String> = emptyList(),
     val titles: List<String> = emptyList(),
-    val format: ShareFormat = ShareFormat.FILE,
+    /** PDF first and preselected (owner, 8.14): anyone can open it. Each sheet starts here again. */
+    val format: ShareFormat = ShareFormat.PDF,
     val includeNotes: Boolean = false,
     /** Only then is "Include my notes" offered. */
     val anyNotes: Boolean = false,
@@ -86,7 +87,7 @@ class ShareViewModel @Inject constructor(
 
     fun open(ids: List<String>) {
         if (ids == mutable.value.ids) return
-        mutable.update { ShareState(ids = ids, format = it.format) }
+        mutable.value = ShareState(ids = ids)
         viewModelScope.launch {
             val found = ids.mapNotNull { recipes.get(it) }
             mutable.update {
@@ -127,7 +128,9 @@ class ShareViewModel @Inject constructor(
     fun handedOver() = mutable.update { it.copy(ready = null) }
 
     /** The sheet closed: the next one starts fresh. */
-    fun reset() = mutable.update { ShareState(format = it.format) }
+    fun reset() {
+        mutable.value = ShareState()
+    }
 }
 
 /** Share for [ids]: the sheet, then Android's share sheet with the file. [onShared] once handed over; [onDismiss] if closed. */
@@ -190,8 +193,8 @@ fun ShareSheetContent(state: ShareState, actions: ShareActions) {
             modifier = Modifier.semantics { heading() },
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup().padding(top = 8.dp)) {
-            FormatCard(ShareFormat.FILE, R.drawable.ic_recipe, R.string.share_format_file, R.string.share_format_file_detail, state.format, actions.onFormat)
             FormatCard(ShareFormat.PDF, R.drawable.ic_picture_as_pdf, R.string.share_format_pdf, R.string.share_format_pdf_detail, state.format, actions.onFormat)
+            FormatCard(ShareFormat.FILE, R.drawable.ic_recipe, R.string.share_format_file, R.string.share_format_file_detail, state.format, actions.onFormat)
         }
         if (state.anyNotes) {
             ToggleRow(

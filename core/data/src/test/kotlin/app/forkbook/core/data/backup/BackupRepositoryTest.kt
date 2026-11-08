@@ -10,11 +10,12 @@ import app.forkbook.core.data.db.AisleMemoryEntity
 import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.db.MatchMemoryEntity
 import app.forkbook.core.data.db.UsageRecordEntity
-import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.imports.decodeDraft
 import app.forkbook.core.data.imports.encode
+import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.DevicePrefs
+import app.forkbook.core.data.settings.LibraryView
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.DraftIngredient
@@ -23,7 +24,10 @@ import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.LibraryGrouping
+import app.forkbook.core.model.LibraryLayout
 import app.forkbook.core.model.LibraryQuery
+import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.ProviderId
@@ -235,6 +239,18 @@ class BackupRepositoryTest {
         assertThat(b.repository.get("r1")!!.title).isEqualTo("My focaccia")
         assertThat(again.added).isEqualTo(0)
         assertThat(again.updated).isEqualTo(0)
+    }
+
+    /** 8.14: the Library's list or grid, sort and Group by travel in the settings; Replace and first run's Restore bring them back. */
+    @Test fun libraryViewTravelsInTheSettings() = runTest {
+        seedA()
+        val view = LibraryView(LibraryLayout.GRID, LibrarySort.TITLE, LibraryGrouping.TYPE)
+        settingsA.updateData { it.copy(library = view) }
+        val file = ok(repoA.exportJson()).export
+        repoB.import(file, ImportMode.MERGE)
+        assertThat(settingsB.data.first().library).isEqualTo(LibraryView())
+        repoB.import(file, ImportMode.REPLACE)
+        assertThat(settingsB.data.first().library).isEqualTo(view)
     }
 
     @Test fun mergeKeepsThisPhonesSettings() = runTest {
