@@ -8,12 +8,14 @@ import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.recipe.GroupChoices
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
+import app.forkbook.core.data.settings.LibraryView
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.shopping.ShoppingRepository
 import app.forkbook.core.domain.Pins
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryGrouping
+import app.forkbook.core.model.LibraryLayout
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.Recipe
@@ -34,8 +36,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
-enum class LibraryLayout { LIST, GRID }
 
 data class LibraryUiState(
     val query: LibraryQuery = LibraryQuery(),
@@ -89,30 +89,30 @@ class LibraryViewModel @Inject constructor(
     imports: ImportRepository,
     private val intake: ImportIntake,
     private val savedState: SavedStateHandle,
-    settings: SettingsRepository,
+    private val settings: SettingsRepository,
     private val shopping: ShoppingRepository,
 ) : ViewModel() {
 
     private val query = MutableStateFlow(LibraryQuery())
     val undo = LibraryUndo(recipes, viewModelScope)
     private val selected = savedState.getStateFlow(KEY_SELECTION, ArrayList<String>())
-    private val layout = savedState.getStateFlow(KEY_LAYOUT, LibraryLayout.LIST)
-    private val grouping = savedState.getStateFlow(KEY_GROUPING, LibraryGrouping.NONE)
+    /** Layout, sort and Group by are kept in settings (8.14): they survive a restart and travel in backups. Filters don't. */
+    private val view = settings.settings.map { it.library }.distinctUntilChanged()
     private val reordering = savedState.getStateFlow(KEY_REORDERING, false)
     private val pinDraft = MutableStateFlow<List<String>?>(null)
     private var pinSave: Job? = null
 
     private val words = settings.settings.map { it.mealTargets }.distinctUntilChanged()
-    private val asked = combine(query, words, grouping) { q, w, g -> q.copy(words = w, grouping = g) }
+    private val asked = combine(query, words, view) { q, w, v -> q.copy(words = w, sort = v.sort, grouping = v.grouping) }
     private val results = asked.flatMapLatest { library.observeResults(it) }
     private val choices = combine(library.observeGroupChoices(), library.observeTags()) { groups, tags -> groups to tags }
 
-    private val page = combine(asked, results, choices, layout, undo.deleted) { q, found, (groups, tags), layout, undo ->
+    private val page = combine(asked, results, choices, view, undo.deleted) { q, found, (groups, tags), v, undo ->
         LibraryUiState(
             q,
             found.recipes,
             loaded = true,
-            layout = layout,
+            layout = v.layout,
             groupChoices = groups,
             tags = tags,
             groups = found.groups,
@@ -146,17 +146,17 @@ class LibraryViewModel @Inject constructor(
 
     fun setFilters(filters: LibraryFilters) = query.update { it.copy(filters = filters) }
 
-    fun clearSearchAndFilters() = query.update { LibraryQuery(sort = it.sort) }
+    fun clearSearchAndFilters() = query.update { LibraryQuery() }
 
-    fun setSort(sort: LibrarySort) = query.update { it.copy(sort = sort) }
+    fun setSort(sort: LibrarySort) = updateView { it.copy(sort = sort) }
 
-    /** "Group by" (LIB-12): kept while the app is open, like the sort and the layout. */
-    fun setGrouping(value: LibraryGrouping) {
-        savedState[KEY_GROUPING] = value
-    }
+    /** "Group by" (LIB-12). */
+    fun setGrouping(value: LibraryGrouping) = updateView { it.copy(grouping = value) }
 
-    fun toggleLayout() {
-        savedState[KEY_LAYOUT] = if (layout.value == LibraryLayout.LIST) LibraryLayout.GRID else LibraryLayout.LIST
+    fun toggleLayout() = updateView { it.copy(layout = if (it.layout == LibraryLayout.LIST) LibraryLayout.GRID else LibraryLayout.LIST) }
+
+    private fun updateView(change: (LibraryView) -> LibraryView) = viewModelScope.launch {
+        settings.update { it.copy(library = change(it.library)) }
     }
 
     fun toggleSelected(id: String) {
@@ -244,8 +244,6 @@ class LibraryViewModel @Inject constructor(
     }
 
     private companion object {
-        const val KEY_LAYOUT = "layout"
-        const val KEY_GROUPING = "grouping"
         const val KEY_SELECTION = "selection"
         const val KEY_REORDERING = "reorderingPins"
         const val STOP_TIMEOUT_MS = 5_000L

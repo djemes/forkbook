@@ -79,3 +79,6 @@ data class NutritionFilters(
 }
 
 enum class LibrarySort { RECENTLY_ADDED, RECENTLY_COOKED, TITLE }
+
+/** The Library as a list or a grid of cards. */
+enum class LibraryLayout { LIST, GRID }
