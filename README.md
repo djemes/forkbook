@@ -131,7 +131,7 @@ No. Writing recipes, importing from most websites, cookbooks, nutrition, cooking
 Only what a feature you use needs: a food search goes to the food databases, an imported link to its website, a recipe's text or your request to your AI service, an update check to GitHub. Your weight, goals and other health data never go to an AI service. See the [Privacy Policy](PRIVACY.md).
 
 **How do updates work?**
-Settings › Updates checks this page's releases, downloads the new version, checks it, and asks Android to install it. Your recipes stay. While this repository is private, it needs a read-only GitHub token, added in Settings › Updates › Advanced.
+Settings › Updates checks this page's releases, downloads the new version, checks it, and asks Android to install it. Your recipes stay. While this repository is private, the check can't see it: download new versions from this page yourself.
 </details>
 
 ## Support Forkbook

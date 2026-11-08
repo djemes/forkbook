@@ -154,6 +154,15 @@ object SampleRecipes {
         Recipe(id = "soup", title = "Roasted tomato soup", cookMin = 50, origin = Origin.AI_GENERATED, isFavorite = true),
     ).map(::summary)
 
+    /** The Library with two recipes pinned to the top (LIB-13): the soup, then the tacos. */
+    val pinnedLibrary: List<RecipeSummary> = library.map {
+        when (it.id) {
+            "soup" -> it.copy(pinOrder = 0)
+            "tacos" -> it.copy(pinOrder = 1)
+            else -> it
+        }
+    }
+
     /** The Library's groups (LIB-12), worked out by the app's own rules from the titles. */
     val libraryGroups: Map<String, RecipeGroups> = library.associate { it.id to RecipeGrouper.detect(GroupSignals(it.title, cuisine = it.cuisine)) }
     val libraryGroupChoices = GroupChoices(libraryGroups.values.mapTo(HashSet()) { it.cuisine }, libraryGroups.values.mapTo(HashSet()) { it.type })

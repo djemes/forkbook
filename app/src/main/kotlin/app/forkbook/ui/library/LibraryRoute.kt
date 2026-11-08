@@ -284,6 +284,20 @@ fun LibraryRoute(
         if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoUnfavorite() else viewModel.undo.unfavoriteExpired()
     }
 
+    val unpinned = state.pendingUnpin
+    LaunchedEffect(unpinned.map { it.id }) {
+        if (unpinned.isEmpty()) return@LaunchedEffect
+        val result = snackbar.showSnackbar(
+            message = unpinned.singleOrNull()?.let { resources.getString(R.string.pin_removed, it.title) }
+                ?: resources.getQuantityString(R.plurals.pin_removed_many, unpinned.size, unpinned.size),
+            actionLabel = resources.getString(R.string.action_undo),
+            duration = SnackbarDuration.Long,
+        )
+        if (result == SnackbarResult.ActionPerformed) viewModel.undo.undoUnpin() else viewModel.undo.unpinExpired()
+    }
+    // Back closes Reorder first, like a selection.
+    BackHandler(enabled = state.reordering) { viewModel.toggleReorder() }
+
     val actions = LibraryActions(
         onText = viewModel::setText,
         onFilters = viewModel::setFilters,
@@ -292,9 +306,13 @@ fun LibraryRoute(
         onGrouping = viewModel::setGrouping,
         onToggleLayout = viewModel::toggleLayout,
         onOpen = { if (twoPanes) selected = it else nav.openRecipe(it) },
-        onToggleSelected = viewModel::toggleSelected,
+        onToggleSelected = { if (!state.reordering) viewModel.toggleSelected(it) },
         onClearSelection = viewModel::clearSelection,
         onFavoriteSelected = { viewModel.favoriteSelected() },
+        onPinSelected = { viewModel.pinSelected() },
+        onReorderPins = viewModel::toggleReorder,
+        onMovePin = viewModel::movePin,
+        onMovePinBy = viewModel::movePinBy,
         onDeleteSelected = {
             if (selected in state.selection) selected = null
             viewModel.deleteSelected()

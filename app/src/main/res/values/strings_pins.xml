@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Pin to top" (Phase 8.13, LIB-13). A pin is ordering, the star is a collection: never call one by the other's words. -->
+<resources>
+    <string name="recipe_pin_add">Pin to top</string>
+    <string name="recipe_pin_remove">Unpin</string>
+    <!-- The pin on a search result, for TalkBack. -->
+    <string name="recipe_pin_on">Pinned</string>
+    <!-- The Library's first section heading. -->
+    <string name="library_pinned">Pinned</string>
+    <string name="library_pinned_reorder">Reorder</string>
+    <string name="library_pinned_reorder_done">Done</string>
+    <string name="library_pinned_reorder_hint">Drag the handles to change the order.</string>
+    <string name="pin_removed">“%1$s” unpinned</string>
+    <plurals name="pin_removed_many">
+        <item quantity="one">%1$d recipe unpinned</item>
+        <item quantity="other">%1$d recipes unpinned</item>
+    </plurals>
+    <string name="cooking_unpin_after">Unpin after cooking</string>
+    <string name="cooking_unpin_after_body">A pinned recipe leaves the top of the Library when you tap Done cooking.</string>
+    <string name="cooking_unpinned">Unpinned from the top of the Library</string>
+    <string name="help_q_recipe_pin">What\'s the difference between a pin and a star?</string>
+    <string name="help_a_recipe_pin">The star, Add to favorites, marks recipes you love: the Favorites filter shows them all. The pin, Pin to top, keeps a recipe at the top of the Library until you unpin it, handy for what you\'re cooking this week. Pin from a recipe\'s page, or touch and hold recipes in the Library and tap the pin. Reorder on the Pinned heading lets you drag them into order. While you search, results come in best-match order instead. Settings › Cooking › Unpin after cooking takes the pin away when you tap Done cooking.</string>
+</resources>

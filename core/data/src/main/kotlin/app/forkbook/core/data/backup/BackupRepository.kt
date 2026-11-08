@@ -19,6 +19,7 @@ import app.forkbook.core.data.recipe.toModel
 import app.forkbook.core.data.settings.AppLanguageStore
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.DevicePrefs
+import app.forkbook.core.domain.Pins
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
@@ -259,7 +260,8 @@ class RoomBackupRepository @Inject constructor(
      * links are replaced by the file's. Tags join this phone's tags of the same name and kind.
      */
     private suspend fun mergeRecipes(export: ForkbookExport, tally: Tally) {
-        val incoming = newer(dao.recipes(), export.recipes, { it.id }, { it.updatedAt }, tally)
+        val local = dao.recipes()
+        val incoming = pinsAfterThisPhone(local, newer(local, export.recipes, { it.id }, { it.updatedAt }, tally))
         if (incoming.isEmpty()) return
         val ids = incoming.map(RecipeEntity::id)
         val idSet = ids.toSet()
@@ -277,6 +279,17 @@ class RoomBackupRepository @Inject constructor(
         )
         dao.deleteUnusedTags()
         reindex(ids)
+    }
+
+    /**
+     * Pins on Merge (LIB-13): a pin isn't an edit, so a recipe this phone has keeps its own pin, and the file's newly
+     * added pinned recipes go below this phone's pinned ones, in the file's order.
+     */
+    private fun pinsAfterThisPhone(local: List<RecipeEntity>, incoming: List<RecipeEntity>): List<RecipeEntity> {
+        val here = local.associateBy { it.id }
+        val added = incoming.filter { it.id !in here && it.pinOrder != null }.sortedBy { it.pinOrder }.map { it.id }
+        val below = Pins.atBottom(local.mapNotNull { it.pinOrder }.maxOrNull(), added).toMap()
+        return incoming.map { r -> here[r.id]?.let { r.copy(pinOrder = it.pinOrder) } ?: r.copy(pinOrder = below[r.id]) }
     }
 
     /** The file's tag id → this phone's tag of the same name (any case) and kind, added when there's none. */

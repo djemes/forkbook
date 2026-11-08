@@ -4,11 +4,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.update.UpdateCheck
 import app.forkbook.core.network.update.Release
 import app.forkbook.core.network.update.ReleaseAsset
+import app.forkbook.core.network.update.UpdateError
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -38,13 +38,14 @@ class UpdatesScreenTest {
         assertThat(downloads).containsExactly(release)
     }
 
-    @Test fun withoutATokenItSaysWhereToAddOne() {
+    /** No token anywhere (8.13): a check that finds nothing points to the Releases page, and there's no Advanced. */
+    @Test fun noReleaseFoundPointsToReleases() {
         compose.setContent {
-            ForkbookTheme { UpdatesScreen("1.0.0", {}, UpdatesState(ui = UpdateUi.Result(UpdateCheck.NeedsToken)), UpdatesActions()) }
+            ForkbookTheme { UpdatesScreen("1.0.0", {}, UpdatesState(ui = UpdateUi.Result(UpdateCheck.Failed(UpdateError.NoRelease()))), UpdatesActions()) }
         }
-        compose.onNodeWithText("checking needs a GitHub token", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("No release could be found on GitHub.").assertIsDisplayed()
         compose.onNodeWithText("Open Releases on GitHub").assertIsDisplayed()
-        compose.onNodeWithText("Advanced").performScrollTo().performClick()
-        compose.onNodeWithText("A GitHub token is needed only while Forkbook's GitHub project is private.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Advanced").assertDoesNotExist()
+        compose.onNodeWithText("token", substring = true).assertDoesNotExist()
     }
 }

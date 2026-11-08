@@ -28,8 +28,8 @@
     <string name="help_a_recipe_groups">Forkbook places each recipe in a cuisine, like Italian or Brazilian, and a type, like Desserts or Soups, from its title, cuisine, tags, ingredients and steps. It works this out on your phone, with no AI. When it isn’t sure, the recipe goes in Other.\n\nTap Not grouped, next to the sort, to see the Library by cuisine or by type, or pick one in Filters. You can also ask for one in the search bar, like “italian dessert”.\n\nIf a recipe is in the wrong group, open it and choose ⋮ › Change group. Your choice is kept, travels in backups and recipe files, and Automatic goes back to Forkbook’s guess.</string>
     <string name="help_q_recipe_deleted">Can I get a deleted recipe back?</string>
     <string name="help_a_recipe_deleted">Yes, for a few seconds: tap Undo in the message that appears after you delete it. Once that message is gone, the recipe is gone.</string>
-    <string name="help_q_recipe_select">How do I delete or favorite several recipes?</string>
-    <string name="help_a_recipe_select">Swipe a recipe to the left to delete it. Touch and hold one to select it, tap others to add them, then use the star or the trash can at the top. Back clears the selection. A deleted recipe can come back with Undo for a few seconds.</string>
+    <string name="help_q_recipe_select">How do I delete, favorite or pin several recipes?</string>
+    <string name="help_a_recipe_select">Swipe a recipe to the left to delete it. Touch and hold one to select it, tap others to add them, then use the star, the pin or the trash can at the top. Back clears the selection. A deleted recipe can come back with Undo for a few seconds.</string>
     <string name="help_q_recipe_photo">Why couldn’t my photo be added?</string>
     <string name="help_a_recipe_photo">The photo may be damaged, or in a format this phone can’t read: try another one. “No camera app found” means nothing on the phone can take a photo for Forkbook, so use Choose photo instead.</string>
 
@@ -135,7 +135,7 @@
     <string name="help_q_update_how">How do I update Forkbook?</string>
     <string name="help_a_update_how">Updates come from Forkbook\'s releases on GitHub. Open Settings › Updates and tap Check for updates; when there\'s a new version, read what\'s new and tap Download and install. Your data stays. Turn on automatic checks to get a notice when one comes out. Android asks once before Forkbook may install its own updates.</string>
     <string name="help_q_update_check">Checking for updates fails</string>
-    <string name="help_a_update_check">Check your connection and try again later; GitHub also limits how often one network can check. While Forkbook\'s GitHub project is private, checking needs a GitHub token, added under Advanced in Settings › Updates. If GitHub refuses the token, it may have expired. You can always download the newest APK from the Releases page on GitHub.</string>
+    <string name="help_a_update_check">Check your connection and try again later; GitHub also limits how often one network can check. While Forkbook\'s GitHub project is private, the check can\'t see it: download the newest APK yourself. You can always download the newest APK from the Releases page on GitHub.</string>
     <string name="help_q_update_install">The update won\'t install</string>
     <string name="help_a_update_install">Forkbook checks every download first: it must be Forkbook, newer than this version, signed with the same key, and match what the release lists. If a check fails, nothing is changed. Try again; a new download fixes a file that was damaged on the way. An APK signed with a different key can\'t install over this one, which is Android protecting your data.</string>
 

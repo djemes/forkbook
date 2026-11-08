@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Fixar no topo" (Fase 8.13, LIB-13). Fixar é ordem, a estrela é uma coleção: nunca chame um com as palavras do outro. -->
+<resources>
+    <string name="recipe_pin_add">Fixar no topo</string>
+    <string name="recipe_pin_remove">Desafixar</string>
+    <string name="recipe_pin_on">Fixada</string>
+    <string name="library_pinned">Fixadas</string>
+    <string name="library_pinned_reorder">Reordenar</string>
+    <string name="library_pinned_reorder_done">Pronto</string>
+    <string name="library_pinned_reorder_hint">Arraste as alças para mudar a ordem.</string>
+    <string name="pin_removed">“%1$s” foi desafixada</string>
+    <plurals name="pin_removed_many">
+        <item quantity="one">%1$d receita desafixada</item>
+        <item quantity="many">%1$d receitas desafixadas</item>
+        <item quantity="other">%1$d receitas desafixadas</item>
+    </plurals>
+    <string name="cooking_unpin_after">Desafixar depois de cozinhar</string>
+    <string name="cooking_unpin_after_body">Uma receita fixada sai do topo da Biblioteca quando você toca em Terminei de cozinhar.</string>
+    <string name="cooking_unpinned">Saiu do topo da Biblioteca</string>
+    <string name="help_q_recipe_pin">Qual a diferença entre fixar e a estrela?</string>
+    <string name="help_a_recipe_pin">A estrela, Adicionar às favoritas, marca as receitas que você adora: o filtro Favoritas mostra todas. Fixar no topo deixa uma receita no alto da Biblioteca até você desafixar, bom para o que vai cozinhar nesta semana. Fixe na página da receita, ou toque e segure receitas na Biblioteca e toque no alfinete. Reordenar, no título Fixadas, deixa você arrastá-las na ordem que quiser. Enquanto você busca, os resultados vêm na ordem do que combina melhor. Configurações › Cozinhar › Desafixar depois de cozinhar tira a receita do topo quando você toca em Terminei de cozinhar.</string>
+</resources>

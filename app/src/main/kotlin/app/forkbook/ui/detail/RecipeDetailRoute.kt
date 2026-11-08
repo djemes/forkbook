@@ -64,6 +64,14 @@ fun RecipeDetailRoute(
                     )
                     if (result == SnackbarResult.ActionPerformed) viewModel.toggleFavorite()
                 }
+                is DetailEvent.Unpinned -> launch {
+                    val result = snackbar.showSnackbar(
+                        message = resources.getString(R.string.pin_removed, event.title),
+                        actionLabel = resources.getString(R.string.action_undo),
+                        duration = SnackbarDuration.Long,
+                    )
+                    if (result == SnackbarResult.ActionPerformed) event.undo()
+                }
                 DetailEvent.AddedToShopping -> launch { snackbar.showSnackbar(resources.getString(R.string.shopping_added)) }
                 is DetailEvent.DefaultServingsSaved -> launch {
                     val servings = resources.getQuantityString(
@@ -86,6 +94,7 @@ fun RecipeDetailRoute(
             onEdit = onEdit,
             onStartCooking = { onStartCooking(state.servings) },
             onToggleFavorite = viewModel::toggleFavorite,
+            onTogglePin = viewModel::togglePin,
             onChangeGroup = { viewModel.setGroupCorrection(it) },
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onAdapt = { state.recipe?.let { adapt.open(it.id, it.title) } },

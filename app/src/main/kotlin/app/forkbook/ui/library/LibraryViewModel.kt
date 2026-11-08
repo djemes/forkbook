@@ -10,6 +10,7 @@ import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.shopping.ShoppingRepository
+import app.forkbook.core.domain.Pins
 import app.forkbook.core.domain.ask.AskResults
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryGrouping
@@ -21,6 +22,7 @@ import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Tag
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,12 +57,27 @@ data class LibraryUiState(
     val selection: Set<String> = emptySet(),
     /** How the recipes answer what the Ask bar holds (DSC-2); null while it's empty. */
     val ask: AskResults? = null,
+    /** Recipes just unpinned from the selection bar, while their Undo is offered (LIB-13). */
+    val pendingUnpin: List<RecipeSummary> = emptyList(),
+    /** Reorder on the Pinned heading is open (LIB-13). */
+    val reordering: Boolean = false,
+    /** While reordering: the pinned recipes' ids in the order being dragged, ahead of the database. */
+    val pinDraft: List<String>? = null,
 ) {
+    /** Pinned first, then the rest; nothing pinned while the Ask bar holds something (LIB-13). */
+    val split: Pins.Split = Pins.split(recipes, searching = ask != null).let { s ->
+        val draft = pinDraft ?: return@let s
+        s.copy(pinned = s.pinned.sortedBy { r -> draft.indexOf(r.id).takeIf { it >= 0 } ?: Int.MAX_VALUE })
+    }
+
     val isNarrowed: Boolean get() = query.text.isNotBlank() || query.filters.activeCount > 0
     val isSelecting: Boolean get() = selection.isNotEmpty()
 
     /** ★ in the selection bar takes them out when every one is already a favorite. */
     val allSelectedFavorites: Boolean get() = isSelecting && recipes.filter { it.id in selection }.all { it.isFavorite }
+
+    /** The pin in the selection bar unpins when every one is already pinned. */
+    val allSelectedPinned: Boolean get() = isSelecting && recipes.filter { it.id in selection }.all { it.isPinned }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -81,6 +98,9 @@ class LibraryViewModel @Inject constructor(
     private val selected = savedState.getStateFlow(KEY_SELECTION, ArrayList<String>())
     private val layout = savedState.getStateFlow(KEY_LAYOUT, LibraryLayout.LIST)
     private val grouping = savedState.getStateFlow(KEY_GROUPING, LibraryGrouping.NONE)
+    private val reordering = savedState.getStateFlow(KEY_REORDERING, false)
+    private val pinDraft = MutableStateFlow<List<String>?>(null)
+    private var pinSave: Job? = null
 
     private val words = settings.settings.map { it.mealTargets }.distinctUntilChanged()
     private val asked = combine(query, words, grouping) { q, w, g -> q.copy(words = w, grouping = g) }
@@ -101,12 +121,25 @@ class LibraryViewModel @Inject constructor(
         )
     }
 
-    val state: StateFlow<LibraryUiState> = combine(page, imports.jobs, selected, undo.unfavorited) { state, jobs, picked, off ->
+    private val pins = combine(undo.unpinned, reordering, pinDraft) { off, on, draft -> Triple(off, on, draft) }
+
+    val state: StateFlow<LibraryUiState> = combine(page, imports.jobs, selected, undo.unfavorited, pins) { state, jobs, picked, off, (unpinned, on, draft) ->
         val shown = state.recipes.mapTo(HashSet()) { it.id }
-        state.copy(importCount = jobs.size, selection = picked.filterTo(LinkedHashSet()) { it in shown }, pendingUnfavorite = off)
+        state.copy(
+            importCount = jobs.size,
+            selection = picked.filterTo(LinkedHashSet()) { it in shown },
+            pendingUnfavorite = off,
+            pendingUnpin = unpinned.recipes,
+            reordering = on && state.ask == null,
+            pinDraft = draft.takeIf { on },
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), LibraryUiState())
 
-    fun setText(text: String) = query.update { it.copy(text = text) }
+    fun setText(text: String) {
+        query.update { it.copy(text = text) }
+        // A search shows best matches, not the pinned order: Reorder closes.
+        if (text.isNotBlank() && reordering.value) toggleReorder()
+    }
 
     /** A picked PDF, copied into app storage before the picker's permission ends (IMP-8). */
     fun addPdf(name: String?, open: () -> java.io.InputStream?) = viewModelScope.launch { intake.addPdf(name, open) }
@@ -156,6 +189,49 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
+    /** The pin in the selection bar (LIB-13): pins them all above the pinned ones, or unpins with Undo when they all were. */
+    fun pinSelected() = viewModelScope.launch {
+        val current = state.value
+        val picked = current.recipes.filter { it.id in current.selection }
+        clearSelection()
+        if (current.allSelectedPinned) undo.unpin(picked) else recipes.pin(picked.filterNot { it.isPinned }.map { it.id })
+    }
+
+    /** Reorder on the Pinned heading, and Done (LIB-13). The order is saved as it changes, so leaving loses nothing. */
+    fun toggleReorder() {
+        if (reordering.value) {
+            savedState[KEY_REORDERING] = false
+            pinDraft.value = null
+        } else {
+            clearSelection()
+            pinDraft.value = state.value.split.pinned.map { it.id }
+            savedState[KEY_REORDERING] = true
+        }
+    }
+
+    /** A drag over another pinned recipe. Anything else isn't a place a pinned recipe can go. */
+    fun movePin(from: String, to: String) {
+        val ids = pinDraft.value ?: state.value.split.pinned.map { it.id }
+        val a = ids.indexOf(from)
+        val b = ids.indexOf(to)
+        if (a < 0 || b < 0) return
+        savePins(Pins.moved(ids, a, b))
+    }
+
+    /** TalkBack's Move up and Move down. */
+    fun movePinBy(id: String, delta: Int) {
+        val ids = pinDraft.value ?: state.value.split.pinned.map { it.id }
+        val a = ids.indexOf(id)
+        if (a < 0) return
+        savePins(Pins.moved(ids, a, a + delta))
+    }
+
+    private fun savePins(ids: List<String>) {
+        pinDraft.value = ids
+        pinSave?.cancel()
+        pinSave = viewModelScope.launch { recipes.reorderPins(ids) }
+    }
+
     /** "Add to shopping list" in the selection bar (SHOP-1): each recipe at its saved servings, then [onDone] with how many had lines. */
     fun addSelectedToShopping(onDone: (Int) -> Unit) {
         val ids = state.value.selection.toList()
@@ -167,6 +243,7 @@ class LibraryViewModel @Inject constructor(
         const val KEY_LAYOUT = "layout"
         const val KEY_GROUPING = "grouping"
         const val KEY_SELECTION = "selection"
+        const val KEY_REORDERING = "reorderingPins"
         const val STOP_TIMEOUT_MS = 5_000L
     }
 }

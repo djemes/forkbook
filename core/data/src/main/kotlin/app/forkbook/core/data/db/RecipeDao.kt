@@ -115,6 +115,19 @@ interface RecipeDao {
     @Query("UPDATE recipe SET isFavorite = :favorite WHERE id = :id")
     suspend fun setFavorite(id: String, favorite: Boolean)
 
+    /** "Pin to top" (LIB-13): null unpins. Like a favorite, it doesn't count as an edit. */
+    @Query("UPDATE recipe SET pinOrder = :order WHERE id = :id")
+    suspend fun setPinOrder(id: String, order: Long?)
+
+    @Query("SELECT id FROM recipe WHERE pinOrder IS NOT NULL ORDER BY pinOrder, id")
+    suspend fun pinnedIds(): List<String>
+
+    @Query("SELECT MIN(pinOrder) FROM recipe WHERE pinOrder IS NOT NULL")
+    suspend fun minPinOrder(): Long?
+
+    @Query("SELECT pinOrder FROM recipe WHERE id = :id")
+    suspend fun pinOrder(id: String): Long?
+
     /** A cover for a recipe that has none (Phase 8.10): 1 when it was set, 0 when the recipe is gone or has one. */
     @Query("UPDATE recipe SET coverImagePath = :path, updatedAt = :now WHERE id = :id AND coverImagePath IS NULL")
     suspend fun setCoverIfNone(id: String, path: String, now: Long): Int

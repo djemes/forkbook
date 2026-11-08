@@ -180,6 +180,51 @@ class LibraryViewModelTest {
         }
     }
 
+    @Test fun thePinPinsTheSelectionOnTopAndUnpinsWithUndo() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie"))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        recipes.save(Recipe(id = "c", title = "Carrot cake"))
+        viewModel.state.test {
+            awaitState { it.recipes.size == 3 }
+            viewModel.toggleSelected("b")
+            assertThat(awaitState { it.selection.size == 1 }.allSelectedPinned).isFalse()
+            viewModel.pinSelected()
+            assertThat(awaitState { it.split.pinned.isNotEmpty() && !it.isSelecting }.split.pinned.map { it.id }).containsExactly("b")
+
+            // Search ignores pins: best match only.
+            viewModel.setText("bread")
+            assertThat(awaitState { it.ask != null }.split.pinned).isEmpty()
+            viewModel.setText("")
+
+            viewModel.toggleSelected("b")
+            assertThat(awaitState { it.selection.size == 1 && it.ask == null }.allSelectedPinned).isTrue()
+            viewModel.pinSelected()
+            awaitState { it.split.pinned.isEmpty() && it.pendingUnpin.size == 1 }
+            viewModel.undo.undoUnpin()
+            awaitState { it.split.pinned.size == 1 && it.pendingUnpin.isEmpty() }
+            cancelAndIgnoreRemainingEvents()
+        }
+    }
+
+    @Test fun reorderSavesTheOrderAsItChanges() = runTest {
+        recipes.save(Recipe(id = "a", title = "Apple pie"))
+        recipes.save(Recipe(id = "b", title = "Banana bread"))
+        recipes.save(Recipe(id = "c", title = "Carrot cake"))
+        recipes.pin(listOf("a", "b", "c"))
+        viewModel.state.test {
+            awaitState { it.split.pinned.size == 3 }
+            viewModel.toggleReorder()
+            awaitState { it.reordering }
+            viewModel.movePin("c", "a")
+            viewModel.movePinBy("b", 1)
+            assertThat(awaitState { it.split.pinned.map { r -> r.id } == listOf("c", "a", "b") }.reordering).isTrue()
+            viewModel.toggleReorder()
+            awaitState { !it.reordering && it.split.pinned.map { r -> r.id } == listOf("c", "a", "b") }
+            cancelAndIgnoreRemainingEvents()
+        }
+        assertThat(recipes.unpin(listOf("a", "b", "c")).entries.sortedBy { it.value }.map { it.key }).containsExactly("c", "a", "b").inOrder()
+    }
+
     @Test fun searchAndFiltersNarrowAndClearBringsEverythingBack() = runTest {
         recipes.save(Recipe(id = "a", title = "Apple pie", isFavorite = true))
         recipes.save(Recipe(id = "b", title = "Banana bread"))

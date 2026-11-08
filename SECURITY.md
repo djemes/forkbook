@@ -17,7 +17,7 @@ Everything lives in the app's private storage, which other apps can't read.
 | Your recipes, their foods and nutrition, your shopping list, imports in progress, AI services and their usage | App database (Room) | Android's app sandbox and the phone's own encryption |
 | The bundled food database | A separate read-only database file | Same |
 | Settings | App settings file (DataStore) | Same |
-| API keys you add (AI services, USDA, YouTube), the GitHub token for updates, and your backup password | One encrypted file | Encrypted with AES-256-GCM (Tink); the key that encrypts it is held by the Android Keystore and never leaves it |
+| API keys you add (AI services, USDA, YouTube) and your backup password | One encrypted file | Encrypted with AES-256-GCM (Tink); the key that encrypts it is held by the Android Keystore and never leaves it |
 | Recipe cover photos | App storage | Same as the database |
 | Cookbook PDFs and page photos you import | App storage | Page photos are re-encoded before saving, which removes all EXIF data including location. A PDF is deleted once its pages are read, page photos once the recipes from them are saved or discarded |
 | Safety copy taken before a "Replace" restore | App storage, left out of Android's cloud backup | Same as the database; the last three are kept |
@@ -29,12 +29,12 @@ Everything lives in the app's private storage, which other apps can't read.
 - While a key is visible, the screen can't be screenshotted or recorded and is hidden in Recents.
 - A copied key is marked sensitive (hidden in the clipboard preview on Android 13+) and is cleared from the clipboard after a minute, or right away with "Clear clipboard now".
 - A key you're typing stays in memory only while its field is open; it isn't kept in the screen's saved state, and it's saved only when you tap Save.
-- Keys are never written to logs, the recipe data inside a backup, crash reports, notifications or intents. The one exception is a backup's own keys file, described under Backups. The backup password and the GitHub token are never in any file. A test saves a fake key and checks that it appears in no file the app writes except the encrypted store and a backup's keys file.
+- Keys are never written to logs, the recipe data inside a backup, crash reports, notifications or intents. The one exception is a backup's own keys file, described under Backups. The backup password is never in any file. A test saves a fake key and checks that it appears in no file the app writes except the encrypted store and a backup's keys file.
 - **Trade-off:** background work (reading an import while the app is closed) has to read the key without asking you to unlock, so the Keystore key isn't tied to your fingerprint. Anyone who can run code as Forkbook on an unlocked phone could use your keys. Revoke a key at its provider if your phone is lost.
 
 ### Backups
 
-- **Backup files** (`.forkbook`) go only where you choose in Android's file picker, or to a folder you pick for automatic backups. A backup holds everything needed to move to a new phone: your recipes, cover photos, shopping list, settings, AI services and the API keys you added. It never holds your backup password, the GitHub token, or per-phone state such as this phone's permissions.
+- **Backup files** (`.forkbook`) go only where you choose in Android's file picker, or to a folder you pick for automatic backups. A backup holds everything needed to move to a new phone: your recipes, cover photos, shopping list, settings, AI services and the API keys you added. It never holds your backup password or per-phone state such as this phone's permissions.
 - **Encryption:** backups are encrypted with your backup password: AES-256-GCM, with the key derived from the password by Argon2id (64 MiB, 3 passes). Nobody can recover a forgotten password, so without it a backup can't be opened.
 - **Back up without encryption** is a separate choice you have to make yourself, after a warning and your phone's unlock. Anyone who has that file can read your recipes and use your API keys, so keep it somewhere safe.
 - **Android's device backup** (Google One, or a transfer to a new phone) includes your recipes but never the keys file or per-phone state. Cloud backups also leave out cover photos, cookbooks still being read and safety copies.
@@ -56,7 +56,7 @@ Only services you use or set up, always over HTTPS:
 | The website of a link you import | Importing a link | A request for the page and its picture |
 | TikTok and YouTube's preview services (`www.tiktok.com/oembed`, `www.youtube.com/oembed`), YouTube Data API (`www.googleapis.com`) | Importing a TikTok or YouTube link; the Data API only with your YouTube key | The link, and your key for the Data API |
 | Your AI services: Google Gemini (`generativelanguage.googleapis.com`), Anthropic Claude (`api.anthropic.com`), or an OpenAI-compatible server you enter | Only if you set up AI and allow it to receive recipes | The recipe text it's asked to read or change, your request and the meal's targets when you ask for ideas, a written recipe or an adaptation, and your key |
-| GitHub (`api.github.com` and GitHub's download storage) | When you check for updates, and the optional daily check | Your GitHub token while the project is private, to `api.github.com` only (never to the download storage); nothing about you. The update file's checksum and signing certificate are verified before installing |
+| GitHub (`api.github.com` and GitHub's download storage) | When you check for updates, and the optional daily check | Nothing about you; the update file is downloaded and its checksum and signing certificate are verified before installing |
 
 - An OpenAI-compatible server you add yourself (for example Ollama on your own network) may use plain `http`; the app warns you when you enter one. Every other connection refuses plain `http` in code.
 - Standard certificate checks; no custom trust settings.

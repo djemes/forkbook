@@ -72,6 +72,8 @@ data class DetailActions(
     val onEdit: () -> Unit = {},
     val onStartCooking: () -> Unit = {},
     val onToggleFavorite: () -> Unit = {},
+    /** "Pin to top" / "Unpin" (LIB-13), beside the star. */
+    val onTogglePin: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
     /** "Change group" saved (LIB-12). */
     val onChangeGroup: (GroupCorrection) -> Unit = {},
@@ -119,6 +121,14 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                 },
                 actions = {
                     if (recipe != null) {
+                        val pinned = recipe.pinOrder != null
+                        IconButton(onClick = actions.onTogglePin) {
+                            Icon(
+                                painterResource(if (pinned) R.drawable.ic_push_pin else R.drawable.ic_push_pin_outline),
+                                contentDescription = stringResource(if (pinned) R.string.recipe_pin_remove else R.string.recipe_pin_add),
+                                tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         IconButton(onClick = actions.onToggleFavorite) {
                             Icon(
                                 painterResource(if (recipe.isFavorite) R.drawable.ic_star else R.drawable.ic_star_outline),

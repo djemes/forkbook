@@ -22,7 +22,11 @@ data class RecipeSummary(
     val nutritionStatus: NutritionStatus? = null,
     /** The recipe this was adapted or duplicated from. */
     val parentRecipeId: String? = null,
-)
+    /** "Pin to top" (LIB-13): null when not pinned; pinned recipes show smallest first. */
+    val pinOrder: Long? = null,
+) {
+    val isPinned: Boolean get() = pinOrder != null
+}
 
 /** Search text, filters and sort for the Library (LIB-4, LIB-5). */
 data class LibraryQuery(

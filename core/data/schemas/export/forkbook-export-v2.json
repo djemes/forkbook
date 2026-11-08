@@ -440,6 +440,13 @@
             "sauces",
             "other"
           ]
+        },
+        "pinOrder": {
+          "description": "Added in app 1.0 (user DB v12): \"Pin to top\". Null when not pinned; pinned recipes show smallest first. Merge keeps this phone's pins and puts the file's newly added pinned recipes below them.",
+          "type": [
+            "integer",
+            "null"
+          ]
         }
       }
     },

@@ -237,4 +237,29 @@ class CookingViewModelTest {
         viewModel().done(null).join()
         assertThat(repos.recipes.get("r")!!.notes).isEqualTo("Good with bread.")
     }
+
+    @Test fun `Done cooking leaves a pin alone unless Unpin after cooking is on, and Undo puts it back`() = runTest {
+        repos.recipes.save(recipe)
+        repos.recipes.pin(listOf("r"))
+        var undo: (suspend () -> Unit)? = null
+        viewModel().done(null) { undo = it }.join()
+        assertThat(repos.recipes.get("r")!!.pinOrder).isNotNull()
+        assertThat(undo).isNull()
+
+        repos.settings.update { it.copy(cooking = it.cooking.copy(unpinAfterCooking = true)) }
+        val pinnedAt = repos.recipes.get("r")!!.pinOrder
+        viewModel().done(null) { undo = it }.join()
+        assertThat(repos.recipes.get("r")!!.pinOrder).isNull()
+        assertThat(repos.recipes.get("r")!!.timesCooked).isEqualTo(2)
+        undo!!()
+        assertThat(repos.recipes.get("r")!!.pinOrder).isEqualTo(pinnedAt)
+    }
+
+    @Test fun `Unpin after cooking says nothing for a recipe that wasn't pinned`() = runTest {
+        repos.recipes.save(recipe)
+        repos.settings.update { it.copy(cooking = it.cooking.copy(unpinAfterCooking = true)) }
+        var told = false
+        viewModel().done(null) { told = true }.join()
+        assertThat(told).isFalse()
+    }
 }

@@ -7,6 +7,7 @@ import app.forkbook.core.data.db.RecipeTagEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.nutrition.NutritionRepository
+import app.forkbook.core.domain.Pins
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Recipe
@@ -49,7 +50,8 @@ class RecipeRepository @Inject constructor(
         require(RecipeRules.problems(normalized).isEmpty()) { "Recipe can't be saved: ${RecipeRules.problems(normalized)}" }
         val previous = get(recipe.id)
         val oldCover = previous?.coverImagePath
-        val resolved = nutrition.resolve(normalized, previous).recipe
+        // A pin is the Library's, not the recipe's text: what's stored wins over a page opened before it changed.
+        val resolved = nutrition.resolve(normalized, previous).recipe.copy(pinOrder = previous?.pinOrder)
         val saved = db.withTransaction { write(resolved) }
         if (oldCover != null && oldCover != saved.coverImagePath) discardCoverIfUnused(oldCover)
         return saved
@@ -99,6 +101,24 @@ class RecipeRepository @Inject constructor(
     }
 
     suspend fun setFavorite(id: String, favorite: Boolean) = dao.setFavorite(id, favorite)
+
+    /** "Pin to top" (LIB-13): [ids] go above every recipe already pinned, in this order. */
+    suspend fun pin(ids: List<String>) = db.withTransaction {
+        Pins.atTop(dao.minPinOrder(), ids).forEach { (id, order) -> dao.setPinOrder(id, order) }
+    }
+
+    /** Unpins [ids] and returns where each was, for [restorePins] (Undo). */
+    suspend fun unpin(ids: List<String>): Map<String, Long> = db.withTransaction {
+        ids.mapNotNull { id -> dao.pinOrder(id)?.let { id to it } }.toMap().also { was -> was.keys.forEach { dao.setPinOrder(it, null) } }
+    }
+
+    /** Puts pins back where they were (Undo). */
+    suspend fun restorePins(orders: Map<String, Long>) = db.withTransaction { orders.forEach { (id, order) -> dao.setPinOrder(id, order) } }
+
+    /** "Reorder" on the Pinned heading: [ids], the pinned recipes on screen, top first. Ones the filters hide stay put. */
+    suspend fun reorderPins(ids: List<String>) = db.withTransaction {
+        Pins.inOrder(Pins.spliced(dao.pinnedIds(), ids)).forEach { (id, order) -> dao.setPinOrder(id, order) }
+    }
 
     /**
      * A downloaded picture as the cover of a recipe that still has none (Phase 8.10). False when the recipe is gone or
