@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -101,6 +102,10 @@ internal fun RecipeList(
                         onReorder = actions.onReorderPins.takeIf { heading.pinned },
                     )
                 }
+            }
+            // The part under Pinned has no heading when the Library isn't grouped: a line ends Pinned instead.
+            if (heading != null && heading.title == null && index > 0) {
+                item(key = "pinned-end") { HorizontalDivider(Modifier.animateItem().padding(horizontal = 8.dp, vertical = 8.dp)) }
             }
             if (heading?.pinned == true && reordering) {
                 items(section, key = { it.id }) { recipe ->
@@ -342,6 +347,9 @@ internal fun RecipeGrid(
         sections.forEachIndexed { index, section ->
             if (index > 0 && groups == null) item(key = "ask-partly", span = { GridItemSpan(maxLineSpan) }) { AskSectionTitle(partly) }
             val heading = groups?.getOrNull(index)
+            if (heading != null && heading.title == null && index > 0) {
+                item(key = "pinned-end", span = { GridItemSpan(maxLineSpan) }) { HorizontalDivider(Modifier.animateItem()) }
+            }
             if (heading?.title != null) {
                 item(key = heading.key, span = { GridItemSpan(maxLineSpan) }) {
                     GroupHeading(heading, Modifier.animateItem(), onReorder = actions.onReorderPins.takeIf { heading.pinned })
