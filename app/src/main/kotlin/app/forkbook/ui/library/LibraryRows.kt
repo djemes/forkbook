@@ -242,61 +242,6 @@ private fun RecipeRow(
     }
 }
 
-/** The small pin on a search result: search ignores pins, but still says which recipes are pinned (LIB-13). */
-@Composable
-private fun PinMark(modifier: Modifier = Modifier) {
-    Icon(
-        painterResource(R.drawable.ic_push_pin),
-        contentDescription = stringResource(R.string.recipe_pin_on),
-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = modifier.size(18.dp),
-    )
-}
-
-/**
- * A pinned recipe while Reorder is open (LIB-13): the editor's handle on the right, Move up and Move down for TalkBack.
- * Taps do nothing here, so a drag can't open the recipe by mistake.
- */
-@Composable
-private fun PinnedReorderRow(recipe: RecipeSummary, dragging: Boolean, handle: Modifier, actions: LibraryActions) {
-    val moveUp = stringResource(R.string.editor_move_up)
-    val moveDown = stringResource(R.string.editor_move_down)
-    val container = if (dragging) MaterialTheme.colorScheme.surfaceContainerHighest else MaterialTheme.colorScheme.surfaceContainerLow
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 2.dp)
-            .heightIn(min = 64.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(container)
-            .semantics(mergeDescendants = true) {
-                customActions = listOf(
-                    CustomAccessibilityAction(moveUp) { actions.onMovePinBy(recipe.id, -1); true },
-                    CustomAccessibilityAction(moveDown) { actions.onMovePinBy(recipe.id, 1); true },
-                )
-            }
-            .padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
-    ) {
-        CoverImage(recipe.coverImagePath, Modifier.size(48.dp), corner = 8.dp, iconSize = 20.dp)
-        Text(
-            recipe.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            painterResource(R.drawable.ic_drag_handle),
-            contentDescription = stringResource(R.string.editor_reorder),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = handle.padding(12.dp),
-        )
-    }
-}
-
 /** Per serving (planning/DESIGN.md §5), and how it fits the Ask bar's targets. Each line wraps rather than cut a number. */
 @Composable
 private fun Numbers(recipe: RecipeSummary, fit: AskFit?) {
