@@ -5,7 +5,7 @@ tools/screenshots/capture.py, adapted.
 
 What it does, on emulator-5554 (or ANDROID_SERIAL=emulator-NNNN; it refuses anything else):
   1. clears Forkbook's data, accepts the terms, finishes first run with the defaults, and adds the demo recipes
-     through Settings › Advanced › Load demo data. That's in debug builds only, and the demo recipes need the
+     through Settings › Advanced › Load demo data, then pins two of them. That's in debug builds only, and the demo recipes need the
      app's own food matching for their nutrition, so this pictures a debug build: the screens it shows are the
      same in the release build. Then two recipes go on the shopping list and a backup password is set.
   2. for light and dark (cmd uimode night): the Library, the Add sheet, a recipe, its nutrition, cooking mode
@@ -81,6 +81,16 @@ def add_to_shopping_list(recipe, untick=()):
     back_to_library()
 
 
+def pin(recipe):
+    """Touch and hold [recipe] in the Library, then Pin to top in the selection bar."""
+    node = ui.scroll_to(recipe)
+    ui.sh(f"input swipe {node['x']} {node['y']} {node['x']} {node['y']} 900")
+    ui.wait_idle(1)
+    ui.tap(desc="Pin to top")
+    ui.wait_idle(1.5)
+    back_to_library()
+
+
 def set_up():
     ui.sh(f"pm clear {PACKAGE}")
     # The emulator's own Clock app can leave a ringing timer's card over the top of every screen.
@@ -108,6 +118,10 @@ def set_up():
     if ui.find("Demo data added", timeout=20) is None:
         raise RuntimeError("The demo data didn't load")
     back_to_library()
+
+    # Two recipes pinned to the top (8.13), so the Library shows its Pinned section.
+    for recipe in ("Tomato pasta", "Lentil soup"):
+        pin(recipe)
 
     add_to_shopping_list("Lentil soup", untick=["1 tsp salt"])
     add_to_shopping_list("Tomato pasta")
