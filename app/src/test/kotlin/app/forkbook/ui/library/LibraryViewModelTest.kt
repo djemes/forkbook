@@ -2,6 +2,7 @@ package app.forkbook.ui.library
 
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.viewModelScope
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -26,6 +27,9 @@ import app.forkbook.testing.TestRepositories
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -58,6 +62,9 @@ class LibraryViewModelTest {
     }
 
     @After fun tearDown() {
+        // Work the ViewModel started (a save of the pinned order, an Undo) may still be finishing on Room's thread and
+        // would then touch Dispatchers.Main while the next test sets it ("used concurrently with setting it", once on CI).
+        runBlocking { viewModel.viewModelScope.coroutineContext.job.cancelAndJoin() }
         db.close()
         Dispatchers.resetMain()
     }

@@ -226,10 +226,14 @@ class LibraryViewModel @Inject constructor(
         savePins(Pins.moved(ids, a, a + delta))
     }
 
+    /** One save after another, never cancelled halfway through its transaction; the last one holds the final order. */
     private fun savePins(ids: List<String>) {
         pinDraft.value = ids
-        pinSave?.cancel()
-        pinSave = viewModelScope.launch { recipes.reorderPins(ids) }
+        val before = pinSave
+        pinSave = viewModelScope.launch {
+            before?.join()
+            recipes.reorderPins(ids)
+        }
     }
 
     /** "Add to shopping list" in the selection bar (SHOP-1): each recipe at its saved servings, then [onDone] with how many had lines. */
