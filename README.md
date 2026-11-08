@@ -15,13 +15,14 @@
 </p>
 
 <p align="center">
+  <img src="assets/readme/badges/status.svg" alt="Status: beta">
   <img src="assets/readme/badges/android.svg" alt="Android 10 or newer">
   <img src="assets/readme/badges/license.svg" alt="License: GPL-3.0">
   <img src="assets/readme/badges/price.svg" alt="Free, no ads">
 </p>
 
 <p align="center">
-  <img src="assets/readme/banner-light.webp" width="100%" alt="Three Forkbook screens: the Library with six recipes; a lentil soup recipe with its time, servings, 269 kcal per serving and the ingredients matched to foods; and cooking mode on step 1 with an 8-minute timer running">
+  <img src="assets/readme/banner-light.webp" width="100%" alt="Three Forkbook screens: the Library with lentil soup and tomato pasta pinned at the top, then four more recipes; a lentil soup recipe with its pin, star and share buttons, time, servings, 269 kcal per serving and the ingredients matched to foods; and cooking mode on step 1 with an 8-minute timer running">
 </p>
 
 ## Why Forkbook
@@ -36,11 +37,11 @@ Forkbook is a sibling of [Forkcast](https://github.com/djemes/forkcast), the cal
 
 ## What it does
 
-<img src="assets/readme/screens/add-light.webp" align="right" width="240" alt="The Add sheet over the Library: Link, PDF, Photo and Write, then Paste text and Imports">
+<img src="assets/readme/screens/add-light.webp" align="right" width="240" alt="The Add sheet over the Library: Link, PDF, Photo and Write, then Paste text, Open a file, Use an AI chat and Imports">
 
 ### Your library
 
-Write a recipe in, with ingredients one per line, as you'd say them. Search by title or ingredient, filter by favorites, cuisine, tags, time or calories per serving, and see your recipes as a list or a grid. Or ask for something, like "quick dinner, 650 kcal": your own recipes that fit come first.
+Write a recipe in, with ingredients one per line, as you'd say them. Search by title or ingredient, filter by favorites, cuisine, type, tags, time or calories per serving, and group your recipes by cuisine or type, in a list or a grid. Pin what you're cooking this week to the top. Or ask for something, like "quick dinner, 650 kcal": your own recipes that fit come first.
 
 <br clear="right">
 
@@ -48,11 +49,11 @@ Write a recipe in, with ingredients one per line, as you'd say them. Search by t
 
 ### Import
 
-Share a link to Forkbook from any app, or paste a link or the recipe's text. Forkbook reads the recipe most websites include, and the caption of a TikTok or YouTube post. Cookbooks come in as a PDF or as photos of their pages, read on your phone, and you tick the recipes you want. You review each import before it joins your library. A link shared while you're offline waits and finishes when you're back. Any AI chat can turn a recipe into one Forkbook reads, with Add › Use an AI chat. Many recipes at once come in as recipe JSON or a zip with their pictures ([the format](docs/IMPORT_FORMAT.md)): you tick the ones you want, and only those that need a look wait for review.
+Share a link to Forkbook from any app, or paste a link or the recipe's text. Forkbook reads the recipe most websites include, and the caption of a TikTok or YouTube post. Cookbooks come in as a PDF or as photos of their pages, read on your phone, and you tick the recipes you want. You review each import before it joins your library. A link shared while you're offline waits and finishes when you're back. Any AI chat can turn a recipe into one Forkbook reads, with Add › Use an AI chat. Many recipes at once come in as recipe JSON or a zip with their pictures ([the format](docs/IMPORT_FORMAT.md)), and their pictures can also come from links or from a PDF cookbook's pages: you tick the ones you want, and only those that need a look wait for review.
 
 ### Share
 
-Send recipes to someone with Forkbook as a recipe file, pictures and nutrition included, and they tick the ones to add. For anyone else, share a PDF: one tidy page per recipe, with its photo, ingredients, steps and nutrition, ready to read or print. Your notes go only if you say so.
+Share a recipe from its page, or several from the Library, as a PDF anyone can read or print: one tidy page per recipe, with its photo, ingredients, steps and nutrition. Someone with Forkbook can get a recipe file instead, pictures and nutrition included, and tick the ones to add. Your notes go only if you say so.
 
 <br clear="left">
 
@@ -97,7 +98,7 @@ Works on phones and tablets, in English and Portuguese (Brazil).
 ## Light and dark
 
 <p align="center">
-  <img src="assets/readme/screens/library-light.webp" width="45%" alt="The Library in the light theme: six recipes with their calories, protein and time">
+  <img src="assets/readme/screens/library-light.webp" width="45%" alt="The Library in the light theme: two pinned recipes at the top, then the rest, each with its calories, protein and time">
   &nbsp;
   <img src="assets/readme/screens/library-dark.webp" width="45%" alt="The same Library in the dark theme">
 </p>
@@ -114,6 +115,8 @@ Forkbook has no servers and no accounts, and its developer receives none of your
 
 ## Get started
 
+Forkbook is in beta: everything above works, and 1.0 is close. Back up before you install a new version.
+
 1. **Download** the APK from the [latest release](https://github.com/djemes/forkbook/releases/latest).
 2. **Install** it: your phone asks once to allow installs from your browser.
 3. **Set up:** pick metric or US units, then tap **Add** to bring in your first recipe.
@@ -122,7 +125,7 @@ Forkbook has no servers and no accounts, and its developer receives none of your
 <summary><b>Questions</b></summary>
 
 **Why isn't it on Google Play?**
-Forkbook is a free project by one person and is published here on GitHub. You install it once; after that it updates itself from Settings › Updates.
+Forkbook is a free project by one person and is published here on GitHub. You install it once; after that, Settings › Updates checks this page for new versions.
 
 **Do I need AI?**
 No. Writing recipes, importing from most websites, cookbooks, nutrition, cooking mode and the shopping list all work without it. AI is an extra for reading tricky recipes, ideas, writing and adapting, with a key from a provider you choose.
