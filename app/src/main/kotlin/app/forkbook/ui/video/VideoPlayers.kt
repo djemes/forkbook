@@ -48,10 +48,18 @@ data class VideoSpot(val seconds: Int = 0, val playing: Boolean = true)
  * code, or [VideoPlayback.GENERIC]). It pauses when the app goes to the background and stops when it leaves the screen.
  */
 @Composable
-fun VideoPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot) -> Unit, onError: (Int) -> Unit, modifier: Modifier = Modifier) {
+@Suppress("LongParameterList") // Where to start, and what the player says back.
+fun VideoPlayer(
+    link: VideoLink,
+    start: VideoSpot,
+    onSpot: (VideoSpot) -> Unit,
+    onError: (Int) -> Unit,
+    onEnded: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     when (link) {
-        is VideoLink.YouTube, is VideoLink.Vimeo -> EmbeddedPlayer(link, start, onSpot, onError, modifier)
-        is VideoLink.File -> FilePlayer(link.url, start, onSpot, onError, modifier)
+        is VideoLink.YouTube, is VideoLink.Vimeo -> EmbeddedPlayer(link, start, PlayerEvents(onSpot, onError, onEnded), modifier)
+        is VideoLink.File -> FilePlayer(link.url, start, PlayerEvents(onSpot, onError, onEnded), modifier)
         // Never shown: such a link opens in its app or the browser.
         is VideoLink.Page -> Unit
     }
@@ -66,11 +74,10 @@ fun VideoPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot) -> Unit, 
  */
 @SuppressLint("SetJavaScriptEnabled") // The embedded players are JavaScript; the page is the app's own, below.
 @Composable
-private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot) -> Unit, onError: (Int) -> Unit, modifier: Modifier) {
+private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEvents, modifier: Modifier) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
-    val spot by rememberUpdatedState(onSpot)
-    val error by rememberUpdatedState(onError)
+    val current by rememberUpdatedState(events)
     val opener by rememberUpdatedState(uri)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val web = remember(link) {
@@ -84,7 +91,7 @@ private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot
             settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
             settings.setSupportMultipleWindows(false)
             // Only numbers come back: where the video is, whether it plays, and an error code.
-            addJavascriptInterface(PlayerBridge({ s, p -> spot(VideoSpot(s, p)) }, { error(it) }), BRIDGE)
+            addJavascriptInterface(PlayerBridge({ s, p -> current.onSpot(VideoSpot(s, p)) }, { current.onError(it) }, { current.onEnded() }), BRIDGE)
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                     if (!request.isForMainFrame) return false
@@ -122,7 +129,7 @@ private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot
 }
 
 /** Called by the page's script, on WebView's own thread: everything goes back to the main thread. */
-private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private val onError: (Int) -> Unit) {
+private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private val onError: (Int) -> Unit, private val onEnded: () -> Unit) {
     private val main = Handler(Looper.getMainLooper())
 
     @JavascriptInterface
@@ -130,6 +137,11 @@ private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private v
         if (BuildConfig.DEBUG) Log.d(LOG_TAG, "at $seconds s, playing $playing")
         val s = seconds.takeIf { it.isFinite() && it >= 0 }?.toInt() ?: return
         main.post { onSpot(s, playing) }
+    }
+
+    @JavascriptInterface
+    fun ended() {
+        main.post { onEnded() }
     }
 
     @JavascriptInterface
@@ -141,10 +153,9 @@ private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private v
 
 /** A video file, streamed by Media3 with its own controls. It takes the audio focus as any video player does. */
 @Composable
-private fun FilePlayer(url: String, start: VideoSpot, onSpot: (VideoSpot) -> Unit, onError: (Int) -> Unit, modifier: Modifier) {
+private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, modifier: Modifier) {
     val context = LocalContext.current
-    val spot by rememberUpdatedState(onSpot)
-    val error by rememberUpdatedState(onError)
+    val current by rememberUpdatedState(events)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val player = remember(url) {
         ExoPlayer.Builder(context).build().apply {
@@ -157,7 +168,11 @@ private fun FilePlayer(url: String, start: VideoSpot, onSpot: (VideoSpot) -> Uni
     }
     DisposableEffect(player, lifecycle) {
         val listener = object : Player.Listener {
-            override fun onPlayerError(e: PlaybackException) = error(VideoPlayback.GENERIC)
+            override fun onPlayerError(e: PlaybackException) = current.onError(VideoPlayback.GENERIC)
+
+            override fun onPlaybackStateChanged(state: Int) {
+                if (state == Player.STATE_ENDED) current.onEnded()
+            }
         }
         player.addListener(listener)
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) player.pause() }
@@ -170,12 +185,15 @@ private fun FilePlayer(url: String, start: VideoSpot, onSpot: (VideoSpot) -> Uni
     }
     LaunchedEffect(player) {
         while (true) {
-            spot(VideoSpot((player.currentPosition / MILLIS).toInt(), player.playWhenReady))
+            current.onSpot(VideoSpot((player.currentPosition / MILLIS).toInt(), player.playWhenReady))
             delay(MILLIS)
         }
     }
     AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = modifier)
 }
+
+/** What a player says back: where it is, an error, and that the video ended. */
+private class PlayerEvents(val onSpot: (VideoSpot) -> Unit, val onError: (Int) -> Unit, val onEnded: () -> Unit)
 
 /** The base address of the player's page: the app's own id, so YouTube knows which app embeds it. */
 internal const val BASE_URL = "https://app.forkbook/"
@@ -213,7 +231,7 @@ referrerpolicy="strict-origin-when-cross-origin"></iframe><script>
 var player;
 function report(){if(player&&player.getCurrentTime){var s=player.getPlayerState();$BRIDGE.spot(player.getCurrentTime(),s===1||s===3);}}
 function onYouTubeIframeAPIReady(){
-player=new YT.Player('p',{events:{onError:function(e){$BRIDGE.error(e.data);},onStateChange:report}});
+player=new YT.Player('p',{events:{onError:function(e){$BRIDGE.error(e.data);},onStateChange:function(e){report();if(e.data===0){$BRIDGE.ended();}}}});
 setInterval(report,1000);}
 function pauseVideo(){if(player&&player.pauseVideo){player.pauseVideo();}}
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>"""
@@ -225,7 +243,7 @@ function pauseVideo(){if(player&&player.pauseVideo){player.pauseVideo();}}
         return HEAD + """<iframe id="v" src="$src" allow="autoplay; encrypted-media"></iframe>
 <script src="https://player.vimeo.com/api/player.js"></script><script>
 var player=new Vimeo.Player(document.getElementById('v'));var playing=${start.playing};
-player.on('play',function(){playing=true;});player.on('pause',function(){playing=false;});player.on('ended',function(){playing=false;});
+player.on('play',function(){playing=true;});player.on('pause',function(){playing=false;});player.on('ended',function(){playing=false;$BRIDGE.ended();});
 player.on('timeupdate',function(d){$BRIDGE.spot(d.seconds,playing);});
 player.on('error',function(e){console.log('vimeo error '+JSON.stringify(e));if(e&&e.name==='NotAllowedError'){return;}$BRIDGE.error(-1);});
 function pauseVideo(){player.pause();}

@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="video_play_from">Assistir ao vídeo da receita no %1$s</string>
+    <string name="video_play">Assistir ao vídeo da receita</string>
+    <string name="video_label">Vídeo · %1$s</string>
+    <string name="video_close">Fechar</string>
     <string name="video_source_youtube">YouTube</string>
     <string name="video_source_vimeo">Vimeo</string>
     <string name="video_source_file">Arquivo de vídeo</string>
@@ -9,11 +11,9 @@
     <string name="video_source_facebook">Facebook</string>
     <string name="video_open_in">Abrir no %1$s</string>
     <string name="video_open_browser">Abrir no navegador</string>
-    <string name="video_on_source">Vídeo no %1$s</string>
     <string name="video_blocked">Quem publicou este vídeo não permite que ele seja reproduzido em outros apps.</string>
     <string name="video_unplayable">Este vídeo não pode ser reproduzido aqui.</string>
     <string name="video_offline">O vídeo precisa de conexão com a internet</string>
-    <string name="video_try_again">Tentar de novo</string>
     <string name="video_fullscreen">Tela cheia</string>
     <string name="video_exit_fullscreen">Sair da tela cheia</string>
 
@@ -72,5 +72,5 @@
     </plurals>
 
     <string name="help_q_recipe_video">Como funcionam os vídeos das receitas?</string>
-    <string name="help_a_recipe_video">Uma receita pode ter um vídeo, mostrado abaixo da foto. Vídeos do YouTube e do Vimeo tocam na própria página da receita, nos players deles; o do YouTube toca no modo de privacidade aprimorada e o do Vimeo com Do Not Track. Um link para um arquivo de vídeo (um .mp4) também toca no Forkbook. Vídeos do Instagram, do TikTok e de outros sites, e vídeos cujo autor não permite a reprodução em outros apps, abrem no app deles ou no navegador. Nada é baixado: o vídeo toca de onde está, então precisa de internet.\n\nQuando você adiciona uma receita de uma página, o Forkbook procura o vídeo da própria receita ali, sem IA, e ignora anúncios e outros vídeos. Para adicionar, trocar ou remover um vídeo, edite a receita e use Link do vídeo. Configurações › Importações › Encontrar vídeos para minhas receitas olha de novo as páginas de onde suas receitas vieram.\n\nCom Mostrar prévias dos vídeos ligado, uma receita com vídeo do YouTube ou do Vimeo carrega de lá a imagem e o título do vídeo quando você a abre. Desligue, e nada carrega até você tocar em assistir.</string>
+    <string name="help_a_recipe_video">Uma receita pode ter um vídeo: o botão no canto da foto, Vídeo · YouTube, toca o vídeo ali mesmo, no lugar da foto, e Fechar traz a foto de volta. Uma receita sem foto mostra a imagem do vídeo. Vídeos do YouTube e do Vimeo tocam nos players deles; o do YouTube toca no modo de privacidade aprimorada e o do Vimeo com Do Not Track. Um link para um arquivo de vídeo (um .mp4) também toca no Forkbook. Vídeos do Instagram, do TikTok e de outros sites, e vídeos cujo autor não permite a reprodução em outros apps, abrem no app deles ou no navegador. Nada é baixado: o vídeo toca de onde está, então precisa de internet.\n\nQuando você adiciona uma receita de uma página, o Forkbook procura o vídeo da própria receita ali, sem IA, e ignora anúncios e outros vídeos. Para adicionar, trocar ou remover um vídeo, edite a receita e use Link do vídeo. Configurações › Importações › Encontrar vídeos para minhas receitas olha de novo as páginas de onde suas receitas vieram.\n\nCom Mostrar prévias dos vídeos ligado, uma receita com vídeo do YouTube ou do Vimeo carrega de lá a imagem e o título do vídeo quando você a abre. Desligue, e nada carrega até você tocar em assistir.</string>
 </resources>

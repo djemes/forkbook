@@ -17,13 +17,17 @@ import kotlinx.coroutines.Dispatchers
 object TestImages {
     private const val PAPER = 0xFFF2ECDF.toInt()
 
-    fun install() = SingletonImageLoader.setUnsafe { context ->
+    /** [color]: the pictures' one color, paper by default; a dark one stands for a dark photo. */
+    fun install(color: Int = PAPER) = SingletonImageLoader.setUnsafe { context ->
         // On the calling thread, so a screenshot always has the picture in it.
-        ImageLoader.Builder(context).coroutineContext(Dispatchers.Unconfined).components { add(Paper) }.build()
+        ImageLoader.Builder(context).coroutineContext(Dispatchers.Unconfined).components { add(Flat(color)) }.build()
     }
 
-    private object Paper : Interceptor {
+    /** A dark photo, like a dish on black slate. */
+    const val DARK_PHOTO = 0xFF2B2622.toInt()
+
+    private class Flat(private val color: Int) : Interceptor {
         override suspend fun intercept(chain: Interceptor.Chain): ImageResult =
-            SuccessResult(ColorDrawable(PAPER).asImage(), chain.request, DataSource.MEMORY)
+            SuccessResult(ColorDrawable(color).asImage(), chain.request, DataSource.MEMORY)
     }
 }

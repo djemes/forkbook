@@ -43,6 +43,7 @@ import app.forkbook.ui.theme.ForkbookTheme
 class VideoActivity : ComponentActivity() {
 
     private var spot = VideoSpot()
+    private var ended = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -71,6 +72,10 @@ class VideoActivity : ComponentActivity() {
                                 spot,
                                 onSpot = { spot = it },
                                 onError = { failed = true },
+                                onEnded = {
+                                    ended = true
+                                    finish()
+                                },
                                 modifier = Modifier.size(w, h).align(Alignment.Center),
                             )
                         }
@@ -88,7 +93,7 @@ class VideoActivity : ComponentActivity() {
     }
 
     override fun finish() {
-        setResult(RESULT_OK, Intent().putExtra(EXTRA_SECONDS, spot.seconds).putExtra(EXTRA_PLAYING, spot.playing))
+        setResult(RESULT_OK, Intent().putExtra(EXTRA_SECONDS, spot.seconds).putExtra(EXTRA_PLAYING, spot.playing).putExtra(EXTRA_ENDED, ended))
         super.finish()
     }
 
@@ -96,6 +101,7 @@ class VideoActivity : ComponentActivity() {
         private const val EXTRA_URL = "url"
         private const val EXTRA_SECONDS = "seconds"
         private const val EXTRA_PLAYING = "playing"
+        private const val EXTRA_ENDED = "ended"
 
         /** Room left beside the player for the exit button. */
         private val BUTTON_ROOM = 56.dp
@@ -104,6 +110,9 @@ class VideoActivity : ComponentActivity() {
             .putExtra(EXTRA_URL, url)
             .putExtra(EXTRA_SECONDS, spot.seconds)
             .putExtra(EXTRA_PLAYING, spot.playing)
+
+        /** Whether the video played to its end in full screen: the page shows the photo again. */
+        fun ended(data: Intent?): Boolean = data?.getBooleanExtra(EXTRA_ENDED, false) == true
 
         /** Where the video got to, from the activity's result. */
         fun spot(data: Intent?): VideoSpot? = data?.takeIf { it.hasExtra(EXTRA_SECONDS) }?.let {

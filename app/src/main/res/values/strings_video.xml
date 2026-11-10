@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Recipe videos (Phase 8.15): played from where they are, never downloaded. -->
-    <!-- Read by TalkBack on the video card: %1$s is where the video is, like "YouTube". -->
-    <string name="video_play_from">Play recipe video from %1$s</string>
+        <!-- The button on the recipe photo. Read by TalkBack. -->
+    <string name="video_play">Play recipe video</string>
+    <!-- The button's label on the photo. %1$s is where the video is, like "YouTube". -->
+    <string name="video_label">Video · %1$s</string>
+    <string name="video_close">Close</string>
     <string name="video_source_youtube">YouTube</string>
     <string name="video_source_vimeo">Vimeo</string>
     <string name="video_source_file">Video file</string>
@@ -12,12 +15,9 @@
     <!-- %1$s is the app or site, like "Instagram" or "example.com". -->
     <string name="video_open_in">Open in %1$s</string>
     <string name="video_open_browser">Open in browser</string>
-    <!-- The card for a video that plays in its own app or site. %1$s is the app or site, like "Instagram". -->
-    <string name="video_on_source">Video on %1$s</string>
     <string name="video_blocked">Whoever uploaded this video doesn’t let it play in other apps.</string>
     <string name="video_unplayable">This video can’t play here.</string>
     <string name="video_offline">Video needs an internet connection</string>
-    <string name="video_try_again">Try again</string>
     <string name="video_fullscreen">Full screen</string>
     <string name="video_exit_fullscreen">Exit full screen</string>
 
@@ -76,5 +76,5 @@
     </plurals>
 
     <string name="help_q_recipe_video">How do recipe videos work?</string>
-    <string name="help_a_recipe_video">A recipe can have a video, shown under its photo. YouTube and Vimeo videos play right on the recipe page, in their own players; YouTube’s plays in its privacy-enhanced mode and Vimeo’s with Do Not Track. A link to a video file (an .mp4) plays in Forkbook too. Videos on Instagram, TikTok and other sites, and videos whose uploader doesn’t allow playing in other apps, open in their app or your browser. Nothing is downloaded: a video plays from where it is, so it needs an internet connection.\n\nWhen you add a recipe from a page, Forkbook looks for the recipe’s own video there, with no AI, and skips ads and other clips. To add, change or remove a video, edit the recipe and use Video link. Settings › Imports › Find videos for my recipes looks again at the pages your recipes came from.\n\nWith Show video previews on, a recipe with a YouTube or Vimeo video loads the video’s picture and title from there when you open it. Turn it off, and nothing loads until you tap play.</string>
+    <string name="help_a_recipe_video">A recipe can have a video: the button in the corner of its photo, Video · YouTube, plays it right there, in place of the photo, and Close brings the photo back. A recipe with no photo shows the video’s picture. YouTube and Vimeo videos play in their own players; YouTube’s plays in its privacy-enhanced mode and Vimeo’s with Do Not Track. A link to a video file (an .mp4) plays in Forkbook too. Videos on Instagram, TikTok and other sites, and videos whose uploader doesn’t allow playing in other apps, open in their app or your browser. Nothing is downloaded: a video plays from where it is, so it needs an internet connection.\n\nWhen you add a recipe from a page, Forkbook looks for the recipe’s own video there, with no AI, and skips ads and other clips. To add, change or remove a video, edit the recipe and use Video link. Settings › Imports › Find videos for my recipes looks again at the pages your recipes came from.\n\nWith Show video previews on, a recipe with a YouTube or Vimeo video loads the video’s picture and title from there when you open it. Turn it off, and nothing loads until you tap play.</string>
 </resources>

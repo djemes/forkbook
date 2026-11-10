@@ -1,11 +1,15 @@
 package app.forkbook.ui.video
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -50,8 +54,17 @@ class RecipeVideoTest {
         }
     }
 
-    private fun show(ui: VideoUi, online: () -> Boolean = { true }) = compose.setContent {
-        ForkbookTheme { CompositionLocalProvider(LocalUriHandler provides uris) { RecipeVideo(ui, online) } }
+    private val snackbar = SnackbarHostState()
+
+    private fun show(ui: VideoUi, cover: String? = "covers/cake.jpg", online: () -> Boolean = { true }) = compose.setContent {
+        ForkbookTheme {
+            CompositionLocalProvider(LocalUriHandler provides uris) {
+                Column {
+                    RecipeHero(cover, ui, wide = false, isOnline = online, snackbar = snackbar)
+                    SnackbarHost(snackbar)
+                }
+            }
+        }
     }
 
     @Test fun playbackStates() {
@@ -60,8 +73,6 @@ class RecipeVideoTest {
         assertThat(VideoPlayback.play(ready, online = true)).isEqualTo(PlayState.PLAYING)
         assertThat(VideoPlayback.play(VideoUi(vimeo, previews = false), online = true)).isEqualTo(PlayState.PLAYING)
         assertThat(VideoPlayback.play(ready, online = false)).isEqualTo(PlayState.OFFLINE)
-        assertThat(VideoPlayback.retry(ready, online = false)).isEqualTo(PlayState.OFFLINE)
-        assertThat(VideoPlayback.retry(ready, online = true)).isEqualTo(PlayState.PLAYING)
         // The uploader turned embedding off: known from the preview, or from YouTube's player.
         val off = ready.copy(preview = ready.preview!!.copy(embeddable = false))
         assertThat(VideoPlayback.initial(off)).isEqualTo(PlayState.BLOCKED)
@@ -75,35 +86,43 @@ class RecipeVideoTest {
         assertThat(VideoPlayback.opensOutside(ready, PlayState.PLAYING)).isFalse()
     }
 
-    @Test fun offlineItSaysSoAndTriesAgain() {
-        var online by mutableStateOf(false)
-        show(VideoUi(youtube, previews = true)) { online }
-        compose.onNodeWithContentDescription("Play recipe video from YouTube").assertIsDisplayed().performClick()
+    @Test fun theButtonOnThePhotoSaysWhereTheVideoIs() {
+        show(VideoUi(youtube, previews = true))
+        compose.onNodeWithText("Video · YouTube").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Play recipe video").assertIsDisplayed().assertHasClickAction()
+    }
+
+    @Test fun offlineItSaysSoAndThePhotoStays() {
+        show(VideoUi(youtube, previews = true), online = { false })
+        compose.onNodeWithContentDescription("Play recipe video").performClick()
         compose.onNodeWithText("Video needs an internet connection").assertIsDisplayed()
-        compose.onNodeWithText("Try again").performClick()
-        compose.onNodeWithText("Video needs an internet connection").assertIsDisplayed()
+        compose.onNodeWithText("Video · YouTube").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Close").assertDoesNotExist()
         assertThat(opened).isEmpty()
     }
 
     @Test fun anUnsupportedSourceOpensInItsApp() {
         show(VideoUi(reel, previews = true))
-        compose.onNodeWithText("Video on Instagram").assertIsDisplayed()
         compose.onNodeWithText("Open in Instagram").performClick()
         assertThat(opened).containsExactly("https://www.instagram.com/reel/Cabc123/")
     }
 
     @Test fun embeddingTurnedOffOpensOnYoutube() {
         show(VideoUi(youtube, previews = true, preview = VideoPreview(null, null, embeddable = false)))
-        compose.onNodeWithText("Whoever uploaded this video doesn’t let it play in other apps.").assertIsDisplayed()
+        compose.onNodeWithText("Video · YouTube").assertDoesNotExist()
         compose.onNodeWithText("Open in YouTube").performClick()
         assertThat(opened).containsExactly("https://www.youtube.com/watch?v=aBcDeFgHiJk")
     }
 
     @Test fun aSiteOpensInTheBrowser() {
-        show(VideoUi(VideoLinks.parse("https://example.com/videos/pie")!!, previews = true))
-        compose.onNodeWithText("Video on example.com").assertIsDisplayed()
+        show(VideoUi(VideoLinks.parse("https://example.com/videos/pie")!!, previews = true), cover = null)
         compose.onNodeWithText("Open in browser").performClick()
         assertThat(opened).containsExactly("https://example.com/videos/pie")
+    }
+
+    @Test fun noPhotoAndNoPictureStillHasTheButton() {
+        show(VideoUi(youtube, previews = false), cover = null)
+        compose.onNodeWithContentDescription("Play recipe video").assertIsDisplayed()
     }
 
     @Test fun fullScreenFramesNeverCoverTheButton() {
