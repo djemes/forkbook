@@ -66,7 +66,7 @@ import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
 import app.forkbook.ui.recipe.PersonalMarker
 import app.forkbook.ui.recipe.cookbookSource
-import app.forkbook.ui.video.RecipeVideo
+import app.forkbook.ui.video.RecipeHero
 import app.forkbook.ui.video.VideoSession
 import app.forkbook.ui.video.VideoUi
 
@@ -202,7 +202,7 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
     ) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
             when {
-                recipe != null -> ScreenEntrance { RecipeContent(recipe, state, actions) }
+                recipe != null -> ScreenEntrance { RecipeContent(recipe, state, actions, snackbar) }
                 state.loaded -> Text(
                     stringResource(R.string.recipe_not_found),
                     style = MaterialTheme.typography.bodyLarge,
@@ -227,7 +227,7 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailActions) {
+private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailActions, snackbar: SnackbarHostState) {
     val nutrition = state.nutrition
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val twoColumns = maxWidth >= TWO_COLUMN_WIDTH
@@ -240,18 +240,15 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
                 .widthIn(max = MAX_CONTENT_WIDTH)
                 .align(Alignment.TopCenter),
         ) {
-            recipe.coverImagePath?.let {
-                CoverImage(it, Modifier.fillMaxWidth().aspectRatio(if (twoColumns) 21f / 9f else 16f / 10f), corner = 16.dp)
-            }
-            // Right under the photo; on a wide pane no wider than a phone's, so it doesn't fill the screen (Phase 8.15).
-            state.video?.let { video ->
-                val session = actions.videoSession?.invoke(video)
-                if (session != null) {
-                    RecipeVideo(video, actions.isOnline, Modifier.widthIn(max = MAX_VIDEO_WIDTH), session)
-                } else {
-                    RecipeVideo(video, actions.isOnline, Modifier.widthIn(max = MAX_VIDEO_WIDTH))
-                }
-            }
+            // The photo, which is also the recipe's video when it has one (Phase 8.15).
+            RecipeHero(
+                recipe.coverImagePath,
+                state.video,
+                wide = twoColumns,
+                isOnline = actions.isOnline,
+                snackbar = snackbar,
+                session = state.video?.let { actions.videoSession?.invoke(it) },
+            )
             Header(recipe, state.parentTitle, nutrition)
             if (recipe.steps.isNotEmpty()) {
                 Button(onClick = actions.onStartCooking, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
@@ -434,5 +431,4 @@ internal fun Placeholder(text: String) {
 }
 
 private val TWO_COLUMN_WIDTH = 600.dp
-private val MAX_VIDEO_WIDTH = 560.dp
 private val MAX_CONTENT_WIDTH = 1040.dp

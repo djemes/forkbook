@@ -17,7 +17,7 @@ enum class PlayState {
     /** Playing inline, in a 16:9 frame. */
     PLAYING,
 
-    /** Play was tapped with no connection. */
+    /** Play was tapped with no connection: a message says so, and the photo stays. */
     OFFLINE,
 
     /** Its uploader doesn't let it play in other apps. */
@@ -30,7 +30,7 @@ enum class PlayState {
 /** The card's states, worked out here so they're unit-tested (Phase 8.15). Pure. */
 object VideoPlayback {
 
-    /** What the card shows before anything is tapped. */
+    /** Where the video starts: ready to play, or known not to play here. */
     fun initial(ui: VideoUi): PlayState = if (ui.preview?.embeddable == false) PlayState.BLOCKED else PlayState.READY
 
     /** Play tapped: a video that plays here starts, if there's a connection. Links that don't are opened instead, by the card. */
@@ -40,9 +40,6 @@ object VideoPlayback {
         !online -> PlayState.OFFLINE
         else -> PlayState.PLAYING
     }
-
-    /** "Try again" on the offline card. */
-    fun retry(ui: VideoUi, online: Boolean): PlayState = if (online) play(ui, online = true) else PlayState.OFFLINE
 
     /**
      * A player's error. YouTube's IFrame player says 101 or 150 when the uploader doesn't allow embedding, and 153 when
@@ -54,7 +51,7 @@ object VideoPlayback {
         else -> PlayState.FAILED
     }
 
-    /** Whether the card is the small one with "Open in …" rather than the 16:9 frame. */
+    /** Whether the photo's button opens the video in its app or site ("Open in …") rather than playing it. */
     fun opensOutside(ui: VideoUi, state: PlayState): Boolean =
         !ui.link.playsInApp || state == PlayState.BLOCKED || state == PlayState.FAILED
 
