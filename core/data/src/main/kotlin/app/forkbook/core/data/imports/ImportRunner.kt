@@ -77,8 +77,9 @@ class ImportRunner @Inject constructor(
      */
     suspend fun runDue(): Long? {
         dao.unfinished().filter { !it.readingBook && it.kind !in OWN_RUNNERS && (it.nextTryAt ?: 0L) <= clock.now() }.forEach { run(it) }
-        // A cookbook's pages are read by [readBooks], which needs no connection; pictures by [PictureDownloads], videos
-        // by [VideoSearch].
+        // A cookbook's pages are read by [readBooks], which needs no connection; pictures by [PictureDownloads]. A video
+        // search beta 8 left running has no runner any more: it goes.
+        dao.unfinished().filter { it.kind == ImportKind.VIDEOS }.forEach { dao.upsert(it.copy(status = ImportStatus.DISCARDED)) }
         val left = dao.unfinished().filterNot { it.readingBook || it.kind in OWN_RUNNERS }
         if (left.isEmpty()) return null
         val next = left.mapNotNull { it.nextTryAt }.minOrNull() ?: return OFFLINE_RECHECK_MS

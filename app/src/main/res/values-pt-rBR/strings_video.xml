@@ -25,52 +25,16 @@
     <string name="editor_video_opens_browser">Abre no seu navegador</string>
     <string name="editor_video_remove">Remover link do vídeo</string>
     <string name="editor_video_preview">Prévia do vídeo</string>
+    <string name="editor_video_find">Encontrar vídeo</string>
+    <string name="editor_video_finding">Procurando o vídeo…</string>
+    <string name="editor_video_none">Nenhum vídeo encontrado na página de origem</string>
+    <string name="editor_video_offline">Encontrar um vídeo precisa de conexão com a internet</string>
+    <string name="editor_video_unavailable">Não foi possível abrir a página de origem</string>
 
     <string name="settings_videos">Vídeos</string>
     <string name="settings_video_previews">Mostrar prévias dos vídeos</string>
     <string name="settings_video_previews_summary">Uma receita com vídeo mostra a imagem do vídeo, carregada do YouTube ou do Vimeo. Desligado: nada carrega até você tocar em assistir.</string>
-    <string name="settings_find_videos">Encontrar vídeos para minhas receitas</string>
-    <string name="settings_find_videos_summary">Olha de novo as páginas de onde suas receitas vieram, procurando o vídeo de cada uma. Sem IA.</string>
-    <string name="settings_find_videos_running">Procurando vídeos: %1$s de %2$s</string>
-    <plurals name="settings_find_videos_done">
-        <item quantity="one">Da última vez: vídeos encontrados para %1$s de %2$d receita.</item>
-        <item quantity="many">Da última vez: vídeos encontrados para %1$s de %2$d receitas.</item>
-        <item quantity="other">Da última vez: vídeos encontrados para %1$s de %2$d receitas.</item>
-    </plurals>
-    <plurals name="settings_find_videos_failed">
-        <item quantity="one">%1$d página não pôde ser aberta.</item>
-        <item quantity="many">%1$d páginas não puderam ser abertas.</item>
-        <item quantity="other">%1$d páginas não puderam ser abertas.</item>
-    </plurals>
-    <string name="find_videos_title">Encontrar vídeos?</string>
-    <plurals name="find_videos_pages">
-        <item quantity="one">O Forkbook vai abrir a página de onde %1$d receita veio e procurar o vídeo dela, ignorando anúncios e outros vídeos. Isso roda em segundo plano, e Importações mostra o andamento.</item>
-        <item quantity="many">O Forkbook vai abrir as páginas de onde %1$d receitas vieram e procurar o vídeo de cada uma, ignorando anúncios e outros vídeos. Isso roda em segundo plano, e Importações mostra o andamento.</item>
-        <item quantity="other">O Forkbook vai abrir as páginas de onde %1$d receitas vieram e procurar o vídeo de cada uma, ignorando anúncios e outros vídeos. Isso roda em segundo plano, e Importações mostra o andamento.</item>
-    </plurals>
-    <plurals name="find_videos_posts">
-        <item quantity="one">%1$d receita vinda de um vídeo do YouTube, TikTok ou Instagram recebe esse vídeo agora.</item>
-        <item quantity="many">%1$d receitas vindas de vídeos do YouTube, TikTok ou Instagram recebem esses vídeos agora.</item>
-        <item quantity="other">%1$d receitas vindas de vídeos do YouTube, TikTok ou Instagram recebem esses vídeos agora.</item>
-    </plurals>
-    <string name="find_videos_only_recipes_without">Só receitas sem vídeo são verificadas. Um vídeo que você adicionou ou removeu fica como está.</string>
-    <string name="find_videos_start">Encontrar vídeos</string>
-    <string name="find_videos_ok">OK</string>
-    <string name="find_videos_nothing">Toda receita que veio de uma página já tem vídeo, ou nenhuma veio de uma página.</string>
-    <string name="find_videos_started">Procurando vídeos. Importações mostra o andamento.</string>
-    <plurals name="find_videos_posts_done">
-        <item quantity="one">%1$d vídeo adicionado da publicação de onde a receita veio.</item>
-        <item quantity="many">%1$d vídeos adicionados das publicações de onde as receitas vieram.</item>
-        <item quantity="other">%1$d vídeos adicionados das publicações de onde as receitas vieram.</item>
-    </plurals>
-
-    <string name="imports_videos">Procurando vídeos</string>
-    <plurals name="details_videos">
-        <item quantity="one">Página de %1$d receita</item>
-        <item quantity="many">Páginas de %1$d receitas</item>
-        <item quantity="other">Páginas de %1$d receitas</item>
-    </plurals>
 
     <string name="help_q_recipe_video">Como funcionam os vídeos das receitas?</string>
-    <string name="help_a_recipe_video">Uma receita pode ter um vídeo: o botão no canto da foto, Vídeo · YouTube, toca o vídeo ali mesmo, no lugar da foto, e Fechar traz a foto de volta. Uma receita sem foto mostra a imagem do vídeo. Vídeos do YouTube e do Vimeo tocam nos players deles; o do YouTube toca no modo de privacidade aprimorada e o do Vimeo com Do Not Track. Um link para um arquivo de vídeo (um .mp4) também toca no Forkbook. Vídeos do Instagram, do TikTok e de outros sites, e vídeos cujo autor não permite a reprodução em outros apps, abrem no app deles ou no navegador. Nada é baixado: o vídeo toca de onde está, então precisa de internet.\n\nQuando você adiciona uma receita de uma página, o Forkbook procura o vídeo da própria receita ali, sem IA, e ignora anúncios e outros vídeos. Para adicionar, trocar ou remover um vídeo, edite a receita e use Link do vídeo. Configurações › Importações › Encontrar vídeos para minhas receitas olha de novo as páginas de onde suas receitas vieram.\n\nCom Mostrar prévias dos vídeos ligado, uma receita com vídeo do YouTube ou do Vimeo carrega de lá a imagem e o título do vídeo quando você a abre. Desligue, e nada carrega até você tocar em assistir.</string>
+    <string name="help_a_recipe_video">Uma receita pode ter um vídeo: o botão no canto da foto, Vídeo · YouTube, toca o vídeo ali mesmo, no lugar da foto, e Fechar traz a foto de volta. Uma receita sem foto mostra a imagem do vídeo. Vídeos do YouTube e do Vimeo tocam nos players deles; o do YouTube toca no modo de privacidade aprimorada e o do Vimeo com Do Not Track. Um link para um arquivo de vídeo (um .mp4) também toca no Forkbook. Vídeos do Instagram, do TikTok e de outros sites, e vídeos cujo autor não permite a reprodução em outros apps, abrem no app deles ou no navegador. Nada é baixado: o vídeo toca de onde está, então precisa de internet.\n\nQuando você adiciona uma receita de uma página, o Forkbook procura o vídeo da própria receita ali, sem IA, e ignora anúncios e outros vídeos. Para adicionar, trocar ou remover um vídeo, edite a receita e use Link do vídeo. Para uma receita que veio de uma página, Encontrar vídeo, logo abaixo, lê essa página de novo e preenche o vídeo da própria receita.\n\nCom Mostrar prévias dos vídeos ligado, uma receita com vídeo do YouTube ou do Vimeo carrega de lá a imagem e o título do vídeo quando você a abre. Desligue, e nada carrega até você tocar em assistir.</string>
 </resources>

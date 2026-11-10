@@ -92,6 +92,8 @@ data class EditorActions(
     val onImportAnyway: () -> Unit = {},
     /** "Correct it", with the user's words. */
     val onCorrect: (String) -> Unit = {},
+    /** "Find video": the source page read again for this recipe's video (owner, 2026-11-10). */
+    val onFindVideo: () -> Unit = {},
     /** "Make 5 servings" and "Make it fit" for a written recipe (DSC-4). */
     val onMakeServings: (Int) -> Unit = {},
     val onFit: () -> Unit = {},
@@ -202,7 +204,10 @@ fun RecipeEditorScreen(
                     return@LazyColumn
                 }
                 val aiRows = state.review?.aiRows.orEmpty()
-                item(key = "basics") { Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions, state.video, state.showErrors) }
+                item(key = "basics") {
+                    val video = VideoBits(state.video, state.showErrors, state.findingVideo, state.sourceUrl != null)
+                    Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions, video)
+                }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
                 rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches, aiRows = aiRows)
@@ -281,8 +286,7 @@ private fun SaveBar(state: EditorUiState, onSave: () -> Unit) {
 }
 
 @Composable
-@Suppress("LongParameterList") // The form, and what its cover and video fields show.
-private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource, actions: EditorActions, video: VideoUi?, showErrors: Boolean) {
+private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource, actions: EditorActions, video: VideoBits) {
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
@@ -303,7 +307,14 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource,
         )
 
         Cover(form.coverPath, cover, actions)
-        VideoField(form.video, video, showErrors) { v -> actions.onEdit { it.copy(video = v) } }
+        VideoField(
+            form.video,
+            video.ui,
+            video.showErrors,
+            onChange = { v -> actions.onEdit { it.copy(video = v) } },
+            finding = video.finding,
+            onFind = actions.onFindVideo.takeIf { video.hasSource },
+        )
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NumberField(
@@ -384,6 +395,9 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource,
         )
     }
 }
+
+/** What the Video link field shows: its preview, its errors, and Find video for a recipe with a source page. */
+private data class VideoBits(val ui: VideoUi?, val showErrors: Boolean, val finding: Boolean, val hasSource: Boolean)
 
 /** Where the cover can come from besides the phone: [pdf], in review of a recipe whose picture is in a PDF. */
 private data class CoverSource(val importing: Boolean, val pdf: PdfPictureRef?)

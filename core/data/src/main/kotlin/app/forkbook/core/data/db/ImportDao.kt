@@ -3,8 +3,6 @@ package app.forkbook.core.data.db
 import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
-import app.forkbook.core.model.ImportKind
-import app.forkbook.core.model.SourcePlatform
 import kotlinx.coroutines.flow.Flow
 
 /** A recipe's link, for "You already have this". */
@@ -12,8 +10,6 @@ data class RecipeLink(val id: String, val sourceUrl: String)
 
 data class RecipeTitle(val id: String, val title: String)
 
-/** A recipe's source, for "Find videos for my recipes" (Phase 8.15). */
-data class RecipeSourceRow(val id: String, val title: String, val sourceUrl: String, val sourcePlatform: SourcePlatform?)
 
 @Dao
 interface ImportDao {
@@ -47,9 +43,6 @@ interface ImportDao {
     @Upsert
     suspend fun upsert(job: ImportJobEntity)
 
-    /** The newest entry of [kind], finished or not: Settings › Imports says how the last video search went. */
-    @Query("SELECT * FROM import_job WHERE kind = :kind ORDER BY createdAt DESC LIMIT 1")
-    fun observeLatest(kind: ImportKind): Flow<ImportJobEntity?>
 
     @Query("SELECT id, sourceUrl FROM recipe WHERE sourceUrl IS NOT NULL")
     suspend fun recipesWithLinks(): List<RecipeLink>

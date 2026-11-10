@@ -3,7 +3,6 @@ package app.forkbook.core.data.recipe
 import androidx.room.withTransaction
 import app.forkbook.core.data.Clock
 import app.forkbook.core.data.db.ForkbookDatabase
-import app.forkbook.core.data.db.RecipeSourceRow
 import app.forkbook.core.data.db.RecipeTagEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.image.CoverImageStore
@@ -127,14 +126,6 @@ class RecipeRepository @Inject constructor(
      */
     suspend fun setCoverIfNone(id: String, path: String): Boolean = dao.setCoverIfNone(id, path, clock.now()) > 0
 
-    /**
-     * A video found for a saved recipe ("Find videos for my recipes", Phase 8.15): set only while it still has none, so
-     * one the user added or removed meanwhile stays as they left it. An edit, so Merge carries it.
-     */
-    suspend fun setVideoIfNone(id: String, url: String): Boolean = dao.setVideoIfNone(id, url, clock.now()) > 0
-
-    /** Saved recipes with a web page as their source and no video, for "Find videos for my recipes". */
-    suspend fun withoutVideo(): List<RecipeSourceRow> = dao.withoutVideo()
 
     /** "Change group" (LIB-12): only the correction is stored; Automatic clears it. */
     suspend fun setGroupCorrection(id: String, correction: GroupCorrection) =
