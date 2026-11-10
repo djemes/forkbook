@@ -28,6 +28,11 @@ data class Recipe(
     /** Set by the system, never edited by the user (LIB-3). */
     val origin: Origin = Origin.MANUAL,
     val source: RecipeSource = RecipeSource(),
+    /**
+     * The recipe's own video (Phase 8.15): a YouTube or Vimeo link, a video file's, or any page's. Played from where it
+     * is, never downloaded. Null when the recipe has none.
+     */
+    val videoUrl: String? = null,
     /** The recipe this one was adapted or duplicated from. */
     val parentRecipeId: String? = null,
     /** Cookbook imports are personal: never sent anywhere public (LIB-7). */

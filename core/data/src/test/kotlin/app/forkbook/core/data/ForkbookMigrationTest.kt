@@ -331,6 +331,33 @@ class ForkbookMigrationTest {
         }
     }
 
+    /** v13 adds a recipe's video link; no recipe starts with one, and everything else stays. */
+    @Test fun migrate12To13() {
+        helper.createDatabase(DB, 12).use { db ->
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                    timesCooked, servingsEstimated, sourceUrl, pinOrder)
+                VALUES ('r1', 'Lemon tart', 6.0, 0, 'IMPORTED_WEB', 0, 0, 0, 10, 10, 0, 0, 'https://example.com/tart', 3)
+                """.trimIndent(),
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 13, true, ForkbookMigrations.MIGRATION_12_13).use { db ->
+            db.query("SELECT title, sourceUrl, pinOrder, videoUrl FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Lemon tart")
+                assertThat(c.getString(1)).isEqualTo("https://example.com/tart")
+                assertThat(c.getLong(2)).isEqualTo(3L)
+                assertThat(c.isNull(3)).isTrue()
+            }
+            db.execSQL("UPDATE recipe SET videoUrl = 'https://www.youtube.com/watch?v=aaaaaaaaaaa' WHERE id = 'r1'")
+            db.query("SELECT videoUrl FROM recipe").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("https://www.youtube.com/watch?v=aaaaaaaaaaa")
+            }
+        }
+    }
+
     /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
     @Test fun recipesFromBeforeV9GetCarbsAndFat() {
         val t = TestDb()

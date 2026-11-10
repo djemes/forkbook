@@ -281,7 +281,11 @@ class ImportRepository @Inject constructor(
         if (job.status == ImportStatus.FETCHING) return
         val status = if (online.isOnline()) ImportStatus.QUEUED else ImportStatus.WAITING_NETWORK
         // A pictures entry tries again the ones that failed.
-        val input = if (job.kind == ImportKind.PICTURES) retriedPictures(job.input) else job.input
+        val input = when (job.kind) {
+            ImportKind.PICTURES -> retriedPictures(job.input)
+            ImportKind.VIDEOS -> retriedVideos(job.input)
+            else -> job.input
+        }
         dao.upsert(change(job.cleared()).copy(status = status, input = input, problem = null, tries = 0, nextTryAt = null, runStartedAt = clock.now()))
         notifications.clear(id)
         scheduler.schedule(0L)
@@ -618,6 +622,7 @@ internal fun ImportJobEntity.toModel() = ImportJob(
     pagesRead = pagesRead,
     pageCount = pageCount,
     pictures = if (kind == ImportKind.PICTURES) decodePictures(input) else emptyList(),
+    videos = if (kind == ImportKind.VIDEOS) decodeVideos(input) else emptyList(),
 )
 
 /**

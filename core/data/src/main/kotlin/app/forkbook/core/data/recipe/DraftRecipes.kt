@@ -44,6 +44,7 @@ object DraftRecipes {
                 cookbookTitle = draft.cookbookTitle,
                 cookbookPage = draft.cookbookPage,
             ),
+            videoUrl = draft.videoUrl,
             // A cookbook's recipe stays personal: it can never be shared anywhere public (LIB-7).
             personalOnly = draft.cookbookTitle != null || draft.platform?.isCookbook == true,
             statedNutritionJson = draft.statedNutritionJson,
@@ -68,6 +69,7 @@ object DraftRecipes {
             title = recipe.title.ifBlank { null },
             description = recipe.description,
             coverPath = recipe.coverImagePath,
+            videoUrl = recipe.videoUrl,
             servings = recipe.servings.takeUnless { recipe.servingsEstimated },
             yieldText = recipe.yieldText,
             prepMin = recipe.prepMin,

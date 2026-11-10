@@ -88,6 +88,8 @@ data class RecipeEntity(
      * changing it doesn't touch [updatedAt], and recipe files never carry it.
      */
     @ColumnInfo(defaultValue = "NULL") val pinOrder: Long? = null,
+    /** v13 (Phase 8.15): the recipe's video link, played from where it is. Null when it has none. */
+    @ColumnInfo(defaultValue = "NULL") val videoUrl: String? = null,
 )
 
 @Serializable

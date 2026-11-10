@@ -76,9 +76,10 @@ class ImportRunner @Inject constructor(
      * waiting for a connection comes back after [OFFLINE_RECHECK_MS]; the work itself won't start until there is one.
      */
     suspend fun runDue(): Long? {
-        dao.unfinished().filter { !it.readingBook && it.kind != ImportKind.PICTURES && (it.nextTryAt ?: 0L) <= clock.now() }.forEach { run(it) }
-        // A cookbook's pages are read by [readBooks], which needs no connection; pictures by [PictureDownloads].
-        val left = dao.unfinished().filterNot { it.readingBook || it.kind == ImportKind.PICTURES }
+        dao.unfinished().filter { !it.readingBook && it.kind !in OWN_RUNNERS && (it.nextTryAt ?: 0L) <= clock.now() }.forEach { run(it) }
+        // A cookbook's pages are read by [readBooks], which needs no connection; pictures by [PictureDownloads], videos
+        // by [VideoSearch].
+        val left = dao.unfinished().filterNot { it.readingBook || it.kind in OWN_RUNNERS }
         if (left.isEmpty()) return null
         val next = left.mapNotNull { it.nextTryAt }.minOrNull() ?: return OFFLINE_RECHECK_MS
         return (next - clock.now()).coerceAtLeast(0L)
@@ -434,6 +435,9 @@ class ImportRunner @Inject constructor(
         /** Fewer letters than this in a whole PDF: nothing readable, not even by text recognition. */
         const val MIN_BOOK_LETTERS = 20
         val RUNNING = setOf(ImportStatus.QUEUED, ImportStatus.FETCHING, ImportStatus.WAITING_NETWORK, ImportStatus.WAITING_AI_QUOTA)
+
+        /** Entries with a runner of their own. */
+        private val OWN_RUNNERS = setOf(ImportKind.PICTURES, ImportKind.VIDEOS)
     }
 }
 

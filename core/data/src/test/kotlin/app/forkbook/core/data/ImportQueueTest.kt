@@ -206,6 +206,21 @@ class ImportQueueTest {
         assertThat(job.draft!!.sourceUrl).isEqualTo("https://www.tiktok.com/@ana/video/1")
     }
 
+    /** Phase 8.15: a post that is a video is the recipe's video; a page's own player is found by rules. */
+    @Test fun videosComeWithTheRecipe() = runTest {
+        val caption = "Pasta\nIngredients\n200 g spaghetti\n2 cloves garlic\nMethod\nBoil the pasta and toss it with garlic."
+        responses["https://www.tiktok.com/oembed"] = 200 to """{"title":"$caption","author_name":"ana"}"""
+        val post = intake.add("https://www.tiktok.com/@ana/video/1")
+        responses["https://a.com/tart"] = 200 to recipePage.replace("</html>", """<body><article><iframe src="https://www.youtube.com/embed/aaaaaaaaaaa"></iframe></article></body></html>""")
+        val page = intake.add("https://a.com/tart")
+        runner.runDue()
+        assertThat(queue.job(post)!!.draft!!.videoUrl).isEqualTo("https://www.tiktok.com/@ana/video/1")
+        assertThat(queue.job(page)!!.draft!!.videoUrl).isEqualTo("https://www.youtube.com/watch?v=aaaaaaaaaaa")
+        assertThat(ImportPipeline.postVideo("https://www.instagram.com/reel/Cabc/")).isEqualTo("https://www.instagram.com/reel/Cabc/")
+        assertThat(ImportPipeline.postVideo("https://www.instagram.com/p/Cabc/")).isNull()
+        assertThat(ImportPipeline.postVideo("https://youtu.be/bbbbbbbbbbb")).isEqualTo("https://www.youtube.com/watch?v=bbbbbbbbbbb")
+    }
+
     @Test fun aCaptionsLinkIsFollowedAndThePostRemembered() = runTest {
         responses["https://www.tiktok.com/oembed"] = 200 to """{"title":"Best soup, recipe at https://a.com/soup"}"""
         responses["https://a.com/soup"] = 200 to recipePage

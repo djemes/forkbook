@@ -53,6 +53,8 @@ data class RecipeDraft(
     val siteName: String? = null,
     val sourceUrl: String? = null,
     val platform: SourcePlatform? = null,
+    /** The recipe's own video (Phase 8.15): found on its page, given by the post itself, or in recipe JSON. */
+    val videoUrl: String? = null,
     /** The post that led to this page (IMP-7). */
     val foundFrom: String? = null,
     /** The source's own numbers per serving, by [NutrientKey] name. */
@@ -141,6 +143,12 @@ enum class ImportKind {
      * [PictureFetch]es as JSON, and [ImportJob.pictures] reads them.
      */
     PICTURES,
+
+    /**
+     * "Find videos for my recipes" (Phase 8.15): the source pages of saved recipes read again for their own video.
+     * [ImportJob.input] holds the [VideoFind]s as JSON, and [ImportJob.videos] reads them.
+     */
+    VIDEOS,
     ;
 
     /** A cookbook whose pages Forkbook reads on the phone. */
@@ -210,6 +218,19 @@ data class PictureFetch(
     val recipeId: String? = null,
     val importId: String? = null,
     val state: PictureState = PictureState.WAITING,
+)
+
+/** Where one recipe's video search is (Phase 8.15). Stored by enum name; add new ones at the end. */
+@Serializable
+enum class VideoFindState { WAITING, FOUND, NONE, FAILED }
+
+/** One saved recipe whose source page, [url], is read again for its own video (Phase 8.15). */
+@Serializable
+data class VideoFind(
+    val recipeId: String,
+    val title: String,
+    val url: String,
+    val state: VideoFindState = VideoFindState.WAITING,
 )
 
 /** How much of a PDF Forkbook takes on. */
@@ -349,6 +370,8 @@ data class ImportJob(
     val pageCount: Int? = null,
     /** For [ImportKind.PICTURES]: each picture and where its download is. */
     val pictures: List<PictureFetch> = emptyList(),
+    /** A [ImportKind.VIDEOS] entry's recipes (Phase 8.15). */
+    val videos: List<VideoFind> = emptyList(),
 ) {
     /** A PDF or page photos still being read. */
     val readingBook: Boolean get() = kind.isBook && candidates.isEmpty() && draft == null && aiStep == null

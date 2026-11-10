@@ -216,6 +216,19 @@ class BackupRepositoryTest {
         c.close()
     }
 
+    /** A recipe's video link (Phase 8.15) travels in backups; a file from before videos reads as none. */
+    @Test fun videoLinksTravel() = runTest {
+        seedA()
+        a.repository.save(a.repository.get("r1")!!.copy(videoUrl = "https://www.youtube.com/watch?v=aaaaaaaaaaa"))
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        repoB.import(ok(json.toString()).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r1")!!.videoUrl).isEqualTo("https://www.youtube.com/watch?v=aaaaaaaaaaa")
+        assertThat(b.repository.get("r2")!!.videoUrl).isNull()
+        val older = JsonObject(json + ("recipes" to JsonArray(json.getValue("recipes").jsonArray.map { JsonObject(it.jsonObject - "videoUrl") }))).toString()
+        repoB.import(ok(older).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r1")!!.videoUrl).isNull()
+    }
+
     @Test fun mergeTakesTheNewerRecipeWithItsLinesAndKeepsAnOlderOne() = runTest {
         // This phone edited Focaccia before the backup was made, and has a recipe of its own.
         b.now = 500
