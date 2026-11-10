@@ -26,7 +26,7 @@
 
     <!-- Settings › Imports (SET-12) -->
     <string name="settings_imports">Imports</string>
-    <string name="settings_imports_summary">Pictures from links</string>
+    <string name="settings_imports_summary">Pictures and videos from links</string>
     <string name="settings_download_pictures">Download recipe pictures</string>
     <string name="settings_download_pictures_summary">When a recipe you import links to its picture, Forkbook downloads it from that site. Off, those recipes come in without it; pictures inside a file still come in.</string>
 </resources>

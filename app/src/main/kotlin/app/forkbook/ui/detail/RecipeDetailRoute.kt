@@ -24,6 +24,8 @@ import app.forkbook.ui.ask.AdaptViewModel
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.PickerActions
 import app.forkbook.ui.shopping.AddToShoppingSheet
+import app.forkbook.ui.video.VideoViewModel
+import app.forkbook.ui.video.rememberVideoUi
 import kotlinx.coroutines.launch
 
 /** Where a recipe page can go besides the recipe itself: Adapt's queue and AI setup (DSC-5). */
@@ -46,7 +48,9 @@ fun RecipeDetailRoute(
     val headings = hiltViewModel<HeadingHintViewModel, HeadingHintViewModel.Factory>(key = "headings-$id") { it.create(id) }
     val page by viewModel.state.collectAsStateWithLifecycle()
     val hint by headings.hint.collectAsStateWithLifecycle()
-    val state = page.copy(headingHint = hint?.let { HeadingLines.label(it.originalText) })
+    val videos = hiltViewModel<VideoViewModel>()
+    val video = rememberVideoUi(page.recipe?.videoUrl, videos)
+    val state = page.copy(headingHint = hint?.let { HeadingLines.label(it.originalText) }, video = video)
     // The slider's number goes with the page, so it survives process death too (PageServings says why it's kept here).
     var savedServings by rememberSaveable(id) { mutableStateOf<Double?>(null) }
     LaunchedEffect(viewModel) { savedServings?.let(viewModel.servings::set) }
@@ -110,6 +114,7 @@ fun RecipeDetailRoute(
             onChooseFood = { viewModel.openPicker(it) },
             onMakeGroup = headings::makeGroup,
             onKeepHeading = headings::keep,
+            isOnline = videos::isOnline,
             picker = PickerActions(
                 onQuery = viewModel::setQuery,
                 onSearchOnline = { viewModel.searchOnline() },

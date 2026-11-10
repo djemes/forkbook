@@ -32,6 +32,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import app.forkbook.ui.video.VideoUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -70,6 +71,8 @@ data class EditorUiState(
     val correcting: ImportJob? = null,
     /** A written recipe against the meal targets it was written for (DSC-4); null when it had none or nothing is known yet. */
     val aimCheck: AimCheck? = null,
+    /** The video link's preview (Phase 8.15), filled in by the screen. */
+    val video: VideoUi? = null,
 ) {
     val canSave: Boolean get() = loaded && !saving && form.title.isNotBlank() && correcting == null
 }

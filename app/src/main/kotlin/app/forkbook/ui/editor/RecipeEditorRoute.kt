@@ -28,6 +28,9 @@ import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
+import app.forkbook.core.importer.VideoLinks
+import app.forkbook.ui.video.rememberVideoUi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -52,7 +55,14 @@ fun RecipeEditorRoute(
     pdf: PdfCoverNav = PdfCoverNav(),
     viewModel: RecipeEditorViewModel = hiltViewModel(),
 ) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+    val page by viewModel.state.collectAsStateWithLifecycle()
+    // The video's preview waits until the link has stopped changing, so a link being typed isn't looked up (Phase 8.15).
+    var settledVideo by remember { mutableStateOf(page.form.video) }
+    LaunchedEffect(page.form.video) {
+        delay(VIDEO_SETTLE_MS)
+        settledVideo = page.form.video
+    }
+    val state = page.copy(video = rememberVideoUi(settledVideo.takeIf { VideoLinks.parse(it)?.playsInApp == true }))
     val ai by viewModel.aiState.collectAsStateWithLifecycle()
     val consentAsk by viewModel.ai.consent.ask.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -155,3 +165,5 @@ fun RecipeEditorRoute(
         AiConsentSheet(ask.profile.provider, ask.profile.baseUrl, onAllow = { viewModel.ai.consent.allow() }, onNotNow = { viewModel.ai.consent.dismiss() })
     }
 }
+
+private const val VIDEO_SETTLE_MS = 600L

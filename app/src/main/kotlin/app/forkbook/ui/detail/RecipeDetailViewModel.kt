@@ -22,6 +22,7 @@ import app.forkbook.ui.nutrition.NutritionBasis
 import app.forkbook.ui.nutrition.NutritionView
 import app.forkbook.ui.nutrition.OnlineProblem
 import app.forkbook.ui.nutrition.PickerState
+import app.forkbook.ui.video.VideoUi
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -59,6 +60,8 @@ data class DetailUiState(
     val lines: Map<String, CookingLine> = emptyMap(),
     /** An ingredient line that reads like a group's heading, for the hint above the list (Phase 8.8). */
     val headingHint: String? = null,
+    /** The recipe's video, under its photo (Phase 8.15). */
+    val video: VideoUi? = null,
 ) {
     /** How many servings the page shows. */
     val servings: Double get() = chosenServings ?: recipe?.openingServings ?: 1.0
