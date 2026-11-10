@@ -75,34 +75,34 @@ class VideoScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pr
     private val preview = VideoPreview(File("thumbnail.jpg"), "Chicken curry", embeddable = true)
 
     @Composable
-    private fun detail(url: String, ui: VideoUi?, online: Boolean = true) = RecipeDetailScreen(
+    private fun Detail(url: String, ui: VideoUi?, online: Boolean = true) = RecipeDetailScreen(
         DetailUiState(loaded = true, recipe = SampleRecipes.curry.copy(videoUrl = url), video = ui),
         DetailActions(onBack = {}, isOnline = { online }),
     )
 
     @Test fun videoCard() = capture("${name}_detail_video") {
-        detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = true, preview = preview))
+        Detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = true, preview = preview))
     }
 
     /** "Show video previews" off: a plain play button, nothing loaded. */
     @Test fun videoCardNoPreview() = capture("${name}_detail_video_no_preview") {
-        detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = false))
+        Detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = false))
     }
 
     @Test fun videoOutside() = capture("${name}_detail_video_outside") {
         val reel = "https://www.instagram.com/reel/Cabc123/"
-        detail(reel, VideoUi(VideoLinks.parse(reel)!!, previews = true))
+        Detail(reel, VideoUi(VideoLinks.parse(reel)!!, previews = true))
     }
 
     @Test fun videoBlocked() = capture("${name}_detail_video_blocked") {
-        detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = true, preview = preview.copy(embeddable = false)))
+        Detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = true, preview = preview.copy(embeddable = false)))
     }
 
     @Test fun videoOffline() = capture(
         "${name}_detail_video_offline",
         before = { compose.onNodeWithContentDescription("Play recipe video from YouTube").performClick() },
     ) {
-        detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = true, preview = preview), online = false)
+        Detail(youtube, VideoUi(VideoLinks.parse(youtube)!!, previews = true, preview = preview), online = false)
     }
 
     @Test fun editorVideo() = capture("${name}_editor_video") {
@@ -138,7 +138,7 @@ class VideoScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pr
         if (size != ScreensScreenshotTest.ScreenSize.PHONE) return
         capture("${name}_detail_video_outside_font200", fontScale = 2f) {
             val reel = "https://www.instagram.com/reel/Cabc123/"
-            detail(reel, VideoUi(VideoLinks.parse(reel)!!, previews = true))
+            Detail(reel, VideoUi(VideoLinks.parse(reel)!!, previews = true))
         }
     }
 

@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Recipe videos (Phase 8.15): played from where they are, never downloaded. -->
-    <!-- Read by TalkBack on the video card. -->
-    <string name="video_play">Play recipe video</string>
     <!-- Read by TalkBack on the video card: %1$s is where the video is, like "YouTube". -->
     <string name="video_play_from">Play recipe video from %1$s</string>
     <string name="video_source_youtube">YouTube</string>
@@ -22,7 +20,6 @@
     <string name="video_try_again">Try again</string>
     <string name="video_fullscreen">Full screen</string>
     <string name="video_exit_fullscreen">Exit full screen</string>
-    <string name="video_loading">Loading the video</string>
 
     <!-- The editor and review: a recipe's video link. -->
     <string name="editor_video">Video link</string>

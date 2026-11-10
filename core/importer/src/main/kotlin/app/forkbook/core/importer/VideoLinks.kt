@@ -72,7 +72,8 @@ object VideoLinks {
         }
         val scheme = uri.scheme?.lowercase()
         val host = uri.host?.lowercase()?.removeSuffix(".")
-        if ((scheme != "http" && scheme != "https") || host.isNullOrEmpty() || '.' !in host) return null
+        if (scheme != "http" && scheme != "https") return null
+        if (host.isNullOrEmpty() || '.' !in host) return null
         val site = host.removePrefix("www.").removePrefix("m.")
         return youtube(uri, site) ?: vimeo(uri, site) ?: file(uri, scheme, withScheme) ?: VideoLink.Page(withScheme, pageHost(site), site)
     }

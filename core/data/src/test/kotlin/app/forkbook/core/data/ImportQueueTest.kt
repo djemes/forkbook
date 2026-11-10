@@ -211,7 +211,8 @@ class ImportQueueTest {
         val caption = "Pasta\nIngredients\n200 g spaghetti\n2 cloves garlic\nMethod\nBoil the pasta and toss it with garlic."
         responses["https://www.tiktok.com/oembed"] = 200 to """{"title":"$caption","author_name":"ana"}"""
         val post = intake.add("https://www.tiktok.com/@ana/video/1")
-        responses["https://a.com/tart"] = 200 to recipePage.replace("</html>", """<body><article><iframe src="https://www.youtube.com/embed/aaaaaaaaaaa"></iframe></article></body></html>""")
+        val player = """<body><article><iframe src="https://www.youtube.com/embed/aaaaaaaaaaa"></iframe></article></body></html>"""
+        responses["https://a.com/tart"] = 200 to recipePage.replace("</html>", player)
         val page = intake.add("https://a.com/tart")
         runner.runDue()
         assertThat(queue.job(post)!!.draft!!.videoUrl).isEqualTo("https://www.tiktok.com/@ana/video/1")

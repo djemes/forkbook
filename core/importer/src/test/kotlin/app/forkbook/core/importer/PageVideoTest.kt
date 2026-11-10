@@ -17,7 +17,10 @@ class PageVideoTest {
 
     @Test fun jsonLdVideoObject() {
         val html = page(
-            ld("""{"@context":"https://schema.org",$recipe,"video":{"@type":"VideoObject","name":"Lemon tart","contentUrl":"https://www.youtube.com/watch?v=aaaaaaaaaaa","embedUrl":"https://www.youtube.com/embed/aaaaaaaaaaa"}}"""),
+            ld(
+                """{"@context":"https://schema.org",$recipe,"video":{"@type":"VideoObject","name":"Lemon tart",
+                "contentUrl":"https://www.youtube.com/watch?v=aaaaaaaaaaa","embedUrl":"https://www.youtube.com/embed/aaaaaaaaaaa"}}""",
+            ),
         )
         val read = video(html)
         assertThat(read.video).isEqualTo("https://www.youtube.com/watch?v=aaaaaaaaaaa")

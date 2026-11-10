@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="video_play">Assistir ao vídeo da receita</string>
     <string name="video_play_from">Assistir ao vídeo da receita no %1$s</string>
     <string name="video_source_youtube">YouTube</string>
     <string name="video_source_vimeo">Vimeo</string>
@@ -17,7 +16,6 @@
     <string name="video_try_again">Tentar de novo</string>
     <string name="video_fullscreen">Tela cheia</string>
     <string name="video_exit_fullscreen">Sair da tela cheia</string>
-    <string name="video_loading">Carregando o vídeo</string>
 
     <string name="editor_video">Link do vídeo</string>
     <string name="editor_video_hint">Vídeos do YouTube e do Vimeo tocam no Forkbook. Outros links abrem no app deles.</string>
@@ -36,19 +34,23 @@
     <string name="settings_find_videos_running">Procurando vídeos: %1$s de %2$s</string>
     <plurals name="settings_find_videos_done">
         <item quantity="one">Da última vez: %1$d vídeo encontrado em %2$s receitas.</item>
+        <item quantity="many">Da última vez: %1$d vídeos encontrados em %2$s receitas.</item>
         <item quantity="other">Da última vez: %1$d vídeos encontrados em %2$s receitas.</item>
     </plurals>
     <plurals name="settings_find_videos_failed">
         <item quantity="one">%1$d página não pôde ser aberta.</item>
+        <item quantity="many">%1$d páginas não puderam ser abertas.</item>
         <item quantity="other">%1$d páginas não puderam ser abertas.</item>
     </plurals>
     <string name="find_videos_title">Encontrar vídeos?</string>
     <plurals name="find_videos_pages">
         <item quantity="one">O Forkbook vai abrir a página de onde %1$d receita veio e procurar o vídeo dela, ignorando anúncios e outros vídeos. Isso roda em segundo plano, e Importações mostra o andamento.</item>
+        <item quantity="many">O Forkbook vai abrir as páginas de onde %1$d receitas vieram e procurar o vídeo de cada uma, ignorando anúncios e outros vídeos. Isso roda em segundo plano, e Importações mostra o andamento.</item>
         <item quantity="other">O Forkbook vai abrir as páginas de onde %1$d receitas vieram e procurar o vídeo de cada uma, ignorando anúncios e outros vídeos. Isso roda em segundo plano, e Importações mostra o andamento.</item>
     </plurals>
     <plurals name="find_videos_posts">
         <item quantity="one">%1$d receita vinda de um vídeo do YouTube, TikTok ou Instagram recebe esse vídeo agora.</item>
+        <item quantity="many">%1$d receitas vindas de vídeos do YouTube, TikTok ou Instagram recebem esses vídeos agora.</item>
         <item quantity="other">%1$d receitas vindas de vídeos do YouTube, TikTok ou Instagram recebem esses vídeos agora.</item>
     </plurals>
     <string name="find_videos_only_recipes_without">Só receitas sem vídeo são verificadas. Um vídeo que você adicionou ou removeu fica como está.</string>
@@ -58,12 +60,14 @@
     <string name="find_videos_started">Procurando vídeos. Importações mostra o andamento.</string>
     <plurals name="find_videos_posts_done">
         <item quantity="one">%1$d vídeo adicionado da publicação de onde a receita veio.</item>
+        <item quantity="many">%1$d vídeos adicionados das publicações de onde as receitas vieram.</item>
         <item quantity="other">%1$d vídeos adicionados das publicações de onde as receitas vieram.</item>
     </plurals>
 
     <string name="imports_videos">Procurando vídeos</string>
     <plurals name="details_videos">
         <item quantity="one">Página de %1$d receita</item>
+        <item quantity="many">Páginas de %1$d receitas</item>
         <item quantity="other">Páginas de %1$d receitas</item>
     </plurals>
 

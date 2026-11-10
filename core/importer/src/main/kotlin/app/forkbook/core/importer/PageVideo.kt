@@ -18,6 +18,7 @@ import org.jsoup.nodes.Element
  *
  * Nothing here follows a link: the page is only read (planning/ARCHITECTURE.md §5).
  */
+@Suppress("TooManyFunctions") // One small reader per place a video can be: schema data, players, ids, meta tags.
 internal object PageVideo {
 
     /** The video link for the page's recipe, as it will be stored, or null. */
