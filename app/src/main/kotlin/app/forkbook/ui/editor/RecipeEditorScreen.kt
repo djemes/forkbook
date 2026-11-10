@@ -204,7 +204,10 @@ fun RecipeEditorScreen(
                     return@LazyColumn
                 }
                 val aiRows = state.review?.aiRows.orEmpty()
-                item(key = "basics") { Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions, VideoBits(state.video, state.showErrors, state.findingVideo, state.sourceUrl != null)) }
+                item(key = "basics") {
+                    val video = VideoBits(state.video, state.showErrors, state.findingVideo, state.sourceUrl != null)
+                    Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions, video)
+                }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
                 rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches, aiRows = aiRows)
