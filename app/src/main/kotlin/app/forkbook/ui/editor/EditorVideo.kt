@@ -86,4 +86,4 @@ private fun videoLine(check: VideoCheck, invalid: Boolean): String = when {
     else -> stringResource(R.string.editor_video_opens, sourceName(check.link))
 }
 
-private val PREVIEW_WIDTH = 360.dp
+private val PREVIEW_WIDTH = 240.dp

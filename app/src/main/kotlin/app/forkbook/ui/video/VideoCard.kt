@@ -213,7 +213,7 @@ fun OutsideCard(link: VideoLink, state: PlayState, onOpen: () -> Unit, modifier:
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier.padding(16.dp),
         ) {
             Icon(painterResource(R.drawable.ic_videocam), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))

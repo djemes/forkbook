@@ -35,8 +35,8 @@
     <string name="settings_find_videos_summary">Olha de novo as páginas de onde suas receitas vieram, procurando o vídeo de cada uma. Sem IA.</string>
     <string name="settings_find_videos_running">Procurando vídeos: %1$s de %2$s</string>
     <plurals name="settings_find_videos_done">
-        <item quantity="one">Da última vez: %1$d vídeo encontrado em %2$s receitas</item>
-        <item quantity="other">Da última vez: %1$d vídeos encontrados em %2$s receitas</item>
+        <item quantity="one">Da última vez: %1$d vídeo encontrado em %2$s receitas.</item>
+        <item quantity="other">Da última vez: %1$d vídeos encontrados em %2$s receitas.</item>
     </plurals>
     <plurals name="settings_find_videos_failed">
         <item quantity="one">%1$d página não pôde ser aberta.</item>

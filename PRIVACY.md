@@ -1,6 +1,6 @@
 # Forkbook — Privacy Policy
 
-Effective date: November 7, 2026.
+Effective date: November 10, 2026.
 
 ## Summary
 
@@ -19,6 +19,7 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - Checking a USDA key sends that key to USDA FoodData Central.
 - Importing a link asks that website for the page and its picture, directly from your phone. For TikTok and YouTube links, Forkbook asks their public preview service, and for a YouTube video with your key added, the YouTube Data API. Those sites' privacy policies apply.
 - Recipes you import from a file or paste can link to their pictures, on any website. Forkbook downloads each picture directly from your phone from the site the link points to, which sees your IP address, like when visiting any website. You can turn off downloading pictures, for these recipes and for imported links, in Settings › Imports.
+- Recipe videos play from where they are and are never downloaded. Opening a recipe that has a YouTube or Vimeo video loads the video's picture and title from YouTube or Vimeo, unless Show video previews is off in Settings › Imports. Tapping play loads that video's own player from YouTube (in its privacy-enhanced mode, youtube-nocookie.com) or Vimeo (with Do Not Track), or streams a video file from the site it's on. Those services see your IP address, like when visiting any website, and their privacy policies apply. A video on another site, such as Instagram or TikTok, opens in its app or your browser. Find videos for my recipes, when you start it, asks the sites your recipes came from for their pages again, directly from your phone.
 - AI help is optional. Once you set up an AI service and allow it to receive recipes, Forkbook sends it the words of the recipe it is asked to read or change, such as a page's text or a post's caption, and, when you ask it for recipe ideas, to write a recipe or to adapt one, your request and the meal's targets (such as “at most 650 kcal”), directly from your phone with your key, to the service you chose: Google Gemini, Anthropic Claude, or a server you set up. Testing a service sends it a short test message. Forkbook never sends your weight, goals, age, sex, or health data to an AI service. That service's privacy policy and terms apply. Some free AI plans let the service use what you send to improve its products, and people may review it.
 - Checking for or downloading app updates, yourself in Settings › Updates or once a day when automatic checks are on, sends a standard web request to GitHub. Your IP address is visible to GitHub, like when visiting any website. GitHub's privacy statement applies.
 - A crash report goes only where you save it. Attaching it to an issue on GitHub shares only what you post. GitHub's privacy statement applies.
@@ -30,7 +31,7 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 
 ## Android permissions
 
-- Internet and network status: the online food searches and imports you ask for, the AI services you set up, and update checks; waiting for a connection before sending.
+- Internet and network status: the online food searches and imports you ask for, recipe videos, the AI services you set up, and update checks; waiting for a connection before sending.
 - Biometric: confirming it's you before showing or copying a saved API key or your backup password, and before saving a backup without encryption or deleting old backups.
 - Notifications: a timer's countdown, its alarm when it ends, word when an import is ready or needs a hand, when an automatic backup didn't run, and when a new version of Forkbook is out.
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
@@ -49,7 +50,7 @@ Data is stored in the app's private storage on your device. API keys are encrypt
 
 ## Your choices
 
-You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, turn off downloading recipe pictures in Settings › Imports, take back an AI service's permission or turn AI help off in Settings › AI services, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
+You can view, edit, or delete your recipes in the app at any time, turn off online food searches in Settings › Food databases, turn off downloading recipe pictures and video previews in Settings › Imports, take back an AI service's permission or turn AI help off in Settings › AI services, and uninstall the app to remove all data stored on the phone. Because the developer holds no data about you, there's nothing for the developer to access, correct, or delete on request.
 
 ## Changes
 
