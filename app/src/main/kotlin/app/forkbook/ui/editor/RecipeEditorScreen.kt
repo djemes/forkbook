@@ -68,6 +68,7 @@ import app.forkbook.ui.imports.ImportAiState
 import app.forkbook.ui.imports.ImportCard
 import app.forkbook.ui.nutrition.NutritionPerServingCard
 import app.forkbook.ui.recipe.CoverImage
+import app.forkbook.ui.video.VideoUi
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
@@ -201,7 +202,7 @@ fun RecipeEditorScreen(
                     return@LazyColumn
                 }
                 val aiRows = state.review?.aiRows.orEmpty()
-                item(key = "basics") { Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions) }
+                item(key = "basics") { Basics(form, errors, CoverSource(state.importingCover, state.review?.pdf), actions, state.video, state.showErrors) }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
                 rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches, aiRows = aiRows)
@@ -280,7 +281,8 @@ private fun SaveBar(state: EditorUiState, onSave: () -> Unit) {
 }
 
 @Composable
-private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource, actions: EditorActions) {
+@Suppress("LongParameterList") // The form, and what its cover and video fields show.
+private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource, actions: EditorActions, video: VideoUi?, showErrors: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
@@ -301,6 +303,7 @@ private fun Basics(form: EditorForm, errors: Set<FormError>, cover: CoverSource,
         )
 
         Cover(form.coverPath, cover, actions)
+        VideoField(form.video, video, showErrors) { v -> actions.onEdit { it.copy(video = v) } }
 
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             NumberField(

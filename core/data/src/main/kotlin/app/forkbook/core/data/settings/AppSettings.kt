@@ -68,6 +68,11 @@ data class ImportSettings(
      * file. Off, recipes come in without the pictures their links point to; pictures inside a file still come in.
      */
     val downloadPictures: Boolean = true,
+    /**
+     * "Show video previews" (Phase 8.15): a recipe's video card loads the video's picture and checks that it can play
+     * here, from YouTube or Vimeo. Off, nothing loads until Play is tapped.
+     */
+    val videoPreviews: Boolean = true,
 )
 
 /** Settings › Updates, Forkcast's `UpdateSettings`. */

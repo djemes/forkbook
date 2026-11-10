@@ -167,6 +167,9 @@ fun ImportCard(
                 if (stage is ImportStage.Pictures) {
                     LinearProgressIndicator(progress = { if (stage.total == 0) 0f else stage.done.toFloat() / stage.total }, modifier = Modifier.fillMaxWidth())
                 }
+                if (stage is ImportStage.Videos) {
+                    LinearProgressIndicator(progress = { if (stage.total == 0) 0f else stage.done.toFloat() / stage.total }, modifier = Modifier.fillMaxWidth())
+                }
                 stage.step?.let { Steps(it) }
                 if (stage is ImportStage.Failed && stage.tried.isNotEmpty()) Tried(stage.tried)
             }
@@ -447,6 +450,7 @@ private fun Details(job: ImportJob) {
             ImportKind.WRITE -> res.getString(R.string.details_request, job.input)
             ImportKind.ADAPT -> res.getString(R.string.details_adapt, job.input)
             ImportKind.PICTURES -> job.pictures.size.let { res.getQuantityString(R.plurals.details_pictures, it, it) }
+            ImportKind.VIDEOS -> job.videos.size.let { res.getQuantityString(R.plurals.details_videos, it, it) }
         }
         Text(source, style = small, maxLines = DETAIL_LINES, overflow = TextOverflow.Ellipsis)
         job.pictures.filter { it.state == PictureState.FAILED }.forEach {

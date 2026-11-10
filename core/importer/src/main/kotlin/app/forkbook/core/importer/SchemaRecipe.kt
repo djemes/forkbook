@@ -74,6 +74,7 @@ internal object JsonLdRecipe {
             ingredients = ingredients(node["recipeIngredient"] ?: node["ingredients"], null),
             steps = steps(node["recipeInstructions"], null),
             imageUrl = image(node["image"]),
+            videoUrl = PageVideo.fromJson(node["video"]),
             author = list(node["author"]).firstNotNullOfOrNull(::name),
             siteName = list(node["publisher"]).firstNotNullOfOrNull(::name),
             statedNutritionJson = StatedNutrition.read(fields(node["nutrition"])),

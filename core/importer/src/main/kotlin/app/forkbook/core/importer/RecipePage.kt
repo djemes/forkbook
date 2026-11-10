@@ -16,6 +16,8 @@ data class PageContent(
     val siteName: String?,
     /** The readable text, capped, for AI in Phase 5. Never sent anywhere by this module. */
     val mainText: String,
+    /** The recipe's own video on the page, found by rules (Phase 8.15). */
+    val video: String? = null,
 )
 
 /** Reads a fetched page (IMP-3). Pure, so the fixture sites run with no network. */
@@ -31,6 +33,7 @@ object RecipePage {
         val pageTitle = meta(document, "og:title") ?: document.title().ifBlank { null }
         val text = mainText(document)
         val schema = SchemaRecipe.read(document)
+        val video = PageVideo.find(document)
         val draft = (schema?.takeIf { it.ingredients.isNotEmpty() } ?: TextRecipe.read(text, pageTitle?.let(TextCleaner::line)))?.let { found ->
             found.copy(
                 title = found.title ?: pageTitle?.let(TextCleaner::line),
@@ -38,9 +41,18 @@ object RecipePage {
                 siteName = found.siteName ?: siteName,
                 sourceUrl = url,
                 platform = SourcePlatform.WEB,
+                videoUrl = video,
             )
         }
-        return PageContent(draft, pageTitle?.let(TextCleaner::line), meta(document, "og:description")?.let(TextCleaner::line), previewImage, siteName, text)
+        return PageContent(
+            draft,
+            pageTitle?.let(TextCleaner::line),
+            meta(document, "og:description")?.let(TextCleaner::line),
+            previewImage,
+            siteName,
+            text,
+            video,
+        )
     }
 
     private fun meta(document: Document, property: String): String? =

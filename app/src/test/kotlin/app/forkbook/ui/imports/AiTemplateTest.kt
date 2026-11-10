@@ -73,6 +73,9 @@ class AiTemplateTest {
         assertThat(item.image).isInstanceOf(JsonImage.Web::class.java)
         assertThat(draft.imageUrl).startsWith("https://example.com/")
         assertThat(draft.sourceUrl).startsWith("https://example.com/")
+        // Phase 8.15: the recipe's own video, as a YouTube watch link.
+        assertThat(draft.videoUrl).isEqualTo("https://www.youtube.com/watch?v=aBcDeFgHiJk")
+        assertThat(AiTemplate.text(res)).contains("- video: ")
         assertThat(draft.notes).isNotEmpty()
         assertThat(draft.categories).hasSize(1)
 

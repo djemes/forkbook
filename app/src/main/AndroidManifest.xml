@@ -38,6 +38,13 @@
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
 
+        <!-- A recipe's video full screen (Phase 8.15). It turns with the phone without starting again, so the video goes on. -->
+        <activity
+            android:name=".ui.video.VideoActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|navigation"
+            android:theme="@style/Theme.Forkbook" />
+
         <!-- In the share sheet (IMP-1): saves to Imports and goes straight back. PDFs and page photos for cookbooks (IMP-8).
              Recipe files (IMP-14) from the share sheet and "Open with": their ending has no registered type, so apps send
              them as application/octet-stream; anything else sent that way gets "not a recipe file". An AI chat's

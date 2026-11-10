@@ -100,7 +100,15 @@ private data class OembedDto(
     val title: String? = null,
     @SerialName("author_name") val author: String? = null,
     @SerialName("thumbnail_url") val thumbnail: String? = null,
+    /** Vimeo's: 403 when the uploader allows the video only on their own sites. */
+    @SerialName("domain_status_code") val domainStatus: Int? = null,
 )
+
+/**
+ * What a video's own service says about it (Phase 8.15): its title and picture, and whether its uploader lets it play
+ * inside other apps. [embeddable] false also covers a private or removed video: either way it opens on its own site.
+ */
+data class VideoInfo(val title: String?, val thumbnail: String?, val embeddable: Boolean)
 
 /** The key is a secret, read only when a video needs it (CLAUDE.md rule 6). */
 fun interface YoutubeKeyProvider {
@@ -113,6 +121,32 @@ class SocialClient(private val client: HttpClient, private val youtubeKey: Youtu
     suspend fun tiktok(url: String): Fetched<PostInfo> = oembed("https://www.tiktok.com/oembed", url)
 
     suspend fun youtube(url: String): Fetched<PostInfo> = oembed("https://www.youtube.com/oembed", url)
+
+    /**
+     * A recipe video's title, picture and whether it plays here, from YouTube's or Vimeo's keyless oEmbed (Phase 8.15).
+     * Only for a recipe that has the video, and only while "Show video previews" is on. YouTube answers 401 for a video
+     * whose uploader turned embedding off; Vimeo 403, or a 403 domain status, for one kept to the uploader's sites.
+     */
+    suspend fun videoInfo(url: String, vimeo: Boolean): Fetched<VideoInfo> = try {
+        val endpoint = if (vimeo) "https://vimeo.com/api/oembed.json" else "https://www.youtube.com/oembed"
+        val response = client.get(endpoint) {
+            parameter("url", url)
+            parameter("format", "json")
+        }
+        val status = response.status.value
+        when {
+            status == OK -> {
+                val dto = LenientJson.decodeFromString<OembedDto>(response.body<String>())
+                Fetched.Ok(VideoInfo(dto.title, dto.thumbnail, embeddable = dto.domainStatus != FORBIDDEN))
+            }
+            status >= SERVER_ERROR || status == TOO_MANY_REQUESTS -> Fetched.Unreachable
+            else -> Fetched.Ok(VideoInfo(null, null, embeddable = false))
+        }
+    } catch (_: IOException) {
+        Fetched.Unreachable
+    } catch (_: kotlinx.serialization.SerializationException) {
+        Fetched.Refused
+    }
 
     /** A video's description, or null with no key, or when it can't be had. The title from oEmbed still works. */
     suspend fun youtubeDescription(videoId: String): String? {
@@ -163,6 +197,7 @@ class SocialClient(private val client: HttpClient, private val youtubeKey: Youtu
 
     private companion object {
         const val OK = 200
+        const val FORBIDDEN = 403
         const val TOO_MANY_REQUESTS = 429
         const val SERVER_ERROR = 500
         val LenientJson = Json {

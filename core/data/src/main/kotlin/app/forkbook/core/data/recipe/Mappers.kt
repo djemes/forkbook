@@ -58,6 +58,7 @@ internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     groupCuisine = groupCorrection.cuisine?.id,
     groupType = groupCorrection.type?.id,
     pinOrder = pinOrder,
+    videoUrl = videoUrl,
 )
 
 internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: List<StepEntity>, tags: List<TagEntity>) = Recipe(
@@ -90,6 +91,7 @@ internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: Li
     timesCooked = timesCooked,
     groupCorrection = GroupCorrection(CuisineGroup.fromId(groupCuisine), TypeGroup.fromId(groupType)),
     pinOrder = pinOrder,
+    videoUrl = videoUrl,
     ingredients = ingredients.sortedBy { it.position }.map { it.toModel() },
     steps = steps.sortedBy { it.position }.map { Step(it.id, it.text, it.sectionLabel) },
     tags = tags.map { it.toModel() }.sortedBy { it.name.lowercase() },

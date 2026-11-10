@@ -96,8 +96,11 @@ class PicturesCardTest {
                 }
             }
         }
-        compose.onNodeWithText("Pictures from links").performScrollTo().performClick()
+        compose.onNodeWithText("Pictures and videos from links").performScrollTo().performClick()
         compose.onNodeWithText("Download recipe pictures").performClick()
         assertThat(settings.downloadPictures).isFalse()
+        // Phase 8.15: Show video previews, below.
+        compose.onNodeWithText("Show video previews").performScrollTo().performClick()
+        assertThat(settings.videoPreviews).isFalse()
     }
 }

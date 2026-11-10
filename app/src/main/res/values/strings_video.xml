@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Recipe videos (Phase 8.15): played from where they are, never downloaded. -->
+    <!-- Read by TalkBack on the video card: %1$s is where the video is, like "YouTube". -->
+    <string name="video_play_from">Play recipe video from %1$s</string>
+    <string name="video_source_youtube">YouTube</string>
+    <string name="video_source_vimeo">Vimeo</string>
+    <string name="video_source_file">Video file</string>
+    <string name="video_source_instagram">Instagram</string>
+    <string name="video_source_tiktok">TikTok</string>
+    <string name="video_source_facebook">Facebook</string>
+    <!-- %1$s is the app or site, like "Instagram" or "example.com". -->
+    <string name="video_open_in">Open in %1$s</string>
+    <string name="video_open_browser">Open in browser</string>
+    <!-- The card for a video that plays in its own app or site. %1$s is the app or site, like "Instagram". -->
+    <string name="video_on_source">Video on %1$s</string>
+    <string name="video_blocked">Whoever uploaded this video doesn’t let it play in other apps.</string>
+    <string name="video_unplayable">This video can’t play here.</string>
+    <string name="video_offline">Video needs an internet connection</string>
+    <string name="video_try_again">Try again</string>
+    <string name="video_fullscreen">Full screen</string>
+    <string name="video_exit_fullscreen">Exit full screen</string>
+
+    <!-- The editor and review: a recipe's video link. -->
+    <string name="editor_video">Video link</string>
+    <string name="editor_video_hint">YouTube and Vimeo play in Forkbook. Other links open in their app.</string>
+    <string name="editor_video_invalid">That isn’t a web link. Paste the video’s link, like https://youtu.be/…</string>
+    <!-- %1$s is where the video is, like "YouTube". -->
+    <string name="editor_video_plays">Plays in Forkbook, from %1$s</string>
+    <!-- %1$s is the app or site, like "Instagram". -->
+    <string name="editor_video_opens">Opens in %1$s</string>
+    <string name="editor_video_opens_browser">Opens in your browser</string>
+    <string name="editor_video_remove">Remove video link</string>
+    <string name="editor_video_preview">Video preview</string>
+
+    <!-- Settings › Imports: videos -->
+    <string name="settings_videos">Videos</string>
+    <string name="settings_video_previews">Show video previews</string>
+    <string name="settings_video_previews_summary">A recipe with a video shows the video’s picture, loaded from YouTube or Vimeo. Off: nothing loads until you tap play.</string>
+    <string name="settings_find_videos">Find videos for my recipes</string>
+    <string name="settings_find_videos_summary">Looks again at the pages your recipes came from, for each recipe’s own video. No AI.</string>
+    <!-- %1$s of %2$s recipes, formatted numbers. -->
+    <string name="settings_find_videos_running">Looking for videos: %1$s of %2$s</string>
+    <plurals name="settings_find_videos_done">
+        <item quantity="one">Last time: videos found for %1$s of %2$d recipe.</item>
+        <item quantity="other">Last time: videos found for %1$s of %2$d recipes.</item>
+    </plurals>
+    <plurals name="settings_find_videos_failed">
+        <item quantity="one">%1$d page couldn’t be opened.</item>
+        <item quantity="other">%1$d pages couldn’t be opened.</item>
+    </plurals>
+    <string name="find_videos_title">Find videos?</string>
+    <plurals name="find_videos_pages">
+        <item quantity="one">Forkbook will open the page %1$d recipe came from and look for its own video, skipping ads and other clips. It runs in the background, and Imports shows how far it is.</item>
+        <item quantity="other">Forkbook will open the pages %1$d recipes came from and look for each one’s own video, skipping ads and other clips. It runs in the background, and Imports shows how far it is.</item>
+    </plurals>
+    <plurals name="find_videos_posts">
+        <item quantity="one">%1$d recipe from a YouTube, TikTok or Instagram video gets that video now.</item>
+        <item quantity="other">%1$d recipes from YouTube, TikTok or Instagram videos get those videos now.</item>
+    </plurals>
+    <string name="find_videos_only_recipes_without">Only recipes without a video are looked at. A video you added or removed stays as it is.</string>
+    <string name="find_videos_start">Find videos</string>
+    <string name="find_videos_ok">OK</string>
+    <string name="find_videos_nothing">Every recipe that came from a page has a video already, or none came from a page.</string>
+    <string name="find_videos_started">Looking for videos. Imports shows how far it is.</string>
+    <plurals name="find_videos_posts_done">
+        <item quantity="one">Added %1$d video from the post its recipe came from.</item>
+        <item quantity="other">Added %1$d videos from the posts their recipes came from.</item>
+    </plurals>
+
+    <!-- Imports: "Find videos for my recipes" -->
+    <string name="imports_videos">Looking for videos</string>
+    <plurals name="details_videos">
+        <item quantity="one">%1$d recipe’s page</item>
+        <item quantity="other">%1$d recipes’ pages</item>
+    </plurals>
+
+    <string name="help_q_recipe_video">How do recipe videos work?</string>
+    <string name="help_a_recipe_video">A recipe can have a video, shown under its photo. YouTube and Vimeo videos play right on the recipe page, in their own players; YouTube’s plays in its privacy-enhanced mode and Vimeo’s with Do Not Track. A link to a video file (an .mp4) plays in Forkbook too. Videos on Instagram, TikTok and other sites, and videos whose uploader doesn’t allow playing in other apps, open in their app or your browser. Nothing is downloaded: a video plays from where it is, so it needs an internet connection.\n\nWhen you add a recipe from a page, Forkbook looks for the recipe’s own video there, with no AI, and skips ads and other clips. To add, change or remove a video, edit the recipe and use Video link. Settings › Imports › Find videos for my recipes looks again at the pages your recipes came from.\n\nWith Show video previews on, a recipe with a YouTube or Vimeo video loads the video’s picture and title from there when you open it. Turn it off, and nothing loads until you tap play.</string>
+</resources>

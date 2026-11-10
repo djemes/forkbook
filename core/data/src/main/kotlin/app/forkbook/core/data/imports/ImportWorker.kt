@@ -30,6 +30,7 @@ class ImportWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val runner: ImportRunner,
     private val downloads: PictureDownloads,
+    private val videos: VideoSearch,
     private val scheduler: WorkManagerImportScheduler,
 ) : CoroutineWorker(context, params) {
 
@@ -37,7 +38,8 @@ class ImportWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         val imports = runner.runDue()
         val pictures = downloads.runDue()
-        listOfNotNull(imports, pictures).minOrNull()?.let { scheduler.scheduleImports(it) }
+        val found = videos.runDue()
+        listOfNotNull(imports, pictures, found).minOrNull()?.let { scheduler.scheduleImports(it) }
         return Result.success()
     }
 }

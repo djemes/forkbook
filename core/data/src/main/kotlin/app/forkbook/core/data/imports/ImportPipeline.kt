@@ -5,6 +5,9 @@ import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.importer.RecipePage
 import app.forkbook.core.importer.SourceClassifier
 import app.forkbook.core.importer.TextRecipe
+import app.forkbook.core.importer.VideoHost
+import app.forkbook.core.importer.VideoLink
+import app.forkbook.core.importer.VideoLinks
 import app.forkbook.core.model.AdaptGoal
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.DraftIngredient
@@ -61,8 +64,8 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         ImportKind.IMAGE -> ImportOutcome.Failed(ImportProblem.PHOTOS_UNREADABLE)
         // A written or adapted recipe is only ever an AI step; one here has lost it.
         ImportKind.WRITE, ImportKind.ADAPT -> ImportOutcome.Failed(ImportProblem.AI_FAILED)
-        // Pictures are downloaded by [PictureDownloads], never through here.
-        ImportKind.PICTURES -> ImportOutcome.Failed(ImportProblem.PICTURES_FAILED)
+        // Pictures are downloaded by [PictureDownloads] and videos looked for by [VideoSearch], never through here.
+        ImportKind.PICTURES, ImportKind.VIDEOS -> ImportOutcome.Failed(ImportProblem.PICTURES_FAILED)
         ImportKind.URL -> when (SourceClassifier.classify(job.input)) {
             null -> ImportOutcome.Failed(ImportProblem.NOT_A_PAGE)
             SourcePlatform.TIKTOK -> tiktok(job.input)
@@ -81,6 +84,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
                 siteName = page.siteName,
                 sourceUrl = fetched.value.url,
                 platform = SourcePlatform.WEB,
+                videoUrl = page.video,
             )
             val draft = page.draft
             when {
@@ -109,7 +113,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         is Fetched.Ok -> {
             val page = RecipePage.read(fetched.value.html, url)
             val caption = PostText.instagramCaption(page.previewText)
-            val partial = RecipeDraft(sourceUrl = url, platform = SourcePlatform.INSTAGRAM, imageUrl = page.previewImage)
+            val partial = RecipeDraft(sourceUrl = url, platform = SourcePlatform.INSTAGRAM, imageUrl = page.previewImage, videoUrl = postVideo(url))
             if (caption == null) {
                 ImportOutcome.NeedsInput(ImportProblem.CAPTION_HIDDEN, partial)
             } else {
@@ -118,7 +122,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         }
         // Instagram often refuses anything not logged in: the caption can still be pasted.
         is Fetched.Unreachable -> ImportOutcome.TryAgain
-        else -> ImportOutcome.NeedsInput(ImportProblem.CAPTION_HIDDEN, RecipeDraft(sourceUrl = url, platform = SourcePlatform.INSTAGRAM))
+        else -> ImportOutcome.NeedsInput(ImportProblem.CAPTION_HIDDEN, RecipeDraft(sourceUrl = url, platform = SourcePlatform.INSTAGRAM, videoUrl = postVideo(url)))
     }
 
     /** A post's text: a recipe in it, or a link to one, or else a hand from the user (IMP-4, IMP-7). */
@@ -130,12 +134,13 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             imageUrl = post.thumbnail,
             sourceUrl = url,
             platform = platform,
+            videoUrl = postVideo(url),
         )
         TextRecipe.read(caption, base.title)?.let { found -> return ImportOutcome.Ready(merged(found, base)) }
         for (link in PostText.recipeLinks(caption)) {
             val fetched = pages.page(link) as? Fetched.Ok ?: continue
             RecipePage.read(fetched.value.html, fetched.value.url).draft?.let { draft ->
-                return ImportOutcome.Ready(draft.copy(foundFrom = url))
+                return ImportOutcome.Ready(draft.copy(foundFrom = url, videoUrl = draft.videoUrl ?: base.videoUrl))
             }
         }
         val withWords = base.copy(notes = caption.ifBlank { null })
@@ -152,6 +157,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
         imageUrl = base.imageUrl,
         sourceUrl = base.sourceUrl,
         platform = base.platform,
+        videoUrl = base.videoUrl,
     )
 
     private fun problem(fetched: Fetched<*>): ImportOutcome = when (fetched) {
@@ -171,6 +177,22 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
                 ?: RecipeDraft(title = TextRecipe.firstLine(text), notes = text.trim(), platform = SourcePlatform.TEXT)
             return ImportOutcome.Ready(draft)
         }
+
+        /**
+         * A post that is itself the recipe's video (Phase 8.15): a YouTube video, a TikTok, an Instagram reel. An
+         * Instagram photo post isn't one.
+         */
+        fun postVideo(url: String): String? {
+            val link = VideoLinks.parse(url) ?: return null
+            return when {
+                link is VideoLink.YouTube -> link.url
+                link.host == VideoHost.TIKTOK -> link.url
+                link.host == VideoHost.INSTAGRAM && INSTAGRAM_VIDEO.containsMatchIn(link.url) -> link.url
+                else -> null
+            }
+        }
+
+        private val INSTAGRAM_VIDEO = Regex("""instagram\.com/(?:[^/]+/)?(?:reels?|tv)/""", RegexOption.IGNORE_CASE)
 
         /** Whether the rules alone find a recipe in [text]. */
         fun rulesRead(text: String): Boolean = RecipeJson.holdsRecipe(text) || TextRecipe.read(text) != null
@@ -271,6 +293,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
             siteName = recipe.source.name,
             sourceUrl = recipe.source.url,
             platform = recipe.source.platform,
+            videoUrl = recipe.videoUrl,
             cookbookTitle = recipe.source.cookbookTitle,
             cookbookPage = recipe.source.cookbookPage,
             origin = Origin.AI_ADAPTED,
@@ -290,6 +313,7 @@ class ImportPipeline(private val pages: PageClient, private val social: SocialCl
                 imageUrl = known?.imageUrl,
                 sourceUrl = known?.sourceUrl,
                 platform = known?.platform ?: read.platform,
+                videoUrl = read.videoUrl ?: known?.videoUrl,
                 userText = text.trim(),
             )
         }

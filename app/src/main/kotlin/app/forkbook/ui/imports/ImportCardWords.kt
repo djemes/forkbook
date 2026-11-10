@@ -50,6 +50,11 @@ internal fun words(stage: ImportStage, job: ImportJob, now: Long, book: BookProg
             stringResource(R.string.imports_pictures),
             stringResource(R.string.imports_pictures_progress, count(stage.done), count(stage.total)),
         )
+        is ImportStage.Videos -> CardWords(
+            R.drawable.ic_videocam,
+            stringResource(R.string.imports_videos),
+            stringResource(R.string.imports_pictures_progress, count(stage.done), count(stage.total)),
+        )
         ImportStage.Starting -> CardWords(
             R.drawable.ic_auto_awesome,
             stringResource(R.string.imports_starting),

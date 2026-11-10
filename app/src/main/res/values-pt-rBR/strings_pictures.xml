@@ -25,7 +25,7 @@
 
     <!-- Settings › Imports (SET-12) -->
     <string name="settings_imports">Importações</string>
-    <string name="settings_imports_summary">Fotos de links</string>
+    <string name="settings_imports_summary">Fotos e vídeos de links</string>
     <string name="settings_download_pictures">Baixar fotos das receitas</string>
     <string name="settings_download_pictures_summary">Quando uma receita que você importa tem um link para a foto, o Forkbook baixa a foto desse site. Desligado, essas receitas chegam sem ela; as fotos dentro de um arquivo continuam vindo.</string>
 </resources>

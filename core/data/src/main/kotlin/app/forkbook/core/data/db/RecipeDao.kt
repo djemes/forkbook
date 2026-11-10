@@ -128,6 +128,14 @@ interface RecipeDao {
     @Query("SELECT pinOrder FROM recipe WHERE id = :id")
     suspend fun pinOrder(id: String): Long?
 
+    /** A video for a recipe that has none (Phase 8.15): 1 when it was set, 0 when the recipe is gone or has one. */
+    @Query("UPDATE recipe SET videoUrl = :url, updatedAt = :now WHERE id = :id AND videoUrl IS NULL")
+    suspend fun setVideoIfNone(id: String, url: String, now: Long): Int
+
+    /** Saved recipes from a link that have no video yet, oldest first (Phase 8.15). */
+    @Query("SELECT id, title, sourceUrl, sourcePlatform FROM recipe WHERE isDraft = 0 AND videoUrl IS NULL AND sourceUrl IS NOT NULL ORDER BY createdAt")
+    suspend fun withoutVideo(): List<RecipeSourceRow>
+
     /** A cover for a recipe that has none (Phase 8.10): 1 when it was set, 0 when the recipe is gone or has one. */
     @Query("UPDATE recipe SET coverImagePath = :path, updatedAt = :now WHERE id = :id AND coverImagePath IS NULL")
     suspend fun setCoverIfNone(id: String, path: String, now: Long): Int

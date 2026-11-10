@@ -16,6 +16,7 @@
       "source_name": "Cozinha de Exemplo",
       "source_url": "https://example.com/pizza-margherita",
       "image": "https://example.com/fotos/pizza-margherita.jpg",
+      "video": "https://www.youtube.com/watch?v=aBcDeFgHiJk",
       "notes": "Aqueça o forno por 30 minutos antes de assar.",
       "ingredients": [
         { "section": "Massa", "items": ["300 g de farinha de trigo", "190 ml de água morna", "7 g de fermento biológico seco", "1 colher de chá de sal"] },

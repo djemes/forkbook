@@ -13,6 +13,7 @@ Campos de cada receita. Deixe de fora os que a receita não traz:
 - notes: as dicas ou observações da própria receita.
 - image: um link direto para a foto da receita (um arquivo .jpg, .png ou .webp), só se você vir na fonte.
 - image_file: o nome do arquivo da foto no zip (veja abaixo).
+- video: o link do vídeo da própria receita (de preferência um link de vídeo do YouTube ou do Vimeo), só se a fonte claramente tiver um para esta receita. Nunca um anúncio, nunca outro vídeo, nunca um link inventado.
 - image_pdf_page: num PDF, a página com a foto da receita, contada a partir da primeira página do arquivo, não pelo número impresso na página.
 - ingredients: uma lista de seções, cada uma {"section": "Para o molho", "items": ["2 colheres de sopa de manteiga"]}. Use "section": null quando a receita não tem partes. Uma linha por ingrediente, como está escrito, com a quantidade e a unidade.
 - steps: uma lista de seções do mesmo jeito, um passo por item.

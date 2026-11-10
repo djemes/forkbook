@@ -85,6 +85,7 @@ internal object ForkbookRecipeJson {
             author = name(recipe["author"]),
             siteName = name(recipe["source_name"]),
             sourceUrl = link(recipe["source_url"]),
+            videoUrl = raw(recipe["video"])?.takeIf { it.trim().startsWith("http", ignoreCase = true) }?.let(VideoLinks::normalize),
             origin = if (node.ai) Origin.AI_CONVERTED else null,
         )
     }

@@ -81,6 +81,27 @@ class SocialClientTest {
         assertThat(asked).startsWith("https://www.tiktok.com/oembed")
     }
 
+    @Test fun videoInfoSaysWhetherItPlaysHere() = runTest {
+        var asked = ""
+        val ok = client {
+            asked = it.url.toString()
+            respond("""{"title":"Lemon tart","thumbnail_url":"https://i.vimeocdn.com/video/1-d_640"}""")
+        }.videoInfo("https://vimeo.com/76979871", vimeo = true)
+        assertThat(ok).isEqualTo(Fetched.Ok(VideoInfo("Lemon tart", "https://i.vimeocdn.com/video/1-d_640", embeddable = true)))
+        assertThat(asked).startsWith("https://vimeo.com/api/oembed.json")
+        // Vimeo: kept to the uploader's own sites.
+        val kept = client { respond("""{"title":"Tart","domain_status_code":403}""") }.videoInfo("https://vimeo.com/1", vimeo = true)
+        assertThat((kept as Fetched.Ok).value.embeddable).isFalse()
+        // YouTube: embedding turned off answers 401.
+        val off = client {
+            asked = it.url.toString()
+            respond("Unauthorized", HttpStatusCode.Unauthorized)
+        }.videoInfo("https://www.youtube.com/watch?v=aaaaaaaaaaa", vimeo = false)
+        assertThat(off).isEqualTo(Fetched.Ok(VideoInfo(null, null, embeddable = false)))
+        assertThat(asked).startsWith("https://www.youtube.com/oembed")
+        assertThat(client { throw IOException("offline") }.videoInfo("https://vimeo.com/1", vimeo = true)).isEqualTo(Fetched.Unreachable)
+    }
+
     @Test fun aPrivateOrGonePostIsRefused() = runTest {
         assertThat(client { respond("", HttpStatusCode.NotFound) }.youtube("https://youtu.be/a")).isEqualTo(Fetched.Refused)
     }
