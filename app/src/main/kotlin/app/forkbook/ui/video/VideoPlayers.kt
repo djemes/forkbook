@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
+import android.webkit.ConsoleMessage
 import android.webkit.JavascriptInterface
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -30,6 +32,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import app.forkbook.BuildConfig
 import app.forkbook.core.importer.VideoLink
 import kotlinx.coroutines.delay
 
@@ -89,8 +92,13 @@ private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot
                     return true
                 }
             }
-            webChromeClient = WebChromeClient()
-            loadDataWithBaseURL(BASE_URL, EmbedPages.page(link, start), "text/html", "utf-8", null)
+            webChromeClient = object : WebChromeClient() {
+                // Debug builds log the player page's console, to see what an embedded player says on the emulator.
+                override fun onConsoleMessage(message: ConsoleMessage): Boolean {
+                    if (BuildConfig.DEBUG) Log.d(LOG_TAG, "${message.messageLevel()}: ${message.message()}")
+                    return BuildConfig.DEBUG
+                }
+            }
         }
     }
     DisposableEffect(web, lifecycle) {
@@ -104,7 +112,13 @@ private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, onSpot: (VideoSpot
             web.destroy()
         }
     }
-    AndroidView(factory = { web }, modifier = modifier)
+    AndroidView(
+        factory = {
+            // The page loads once the view is in the window.
+            web.apply { post { loadDataWithBaseURL(BASE_URL, EmbedPages.page(link, start), "text/html", "utf-8", null) } }
+        },
+        modifier = modifier,
+    )
 }
 
 /** Called by the page's script, on WebView's own thread: everything goes back to the main thread. */
@@ -113,12 +127,14 @@ private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private v
 
     @JavascriptInterface
     fun spot(seconds: Double, playing: Boolean) {
+        if (BuildConfig.DEBUG) Log.d(LOG_TAG, "at $seconds s, playing $playing")
         val s = seconds.takeIf { it.isFinite() && it >= 0 }?.toInt() ?: return
         main.post { onSpot(s, playing) }
     }
 
     @JavascriptInterface
     fun error(code: Int) {
+        if (BuildConfig.DEBUG) Log.d(LOG_TAG, "player error $code")
         main.post { onError(code) }
     }
 }
@@ -164,6 +180,7 @@ private fun FilePlayer(url: String, start: VideoSpot, onSpot: (VideoSpot) -> Uni
 /** The base address of the player's page: the app's own id, so YouTube knows which app embeds it. */
 internal const val BASE_URL = "https://app.forkbook/"
 private const val BRIDGE = "Forkbook"
+private const val LOG_TAG = "ForkbookVideo"
 private const val MILLIS = 1000L
 
 /** The players' pages. Ids come from [VideoLink], which takes only letters, digits, `-` and `_`, so nothing else gets in. */
@@ -178,24 +195,29 @@ internal object EmbedPages {
     private const val HEAD = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<style>html,body{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}
-#p,iframe{position:absolute;top:0;left:0;width:100%;height:100%;border:0}</style></head><body>"""
+<style>html,body{margin:0;padding:0;background:#000;overflow:hidden}
+#p,iframe{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;border:0}</style></head><body>"""
 
     /**
      * YouTube's IFrame Player API, with `host` set to youtube-nocookie.com (privacy-enhanced mode). `fs=0`: the card's
      * Full screen button is used instead, `rel=0`: related videos are from the same channel, `playsinline=1`: it plays
      * in the card.
      */
-    fun youtube(id: String, start: VideoSpot): String = HEAD + """<div id="p"></div><script>
+    fun youtube(id: String, start: VideoSpot): String {
+        val origin = BASE_URL.trimEnd('/')
+        val autoplay = if (start.playing) 1 else 0
+        val src = "https://www.youtube-nocookie.com/embed/$id?enablejsapi=1&playsinline=1&rel=0&fs=0&autoplay=$autoplay" +
+            "&start=${start.seconds}&origin=$origin"
+        return HEAD + """<iframe id="p" src="$src" allow="autoplay; encrypted-media; picture-in-picture"
+referrerpolicy="strict-origin-when-cross-origin"></iframe><script>
 var player;
 function report(){if(player&&player.getCurrentTime){var s=player.getPlayerState();$BRIDGE.spot(player.getCurrentTime(),s===1||s===3);}}
 function onYouTubeIframeAPIReady(){
-player=new YT.Player('p',{host:'https://www.youtube-nocookie.com',videoId:'$id',width:'100%',height:'100%',
-playerVars:{playsinline:1,rel:0,fs:0,autoplay:${if (start.playing) 1 else 0},start:${start.seconds},origin:'${BASE_URL.trimEnd('/')}'},
-events:{onReady:function(e){${if (start.playing) "e.target.playVideo();" else ""}},onError:function(e){$BRIDGE.error(e.data);},onStateChange:report}});
+player=new YT.Player('p',{events:{onError:function(e){$BRIDGE.error(e.data);},onStateChange:report}});
 setInterval(report,1000);}
 function pauseVideo(){if(player&&player.pauseVideo){player.pauseVideo();}}
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>"""
+    }
 
     /** Vimeo's player with Do Not Track (`dnt=1`), driven by Vimeo's Player SDK. */
     fun vimeo(link: VideoLink.Vimeo, start: VideoSpot): String {
@@ -205,7 +227,7 @@ function pauseVideo(){if(player&&player.pauseVideo){player.pauseVideo();}}
 var player=new Vimeo.Player(document.getElementById('v'));var playing=${start.playing};
 player.on('play',function(){playing=true;});player.on('pause',function(){playing=false;});player.on('ended',function(){playing=false;});
 player.on('timeupdate',function(d){$BRIDGE.spot(d.seconds,playing);});
-player.on('error',function(){$BRIDGE.error(-1);});
+player.on('error',function(e){console.log('vimeo error '+JSON.stringify(e));if(e&&e.name==='NotAllowedError'){return;}$BRIDGE.error(-1);});
 function pauseVideo(){player.pause();}
 </script></body></html>"""
     }

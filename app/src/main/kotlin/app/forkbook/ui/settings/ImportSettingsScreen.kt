@@ -181,7 +181,7 @@ private fun lastSearch(job: ImportJob?): String? {
             val found = job.videos.count { it.state == VideoFindState.FOUND }
             val failed = job.videos.count { it.state == VideoFindState.FAILED }
             listOfNotNull(
-                pluralStringResource(R.plurals.settings_find_videos_done, found, found, count(total)),
+                pluralStringResource(R.plurals.settings_find_videos_done, total, count(found), total),
                 failed.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.settings_find_videos_failed, it, it) },
             ).joinToString(" ")
         }

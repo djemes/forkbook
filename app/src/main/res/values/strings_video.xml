@@ -42,8 +42,8 @@
     <!-- %1$s of %2$s recipes, formatted numbers. -->
     <string name="settings_find_videos_running">Looking for videos: %1$s of %2$s</string>
     <plurals name="settings_find_videos_done">
-        <item quantity="one">Last time: found %1$d video in %2$s recipes.</item>
-        <item quantity="other">Last time: found %1$d videos in %2$s recipes.</item>
+        <item quantity="one">Last time: videos found for %1$s of %2$d recipe.</item>
+        <item quantity="other">Last time: videos found for %1$s of %2$d recipes.</item>
     </plurals>
     <plurals name="settings_find_videos_failed">
         <item quantity="one">%1$d page couldn’t be opened.</item>

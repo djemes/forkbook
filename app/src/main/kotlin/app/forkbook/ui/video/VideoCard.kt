@@ -1,6 +1,7 @@
 package app.forkbook.ui.video
 
 import android.app.Activity
+import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -26,15 +27,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -49,6 +54,8 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.forkbook.R
 import app.forkbook.core.importer.VideoHost
 import app.forkbook.core.importer.VideoLink
@@ -64,12 +71,29 @@ import java.io.File
  * [isOnline] is asked when Play is tapped.
  */
 @Composable
-fun RecipeVideo(ui: VideoUi, isOnline: () -> Boolean, modifier: Modifier = Modifier) {
+fun RecipeVideo(
+    ui: VideoUi,
+    isOnline: () -> Boolean,
+    modifier: Modifier = Modifier,
+    session: VideoSession = rememberSaveable(ui.link.url, saver = VideoSession.Saver) { VideoSession(VideoPlayback.initial(ui)) },
+) {
     val uri = LocalUriHandler.current
     val context = LocalContext.current
-    var state by rememberSaveable(ui.link.url) { mutableStateOf(VideoPlayback.initial(ui)) }
-    var seconds by rememberSaveable(ui.link.url) { mutableIntStateOf(0) }
-    var playing by rememberSaveable(ui.link.url) { mutableStateOf(true) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var state by session::state
+    var seconds by session::seconds
+    var playing by session::playing
+    var generation by session::generation
+    // Leaving the page stops the video: coming back shows the card, ready to go on from where it was. A rotation, which
+    // can also move the page into the two-pane layout, is back within a moment, so the video goes on.
+    DisposableEffect(session) {
+        if (session.state == PlayState.PLAYING && session.leftAt.let { it != 0L && SystemClock.elapsedRealtime() - it > BACK_WITHIN_MS }) {
+            session.state = PlayState.READY
+            session.playing = true
+        }
+        session.leftAt = 0L
+        onDispose { session.leftAt = SystemClock.elapsedRealtime() }
+    }
     // A preview that arrives later can say the video doesn't play here.
     LaunchedEffect(ui.preview) { if (state == PlayState.READY && ui.preview?.embeddable == false) state = PlayState.BLOCKED }
     val fullScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -77,6 +101,8 @@ fun RecipeVideo(ui: VideoUi, isOnline: () -> Boolean, modifier: Modifier = Modif
             VideoActivity.spot(result.data)?.let {
                 seconds = it.seconds
                 playing = it.playing
+                // A new player, from where full screen got to.
+                generation++
             }
         }
     }
@@ -84,17 +110,21 @@ fun RecipeVideo(ui: VideoUi, isOnline: () -> Boolean, modifier: Modifier = Modif
     when {
         VideoPlayback.opensOutside(ui, state) -> OutsideCard(ui.link, state, open, modifier)
         state == PlayState.PLAYING -> Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_RATIO).clip(RoundedCornerShape(CORNER)).background(Color.Black)) {
-                VideoPlayer(
-                    ui.link,
-                    VideoSpot(seconds, playing),
-                    onSpot = {
-                        seconds = it.seconds
-                        playing = it.playing
-                    },
-                    onError = { state = VideoPlayback.error(it) },
-                    modifier = Modifier.fillMaxSize(),
-                )
+            // Square corners: the player is shown as its service draws it, with nothing cut off.
+            Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_RATIO).background(Color.Black)) {
+                key(generation) {
+                    VideoPlayer(
+                        ui.link,
+                        VideoSpot(seconds, playing),
+                        onSpot = {
+                            seconds = it.seconds
+                            // The pause on leaving the screen isn't the user's: a rotation goes on playing.
+                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) playing = it.playing
+                        },
+                        onError = { state = VideoPlayback.error(it) },
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
             }
             PlayingRow(
                 ui.link,
@@ -104,6 +134,28 @@ fun RecipeVideo(ui: VideoUi, isOnline: () -> Boolean, modifier: Modifier = Modif
         }
         state == PlayState.OFFLINE -> OfflineFrame(onRetry = { state = VideoPlayback.retry(ui, isOnline()) }, modifier)
         else -> PreviewCard(ui, onPlay = { if (ui.link.playsInApp) state = VideoPlayback.play(ui, isOnline()) else open() }, modifier)
+    }
+}
+
+/**
+ * Where a recipe's video is: its card's state, the second it got to, whether it was playing, and which player this is.
+ * Kept by the page's view model while the app runs, so a rotation that moves the page into another pane keeps it too;
+ * saved with the screen otherwise.
+ */
+class VideoSession(state: PlayState = PlayState.READY, seconds: Int = 0, playing: Boolean = true, generation: Int = 0) {
+    var state by mutableStateOf(state)
+    var seconds by mutableIntStateOf(seconds)
+    var playing by mutableStateOf(playing)
+    var generation by mutableIntStateOf(generation)
+
+    /** When the card last left the screen ([SystemClock.elapsedRealtime]); 0 while it's shown. */
+    var leftAt = 0L
+
+    companion object {
+        val Saver: Saver<VideoSession, List<Any>> = Saver(
+            save = { listOf(it.state.name, it.seconds, it.playing, it.generation) },
+            restore = { VideoSession(PlayState.valueOf(it[0] as String), it[1] as Int, it[2] as Boolean, it[3] as Int) },
+        )
     }
 }
 
@@ -124,7 +176,13 @@ fun PreviewCard(ui: VideoUi, onPlay: () -> Unit, modifier: Modifier = Modifier) 
     ) {
         val thumbnail: File? = ui.preview?.thumbnail?.takeIf { ui.previews }
         if (thumbnail != null) {
-            AsyncImage(model = thumbnail, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
+            // Slightly enlarged: YouTube's picture is 4:3 with the 16:9 frame inside, and its black bands can show a pixel.
+            AsyncImage(
+                model = thumbnail,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().graphicsLayer(scaleX = THUMBNAIL_SCALE, scaleY = THUMBNAIL_SCALE),
+            )
             // A shade under the label, so it reads on any picture.
             Box(
                 Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = SHADE)), startY = SHADE_START)),
@@ -256,10 +314,14 @@ fun openLabel(link: VideoLink): String = when (link.host) {
 }
 
 const val VIDEO_RATIO = 16f / 9f
+
+/** A card back on screen within this was only turned or moved between panes. */
+private const val BACK_WITHIN_MS = 4_000L
 private val CORNER = 16.dp
 private val PLAY_SIZE = 72.dp
 private val PLAY_ICON = 40.dp
 private const val SHADE = 0.45f
 private const val SHADE_START = 200f
 private const val FAINT = 0.6f
+private const val THUMBNAIL_SCALE = 1.03f
 private const val LABEL_ALPHA = 0.9f

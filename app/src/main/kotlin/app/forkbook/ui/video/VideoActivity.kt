@@ -7,7 +7,6 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -63,7 +62,8 @@ class VideoActivity : ComponentActivity() {
             ForkbookTheme(darkTheme = true) {
                 ProvideLinkOpener(darkTheme = true) {
                     var failed by rememberSaveable { mutableStateOf(false) }
-                    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+                    // Inside the screen's cutouts, so the exit button never reaches the player.
+                    BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
                         val (w, h) = frame(maxWidth, maxHeight)
                         if (!failed) {
                             VideoPlayer(
@@ -77,7 +77,7 @@ class VideoActivity : ComponentActivity() {
                         IconButton(
                             onClick = ::finish,
                             colors = IconButtonDefaults.iconButtonColors(contentColor = Color.White),
-                            modifier = Modifier.align(Alignment.TopStart).safeDrawingPadding(),
+                            modifier = Modifier.align(Alignment.TopStart),
                         ) {
                             Icon(painterResource(R.drawable.ic_fullscreen_exit), contentDescription = stringResource(R.string.video_exit_fullscreen))
                         }

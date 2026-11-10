@@ -67,6 +67,8 @@ import app.forkbook.ui.recipe.OriginBadge
 import app.forkbook.ui.recipe.PersonalMarker
 import app.forkbook.ui.recipe.cookbookSource
 import app.forkbook.ui.video.RecipeVideo
+import app.forkbook.ui.video.VideoSession
+import app.forkbook.ui.video.VideoUi
 
 data class DetailActions(
     val onBack: (() -> Unit)? = null,
@@ -96,6 +98,8 @@ data class DetailActions(
     val onKeepHeading: () -> Unit = {},
     /** Asked when the video's Play is tapped (Phase 8.15). */
     val isOnline: () -> Boolean = { true },
+    /** Where the video is, kept by the page's view model (Phase 8.15). Null: kept with the screen. */
+    val videoSession: ((VideoUi) -> VideoSession)? = null,
     val picker: PickerActions = PickerActions(),
 )
 
@@ -240,7 +244,14 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
                 CoverImage(it, Modifier.fillMaxWidth().aspectRatio(if (twoColumns) 21f / 9f else 16f / 10f), corner = 16.dp)
             }
             // Right under the photo; on a wide pane no wider than a phone's, so it doesn't fill the screen (Phase 8.15).
-            state.video?.let { RecipeVideo(it, actions.isOnline, Modifier.widthIn(max = MAX_VIDEO_WIDTH)) }
+            state.video?.let { video ->
+                val session = actions.videoSession?.invoke(video)
+                if (session != null) {
+                    RecipeVideo(video, actions.isOnline, Modifier.widthIn(max = MAX_VIDEO_WIDTH), session)
+                } else {
+                    RecipeVideo(video, actions.isOnline, Modifier.widthIn(max = MAX_VIDEO_WIDTH))
+                }
+            }
             Header(recipe, state.parentTitle, nutrition)
             if (recipe.steps.isNotEmpty()) {
                 Button(onClick = actions.onStartCooking, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {

@@ -148,11 +148,13 @@ class RecipeVideoTest {
 
     @Test fun thePlayersPagesAreTheOfficialOnes() {
         val yt = EmbedPages.page(youtube, VideoSpot(30, playing = true))
-        assertThat(yt).contains("host:'https://www.youtube-nocookie.com'")
-        assertThat(yt).contains("videoId:'aBcDeFgHiJk'")
-        assertThat(yt).contains("start:30")
-        assertThat(yt).contains("fs:0")
-        assertThat(yt).contains("origin:'https://app.forkbook'")
+        assertThat(yt).contains("src=\"https://www.youtube-nocookie.com/embed/aBcDeFgHiJk?enablejsapi=1")
+        assertThat(yt).contains("&start=30")
+        assertThat(yt).contains("&fs=0")
+        assertThat(yt).contains("&autoplay=1")
+        assertThat(yt).contains("&origin=https://app.forkbook")
+        // The player fills the view whatever height the page thinks it has (a 100 % body was 0 px tall on the emulator).
+        assertThat(yt).contains("position:fixed")
         assertThat(yt).contains("<script src=\"https://www.youtube.com/iframe_api\"></script>")
         val vm = EmbedPages.page(vimeo, VideoSpot(0, playing = false))
         assertThat(vm).contains("https://player.vimeo.com/video/76979871?dnt=1")

@@ -24,6 +24,7 @@ import app.forkbook.ui.ask.AdaptViewModel
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.PickerActions
 import app.forkbook.ui.shopping.AddToShoppingSheet
+import app.forkbook.ui.video.VideoPlayback
 import app.forkbook.ui.video.VideoViewModel
 import app.forkbook.ui.video.rememberVideoUi
 import kotlinx.coroutines.launch
@@ -115,6 +116,7 @@ fun RecipeDetailRoute(
             onMakeGroup = headings::makeGroup,
             onKeepHeading = headings::keep,
             isOnline = videos::isOnline,
+            videoSession = { video -> videos.session(video.link.url) { VideoPlayback.initial(video) } },
             picker = PickerActions(
                 onQuery = viewModel::setQuery,
                 onSearchOnline = { viewModel.searchOnline() },
