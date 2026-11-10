@@ -13,6 +13,7 @@ Fields for each recipe. Leave out any the recipe doesn't give:
 - notes: the recipe's own tips or notes.
 - image: a direct link to the recipe's photo (a .jpg, .png or .webp file), only if you see it in the source.
 - image_file: the photo's file name in the zip (see below).
+- video: the link to the recipe's own video (a YouTube or Vimeo watch link is best), only if the source clearly has one for this recipe. Never an ad, never another clip, never a made-up link.
 - image_pdf_page: for a PDF, the page with the recipe's photo, counted from the file's first page, not the number printed on the page.
 - ingredients: a list of sections, each {"section": "For the sauce", "items": ["2 tbsp butter"]}. Use "section": null when the recipe has no parts. One line per ingredient, as written, with its amount and unit.
 - steps: a list of sections in the same way, one step per item.

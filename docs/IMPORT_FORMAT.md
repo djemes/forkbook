@@ -44,6 +44,7 @@ After Add, the message that follows has Undo, which takes everything that tap ad
       "source_name": "Example Kitchen",
       "source_url": "https://example.com/margherita-pizza",
       "image": "https://example.com/photos/margherita-pizza.jpg",
+      "video": "https://www.youtube.com/watch?v=aBcDeFgHiJk",
       "notes": "Heat the oven for 30 minutes before baking.",
       "ingredients": [
         { "section": "Dough", "items": ["300 g flour", "190 ml warm water", "7 g dried yeast", "1 tsp salt"] },
@@ -85,6 +86,7 @@ A list of recipes with no envelope around it, or a single recipe, reads too.
 | `source_name`, `source_url`, `author` | Where the recipe is from. Only `https://` and `http://` links are kept. |
 | `notes` | The recipe's own tips, kept as their lines. |
 | `image`, `image_file`, `image_pdf_page` | The picture. See below. |
+| `video` | The recipe's own video. See [Videos](#videos). |
 
 Numbers can be written as strings ("4"), and a time as an ISO 8601 duration ("PT1H30M"). Fields Forkbook doesn't know are skipped, and nutrition is never read: Forkbook calculates it from food databases.
 
@@ -127,6 +129,7 @@ Several recipes go in a list, `[ {…}, {…} ]`, or in a `@graph`. Words around
 | `description`, `recipeCuisine`, `keywords`, `recipeCategory` | Kept. `keywords` become tags, `recipeCategory` a course. |
 | `url` | The source link. Only `https://` and `http://` links are kept. |
 | `image` | The picture. See below. |
+| `video` | The recipe's own video: a link, a `VideoObject` with `embedUrl`, `contentUrl` or `url`, or a list of them. See [Videos](#videos). |
 | `author`, `publisher` | The source's author and site name. |
 | `nutrition` | Ignored. |
 | `forkbookTemplate` | Set by Forkbook's first AI template. A recipe with it is labeled AI-converted. |
@@ -144,6 +147,18 @@ In schema.org JSON, `image` can be a link, a file's name in the zip, or the pict
 Pictures in the file or zip are read when it's opened and shown on the checklist. **Links are downloaded after Add**, in the background, so Add never waits: an Imports entry counts them ("Downloading pictures, 9 of 24"), waits for a connection when there's none, and goes once they're all in. One that can't be downloaded is listed there, with Retry now and Add photo. A picture only ever lands on a recipe that still has none. Settings › Imports › Download recipe pictures turns link downloads off, for these and for imported web pages; pictures inside a file still come in.
 
 Pictures must be JPEG, PNG or WebP (Forkbook checks the bytes, not the name), up to 15 MB each. Each one is decoded and saved again, upright and with no location or camera data. A picture in the file that can't be read, with no link to fall back on, sends its recipe to review, where you can add one.
+
+## Videos
+
+A recipe can have one video, shown on its page under the photo. Videos are never downloaded: they play from where they are.
+
+- **YouTube** (`https://www.youtube.com/watch?v=…`, `youtu.be/…`, Shorts, embed links) and **Vimeo** (`https://vimeo.com/…`, with an unlisted video's private part, `player.vimeo.com/video/…`) play in the recipe page, in their own embedded players. They're kept as their watch links: `https://www.youtube.com/watch?v=ID` (with `&t=90s` for a start time) and `https://vimeo.com/ID`.
+- **A video file over HTTPS** (`.mp4`, `.m4v`, `.webm`, `.mov`, `.mkv`, `.3gp`) plays in Forkbook's own player.
+- **Anything else** (Instagram, TikTok, Facebook, another site, an `http://` file) is kept as written and opens in its app or the browser.
+
+Only `https://` and `http://` links are read. A video whose uploader doesn't allow playing it in other apps opens on its own site. In schema.org JSON, a YouTube or Vimeo link wins over a file, and a file over another site's page.
+
+When a recipe comes from a web page, Forkbook looks for its video there, with no AI: the recipe's schema.org `video` first (also a `VideoObject` it points to by `@id`), then a YouTube or Vimeo player inside the recipe card, or the only one in the article. Players in ad slots, sidebars, headers and footers, and players that start by themselves with the sound off, are skipped. A recipe from a YouTube video, a TikTok or an Instagram reel gets that post as its video.
 
 ## A zip
 

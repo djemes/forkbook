@@ -16,6 +16,7 @@
       "source_name": "Example Kitchen",
       "source_url": "https://example.com/margherita-pizza",
       "image": "https://example.com/photos/margherita-pizza.jpg",
+      "video": "https://www.youtube.com/watch?v=aBcDeFgHiJk",
       "notes": "Heat the oven for 30 minutes before baking.",
       "ingredients": [
         { "section": "Dough", "items": ["300 g flour", "190 ml warm water", "7 g dried yeast", "1 tsp salt"] },
