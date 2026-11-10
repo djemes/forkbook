@@ -10,7 +10,6 @@ import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.PictureState
-import app.forkbook.core.model.VideoFindState
 import app.forkbook.core.network.ai.AiError
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLinks
@@ -32,8 +31,6 @@ sealed interface ImportStage {
     /** Downloading the pictures of recipes just added from a file: [done] of [total] (Phase 8.10). */
     data class Pictures(val done: Int, val total: Int) : ImportStage
 
-    /** "Find videos for my recipes": [done] of [total] recipes' pages looked at (Phase 8.15). */
-    data class Videos(val done: Int, val total: Int) : ImportStage
 
     /** Queued for an AI: it runs once there's a connection. */
     data object Starting : ImportStage
@@ -87,9 +84,6 @@ sealed interface ImportStage {
             if (job.readingBook && job.status in BOOK_READING) return ReadingBook(job.pagesRead, job.pageCount)
             if (job.kind == ImportKind.PICTURES && job.status in PICTURES_RUNNING) {
                 return Pictures(job.pictures.count { it.state != PictureState.WAITING }, job.pictures.size)
-            }
-            if (job.kind == ImportKind.VIDEOS && job.status in PICTURES_RUNNING) {
-                return Videos(job.videos.count { it.state != VideoFindState.WAITING }, job.videos.size)
             }
             return when (job.status) {
                 ImportStatus.CANDIDATES_READY -> Book
@@ -180,6 +174,5 @@ fun ImportStage.waitHelp(): HelpEntry? = when (this) {
     is ImportStage.LimitWaiting -> HelpEntry.AI_LIMITS
     is ImportStage.TryingAgain -> last?.let { HelpLinks.ai(aiErrorFromCode(it.result, it.message)) }
     is ImportStage.Pictures -> HelpEntry.IMPORT_PICTURES
-    is ImportStage.Videos -> HelpEntry.RECIPE_VIDEO
     else -> null
 }

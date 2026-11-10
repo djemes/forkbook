@@ -11,11 +11,6 @@ import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.data.settings.ImportSettings
 import app.forkbook.core.data.video.VideoPreview
 import app.forkbook.core.importer.VideoLinks
-import app.forkbook.core.model.ImportJob
-import app.forkbook.core.model.ImportKind
-import app.forkbook.core.model.ImportStatus
-import app.forkbook.core.model.VideoFind
-import app.forkbook.core.model.VideoFindState
 import app.forkbook.testing.TestImages
 import app.forkbook.ui.detail.DetailActions
 import app.forkbook.ui.detail.DetailUiState
@@ -24,7 +19,6 @@ import app.forkbook.ui.editor.EditorActions
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.EditorUiState
 import app.forkbook.ui.editor.RecipeEditorScreen
-import app.forkbook.ui.settings.FindVideosState
 import app.forkbook.ui.settings.ImportSettingsScreen
 import app.forkbook.ui.theme.ForkbookTheme
 import app.forkbook.ui.video.PlayState
@@ -124,17 +118,17 @@ class VideoScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pr
         RecipeEditorScreen(EditorUiState(loaded = true, isNew = false, form = form, showErrors = true), EditorActions(), remember { SnackbarHostState() })
     }
 
-    @Test fun settingsVideos() = capture("${name}_settings_imports_videos") {
-        val finds = List(23) { i ->
-            val state = when {
-                i < 4 -> VideoFindState.FOUND
-                i < 6 -> VideoFindState.FAILED
-                else -> VideoFindState.NONE
-            }
-            VideoFind("r$i", "Recipe $i", "https://example.com/$i", state)
-        }
-        val last = ImportJob(id = "v", createdAt = 0L, kind = ImportKind.VIDEOS, input = "", status = ImportStatus.SAVED, videos = finds)
-        ImportSettingsScreen(ImportSettings(), {}, onBack = {}, videos = FindVideosState(latest = last))
+    @Test fun settingsVideos() = capture("${name}_settings_imports_videos") { ImportSettingsScreen(ImportSettings(), {}, onBack = {}) }
+
+    /** Review of a recipe from a page: Find video under Video link. */
+    @Test fun editorFindVideo() = capture("${name}_editor_find_video") {
+        var n = 0
+        val form = EditorForm.from(SampleRecipes.curry, Locale.US) { "header${n++}" }
+        RecipeEditorScreen(
+            EditorUiState(loaded = true, isNew = false, form = form, sourceUrl = "https://example.com/curry"),
+            EditorActions(),
+            remember { SnackbarHostState() },
+        )
     }
 
     @Test fun largeText() {

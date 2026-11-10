@@ -32,6 +32,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.channels.Channel
+import app.forkbook.core.data.imports.FoundVideo
+import app.forkbook.core.data.imports.VideoFinder
 import app.forkbook.ui.video.VideoUi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -73,6 +75,10 @@ data class EditorUiState(
     val aimCheck: AimCheck? = null,
     /** The video link's preview (Phase 8.15), filled in by the screen. */
     val video: VideoUi? = null,
+    /** The recipe's source page, for "Find video"; null when it has none. */
+    val sourceUrl: String? = null,
+    /** "Find video" is reading the source page. */
+    val findingVideo: Boolean = false,
 ) {
     val canSave: Boolean get() = loaded && !saving && form.title.isNotBlank() && correcting == null
 }
@@ -94,6 +100,9 @@ sealed interface EditorEvent {
 
     /** ⋮ Discard in review: Imports discards it, so its Undo shows there. */
     data class ImportDiscarded(val jobId: String) : EditorEvent
+
+    /** "Find video" found none, or couldn't look (Phase 8.15). */
+    data class VideoNotFound(val reason: FoundVideo) : EditorEvent
 }
 
 /** Create or edit a recipe (LIB-2). The `recipeId` navigation argument is absent for a new one. */
@@ -106,6 +115,7 @@ class RecipeEditorViewModel @Inject constructor(
     private val nutrition: NutritionRepository,
     private val imports: ImportRepository,
     private val duplicates: DuplicateFinder,
+    private val videoFinder: VideoFinder,
     ai: AiRepository,
     consent: ConsentRepository,
 ) : ViewModel() {
@@ -148,7 +158,7 @@ class RecipeEditorViewModel @Inject constructor(
                 val existing = recipeId?.let { recipes.get(it) }
                 if (existing != null) base = existing
                 val form = existing?.let { EditorForm.from(it, locale, ::newRecipeId) } ?: EditorForm.blank(::newRecipeId)
-                _state.value = EditorUiState(loaded = true, isNew = existing == null, form = form)
+                _state.value = EditorUiState(loaded = true, isNew = existing == null, form = form, sourceUrl = existing?.source?.url)
             }
             followNutrition(locale)
         }
@@ -160,7 +170,22 @@ class RecipeEditorViewModel @Inject constructor(
         // Servings the import didn't find are an estimate, so the field starts empty with 4 as its hint.
         val form = EditorForm.from(base, locale, ::newRecipeId)
         val review = ReviewState.of(job, draft, duplicates.find(draft), base, imports.photos(job), imports.pdfPicture(draft)).copy(before = before(draft))
-        _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = review)
+        _state.value = EditorUiState(loaded = true, isNew = true, form = form, review = review, sourceUrl = base.source.url)
+    }
+
+    /**
+     * "Find video" (owner, 2026-11-10): the source page read again for this recipe's own video, which fills Video link.
+     * Nothing is saved until Save.
+     */
+    fun findVideo() {
+        val url = _state.value.sourceUrl ?: return
+        if (_state.value.findingVideo) return
+        _state.update { it.copy(findingVideo = true) }
+        viewModelScope.launch {
+            val found = videoFinder.find(url)
+            _state.update { it.copy(findingVideo = false) }
+            if (found is FoundVideo.Found) edit { it.copy(video = found.url) } else eventChannel.send(EditorEvent.VideoNotFound(found))
+        }
     }
 
     /** An adapted recipe's original, a serving as it's saved now (DSC-5); null when it isn't adapted or the original is gone. */

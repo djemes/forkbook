@@ -1,5 +1,11 @@
 package app.forkbook.ui.editor
 
+import app.forkbook.core.data.imports.VideoFinder
+import app.forkbook.core.network.PageClient
+import app.forkbook.core.network.HttpClientFactory
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
 import android.content.Context
 import androidx.lifecycle.SavedStateHandle
 import androidx.room.Room
@@ -78,6 +84,7 @@ class RecipeEditorViewModelTest {
         repos.nutrition,
         imports,
         DuplicateFinder(db),
+        VideoFinder(PageClient(HttpClientFactory.create("Test", MockEngine { respond("", HttpStatusCode.NotFound) }))) { true },
         testAiRepository(context, repos.settings),
         ConsentRepository(DevicePrefs(context)) { 0L },
     )

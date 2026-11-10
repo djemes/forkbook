@@ -21,14 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.video.VideoPreview
 import app.forkbook.core.importer.VideoLinks
-import app.forkbook.core.model.ImportJob
-import app.forkbook.core.model.ImportKind
-import app.forkbook.core.model.ImportStatus
-import app.forkbook.core.model.VideoFind
-import app.forkbook.core.model.VideoFindState
 import app.forkbook.ui.editor.EditorForm
 import app.forkbook.ui.editor.FormError
-import app.forkbook.ui.imports.ImportStage
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -155,7 +149,7 @@ class RecipeVideoTest {
 
     @Test fun theFieldSaysWhereALinkPlaysAndRemovesIt() {
         var text by mutableStateOf("")
-        compose.setContent { ForkbookTheme { app.forkbook.ui.editor.VideoField(text, null, showErrors = false) { text = it } } }
+        compose.setContent { ForkbookTheme { app.forkbook.ui.editor.VideoField(text, null, showErrors = false, onChange = { text = it }) } }
         compose.onNodeWithText("YouTube and Vimeo play in Forkbook. Other links open in their app.").assertIsDisplayed()
         compose.onNode(hasSetTextAction()).performTextReplacement("https://vimeo.com/76979871")
         compose.onNodeWithText("Plays in Forkbook, from Vimeo").assertIsDisplayed()
@@ -163,6 +157,15 @@ class RecipeVideoTest {
         compose.onNodeWithText("Opens in TikTok").assertIsDisplayed()
         compose.onNodeWithContentDescription("Remove video link").performClick()
         assertThat(text).isEmpty()
+        // No source page: no Find video.
+        compose.onNodeWithText("Find video").assertDoesNotExist()
+    }
+
+    @Test fun findVideoShowsOnlyWithASourcePage() {
+        var asked = 0
+        compose.setContent { ForkbookTheme { app.forkbook.ui.editor.VideoField("", null, showErrors = false, onChange = {}, onFind = { asked++ }) } }
+        compose.onNodeWithText("Find video").performClick()
+        assertThat(asked).isEqualTo(1)
     }
 
     @Test fun thePlayersPagesAreTheOfficialOnes() {
@@ -181,16 +184,4 @@ class RecipeVideoTest {
         assertThat(vm).contains("https://player.vimeo.com/api/player.js")
     }
 
-    @Test fun findVideosCountsUpInImports() {
-        val job = ImportJob(
-            id = "v",
-            createdAt = 0L,
-            kind = ImportKind.VIDEOS,
-            input = "",
-            status = ImportStatus.FETCHING,
-            videos = listOf(VideoFindState.FOUND, VideoFindState.NONE, VideoFindState.WAITING).mapIndexed { i, s -> VideoFind("r$i", "R$i", "https://e.com/$i", s) },
-        )
-        assertThat(ImportStage.of(job)).isEqualTo(ImportStage.Videos(done = 2, total = 3))
-        assertThat(ImportStage.of(job.copy(status = ImportStatus.WAITING_NETWORK))).isEqualTo(ImportStage.WaitingForConnection)
-    }
 }

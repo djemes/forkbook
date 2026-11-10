@@ -4,13 +4,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +45,15 @@ import coil3.compose.AsyncImage
  * A link half typed isn't called wrong until the field is left or Save is tapped.
  */
 @Composable
-internal fun VideoField(text: String, video: VideoUi?, showErrors: Boolean, onChange: (String) -> Unit) {
+@Suppress("LongParameterList") // The field, its preview, and Find video.
+internal fun VideoField(
+    text: String,
+    video: VideoUi?,
+    showErrors: Boolean,
+    onChange: (String) -> Unit,
+    finding: Boolean = false,
+    onFind: (() -> Unit)? = null,
+) {
     var focused by remember { mutableStateOf(false) }
     val check = VideoLinks.check(text)
     val invalid = check == VideoCheck.Invalid && (showErrors || !focused)
@@ -65,6 +78,17 @@ internal fun VideoField(text: String, video: VideoUi?, showErrors: Boolean, onCh
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next),
             modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused },
         )
+        // Only for a recipe with a source page: that page read again, for this recipe alone (owner, 2026-11-10).
+        onFind?.let { find ->
+            TextButton(onClick = find, enabled = !finding, modifier = Modifier.heightIn(min = 48.dp)) {
+                if (finding) {
+                    CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.size(18.dp))
+                } else {
+                    Icon(painterResource(R.drawable.ic_search), contentDescription = null, modifier = Modifier.size(18.dp))
+                }
+                Text(stringResource(if (finding) R.string.editor_video_finding else R.string.editor_video_find), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
         val thumbnail = video?.takeIf { it.previews && check is VideoCheck.Ok && check.link.url == it.link.url }?.preview?.thumbnail
         if (thumbnail != null) {
             AsyncImage(

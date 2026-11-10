@@ -28,6 +28,7 @@ import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
+import app.forkbook.core.data.imports.FoundVideo
 import app.forkbook.core.importer.VideoLinks
 import app.forkbook.ui.video.rememberVideoUi
 import kotlinx.coroutines.delay
@@ -96,6 +97,14 @@ fun RecipeEditorRoute(
                 EditorEvent.Closed -> leaving(onClose)
                 is EditorEvent.ImportDiscarded -> leaving { onDiscardImport(event.jobId) }
                 is EditorEvent.Deleted -> leaving { onDelete(event.id) }
+                is EditorEvent.VideoNotFound -> launch {
+                    val words = when (event.reason) {
+                        FoundVideo.Offline -> R.string.editor_video_offline
+                        FoundVideo.PageUnavailable -> R.string.editor_video_unavailable
+                        else -> R.string.editor_video_none
+                    }
+                    snackbar.showError(resources.getString(words), resources.getString(R.string.help_link)) { openHelp(HelpEntry.RECIPE_VIDEO) }
+                }
                 EditorEvent.CoverFailed -> snackbar.showError(resources.getString(R.string.editor_photo_failed), resources.getString(R.string.help_link)) {
                     openHelp(HelpEntry.RECIPE_PHOTO)
                 }
@@ -121,6 +130,7 @@ fun RecipeEditorRoute(
         state = state,
         actions = EditorActions(
             onEdit = viewModel::edit,
+            onFindVideo = viewModel::findVideo,
             onSave = { viewModel.save(locale) },
             onClose = ::close,
             onDelete = viewModel::delete,
