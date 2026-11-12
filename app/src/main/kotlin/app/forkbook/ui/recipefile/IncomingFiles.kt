@@ -32,7 +32,8 @@ class IncomingFiles @Inject constructor(
 
     /** Paste text and a shared text: several recipes in JSON make the checklist (the one confirmation, owner 2026-11-05). */
     suspend fun openText(text: String): OpenedFile {
-        if (RecipeJson.count(text) >= CHECKLIST_FROM) {
+        // An older template's answer goes there too: the checklist's page says why it isn't read (Phase 8.17).
+        if (RecipeJson.count(text) >= CHECKLIST_FROM || RecipeJson.refusal(text) != null) {
             intake.keep { text.byteInputStream() }?.let { return OpenedFile.RecipeFile(it) }
         }
         return OpenedFile.Imported(imports.add(text))

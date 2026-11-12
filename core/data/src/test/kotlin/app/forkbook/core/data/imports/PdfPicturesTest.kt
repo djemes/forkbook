@@ -105,7 +105,7 @@ class PdfPicturesTest {
             """ "steps": [{"section": null, "items": ["Mix.", "Bake."]}], "image_pdf_page": $page}"""
 
     private suspend fun opened(vararg recipes: String): OpenedRecipeFile.Drafts {
-        val json = """{"format": "forkbook-recipes", "version": 1, "recipes": [${recipes.joinToString(",")}]}"""
+        val json = """{"format": "forkbook-recipes", "version": 2, "recipes": [${recipes.joinToString(",")}]}"""
         val file = File(t.context.cacheDir, UUID.randomUUID().toString()).apply { writeText(json) }
         return bundles.open(file) as OpenedRecipeFile.Drafts
     }

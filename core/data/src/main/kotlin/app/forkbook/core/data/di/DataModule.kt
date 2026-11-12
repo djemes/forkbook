@@ -9,6 +9,7 @@ import app.forkbook.core.data.Clock
 import app.forkbook.core.data.db.AiDao
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.ForkbookMigrations
+import app.forkbook.core.data.db.LegacyCopy
 import app.forkbook.core.data.fooddb.FoodDatabase
 import app.forkbook.core.data.fooddb.FoodDbFiles
 import app.forkbook.core.data.net.ConnectivityNetworkWaiter
@@ -45,6 +46,8 @@ object DataModule {
     @Singleton
     fun database(@ApplicationContext context: Context): ForkbookDatabase =
         Room.databaseBuilder(context, ForkbookDatabase::class.java, ForkbookDatabase.FILE_NAME)
+            // A file from before recipe format 2 is copied aside before its recipes are cleared (Phase 8.17).
+            .openHelperFactory(LegacyCopy(context))
             .addMigrations(*ForkbookMigrations.ALL)
             .build()
 

@@ -66,6 +66,8 @@ data class BackupPreview(
     val counts: BackupCounts,
     /** Servers the file's own AI services point at ([ImportedAiServers]); they arrive turned off. */
     val aiServers: List<String> = emptyList(),
+    /** Recipes in the file from before recipe format 2, which aren't restored (Phase 8.17). */
+    val olderRecipes: Int = 0,
 )
 
 sealed interface ParsedBackup {
@@ -176,16 +178,38 @@ class RoomBackupRepository @Inject constructor(
             return ParsedBackup.Rejected(RejectReason.UNREADABLE)
         }
         if (!consistent(export)) return ParsedBackup.Rejected(RejectReason.UNREADABLE)
+        val older = if (version < ForkbookExport.RECIPES_FROM) export.recipes.size + export.imports.size else 0
+        val current = if (version < ForkbookExport.RECIPES_FROM) withoutOlderRecipes(export) else export
         // A cover is a file name in the covers folder; anything else never enters the database.
-        val safe = export.copy(
-            recipes = export.recipes.map { r -> r.copy(coverImagePath = r.coverImagePath?.takeIf(CoverImageStore::isValidPath)) },
+        val safe = current.copy(
+            recipes = current.recipes.map { r -> r.copy(coverImagePath = r.coverImagePath?.takeIf(CoverImageStore::isValidPath)) },
             // A draft this version can't read stays behind; a picture is a file name in the covers folder, as above.
-            imports = export.imports.distinctBy { it.id }.mapNotNull { row ->
+            imports = current.imports.distinctBy { it.id }.mapNotNull { row ->
                 val draft = draftFromJson(row.draft) ?: return@mapNotNull null
                 row.copy(draft = draftToJson(draft.copy(coverPath = draft.coverPath?.takeIf(CoverImageStore::isValidPath))))
             },
         )
-        return ParsedBackup.Ok(safe, preview(safe))
+        return ParsedBackup.Ok(safe, preview(safe).copy(olderRecipes = older))
+    }
+
+    /**
+     * A file from before recipe format 2, without its recipes (the clean break, owner 2026-11-10): their lines, steps,
+     * tags, the foods only they use, their lines on the shopping list, and the recipes waiting for review all stay out.
+     * Typed shopping items, remembered matches and aisles, AI services and settings restore as before.
+     */
+    private fun withoutOlderRecipes(export: ForkbookExport): ForkbookExport {
+        val remembered = export.matchMemory.map { it.foodId }.toSet()
+        return export.copy(
+            recipes = emptyList(),
+            ingredients = emptyList(),
+            steps = emptyList(),
+            tags = emptyList(),
+            recipeTags = emptyList(),
+            foods = export.foods.filter { it.id in remembered },
+            shoppingItems = export.shoppingItems.filter { it.recipeId == null && it.recipeTitle == null },
+            imports = emptyList(),
+            keptHeadings = export.keptHeadings?.let { emptyList() },
+        )
     }
 
     override suspend fun import(export: ForkbookExport, mode: ImportMode): ImportSummary = when (mode) {

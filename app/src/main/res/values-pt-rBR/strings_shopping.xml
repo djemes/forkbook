@@ -63,5 +63,6 @@
     <string name="aisle_spices">Temperos</string>
     <string name="aisle_frozen">Congelados</string>
     <string name="aisle_drinks">Bebidas</string>
+    <string name="aisle_household">Casa e limpeza</string>
     <string name="aisle_other">Outros</string>
 </resources>

@@ -410,6 +410,7 @@ private fun PreviewText(preview: BackupPreview, covers: Int, keys: Int, newPhone
             if (aiServices > 0) Text(stringResource(R.string.backup_preview_ai_services, aiServices))
             if (reviews > 0) Text(stringResource(R.string.backup_preview_reviews, reviews))
         }
+        if (preview.olderRecipes > 0) Text(pluralStringResource(R.plurals.backup_preview_older_recipes, preview.olderRecipes, preview.olderRecipes))
         if (keys > 0) Text(stringResource(R.string.backup_preview_keys, keys))
         if (preview.aiServers.isNotEmpty()) AiServersNote(preview.aiServers)
         Text(if (covers > 0) stringResource(R.string.backup_preview_covers, covers) else stringResource(R.string.backup_preview_no_covers))

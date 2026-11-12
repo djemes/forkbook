@@ -492,6 +492,27 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         )
     }
 
+    /** Recipe format 2 (Phase 8.17): review lists what the JSON got wrong and the lines the rules couldn't split. */
+    @Test fun reviewFormatProblems() = capture("${name}_review_format") {
+        var n = 0
+        val draft = sampleDraft.copy(
+            ingredients = sampleDraft.ingredients +
+                app.forkbook.core.model.DraftIngredient("1 glug olive oil", parts = app.forkbook.core.model.IngredientParts(quantity = 1.0, name = "olive oil")) +
+                app.forkbook.core.model.DraftIngredient("2 x"),
+            formatProblems = listOf(
+                app.forkbook.core.model.FormatProblem(app.forkbook.core.model.FormatProblemKind.UNIT, "1 glug olive oil", "glug"),
+                app.forkbook.core.model.FormatProblem(app.forkbook.core.model.FormatProblemKind.AISLE, "1 lemon", "fruit_stand"),
+            ),
+        )
+        val recipe = DraftRecipes.toRecipe(draft) { it }
+        val form = EditorForm.from(recipe, Locale.US) { "row${n++}" }
+        RecipeEditorScreen(
+            EditorUiState(loaded = true, isNew = true, form = form, review = ReviewState.of("j", draft, duplicateId = null)),
+            EditorActions(),
+            remember { SnackbarHostState() },
+        )
+    }
+
     @Test fun importsLargeText() {
         if (size != ScreenSize.PHONE) return
         capture("${name}_imports_font200", fontScale = 2f) { ImportsScreen(queue, {}, ImportActions()) }

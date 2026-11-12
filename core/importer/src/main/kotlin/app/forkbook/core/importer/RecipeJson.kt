@@ -7,16 +7,29 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** Why recipe JSON isn't read (recipe format 2, Phase 8.17). Each has its own words where it's shown. */
+enum class JsonRefusal {
+    /** Forkbook's own JSON from before version 2: an older AI template's answer. */
+    OLDER_TEMPLATE,
+
+    /** Forkbook's own JSON in a version this Forkbook doesn't know yet. */
+    NEWER_VERSION,
+}
+
 /**
  * Recipe JSON pasted as text or in a file (IMP-14, IMP-16): Forkbook's own shape, which the AI template asks for
- * ([ForkbookRecipeJson], Phase 8.10), or schema.org `Recipe` JSON, read with the same rules as a page's JSON-LD
- * ([JsonLdRecipe]). Code fences and words around the JSON are tolerated, and every recipe in it is read, not only the
- * first. Pasted text is untrusted: nothing here follows a link or runs anything.
+ * ([ForkbookRecipeJson], version 2 since Phase 8.17), or schema.org `Recipe` JSON, read with the same rules as a page's
+ * JSON-LD ([JsonLdRecipe]), its ingredient lines split by the rules when the recipe is saved. Code fences and words
+ * around the JSON are tolerated, and every recipe in it is read, not only the first. Pasted text is untrusted: nothing
+ * here follows a link or runs anything.
+ *
+ * Forkbook's own JSON in another version isn't read at all ([refusal]): the caller says why, and offers the template.
  *
  * Who wrote pasted JSON can't be known, so it never brings nutrition numbers (rule 2): they're calculated here, as for
  * any recipe. A recipe the AI template's answer marks ([ForkbookRecipeJson.AI_FIELD], or the older template's
  * [MARKER]) was converted by an AI chat, and is labeled so (rule 14).
  */
+@Suppress("TooManyFunctions") // One entry per thing a caller asks of recipe JSON, and the readers behind them.
 object RecipeJson {
     /** The field the first AI template (Phase 8.4) asked the AI chat to keep in every schema.org recipe; still read. */
     const val MARKER = "forkbookTemplate"
@@ -47,6 +60,12 @@ object RecipeJson {
 
     /** Whether [text] holds recipe JSON. */
     fun holdsRecipe(text: String, maxChars: Int = MAX_CHARS): Boolean = nodes(text, maxChars).isNotEmpty()
+
+    /**
+     * Why Forkbook's own JSON in [text] isn't read: it's from an older template, or from a newer Forkbook. Null when
+     * there's none of that in it. It counts for the whole text, so nothing in it is taken while part is left out.
+     */
+    fun refusal(text: String, maxChars: Int = MAX_CHARS): JsonRefusal? = scan(text, maxChars).refusal
 
     /** One recipe found, in either shape. */
     private sealed interface Node {
@@ -85,11 +104,26 @@ object RecipeJson {
         else -> null
     }
 
+    private class Scan(val nodes: List<Node>, val refusal: JsonRefusal?)
+
+    private fun nodes(text: String, maxChars: Int = MAX_CHARS): List<Node> = scan(text, maxChars).nodes
+
     /** The recipe objects in [text]: inside code fences when there are any, else the JSON among the words. */
-    private fun nodes(text: String, maxChars: Int = MAX_CHARS): List<Node> {
-        if (text.length > maxChars || text.none { it == '{' }) return emptyList()
+    private fun scan(text: String, maxChars: Int): Scan {
+        if (text.length > maxChars || text.none { it == '{' }) return Scan(emptyList(), null)
         val blocks = FENCE.findAll(text).map { it.groupValues[1] }.toList().ifEmpty { listOf(text) }
-        return blocks.flatMap { block -> parse(block)?.let(::recipesIn).orEmpty() }.take(MAX_RECIPES)
+        var refusal: JsonRefusal? = null
+        val nodes = blocks.flatMap { block ->
+            val root = parse(block) ?: return@flatMap emptyList()
+            when (val own = ForkbookRecipeJson.read(root)) {
+                is ForkbookRecipeJson.Found.Recipes -> own.nodes.map(::Forkbook)
+                // A newer version wins: updating Forkbook is what reads the file.
+                ForkbookRecipeJson.Found.Newer -> emptyList<Node>().also { refusal = JsonRefusal.NEWER_VERSION }
+                ForkbookRecipeJson.Found.Older -> emptyList<Node>().also { refusal = refusal ?: JsonRefusal.OLDER_TEMPLATE }
+                null -> schemaIn(root)
+            }
+        }
+        return Scan(if (refusal == null) nodes.take(MAX_RECIPES) else emptyList(), refusal)
     }
 
     /** The JSON in [block], from its first `{` or `[` to the last matching close; words before and after are skipped. */
@@ -102,11 +136,8 @@ object RecipeJson {
         .sortedBy { it.first }
         .firstNotNullOfOrNull { (start, end) -> runCatching { JsonLdRecipe.json.parseToJsonElement(block.substring(start, end + 1)) }.getOrNull() }
 
-    /**
-     * Forkbook's own shape first, then typed `Recipe` objects; an AI chat that left out `@type` still wrote ingredient
-     * lists.
-     */
-    private fun recipesIn(root: JsonElement): List<Node> = ForkbookRecipeJson.recipes(root)?.map(::Forkbook) ?: JsonLdRecipe.recipes(root).ifEmpty {
+    /** Typed `Recipe` objects; an AI chat that left out `@type` still wrote ingredient lists. */
+    private fun schemaIn(root: JsonElement): List<Node> = JsonLdRecipe.recipes(root).ifEmpty {
         when (root) {
             is JsonObject -> listOf(root)
             is JsonArray -> root.filterIsInstance<JsonObject>()

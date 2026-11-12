@@ -14,6 +14,22 @@
         <item quantity="other">%1$d lines with no amount</item>
     </plurals>
     <string name="bulk_need_picture">its picture can’t be read</string>
+    <plurals name="bulk_need_unclear">
+        <item quantity="one">%1$d line to check</item>
+        <item quantity="other">%1$d lines to check</item>
+    </plurals>
+    <string name="bulk_need_format">parts that don’t follow the format</string>
+    <!-- Review: recipe format 2 (Phase 8.17) -->
+    <string name="review_unclear_lines">Check these lines: Forkbook couldn’t tell all their parts apart.</string>
+    <string name="review_format_title">Some of this recipe didn’t follow Forkbook’s format. Those lines are kept as written. Check them:</string>
+    <!-- One line of the list above: the ingredient's line, then what was wrong with it. -->
+    <string name="review_format_line">%1$s: %2$s</string>
+    <string name="format_text_missing">it had no text, so its line was put together from its parts</string>
+    <string name="format_unit">“%1$s” isn’t a unit Forkbook knows</string>
+    <string name="format_quantity">“%1$s” isn’t an amount</string>
+    <string name="format_aisle">“%1$s” isn’t an aisle</string>
+    <string name="format_buy">what to buy has no name</string>
+    <string name="format_unreadable">a part couldn’t be read</string>
     <plurals name="bulk_added">
         <item quantity="one">Added %1$d recipe.</item>
         <item quantity="other">Added %1$d recipes.</item>

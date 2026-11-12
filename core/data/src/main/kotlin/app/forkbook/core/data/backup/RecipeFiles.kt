@@ -48,13 +48,19 @@ data class RecipeFileManifest(
     companion object {
         const val FORMAT = "forkbook-recipes"
 
-        /** v1 is the first (Phase 8.4). Each version reads its own and the one before it (rule 15). */
-        const val FORMAT_VERSION = 1
+        /**
+         * v1 is the first (Phase 8.4); v2 is recipe format 2 (Phase 8.17). Each version reads its own and the one
+         * before it (rule 15), except v1, whose recipes are the betas' (the clean break, owner 2026-11-10).
+         */
+        const val FORMAT_VERSION = 2
     }
 }
 
-/** Why a file can't be opened as recipes. Each has its own words and Help entry. */
-enum class RecipeFileProblem { UNREADABLE, IS_BACKUP, NEWER_VERSION, EMPTY }
+/**
+ * Why a file can't be opened as recipes. Each has its own words and Help entry. [OLDER_TEMPLATE]: recipe JSON an older
+ * AI template asked for (Phase 8.17). [OLDER_VERSION]: a recipe file from before recipe format 2.
+ */
+enum class RecipeFileProblem { UNREADABLE, IS_BACKUP, NEWER_VERSION, EMPTY, OLDER_TEMPLATE, OLDER_VERSION }
 
 /**
  * One recipe in an opened file, for its checklist. [duplicateOf] is the recipe already in this Library (IMP-10).
@@ -68,6 +74,8 @@ data class FileRecipe(
     val duplicateOf: String?,
     val needs: Set<ReviewNeed> = emptySet(),
     val noAmount: Int = 0,
+    /** Lines the rules couldn't split with confidence (Phase 8.17). */
+    val unclear: Int = 0,
 )
 
 sealed interface OpenedRecipeFile {
@@ -177,6 +185,7 @@ class RecipeFiles @Inject constructor(
             manifest?.format == BackupManifest.FORMAT -> RecipeFileProblem.IS_BACKUP
             manifest?.format != RecipeFileManifest.FORMAT -> RecipeFileProblem.UNREADABLE
             manifest.formatVersion > RecipeFileManifest.FORMAT_VERSION -> RecipeFileProblem.NEWER_VERSION
+            manifest.formatVersion < RecipeFileManifest.FORMAT_VERSION -> RecipeFileProblem.OLDER_VERSION
             else -> null
         }
         if (problem != null) return rejected(problem)

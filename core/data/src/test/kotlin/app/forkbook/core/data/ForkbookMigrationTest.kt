@@ -1,16 +1,21 @@
 package app.forkbook.core.data
 
+import android.content.Context
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.ForkbookMigrations
+import app.forkbook.core.data.db.LegacyCopy
 import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * Migration tests (CLAUDE.md rule 8). Each schema version's exported JSON in `core/data/schemas` is the
@@ -21,9 +26,17 @@ import org.junit.runner.RunWith
 class ForkbookMigrationTest {
 
     @get:Rule
-    val helper = MigrationTestHelper(InstrumentationRegistry.getInstrumentation(), ForkbookDatabase::class.java)
+    val helper = MigrationTestHelper(
+        InstrumentationRegistry.getInstrumentation(),
+        ForkbookDatabase::class.java,
+        emptyList(),
+        FullPathNames(InstrumentationRegistry.getInstrumentation().targetContext),
+    )
 
-    /** The exported v1 schema matches the entities, and a v1 file opens with the app's migrations. */
+    /**
+     * A v1 file opens with the app's migrations and ends matching the entities. Its recipe is from before format 2, so
+     * it's gone by v14 (Phase 8.17), and a recipe saved now reads back.
+     */
     @Test fun version1FileOpensAndReadsBack() {
         helper.createDatabase(DB, 1).use { db ->
             db.execSQL(
@@ -44,10 +57,20 @@ class ForkbookMigrationTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val room = Room.databaseBuilder(context, ForkbookDatabase::class.java, DB).addMigrations(*ForkbookMigrations.ALL).build()
         try {
-            val recipe = runBlocking { room.recipeDao().recipe("r1") }
-            assertThat(recipe!!.title).isEqualTo("Old soup")
+            assertThat(runBlocking { room.recipeDao().recipe("r1") }).isNull()
+            assertThat(runBlocking { room.recipeDao().ingredients("r1") }).isEmpty()
+            runBlocking {
+                room.recipeDao().upsertRecipe(
+                    app.forkbook.core.data.db.RecipeEntity(
+                        "r2", "New soup", null, null, 2.0, null, null, null, null, false, null, null, null, null,
+                        app.forkbook.core.model.Origin.MANUAL, null, null, null, null, null, null, null, false, null,
+                        true, false, 10, 10, null, 0,
+                    ),
+                )
+            }
+            val recipe = runBlocking { room.recipeDao().recipe("r2") }
+            assertThat(recipe!!.title).isEqualTo("New soup")
             assertThat(recipe.isFavorite).isTrue()
-            assertThat(runBlocking { room.recipeDao().ingredients("r1") }.single().originalText).isEqualTo("1 onion")
         } finally {
             room.close()
         }
@@ -358,6 +381,199 @@ class ForkbookMigrationTest {
         }
     }
 
+    /**
+     * v14 is recipe format 2 and the clean break (Phase 8.17): recipes from the betas go, with their lines, steps, tags,
+     * search rows, the foods only they used, their lines on the shopping list and the Imports queue. What the user
+     * typed, moved, matched and set up stays.
+     */
+    @Test fun migrate13To14() {
+        helper.createDatabase(DB, 13).use { db -> seedV13(db) }
+        helper.runMigrationsAndValidate(DB, 14, true, ForkbookMigrations.MIGRATION_13_14).use { db ->
+            fun count(sql: String) = db.query(sql).use { c ->
+                c.moveToFirst()
+                c.getInt(0)
+            }
+            for (table in listOf("recipe", "recipe_ingredient", "recipe_step", "tag", "recipe_tag", "recipe_fts", "import_job")) {
+                assertThat(count("SELECT COUNT(*) FROM $table")).isEqualTo(0)
+            }
+            // The food a remembered match points to stays; the one only the recipe used goes.
+            db.query("SELECT id FROM food_cache").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("USDA_BUNDLED:1")
+                assertThat(c.moveToNext()).isFalse()
+            }
+            assertThat(count("SELECT COUNT(*) FROM ingredient_match_memory")).isEqualTo(1)
+            // Typed items stay; the recipe's lines go.
+            db.query("SELECT text, checked FROM shopping_item").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Paper towels")
+                assertThat(c.getInt(1)).isEqualTo(1)
+                assertThat(c.moveToNext()).isFalse()
+            }
+            assertThat(count("SELECT COUNT(*) FROM shopping_aisle_memory")).isEqualTo(1)
+            assertThat(count("SELECT COUNT(*) FROM ai_profile")).isEqualTo(1)
+            assertThat(count("SELECT COUNT(*) FROM usage_record")).isEqualTo(1)
+            // A running timer keeps counting, without the recipe it came from.
+            db.query("SELECT label, recipeId, stepIndex, state FROM kitchen_timer").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Bake")
+                assertThat(c.isNull(1) && c.isNull(2)).isTrue()
+                assertThat(c.getString(3)).isEqualTo("RUNNING")
+            }
+
+            // The new columns take a format 2 recipe.
+            db.execSQL(
+                """
+                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                    timesCooked, servingsEstimated, yieldAmount, yieldLabel, unitSystem)
+                VALUES ('r2', 'Cookies', 12.0, 0, 'MANUAL', 0, 0, 0, 30, 30, 0, 0, 24.0, 'cookies', 'US')
+                """.trimIndent(),
+            )
+            db.execSQL(
+                """
+                INSERT INTO recipe_ingredient (id, recipeId, position, originalText, name, isOptional, notCounted, quantity, unit,
+                    canonicalName, note, alternativesJson, aisle, buyName, buyQuantity, buyIsEstimate)
+                VALUES ('i2', 'r2', 0, '3 tbsp lemon juice (bottled is fine)', 'lemon juice', 0, 0, 3.0, 'TABLESPOON',
+                    'lemon juice', 'bottled is fine', '["lime juice"]', 'PRODUCE', 'lemon', 1.5, 1)
+                """.trimIndent(),
+            )
+            db.execSQL("INSERT INTO recipe_step (id, recipeId, position, text, timerSeconds) VALUES ('s2', 'r2', 0, 'Bake until golden.', 720)")
+            db.query("SELECT toTaste, buyUnit, buyIsEstimate FROM recipe_ingredient").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getInt(0)).isEqualTo(0)
+                assertThat(c.isNull(1)).isTrue()
+                assertThat(c.getInt(2)).isEqualTo(1)
+            }
+        }
+    }
+
+    /** Opened as the app opens it, a beta's file is copied aside before its recipes go, and a new file leaves no copy. */
+    @Test fun aBetasFileIsCopiedBeforeItsRecipesAreCleared() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val legacy = File(context.filesDir, LegacyCopy.DIR)
+        legacy.deleteRecursively()
+        helper.createDatabase(DB, 13).use { db -> seedV13(db) }
+
+        fun open() = Room.databaseBuilder(context, ForkbookDatabase::class.java, DB)
+            .openHelperFactory(LegacyCopy(context))
+            .addMigrations(*ForkbookMigrations.ALL)
+            .build()
+        val room = open()
+        try {
+            assertThat(runBlocking { room.recipeDao().recipe("r1") }).isNull()
+            assertThat(runBlocking { room.shoppingDao().all() }.map { it.text }).containsExactly("Paper towels")
+        } finally {
+            room.close()
+        }
+
+        val copy = File(legacy, LegacyCopy.fileName(13))
+        assertThat(legacy.list()!!.toList()).containsExactly(copy.name)
+        // Reading the copy here is this test's doing: nothing in the app opens it.
+        val check = File(context.cacheDir, "legacy-check.db").also { copy.copyTo(it, overwrite = true) }
+        android.database.sqlite.SQLiteDatabase.openDatabase(check.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { old ->
+            assertThat(old.version).isEqualTo(13)
+            old.rawQuery("SELECT title FROM recipe", null).use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("Lemon tart")
+            }
+            old.rawQuery("SELECT COUNT(*) FROM recipe_ingredient", null).use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(1)
+            }
+            old.rawQuery("SELECT COUNT(*) FROM shopping_item", null).use { c ->
+                c.moveToFirst()
+                assertThat(c.getInt(0)).isEqualTo(2)
+            }
+        }
+
+        // Opened again at v14, nothing is copied a second time.
+        val before = copy.lastModified()
+        copy.setLastModified(before - 60_000)
+        open().apply {
+            runBlocking { recipeDao().recipe("r1") }
+            close()
+        }
+        assertThat(copy.lastModified()).isEqualTo(before - 60_000)
+        assertThat(legacy.list()!!.toList()).containsExactly(copy.name)
+
+        // A database made new has nothing from before to keep.
+        legacy.deleteRecursively()
+        Room.databaseBuilder(context, ForkbookDatabase::class.java, "fresh-$DB").openHelperFactory(LegacyCopy(context)).addMigrations(*ForkbookMigrations.ALL).build().apply {
+            runBlocking { recipeDao().recipe("r1") }
+            close()
+        }
+        assertThat(legacy.exists()).isFalse()
+    }
+
+    /** A beta's database with one of everything the clean break touches or must leave alone. */
+    private fun seedV13(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
+                timesCooked, servingsEstimated, pinOrder, videoUrl)
+            VALUES ('r1', 'Lemon tart', 6.0, 0, 'IMPORTED_WEB', 0, 1, 0, 10, 10, 2, 0, 1, 'https://www.youtube.com/watch?v=aaaaaaaaaaa')
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO recipe_ingredient (id, recipeId, position, originalText, name, isOptional, notCounted, foodId)
+            VALUES ('i1', 'r1', 0, '2 lemons', 'lemons', 0, 0, 'USDA_BUNDLED:2')
+            """.trimIndent(),
+        )
+        db.execSQL("INSERT INTO recipe_step (id, recipeId, position, text) VALUES ('s1', 'r1', 0, 'Bake for 30 minutes.')")
+        db.execSQL("INSERT INTO tag (id, name, kind) VALUES ('t1', 'dessert', 'TAG')")
+        db.execSQL("INSERT INTO recipe_tag (recipeId, tagId) VALUES ('r1', 't1')")
+        db.execSQL("INSERT INTO recipe_fts (recipeId, title, description, ingredients, tags, cuisine, notes) VALUES ('r1', 'Lemon tart', '', '2 lemons', 'dessert', '', '')")
+        for (id in listOf("USDA_BUNDLED:1", "USDA_BUNDLED:2")) {
+            db.execSQL(
+                "INSERT INTO food_cache (id, source, sourceId, name, nutrientsPer100gJson, portionsJson, fetchedAt) " +
+                    "VALUES ('$id', 'USDA_BUNDLED', '${id.substringAfter(':')}', 'Food', '{}', '[]', 5)",
+            )
+        }
+        db.execSQL("INSERT INTO ingredient_match_memory (`key`, foodId, updatedAt) VALUES ('butter', 'USDA_BUNDLED:1', 5)")
+        seedV13Rest(db)
+    }
+
+    /** What isn't a recipe: the shopping list, the queue, a timer, an AI service and its use. */
+    private fun seedV13Rest(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.execSQL(
+            "INSERT INTO shopping_item (id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt) " +
+                "VALUES ('sh1', '2 lemons', 1.0, NULL, 'r1', 'Lemon tart', 0, 1, 20, 20)",
+        )
+        db.execSQL(
+            "INSERT INTO shopping_item (id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt) " +
+                "VALUES ('sh2', 'Paper towels', 1.0, NULL, NULL, NULL, 1, 2, 21, 21)",
+        )
+        db.execSQL("INSERT INTO shopping_aisle_memory (`key`, aisle, updatedAt) VALUES ('coconut milk', 'DRINKS', 20)")
+        db.execSQL(
+            """
+            INSERT INTO import_job (id, createdAt, kind, input, status, draftJson, tries, attemptsJson, ignoreCooldown, pagesRead)
+            VALUES ('j1', 10, 'TEXT', 'Soup', 'READY_FOR_REVIEW', '{"title":"Soup","ingredients":[{"text":"1 onion"}]}', 0, '[]', 0, 0)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO import_job (id, createdAt, kind, input, status, tries, attemptsJson, ignoreCooldown, pagesRead)
+            VALUES ('j2', 11, 'URL', 'https://example.com/soup', 'QUEUED', 0, '[]', 0, 0)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            "INSERT INTO kitchen_timer (id, label, recipeId, stepIndex, durationMs, endsAt, state) VALUES ('k1', 'Bake', 'r1', 0, 1800000, 99, 'RUNNING')",
+        )
+        db.execSQL(
+            """
+            INSERT INTO ai_profile (id, name, provider, model, tierLabel, sortOrder, enabled, needsAttention, createdAt, updatedAt)
+            VALUES ('a1', 'Gemini', 'GEMINI', 'demo-text', 'Free', 0, 1, 0, 5, 5)
+            """.trimIndent(),
+        )
+        db.execSQL(
+            """
+            INSERT INTO usage_record (id, day, profileId, provider, model, requests, answers, rateLimited, failures, inputTokens, outputTokens, createdAt, updatedAt)
+            VALUES ('u1', '2026-11-10', 'a1', 'GEMINI', 'demo-text', 3, 3, 0, 0, 900, 300, 5, 5)
+            """.trimIndent(),
+        )
+    }
+
     /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
     @Test fun recipesFromBeforeV9GetCarbsAndFat() {
         val t = TestDb()
@@ -419,6 +635,23 @@ class ForkbookMigrationTest {
             }
         } finally {
             t.close()
+        }
+    }
+
+    /**
+     * Room's driver accepts a database file only when the open helper's name equals the path asked for, or what follows
+     * its last "/". On Windows the path has backslashes, so neither held and every test here failed on a PC. The helper
+     * answers with the whole path instead, which equals the path asked for on every system.
+     */
+    private class FullPathNames(private val context: Context) : SupportSQLiteOpenHelper.Factory {
+        private val framework = FrameworkSQLiteOpenHelperFactory()
+
+        override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
+            val helper = framework.create(configuration)
+            val path = configuration.name?.let { context.getDatabasePath(it).absolutePath }
+            return object : SupportSQLiteOpenHelper by helper {
+                override val databaseName: String? get() = path ?: helper.databaseName
+            }
         }
     }
 

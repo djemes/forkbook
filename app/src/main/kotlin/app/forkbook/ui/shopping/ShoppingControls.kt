@@ -116,6 +116,7 @@ fun aisleName(aisle: Aisle): Int = when (aisle) {
     Aisle.SPICES -> R.string.aisle_spices
     Aisle.FROZEN -> R.string.aisle_frozen
     Aisle.DRINKS -> R.string.aisle_drinks
+    Aisle.HOUSEHOLD -> R.string.aisle_household
     Aisle.OTHER -> R.string.aisle_other
 }
 

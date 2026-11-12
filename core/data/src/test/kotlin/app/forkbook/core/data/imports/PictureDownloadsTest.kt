@@ -89,7 +89,7 @@ class PictureDownloadsTest {
             "ingredients": [{"section": "Main", "items": ["200 g rice", "1 onion"]}],
             "steps": [{"section": null, "items": ["Cook it."]}]}"""
 
-    private fun json(vararg recipes: String) = """{"format": "forkbook-recipes", "version": 1, "ai_converted": true, "recipes": [${recipes.joinToString(",")}]}"""
+    private fun json(vararg recipes: String) = """{"format": "forkbook-recipes", "version": 2, "ai_converted": true, "recipes": [${recipes.joinToString(",")}]}"""
 
     private fun file(text: String): File = File(t.context.cacheDir, UUID.randomUUID().toString()).apply { writeText(text) }
 

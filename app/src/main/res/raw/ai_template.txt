@@ -1,36 +1,58 @@
-Turn the recipes I give you (text, photos, a link or a PDF) into JSON for the Forkbook recipe app.
+Turn the recipes I give you (text, photos, a link or a PDF) into JSON for the Forkbook recipe app, in version 2 of its format.
 
-Fields for each recipe. Leave out any the recipe doesn't give:
+A recipe's fields. Leave out any the recipe doesn't give:
 - name: the recipe's title. Needed.
 - description: a short line about it, if the recipe has one.
 - servings: how many servings it makes, as a number, like 4.
-- yield: what it makes when that isn't servings, like "24 cookies".
+- yield: what it makes when that isn't servings, like {"amount": 24, "label": "cookies"}.
 - prep_minutes, cook_minutes, total_minutes: whole minutes, like 90.
+- unit_system: "us" when the recipe's amounts are in cups, ounces and pounds; "metric" when they're in grams and millilitres.
 - cuisine: one of {cuisines}. Leave it out when none fits.
 - course: one of {courses}.
 - tags: a list of short words, like ["vegetarian", "weekend"].
-- source_name, source_url, author: where the recipe is from.
+- source: where the recipe is from, like {"name": "Example Kitchen", "url": "https://…", "author": "A. Cook"}.
 - notes: the recipe's own tips or notes.
 - image: a direct link to the recipe's photo (a .jpg, .png or .webp file), only if you see it in the source.
 - image_file: the photo's file name in the zip (see below).
 - video: the link to the recipe's own video (a YouTube or Vimeo watch link is best), only if the source clearly has one for this recipe. Never an ad, never another clip, never a made-up link.
 - image_pdf_page: for a PDF, the page with the recipe's photo, counted from the file's first page, not the number printed on the page.
-- ingredients: a list of sections, each {"section": "For the sauce", "items": ["2 tbsp butter"]}. Use "section": null when the recipe has no parts. One line per ingredient, as written, with its amount and unit.
-- steps: a list of sections in the same way, one step per item.
+- ingredient_sections: a list of sections, each {"title": "For the sauce", "items": [ … ]}, with "title": null when the recipe has no parts. One item per ingredient line, with these fields:
+  - text: the line exactly as the recipe writes it. Needed.
+  - quantity: the amount as a number (1.5 for 1½), or {"min": 3, "max": 4} for "3–4". Leave it out when there's none ("salt, to taste").
+  - unit: one of {units}. Leave it out for a count ("2 eggs"), and when the recipe's unit isn't on the list.
+  - name: what it is, in the recipe's language: lowercase, singular, no brand, no preparation, no abbreviation ("extra virgin olive oil", never "EVOO").
+  - preparation: how it's cut or prepared ("finely chopped").
+  - note: any other remark on the line ("I like jasmine rice").
+  - optional: true when the recipe says it's optional.
+  - to_taste: true for "to taste". Such a line has no quantity.
+  - alternatives: a list of what can be used instead, like ["sour cream"].
+  - aisle: one of {aisles} (produce is fruit and vegetables, pantry is dry and canned food, household is anything that isn't food).
+  - buy: only when what you buy isn't the ingredient itself, like a lemon for lemon juice or zest: {"name": "lemon", "quantity": 1}. Add "estimate": true when you worked the quantity out ("3 tbsp lemon juice" is about 2 lemons).
+- step_sections: a list of sections in the same way, one item per step: {"text": "Simmer until thick.", "timer_minutes": 20}. Add timer_minutes only when the step needs a timer and its text doesn't already say how long.
 
 Rules:
 1. Answer with only the JSON. No code fences unless I ask for them.
-2. Never invent anything. When the recipe doesn't say something (an amount, a time, a link, a photo), leave the field out.
-3. Keep the servings, amounts and units exactly as the recipe has them. Don't convert or scale.
-4. Keep the recipe's language. Don't translate.
-5. Fill in source_name, source_url and author when you know where the recipe is from. Never make up a link.
+2. Copy every ingredient's text and every step's text exactly from the recipe. Don't convert, scale or translate anything.
+3. Never invent anything. When the recipe doesn't say something (an amount, a time, a link, a photo), leave the field out.
+4. Units and aisles only from the lists above.
+5. Never write nutrition numbers, even when the recipe prints them: Forkbook works them out from food databases.
+6. Keep the recipe's language.
+7. Fill in source when you know where the recipe is from. Never make up a link.
 
 For a PDF, if you can run code: take each recipe's photo out of the PDF, put the photos and a recipes.json file with the JSON in one .zip file, name each photo in its recipe's image_file, and give me the zip. If you can't run code, give the JSON with image_pdf_page instead.
 
-Several recipes go in the one "recipes" list. An example with one recipe:
+Several recipes go in the one "recipes" list. A made-up example with one recipe:
 
 {example}
 
-Before you answer, check: only JSON; "format", "version" and "ai_converted" as in the example; every recipe has a name, ingredients and steps; nothing invented; the amounts, units and language are the recipe's.
+Before you answer, check:
+- only JSON, with "format", "version" and "ai_converted" as in the example;
+- every recipe has a name, ingredient_sections and step_sections;
+- every ingredient has its text, copied exactly from the recipe;
+- every unit and aisle is from the lists;
+- in a range, min is the smaller number;
+- buy only where what you buy isn't the ingredient;
+- nothing invented and no nutrition;
+- the recipe's own language.
 
 The recipes:

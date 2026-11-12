@@ -21,7 +21,7 @@ class BackupRulesTest {
 
     private val required = setOf("file:secrets/", "sharedpref:secrets.xml", "sharedpref:device.xml")
 
-    private val files = setOf("file:covers/", "file:cookbooks/", "file:safety-backups/")
+    private val files = setOf("file:covers/", "file:cookbooks/", "file:safety-backups/", "file:legacy/")
 
     @Test fun cloudBackupLeavesOutKeysPicturesAndPhoneState() {
         assertThat(excludes("data_extraction_rules.xml", "cloud-backup")).containsAtLeastElementsIn(required + files)

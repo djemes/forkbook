@@ -90,6 +90,11 @@ data class RecipeEntity(
     @ColumnInfo(defaultValue = "NULL") val pinOrder: Long? = null,
     /** v13 (Phase 8.15): the recipe's video link, played from where it is. Null when it has none. */
     @ColumnInfo(defaultValue = "NULL") val videoUrl: String? = null,
+    /** v14 (Phase 8.17, format 2): what it makes in parts, 24 and "cookies", beside [yieldText]. */
+    @ColumnInfo(defaultValue = "NULL") val yieldAmount: Double? = null,
+    @ColumnInfo(defaultValue = "NULL") val yieldLabel: String? = null,
+    /** v14: how the source wrote its amounts, a [UnitSystem][app.forkbook.core.model.UnitSystem] name (US or METRIC), or null. */
+    @ColumnInfo(defaultValue = "NULL") val unitSystem: String? = null,
 )
 
 @Serializable
@@ -117,6 +122,21 @@ data class IngredientEntity(
     val foodId: String?,
     val matchStatus: MatchStatus?,
     val matchConfidence: Double?,
+    /**
+     * v14 (Phase 8.17, format 2): the line's parts beyond the amount. [canonicalName] is null until a line is split.
+     * [alternativesJson] is a JSON list of strings; [aisle] an [Aisle][app.forkbook.core.model.Aisle] name; [buyUnit] a
+     * [MeasureUnit][app.forkbook.core.model.MeasureUnit] name, like [unit].
+     */
+    @ColumnInfo(defaultValue = "NULL") val canonicalName: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val note: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val alternativesJson: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val aisle: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val buyName: String? = null,
+    @ColumnInfo(defaultValue = "NULL") val buyQuantity: Double? = null,
+    @ColumnInfo(defaultValue = "NULL") val buyUnit: String? = null,
+    @ColumnInfo(defaultValue = "0") val buyIsEstimate: Boolean = false,
+    /** v14: "to taste", which never scales. Such a line is also [notCounted]. */
+    @ColumnInfo(defaultValue = "0") val toTaste: Boolean = false,
 )
 
 @Serializable
@@ -131,6 +151,8 @@ data class StepEntity(
     val position: Int,
     val sectionLabel: String?,
     val text: String,
+    /** v14 (Phase 8.17, format 2): a timer the source gives for a step whose words name no time. */
+    @ColumnInfo(defaultValue = "NULL") val timerSeconds: Int? = null,
 )
 
 @Serializable

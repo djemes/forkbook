@@ -304,8 +304,8 @@ class BackupRepositoryTest {
         seedA()
         val good = repoA.exportJson()
         assertThat(repoB.parse("""{"app":"Forkcast","schemaVersion":9}""")).isEqualTo(ParsedBackup.Rejected(RejectReason.NOT_FORKBOOK))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 2", "\"schemaVersion\": 3"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 2", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
+        assertThat(repoB.parse(good.replace("\"schemaVersion\": 3", "\"schemaVersion\": 4"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
+        assertThat(repoB.parse(good.replace("\"schemaVersion\": 3", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
         assertThat(repoB.parse("not json at all")).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         assertThat(repoB.parse(good.replace("\"servings\": 4.0", "\"servings\": \"many\""))).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         // A line pointing at a recipe that isn't in the file.
@@ -404,25 +404,81 @@ class BackupRepositoryTest {
         assertThat(prefsB.state.value.keptHeadings).containsExactly("r1/i0", "r1/i2", "mine/i1")
     }
 
-    /** Rule 15: a backup from beta.3 and before (schema 1, without the new parts) still restores, and changes none of them. */
-    @Test fun aVersionOneBackupStillRestores() = runTest {
+    /**
+     * Rule 15 with the clean break (Phase 8.17, owner 2026-11-10): a backup from beta.3 and before (schema 1) still
+     * restores everything but its recipes, which are in the older format, and changes none of schema 2's parts.
+     */
+    @Test fun aVersionOneBackupRestoresAllButItsRecipes() = runTest {
         seedA()
         val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
         val v1 = JsonObject(json - "imports" - "appLanguage" - "keptHeadings" + ("schemaVersion" to JsonPrimitive(1))).toString()
         languageB.tag = "en"
         prefsB.update { it.copy(keptHeadings = setOf("mine/i1")) }
-        val summary = repoB.import(ok(v1).export, ImportMode.REPLACE)
-        assertThat(summary.added).isEqualTo(2 + 1 + 1)
+        val parsed = ok(v1)
+        assertThat(parsed.preview.olderRecipes).isEqualTo(2)
+        assertThat(parsed.preview.counts.recipes).isEqualTo(0)
+        val summary = repoB.import(parsed.export, ImportMode.REPLACE)
+        // The typed shopping item and the AI service.
+        assertThat(summary.added).isEqualTo(1 + 1)
         assertThat(languageB.tag).isEqualTo("en")
         assertThat(prefsB.state.value.keptHeadings).containsExactly("mine/i1")
-        assertThat(b.repository.get("r1")!!.title).isEqualTo("Focaccia")
+        assertThat(b.repository.get("r1")).isNull()
+        assertThat(b.db.backupDao().matchMemory().map { it.key }).containsExactly("red lentil")
+    }
+
+    /** A beta's backup (schema 2): recipes, their shopping lines and the recipes waiting for review stay out; the rest comes in. */
+    @Test fun aVersionTwoBackupRestoresAllButItsRecipes() = runTest {
+        seedA()
+        a.shopping.addFromRecipe(a.repository.get("r2")!!, a.repository.get("r2")!!.ingredients.map { it.id }.toSet(), 4.0)
+        a.db.importDao().upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette")))
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        val v2 = JsonObject(json + ("schemaVersion" to JsonPrimitive(2))).toString()
+        val parsed = ok(v2)
+        assertThat(parsed.preview.olderRecipes).isEqualTo(2 + 1)
+        val export = parsed.export
+        assertThat(export.recipes + export.ingredients + export.steps + export.tags + export.recipeTags + export.imports).isEmpty()
+        assertThat(export.shoppingItems.map { it.text }).containsExactly("Olive oil")
+        // Only the foods a remembered match points to; the recipes' own snapshots stay out.
+        assertThat(export.matchMemory.map { it.foodId }).containsAtLeastElementsIn(export.foods.map { it.id })
+        assertThat(export.aisleMemory).isNotEmpty()
+        assertThat(export.aiProfiles).hasSize(1)
+        assertThat(export.settings!!.units).isEqualTo(UnitSystem.US)
+        repoB.import(export, ImportMode.MERGE)
+        assertThat(b.db.backupDao().recipes()).isEmpty()
+        assertThat(b.db.backupDao().shoppingItems().map { it.text }).containsExactly("Olive oil")
+    }
+
+    /** Schema 3 keeps a line's parts, a recipe's yield in parts and a step's timer (Phase 8.17). */
+    @Test fun formatTwoPartsTravel() = runTest {
+        a.repository.save(
+            recipe("r9", "Cookies", listOf("3 tbsp lemon juice (bottled is fine)")).copy(
+                yieldText = "24 cookies",
+                yieldAmount = 24.0,
+                yieldLabel = "cookies",
+                unitSystem = UnitSystem.US,
+                steps = listOf(Step("r9-s0", "Bake until golden.", timerSeconds = 720)),
+            ),
+        )
+        val parsed = ok(repoA.exportJson())
+        assertThat(parsed.preview.olderRecipes).isEqualTo(0)
+        repoB.import(parsed.export, ImportMode.REPLACE)
+        val back = b.repository.get("r9")!!
+        assertThat(back.yieldAmount).isEqualTo(24.0)
+        assertThat(back.unitSystem).isEqualTo(UnitSystem.US)
+        assertThat(back.steps.single().timerSeconds).isEqualTo(720)
+        val line = back.ingredients.single()
+        assertThat(line.canonicalName).isEqualTo("lemon juice")
+        assertThat(line.note).isEqualTo("bottled is fine")
+        assertThat(line.buy).isEqualTo(app.forkbook.core.model.BuyItem("lemon", 1.5, estimate = true))
+        assertThat(line.aisle).isEqualTo(Aisle.PRODUCE)
+        assertThat(back.ingredients).isEqualTo(a.repository.get("r9")!!.ingredients)
     }
 
     @Test fun schemaFileMatchesExport() = runTest {
         seedA()
         a.db.importDao().upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette")))
         val export = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
-        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v2.json").readText()).jsonObject
+        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v3.json").readText()).jsonObject
         val defs = schema.getValue("\$defs").jsonObject
 
         assertThat(schema.getValue("properties").jsonObject.keys).containsExactlyElementsIn(export.keys)

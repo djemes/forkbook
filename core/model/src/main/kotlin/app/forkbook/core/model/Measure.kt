@@ -1,5 +1,7 @@
 package app.forkbook.core.model
 
+import kotlinx.serialization.Serializable
+
 /** What a [MeasureUnit] measures. */
 enum class Dimension { MASS, VOLUME, COUNT }
 
@@ -9,6 +11,7 @@ enum class Dimension { MASS, VOLUME, COUNT }
  * COUNT units have none and are weighed through the food's USDA portions ("1 clove", "1 can").
  * US customary volumes (cup = 236.588 ml), as in USDA's portions.
  */
+@Serializable
 enum class MeasureUnit(val dimension: Dimension, val factor: Double = 0.0) {
     GRAM(Dimension.MASS, 1.0),
     KILOGRAM(Dimension.MASS, 1000.0),
@@ -58,6 +61,7 @@ enum class MeasureUnit(val dimension: Dimension, val factor: Double = 0.0) {
 /** How amounts are shown (CK-8). Applied at display time only; stored amounts never change. */
 enum class EnergyUnit { KCAL, KJ }
 
+@Serializable
 enum class UnitSystem {
     AS_WRITTEN,
     METRIC,

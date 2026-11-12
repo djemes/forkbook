@@ -26,9 +26,7 @@ import app.forkbook.ui.help.HelpLink
  */
 @Composable
 fun AiChatDialog(onDismiss: () -> Unit) {
-    val context = LocalContext.current
-    val copied = stringResource(R.string.ai_template_copied)
-    val resources = LocalResources.current
+    val copy = rememberTemplateCopy()
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_ai_chat)) },
@@ -41,13 +39,24 @@ fun AiChatDialog(onDismiss: () -> Unit) {
         confirmButton = {
             TextButton(
                 onClick = {
-                    context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copied, AiTemplate.text(resources)))
-                    // Android 13 and later confirm a copy themselves.
-                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+                    copy()
                     onDismiss()
                 },
             ) { Text(stringResource(R.string.ai_template_copy)) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
+}
+
+/** Copy the AI template: the template in the app's language on the clipboard, here and where an older one's answer is refused. */
+@Composable
+fun rememberTemplateCopy(): () -> Unit {
+    val context = LocalContext.current
+    val copied = stringResource(R.string.ai_template_copied)
+    val resources = LocalResources.current
+    return {
+        context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copied, AiTemplate.text(resources)))
+        // Android 13 and later confirm a copy themselves.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) Toast.makeText(context, copied, Toast.LENGTH_SHORT).show()
+    }
 }

@@ -1,30 +1,58 @@
 {
   "format": "forkbook-recipes",
-  "version": 1,
+  "version": 2,
   "ai_converted": true,
   "recipes": [
     {
-      "name": "Pizza margherita",
-      "description": "Massa fina e crocante, com tomate e muçarela.",
-      "servings": 2,
-      "prep_minutes": 20,
-      "cook_minutes": 10,
-      "total_minutes": 110,
-      "cuisine": "Italiana",
+      "name": "Frango ao limão com molho de iogurte e ervas",
+      "description": "Sobrecoxas assadas com limão e alho, e um molho de iogurte fresco.",
+      "servings": 4,
+      "prep_minutes": 15,
+      "cook_minutes": 35,
+      "total_minutes": 50,
+      "unit_system": "metric",
+      "cuisine": "Mediterrânea",
       "course": "Refeições principais",
-      "tags": ["pizza", "fim de semana"],
-      "source_name": "Cozinha de Exemplo",
-      "source_url": "https://example.com/pizza-margherita",
-      "image": "https://example.com/fotos/pizza-margherita.jpg",
+      "tags": ["frango", "dia de semana"],
+      "source": { "name": "Cozinha de Exemplo", "url": "https://example.com/frango-ao-limao", "author": "A. Cozinheira" },
+      "image": "https://example.com/fotos/frango-ao-limao.jpg",
       "video": "https://www.youtube.com/watch?v=aBcDeFgHiJk",
-      "notes": "Aqueça o forno por 30 minutos antes de assar.",
-      "ingredients": [
-        { "section": "Massa", "items": ["300 g de farinha de trigo", "190 ml de água morna", "7 g de fermento biológico seco", "1 colher de chá de sal"] },
-        { "section": "Cobertura", "items": ["100 g de passata de tomate", "200 g de muçarela", "Folhas de manjericão (opcional)"] }
+      "notes": "O molho de iogurte dura dois dias na geladeira.",
+      "ingredient_sections": [
+        {
+          "title": null,
+          "items": [
+            { "text": "1 kg de sobrecoxa de frango sem osso", "quantity": 1, "unit": "kg", "name": "sobrecoxa de frango sem osso", "aisle": "meat_fish" },
+            { "text": "3 a 4 dentes de alho amassados", "quantity": { "min": 3, "max": 4 }, "unit": "clove", "name": "alho", "preparation": "amassados", "aisle": "produce" },
+            { "text": "2 colheres (sopa) de azeite extravirgem", "quantity": 2, "unit": "tbsp", "name": "azeite extra virgem", "aisle": "pantry" },
+            { "text": "Raspas de 1 limão", "quantity": 1, "name": "raspa de limão", "aisle": "produce", "buy": { "name": "limão", "quantity": 1 } },
+            { "text": "Sal e pimenta-do-reino a gosto", "name": "sal e pimenta-do-reino", "to_taste": true, "aisle": "spices" }
+          ]
+        },
+        {
+          "title": "Para o molho de iogurte",
+          "items": [
+            { "text": "1 xícara (chá) de iogurte grego (ou creme de leite)", "quantity": 1, "unit": "cup", "name": "iogurte grego", "alternatives": ["creme de leite"], "aisle": "dairy_eggs" },
+            { "text": "2 colheres (sopa) de suco de limão", "quantity": 2, "unit": "tbsp", "name": "suco de limão", "aisle": "produce", "buy": { "name": "limão", "quantity": 1, "estimate": true } },
+            { "text": "1 maço pequeno de endro picado (opcional)", "quantity": 1, "unit": "bunch", "name": "endro", "preparation": "picado", "optional": true, "aisle": "produce" },
+            { "text": "1 colher (chá) de mel (eu gosto de um mel bem suave)", "quantity": 1, "unit": "tsp", "name": "mel", "note": "eu gosto de um mel bem suave", "aisle": "pantry" }
+          ]
+        }
       ],
-      "steps": [
-        { "section": "Massa", "items": ["Misture a farinha, a água, o fermento e o sal, e sove por 10 minutos.", "Cubra e deixe crescer por 1 hora."] },
-        { "section": null, "items": ["Abra a massa bem fina, espalhe a passata e coloque a muçarela.", "Asse a 250 °C por 10 minutos e acrescente o manjericão."] }
+      "step_sections": [
+        {
+          "title": null,
+          "items": [
+            { "text": "Aqueça o forno a 220 °C. Misture o frango com o alho, o azeite, as raspas de limão, o sal e a pimenta." },
+            { "text": "Asse até dourar e cozinhar por dentro.", "timer_minutes": 35 }
+          ]
+        },
+        {
+          "title": "Para o molho de iogurte",
+          "items": [
+            { "text": "Misture o iogurte, o suco de limão, o endro e o mel, e acerte o sal." }
+          ]
+        }
       ]
     }
   ]

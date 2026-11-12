@@ -61,5 +61,6 @@
     <string name="aisle_spices">Spices and seasonings</string>
     <string name="aisle_frozen">Frozen</string>
     <string name="aisle_drinks">Drinks</string>
+    <string name="aisle_household">Household</string>
     <string name="aisle_other">Other</string>
 </resources>

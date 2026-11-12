@@ -1,0 +1,1278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/djemes/forkbook/core/data/schemas/export/forkbook-export-v3.json",
+  "title": "Forkbook export, schema version 3",
+  "description": "forkbook.json inside a .forkbook backup (planning/ARCHITECTURE.md §10). Field names mirror the Room entities. Times are epoch milliseconds UTC; amounts are grams, kcal and mg. Version 3 (Phase 8.17) is recipe format 2: an ingredient line's parts (canonicalName, note, alternativesJson, aisle, buyName, buyQuantity, buyUnit, buyIsEstimate, toTaste), a recipe's yield in parts and unit system (yieldAmount, yieldLabel, unitSystem), a step's timer (timerSeconds) and the Household aisle. Recipes in a file of version 1 or 2 are in the older format and aren't restored; everything else is. Version 2 added recipes waiting for review in Imports (imports), the app's language (appLanguage) and the heading hint's Keep answers (keptHeadings); a reader of version 2 still restores version 1, where they are missing. Not included: timers, the AI answer cache and imports still being read. Secrets are never included: API keys travel in the backup's secrets.json, the backup password never. Readers must ignore unknown fields. Kept in sync with the code by BackupRepositoryTest.schemaFileMatchesExport.",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "app",
+    "appVersion",
+    "exportedAt",
+    "timeZone"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [
+        3
+      ]
+    },
+    "app": {
+      "const": "Forkbook"
+    },
+    "appVersion": {
+      "type": "string"
+    },
+    "exportedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "timeZone": {
+      "type": "string",
+      "description": "IANA zone id of the exporting device"
+    },
+    "recipes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/recipe"
+      }
+    },
+    "ingredients": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ingredient"
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/step"
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/tag"
+      }
+    },
+    "recipeTags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/recipeTag"
+      }
+    },
+    "foods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/food"
+      }
+    },
+    "matchMemory": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/matchMemory"
+      }
+    },
+    "shoppingItems": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/shoppingItem"
+      }
+    },
+    "aisleMemory": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/aisleMemory"
+      }
+    },
+    "aiProfiles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/aiProfile"
+      }
+    },
+    "usageRecords": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/usageRecord"
+      }
+    },
+    "settings": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/settings"
+        }
+      ]
+    },
+    "imports": {
+      "type": "array",
+      "description": "Recipes waiting for review in Imports. Their pictures (draft.coverPath) are in the zip with the recipes' covers.",
+      "items": {
+        "$ref": "#/$defs/reviewImport"
+      }
+    },
+    "appLanguage": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/$defs/languageChoice"
+        }
+      ],
+      "description": "Settings › Language. Null or missing: the file doesn't say, and a restore leaves the language as it is."
+    },
+    "keptHeadings": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ],
+      "description": "Ingredient lines kept as lines on the heading hint, as \"recipeId/ingredientId\". A restore adds them to the phone's."
+    }
+  },
+  "$defs": {
+    "recipe": {
+      "type": "object",
+      "description": "A recipe (table recipe). Per-serving nutrition columns are what was calculated from the recipe's own food snapshots; a restore keeps them as they are.",
+      "required": [
+        "id",
+        "title",
+        "description",
+        "coverImagePath",
+        "servings",
+        "yieldText",
+        "prepMin",
+        "cookMin",
+        "totalMin",
+        "totalMinIsManual",
+        "cookedWeightG",
+        "cuisine",
+        "notes",
+        "language",
+        "origin",
+        "sourcePlatform",
+        "sourceUrl",
+        "sourceName",
+        "sourceAuthor",
+        "cookbookTitle",
+        "cookbookPage",
+        "parentRecipeId",
+        "personalOnly",
+        "statedNutritionJson",
+        "isFavorite",
+        "isDraft",
+        "createdAt",
+        "updatedAt",
+        "lastCookedAt",
+        "timesCooked",
+        "kcalPerServing",
+        "proteinGPerServing",
+        "nutritionStatus",
+        "servingsEstimated",
+        "preferredServings",
+        "carbsGPerServing",
+        "fatGPerServing"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "coverImagePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "servings": {
+          "type": "number"
+        },
+        "yieldText": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prepMin": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "cookMin": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "totalMin": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "totalMinIsManual": {
+          "type": "boolean"
+        },
+        "cookedWeightG": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "cuisine": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "language": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "MANUAL",
+            "IMPORTED_WEB",
+            "IMPORTED_SOCIAL",
+            "IMPORTED_COOKBOOK",
+            "AI_GENERATED",
+            "AI_ADAPTED",
+            "SHARED",
+            "AI_CONVERTED"
+          ]
+        },
+        "sourcePlatform": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "WEB",
+            "INSTAGRAM",
+            "TIKTOK",
+            "YOUTUBE",
+            "PDF",
+            "TEXT",
+            "PHOTO",
+            "FILE",
+            null
+          ]
+        },
+        "sourceUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceName": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sourceAuthor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cookbookTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "cookbookPage": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "parentRecipeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "personalOnly": {
+          "type": "boolean"
+        },
+        "statedNutritionJson": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isFavorite": {
+          "type": "boolean"
+        },
+        "isDraft": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "integer"
+        },
+        "lastCookedAt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "timesCooked": {
+          "type": "integer"
+        },
+        "kcalPerServing": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "proteinGPerServing": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "nutritionStatus": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "CALCULATED",
+            "PARTIAL",
+            "STATED_BY_SOURCE",
+            "UNAVAILABLE",
+            null
+          ]
+        },
+        "servingsEstimated": {
+          "type": "boolean"
+        },
+        "preferredServings": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "carbsGPerServing": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "fatGPerServing": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "groupCuisine": {
+          "description": "Added in app 1.0 (user DB v11): the user's cuisine group correction, or null for Automatic. An unknown value reads as Automatic.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "brazilian",
+            "portuguese",
+            "italian",
+            "french",
+            "spanish",
+            "mediterranean",
+            "middle_eastern",
+            "indian",
+            "asian",
+            "mexican",
+            "latin_american",
+            "american",
+            "other"
+          ]
+        },
+        "groupType": {
+          "description": "Added in app 1.0 (user DB v11): the user's type group correction, or null for Automatic. An unknown value reads as Automatic.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "examples": [
+            "breakfast",
+            "mains",
+            "soups",
+            "salads",
+            "sides",
+            "snacks",
+            "desserts",
+            "bread",
+            "drinks",
+            "sauces",
+            "other"
+          ]
+        },
+        "pinOrder": {
+          "description": "Added in app 1.0 (user DB v12): \"Pin to top\". Null when not pinned; pinned recipes show smallest first. Merge keeps this phone's pins and puts the file's newly added pinned recipes below them.",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "videoUrl": {
+          "description": "Added in app 1.0 (user DB v13, Phase 8.15): the recipe's own video, played from where it is and never downloaded. YouTube and Vimeo links are stored as their watch links (https://www.youtube.com/watch?v=ID, https://vimeo.com/ID); anything else as written. Null when the recipe has none.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "yieldAmount": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "What it makes, as a number (24 in \"24 cookies\"). yieldText holds the same in words."
+        },
+        "yieldLabel": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What it makes, as words (\"cookies\")."
+        },
+        "unitSystem": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "US",
+            "METRIC",
+            null
+          ],
+          "description": "How the source wrote its amounts."
+        }
+      }
+    },
+    "ingredient": {
+      "type": "object",
+      "description": "An ingredient line (table recipe_ingredient). foodId points at a food in foods.",
+      "required": [
+        "id",
+        "recipeId",
+        "position",
+        "groupLabel",
+        "originalText",
+        "quantity",
+        "quantityMax",
+        "unit",
+        "unitRaw",
+        "name",
+        "preparation",
+        "isOptional",
+        "notCounted",
+        "grams",
+        "gramsSource",
+        "foodId",
+        "matchStatus",
+        "matchConfidence"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "recipeId": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "groupLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "originalText": {
+          "type": "string"
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "quantityMax": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unitRaw": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "name": {
+          "type": "string"
+        },
+        "preparation": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isOptional": {
+          "type": "boolean"
+        },
+        "notCounted": {
+          "type": "boolean"
+        },
+        "grams": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "gramsSource": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "STATED",
+            "USDA_PORTION",
+            "DENSITY",
+            "AI_ESTIMATE",
+            "USER",
+            null
+          ]
+        },
+        "foodId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "matchStatus": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "MATCHED",
+            "ESTIMATED_AMOUNT",
+            "UNMATCHED",
+            "NOT_COUNTED",
+            null
+          ]
+        },
+        "matchConfidence": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "canonicalName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Lowercase and singular, abbreviations written out, no brand or preparation. Null: the line hasn't been split."
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A remark that is neither the food nor how it's cut."
+        },
+        "alternativesJson": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What can be used instead: a JSON list of strings, as written."
+        },
+        "aisle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PRODUCE",
+            "MEAT_FISH",
+            "DAIRY_EGGS",
+            "BAKERY",
+            "PANTRY",
+            "SPICES",
+            "FROZEN",
+            "DRINKS",
+            "HOUSEHOLD",
+            "OTHER",
+            null
+          ]
+        },
+        "buyName": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "What to buy when it isn't the ingredient itself (a lemon for lemon juice)."
+        },
+        "buyQuantity": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "buyUnit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "GRAM",
+            "KILOGRAM",
+            "MILLIGRAM",
+            "OUNCE",
+            "POUND",
+            "MILLILITER",
+            "CENTILITER",
+            "DECILITER",
+            "LITER",
+            "TEASPOON",
+            "TABLESPOON",
+            "FLUID_OUNCE",
+            "CUP",
+            "PINT",
+            "QUART",
+            "GALLON",
+            "PINCH",
+            "DASH",
+            "DROP",
+            "CLOVE",
+            "SLICE",
+            "PIECE",
+            "CAN",
+            "JAR",
+            "PACKAGE",
+            "STICK",
+            "BUNCH",
+            "SPRIG",
+            "HANDFUL",
+            "HEAD",
+            "STALK",
+            "LEAF",
+            "FILLET",
+            "STRIP",
+            "CUBE",
+            "SHEET",
+            "BOTTLE",
+            null
+          ],
+          "description": "Null: a count."
+        },
+        "buyIsEstimate": {
+          "type": "boolean",
+          "description": "The amount to buy was worked out, not stated."
+        },
+        "toTaste": {
+          "type": "boolean",
+          "description": "\"To taste\": no amount to scale. Such a line is also notCounted."
+        }
+      }
+    },
+    "step": {
+      "type": "object",
+      "description": "A step (table recipe_step).",
+      "required": [
+        "id",
+        "recipeId",
+        "position",
+        "sectionLabel",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "recipeId": {
+          "type": "string"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "sectionLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "timerSeconds": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "description": "A timer the source gave for a step whose words name no time."
+        }
+      }
+    },
+    "tag": {
+      "type": "object",
+      "description": "A tag, cuisine or other label (table tag). Merged by name (any case) and kind.",
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CATEGORY",
+            "TAG",
+            "COURSE",
+            "DIET"
+          ]
+        }
+      }
+    },
+    "recipeTag": {
+      "type": "object",
+      "description": "A recipe's tag (table recipe_tag).",
+      "required": [
+        "recipeId",
+        "tagId"
+      ],
+      "properties": {
+        "recipeId": {
+          "type": "string"
+        },
+        "tagId": {
+          "type": "string"
+        }
+      }
+    },
+    "food": {
+      "type": "object",
+      "description": "A food snapshot (table food_cache): nutrients per 100 g as the recipe was calculated with. Never replaced by a restore.",
+      "required": [
+        "id",
+        "source",
+        "sourceId",
+        "name",
+        "brand",
+        "nutrientsPer100gJson",
+        "portionsJson",
+        "fetchedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "sourceId": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "brand": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "nutrientsPer100gJson": {
+          "type": "string"
+        },
+        "portionsJson": {
+          "type": "string"
+        },
+        "fetchedAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "matchMemory": {
+      "type": "object",
+      "description": "A food the user chose or confirmed for an ingredient name (table ingredient_match_memory).",
+      "required": [
+        "key",
+        "foodId",
+        "updatedAt"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "foodId": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "shoppingItem": {
+      "type": "object",
+      "description": "A shopping list item (table shopping_item).",
+      "required": [
+        "id",
+        "text",
+        "scale",
+        "grams",
+        "recipeId",
+        "recipeTitle",
+        "checked",
+        "position",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string"
+        },
+        "scale": {
+          "type": "number"
+        },
+        "grams": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "recipeId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "recipeTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checked": {
+          "type": "boolean"
+        },
+        "position": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "aisleMemory": {
+      "type": "object",
+      "description": "The aisle the user moved a food to (table shopping_aisle_memory).",
+      "required": [
+        "key",
+        "aisle",
+        "updatedAt"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "aisle": {
+          "type": "string",
+          "enum": [
+            "PRODUCE",
+            "MEAT_FISH",
+            "DAIRY_EGGS",
+            "BAKERY",
+            "PANTRY",
+            "SPICES",
+            "FROZEN",
+            "DRINKS",
+            "HOUSEHOLD",
+            "OTHER"
+          ]
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "aiProfile": {
+      "type": "object",
+      "description": "An AI service (table ai_profile). Its key is never here: a backup carries keys in secrets.json.",
+      "required": [
+        "id",
+        "name",
+        "provider",
+        "model",
+        "baseUrl",
+        "tierLabel",
+        "sortOrder",
+        "enabled",
+        "needsAttention",
+        "cooldownUntil",
+        "createdAt",
+        "updatedAt",
+        "deletedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "CLAUDE",
+            "GEMINI",
+            "OPENAI_COMPAT"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "baseUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "tierLabel": {
+          "type": "string",
+          "enum": [
+            "FREE",
+            "PAID",
+            "UNKNOWN"
+          ]
+        },
+        "sortOrder": {
+          "type": "integer"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "needsAttention": {
+          "type": "boolean"
+        },
+        "cooldownUntil": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "integer"
+        },
+        "deletedAt": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      }
+    },
+    "usageRecord": {
+      "type": "object",
+      "description": "Requests and tokens per AI service per day (table usage_record).",
+      "required": [
+        "id",
+        "day",
+        "profileId",
+        "provider",
+        "model",
+        "requests",
+        "answers",
+        "rateLimited",
+        "failures",
+        "inputTokens",
+        "outputTokens",
+        "createdAt",
+        "updatedAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "day": {
+          "type": "string"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "provider": {
+          "type": "string",
+          "enum": [
+            "CLAUDE",
+            "GEMINI",
+            "OPENAI_COMPAT"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "requests": {
+          "type": "integer"
+        },
+        "answers": {
+          "type": "integer"
+        },
+        "rateLimited": {
+          "type": "integer"
+        },
+        "failures": {
+          "type": "integer"
+        },
+        "inputTokens": {
+          "type": "integer"
+        },
+        "outputTokens": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "description": "Settings (DataStore). Missing keys take their defaults and unknown keys are ignored. Holds no secrets.",
+      "properties": {
+        "appearance": {
+          "type": "object"
+        },
+        "foodDatabases": {
+          "type": "object"
+        },
+        "units": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "AS_WRITTEN",
+            "METRIC",
+            "US",
+            null
+          ]
+        },
+        "energy": {
+          "type": "string",
+          "enum": [
+            "KCAL",
+            "KJ"
+          ]
+        },
+        "cooking": {
+          "type": "object"
+        },
+        "notifications": {
+          "type": "object"
+        },
+        "ai": {
+          "type": "object"
+        },
+        "mealTargets": {
+          "type": "object"
+        },
+        "shoppingView": {
+          "type": "string",
+          "enum": [
+            "BY_RECIPE",
+            "BY_AISLE",
+            "A_TO_Z",
+            "ORDER_ADDED"
+          ]
+        },
+        "library": {
+          "description": "Added in app 1.0 (Phase 8.14): the Library's layout, sort and Group by, the last ones picked. Filters are never kept. Missing in older files: list, recently added, not grouped.",
+          "type": "object",
+          "properties": {
+            "layout": {
+              "type": "string",
+              "enum": [
+                "LIST",
+                "GRID"
+              ]
+            },
+            "sort": {
+              "type": "string",
+              "enum": [
+                "RECENTLY_ADDED",
+                "RECENTLY_COOKED",
+                "TITLE"
+              ]
+            },
+            "grouping": {
+              "type": "string",
+              "enum": [
+                "NONE",
+                "CUISINE",
+                "TYPE"
+              ]
+            }
+          }
+        },
+        "backup": {
+          "type": "object",
+          "description": "Automatic backup's days, time and retention, and the backup reminder. The folder itself stays on the phone."
+        },
+        "keyNotes": {
+          "type": "object",
+          "description": "Which food-database keys were saved (never the keys), so a restored phone can ask for them again."
+        },
+        "updates": {
+          "type": "object",
+          "description": "Settings › Updates: check automatically, beta updates. The GitHub token is never here."
+        },
+        "imports": {
+          "type": "object",
+          "description": "Settings › Imports (Phase 8.10): downloadPictures, whether pictures are downloaded from their links; videoPreviews (Phase 8.15), whether a recipe's video card loads the video's picture from YouTube or Vimeo before Play is tapped."
+        }
+      }
+    },
+    "languageChoice": {
+      "type": "object",
+      "required": [
+        "tag"
+      ],
+      "properties": {
+        "tag": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "A BCP-47 language tag the app ships (\"en\", \"pt-BR\"), or null to follow the device.",
+          "examples": [
+            "en",
+            "pt-BR"
+          ]
+        }
+      }
+    },
+    "reviewImport": {
+      "type": "object",
+      "description": "An import_job row waiting for review (status READY_FOR_REVIEW). kind, platform and aiStep are enum names; one a reader doesn't know reads as TEXT or null. A PDF kept for choosing a picture never travels, so such a draft says its picture couldn't be had (pictureFailed).",
+      "required": [
+        "id",
+        "createdAt",
+        "kind",
+        "input",
+        "draft"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "integer"
+        },
+        "kind": {
+          "type": "string",
+          "examples": [
+            "URL",
+            "TEXT",
+            "PDF",
+            "IMAGE",
+            "WRITE",
+            "ADAPT"
+          ]
+        },
+        "input": {
+          "type": "string",
+          "description": "The link, the pasted text, or the request, as the import began."
+        },
+        "platform": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bookTitle": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aiStep": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "aiInput": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "The words an AI was sent, kept so Correct it needn't fetch again."
+        },
+        "draft": {
+          "type": "object",
+          "description": "The recipe as found (core/model RecipeDraft): title, servings, ingredients, steps, source and the like. A draft a reader can't read leaves its row out."
+        }
+      }
+    }
+  }
+}

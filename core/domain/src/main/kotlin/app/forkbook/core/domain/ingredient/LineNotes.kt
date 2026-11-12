@@ -3,10 +3,18 @@ package app.forkbook.core.domain.ingredient
 /** Notes, preparation and "or" alternatives in the name part of a line. */
 internal object LineNotes {
 
-    data class Notes(val name: String, val prep: List<String>, val optional: Boolean, val noAmountNote: Boolean, val neverCounted: Boolean)
+    data class Notes(
+        val name: String,
+        val prep: List<String>,
+        val optional: Boolean,
+        val noAmountNote: Boolean,
+        val neverCounted: Boolean,
+        /** One of [LineText.TO_TASTE_NOTES] was there. */
+        val toTaste: Boolean = false,
+    )
 
     private val PLUS_MORE = Regex(""",?\s*(plus|and) (more|extra)\b.*$""", RegexOption.IGNORE_CASE)
-    private val OR_ALT = Regex("""\s+or\s+(?!so\b|more\b|less\b|to taste\b)""", RegexOption.IGNORE_CASE)
+    private val OR_ALT = Regex("""\s+(?:or|ou)\s+(?!so\b|more\b|less\b|to taste\b|mais\b|menos\b|a gosto\b)""", RegexOption.IGNORE_CASE)
 
     /** Nouns two choices share: "chicken or vegetable broth" is chicken broth, but "honey or maple syrup" is honey. */
     private val SHARED_NOUNS = setOf(
@@ -23,14 +31,25 @@ internal object LineNotes {
             rest = rest.removeRange(it.range)
         }
         val never = removeAll(rest, LineText.NEVER_COUNTED_NOTES, prep).also { rest = it.first }.second
-        val noAmount = removeAll(rest, listOf("or to taste", "or more to taste") + LineText.NO_AMOUNT_NOTES, prep).also { rest = it.first }.second
-        for (phrase in listOf("or more", "if desired")) {
+        val before = prep.size
+        val noAmount = removeAll(rest, listOf("or to taste", "or more to taste", "ou a gosto") + LineText.NO_AMOUNT_NOTES, prep).also { rest = it.first }.second
+        val toTaste = prep.drop(before).any { it in LineText.TO_TASTE_NOTES || it == "more to taste" }
+        for (phrase in listOf("or more", "if desired", "se desejar", "se quiser")) {
             val (r, found) = LineText.remove(rest, phrase)
             if (found && r.isNotBlank()) rest = r
         }
-        val (r, optional) = LineText.remove(rest, "optional")
-        return Notes(LineText.tidy(r), prep, optional, noAmount, never)
+        var optional = false
+        for (word in OPTIONAL_WORDS) {
+            val (r, found) = LineText.remove(rest, word)
+            if (found) {
+                rest = r
+                optional = true
+            }
+        }
+        return Notes(LineText.tidy(rest), prep, optional, noAmount, never, toTaste)
     }
+
+    val OPTIONAL_WORDS = listOf("optional", "opcional")
 
     private fun removeAll(text: String, phrases: List<String>, prep: MutableList<String>): Pair<String, Boolean> {
         var rest = text
@@ -40,7 +59,7 @@ internal object LineNotes {
             if (found) {
                 rest = r
                 any = true
-                prep += phrase.removePrefix("or ")
+                prep += phrase.removePrefix("or ").removePrefix("ou ")
             }
         }
         return rest to any
@@ -59,13 +78,17 @@ internal object LineNotes {
         return core + text.substring(commaAt) to alt
     }
 
-    /** "onion, finely chopped" and "finely chopped onion" both give "onion" and its preparation. */
+    /**
+     * "onion, finely chopped" and "finely chopped onion" both give "onion" and its preparation; so does "cebola picada",
+     * since Portuguese puts it after the food.
+     */
     fun splitPreparation(input: String): Pair<String, List<String>> {
         val text = LineText.joinCommaAdjectives(input)
         val comma = text.indexOf(',')
         val head = if (comma < 0) text else text.substring(0, comma)
         val tail = if (comma < 0) null else LineText.tidy(text.substring(comma + 1))
-        val (name, leadPrep) = LineText.splitLeadingPrep(head.trim())
-        return LineText.tidy(name) to listOfNotNull(leadPrep, tail?.ifBlank { null })
+        val (afterLead, leadPrep) = LineText.splitLeadingPrep(head.trim())
+        val (name, trailPrep) = LineText.splitTrailingPrep(afterLead)
+        return LineText.tidy(name) to listOfNotNull(leadPrep, trailPrep, tail?.ifBlank { null })
     }
 }

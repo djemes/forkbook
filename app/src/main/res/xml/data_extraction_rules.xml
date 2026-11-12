@@ -5,10 +5,12 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="file" path="secrets/" />
-        <!-- Recipe pictures, cookbooks being read, and the safety copy before a Replace. -->
+        <!-- Recipe pictures, cookbooks being read, the safety copy before a Replace, and the copy of a beta's
+             database kept before its recipes were cleared (Phase 8.17). -->
         <exclude domain="file" path="covers/" />
         <exclude domain="file" path="cookbooks/" />
         <exclude domain="file" path="safety-backups/" />
+        <exclude domain="file" path="legacy/" />
         <exclude domain="sharedpref" path="secrets.xml" />
         <!-- Per-phone state (consent, dismissed prompts, backup folder, last backup): DevicePrefs. -->
         <exclude domain="sharedpref" path="device.xml" />

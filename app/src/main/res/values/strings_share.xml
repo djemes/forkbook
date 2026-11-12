@@ -58,6 +58,8 @@
     <string name="recipe_file_open_backup">Open Backup &amp; data</string>
     <string name="recipe_file_newer">This file was made by a newer Forkbook. Update Forkbook, then open it again.</string>
     <string name="recipe_file_empty">This file has no recipes in it.</string>
+    <string name="recipe_file_older_template">This was made with an older AI template. Copy the new template and ask the AI again.</string>
+    <string name="recipe_file_older">This recipe file is from a test version of Forkbook, from before its recipe format changed. Its recipes can’t be read any more.</string>
 
     <!-- Help -->
     <string name="help_q_recipe_share">How do I share recipes?</string>
@@ -65,7 +67,7 @@
     <string name="help_q_recipe_file">How do I add recipes someone sent me?</string>
     <string name="help_a_recipe_file">Open the .forkbook-recipes file with Forkbook from the app it came in, or tap Add › Open a file (also at the top of Imports). Forkbook lists the recipes in it: tick the ones you want and tap Add. Recipes you already have start unticked. Added recipes never replace anything in your Library. If the file can\'t be opened, it may be damaged or not a recipe file: ask for it again. A file made by a newer Forkbook needs an update first. A backup (.forkbook) is restored in Settings › Backup &amp; data instead.</string>
     <string name="help_q_ai_template">Can an AI chat turn a recipe into one Forkbook reads?</string>
-    <string name="help_a_ai_template">Yes, with any AI chat you already use, and without setting up AI in Forkbook. Tap Add › Use an AI chat › Copy the AI template, paste it into the chat with the recipe after it (text, a photo or a link), and send. Copy the chat\'s answer and paste it in Paste text, or, if the chat gives you a file, open it with Add › Open a file. Forkbook reads it, with several recipes in one answer if you like. Those recipes are marked AI-converted. Check them in review: an AI can get things wrong. Their nutrition is calculated here from food databases, never taken from the chat.</string>
+    <string name="help_a_ai_template">Yes, with any AI chat you already use, and without setting up AI in Forkbook. Tap Add › Use an AI chat › Copy the AI template, paste it into the chat with the recipe after it (text, a photo or a link), and send. Copy the chat\'s answer and paste it in Paste text, or, if the chat gives you a file, open it with Add › Open a file. Forkbook reads it, with several recipes in one answer if you like. Those recipes are marked AI-converted. Check them in review: an AI can get things wrong. Their nutrition is calculated here from food databases, never taken from the chat. An answer to an older template isn\'t read: copy the template again, since it changes with Forkbook, and ask the chat again. A line the chat wrote in a way Forkbook doesn\'t know (a unit or an aisle of its own) is kept as written, and the recipe goes to review saying which.</string>
 
     <!-- The AI template -->
     <string name="add_ai_chat">Use an AI chat</string>

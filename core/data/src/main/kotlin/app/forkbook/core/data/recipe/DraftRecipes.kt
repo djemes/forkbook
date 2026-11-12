@@ -27,6 +27,9 @@ object DraftRecipes {
             servings = draft.servings ?: Recipe.ESTIMATED_SERVINGS,
             servingsEstimated = draft.servings == null,
             yieldText = draft.yieldText,
+            yieldAmount = draft.yieldAmount,
+            yieldLabel = draft.yieldLabel,
+            unitSystem = draft.unitSystem,
             prepMin = draft.prepMin,
             cookMin = draft.cookMin,
             totalMin = total,
@@ -49,10 +52,12 @@ object DraftRecipes {
             personalOnly = draft.cookbookTitle != null || draft.platform?.isCookbook == true,
             statedNutritionJson = draft.statedNutritionJson,
             // The AI's food hints ride along until the line is first matched (NUT-3).
-            ingredients = draft.ingredients.map {
-                Ingredient(newRecipeId(), it.text, groupLabel = it.group, aiName = it.aiName, aiQuery = it.aiQuery, aiGrams = it.aiGrams)
+            // The parts a recipe file gave go with the line too (format 2); a line without is split when it's saved.
+            ingredients = draft.ingredients.map { line ->
+                val plain = Ingredient(newRecipeId(), line.text, groupLabel = line.group, aiName = line.aiName, aiQuery = line.aiQuery, aiGrams = line.aiGrams)
+                line.parts?.takeIf { it.name != null }?.let(plain::withParts) ?: plain
             },
-            steps = draft.steps.map { Step(newRecipeId(), it.text, it.section) },
+            steps = draft.steps.map { Step(newRecipeId(), it.text, it.section, it.timerSeconds) },
             tags = draft.keywords.map { Tag(newRecipeId(), it) } +
                 draft.categories.filter { c -> draft.keywords.none { it.equals(c, ignoreCase = true) } }.map { Tag(newRecipeId(), it, TagKind.COURSE) },
         )
@@ -72,6 +77,9 @@ object DraftRecipes {
             videoUrl = recipe.videoUrl,
             servings = recipe.servings.takeUnless { recipe.servingsEstimated },
             yieldText = recipe.yieldText,
+            // The parts say what the words said when found; once the words are edited, only the words stand.
+            yieldAmount = recipe.yieldAmount.takeIf { recipe.yieldText == found.yieldText },
+            yieldLabel = recipe.yieldLabel.takeIf { recipe.yieldText == found.yieldText },
             prepMin = recipe.prepMin,
             cookMin = recipe.cookMin,
             totalMin = recipe.totalMin.takeIf { recipe.totalMinIsManual },
@@ -83,7 +91,9 @@ object DraftRecipes {
             ingredients = recipe.ingredients.filter { it.originalText.isNotBlank() }.map {
                 foundLines[it.originalText]?.copy(group = it.groupLabel) ?: DraftIngredient(it.originalText, it.groupLabel)
             },
-            steps = recipe.steps.filter { it.text.isNotBlank() }.map { foundSteps[it.text]?.copy(section = it.sectionLabel) ?: DraftStep(it.text, it.sectionLabel) },
+            steps = recipe.steps.filter { it.text.isNotBlank() }.map {
+                foundSteps[it.text]?.copy(section = it.sectionLabel) ?: DraftStep(it.text, it.sectionLabel, timerSeconds = it.timerSeconds)
+            },
         )
     }
 

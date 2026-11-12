@@ -7,15 +7,22 @@ import app.forkbook.core.data.db.RecipeSummaryRow
 import app.forkbook.core.data.db.StepEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.nutrition.NutritionSummary
+import app.forkbook.core.model.Aisle
+import app.forkbook.core.model.BuyItem
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.MeasureUnit
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TypeGroup
+import app.forkbook.core.model.UnitSystem
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.Json
 
 internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     id = id,
@@ -59,6 +66,9 @@ internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     groupType = groupCorrection.type?.id,
     pinOrder = pinOrder,
     videoUrl = videoUrl,
+    yieldAmount = yieldAmount,
+    yieldLabel = yieldLabel,
+    unitSystem = unitSystem?.name,
 )
 
 internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: List<StepEntity>, tags: List<TagEntity>) = Recipe(
@@ -70,6 +80,9 @@ internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: Li
     servingsEstimated = servingsEstimated,
     preferredServings = preferredServings,
     yieldText = yieldText,
+    yieldAmount = yieldAmount,
+    yieldLabel = yieldLabel,
+    unitSystem = UnitSystem.entries.firstOrNull { it.name == unitSystem && it != UnitSystem.AS_WRITTEN },
     prepMin = prepMin,
     cookMin = cookMin,
     totalMin = totalMin,
@@ -93,7 +106,7 @@ internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: Li
     pinOrder = pinOrder,
     videoUrl = videoUrl,
     ingredients = ingredients.sortedBy { it.position }.map { it.toModel() },
-    steps = steps.sortedBy { it.position }.map { Step(it.id, it.text, it.sectionLabel) },
+    steps = steps.sortedBy { it.position }.map { Step(it.id, it.text, it.sectionLabel, it.timerSeconds) },
     tags = tags.map { it.toModel() }.sortedBy { it.name.lowercase() },
 )
 
@@ -116,6 +129,15 @@ internal fun Ingredient.toEntity(recipeId: String, position: Int) = IngredientEn
     foodId = foodId,
     matchStatus = matchStatus,
     matchConfidence = matchConfidence,
+    canonicalName = canonicalName,
+    note = note,
+    alternativesJson = alternatives.takeIf { it.isNotEmpty() }?.let { partsJson.encodeToString(ALTERNATIVES, it) },
+    aisle = aisle?.name,
+    buyName = buy?.name,
+    buyQuantity = buy?.quantity,
+    buyUnit = buy?.unit?.name,
+    buyIsEstimate = buy?.estimate == true,
+    toTaste = toTaste,
 )
 
 internal fun IngredientEntity.toModel() = Ingredient(
@@ -135,9 +157,19 @@ internal fun IngredientEntity.toModel() = Ingredient(
     foodId = foodId,
     matchStatus = matchStatus,
     matchConfidence = matchConfidence,
+    canonicalName = canonicalName,
+    note = note,
+    alternatives = alternativesJson?.let { runCatching { partsJson.decodeFromString(ALTERNATIVES, it) }.getOrNull() }.orEmpty(),
+    // Names a newer version wrote read as "not said", like every enum stored by name.
+    aisle = Aisle.entries.firstOrNull { it.name == aisle },
+    buy = buyName?.let { name -> BuyItem(name, buyQuantity, MeasureUnit.entries.firstOrNull { it.name == buyUnit }, buyIsEstimate) },
+    toTaste = toTaste,
 )
 
-internal fun Step.toEntity(recipeId: String, position: Int) = StepEntity(id, recipeId, position, sectionLabel, text)
+private val partsJson = Json { ignoreUnknownKeys = true }
+private val ALTERNATIVES = ListSerializer(String.serializer())
+
+internal fun Step.toEntity(recipeId: String, position: Int) = StepEntity(id, recipeId, position, sectionLabel, text, timerSeconds)
 
 internal fun TagEntity.toModel() = Tag(id, name, kind)
 

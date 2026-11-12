@@ -113,7 +113,7 @@ class PageVideoTest {
     }
 
     @Test fun forkbookJsonVideo() {
-        val json = """{"format":"forkbook-recipes","version":1,"recipes":[{"name":"Tart","ingredients":["2 lemons"],"steps":["Bake."],
+        val json = """{"format":"forkbook-recipes","version":2,"recipes":[{"name":"Tart","ingredients":["2 lemons"],"steps":["Bake."],
             "video":"https://vimeo.com/76979871"},{"name":"Pie","ingredients":["1 apple"],"steps":["Bake."],"video":"watch it on my channel"}]}"""
         val drafts = RecipeJson.read(json)
         assertThat(drafts[0].videoUrl).isEqualTo("https://vimeo.com/76979871")
