@@ -39,6 +39,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -122,6 +123,9 @@ fun RecipeEditorScreen(
     val listState = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(listState) { from, to -> actions.onEdit { it.move(from.key as String, to.key as String) } }
     var menu by remember { mutableStateOf(false) }
+    // The ingredient row whose Details are open, and Paste ingredients (Phase 8.17b).
+    var details by rememberSaveable { mutableStateOf<String?>(null) }
+    var pasting by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -210,13 +214,15 @@ fun RecipeEditorScreen(
                 }
 
                 item(key = "ingredients-title") { SectionTitle(stringResource(R.string.recipe_ingredients)) }
-                rows(form.ingredients, reorder, isStep = false, actions = actions, matches = state.lineMatches, aiRows = aiRows)
+                val lineMarks = LineMarks(state.lineMatches, aiRows, if (state.showErrors) form.partsErrors() else emptySet())
+                rows(form.ingredients, reorder, isStep = false, actions = actions, marks = lineMarks, onDetails = { details = it })
                 item(key = "ingredients-add") {
                     AddButtons(
                         R.string.editor_add_ingredient,
                         { actions.onEdit { it.addIngredient(actions.newId()) } },
                         R.string.editor_add_group,
                         { actions.onEdit { it.addIngredientGroup(actions.newId()) } },
+                        onPaste = { pasting = true },
                     )
                 }
 
@@ -235,7 +241,7 @@ fun RecipeEditorScreen(
                 }
 
                 item(key = "steps-title") { SectionTitle(stringResource(R.string.recipe_steps)) }
-                rows(form.steps, reorder, isStep = true, actions = actions, aiRows = aiRows)
+                rows(form.steps, reorder, isStep = true, actions = actions, marks = LineMarks(aiRows = aiRows))
                 item(key = "steps-add") {
                     AddButtons(
                         R.string.editor_add_step,
@@ -261,7 +267,43 @@ fun RecipeEditorScreen(
     }
 
     if (askDiscard) DiscardChangesDialog(onDiscard = onConfirmDiscard, onKeepEditing = onDismissDiscard)
+    details?.let { key ->
+        val parts = form.partsOf(key, locale)
+        val draft = (form.ingredients.firstOrNull { it.key == key } as? EditorRow.Item)?.value
+        if (parts == null || draft == null) {
+            // The row went (removed, or a correction replaced the form).
+            LaunchedEffect(key) { details = null }
+        } else {
+            PartsSheet(
+                draft.text,
+                parts,
+                byHand = draft.parts != null,
+                PartsActions(
+                    onLine = { text -> actions.onEdit { it.setRowText(key, text) } },
+                    onChange = { changed -> actions.onEdit { it.setParts(key, changed) } },
+                    onUndo = { actions.onEdit { it.setParts(key, null) } },
+                    onDone = { details = null },
+                ),
+            )
+        }
+    }
+    if (pasting) {
+        PasteSheet(
+            onAdd = { lines ->
+                pasting = false
+                actions.onEdit { it.addPasted(lines, actions.newId) }
+            },
+            onDismiss = { pasting = false },
+        )
+    }
 }
+
+/** What's said under an editor line: the AI wrote it, the food it matched (review), or its Details need a look. */
+private data class LineMarks(
+    val matches: Map<String, LineMatch?> = emptyMap(),
+    val aiRows: Map<String, String> = emptyMap(),
+    val partsErrors: Set<String> = emptySet(),
+)
 
 /** Above the keyboard, and it pushes the form up with it: the Scaffold's padding includes this bar's height. */
 @Composable
@@ -468,8 +510,8 @@ private fun <T> LazyListScope.rows(
     reorder: ReorderableLazyListState,
     isStep: Boolean,
     actions: EditorActions,
-    matches: Map<String, LineMatch?> = emptyMap(),
-    aiRows: Map<String, String> = emptyMap(),
+    marks: LineMarks = LineMarks(),
+    onDetails: ((String) -> Unit)? = null,
 ) {
     var number = 0
     val numbers = rows.map { if (it is EditorRow.Item) ++number else 0 }
@@ -484,22 +526,29 @@ private fun <T> LazyListScope.rows(
                 else -> null to null
             }
             // An AI's line is marked while it reads as the AI wrote it (IMP-9).
-            val byAi = id != null && aiRows[id] == text
-            val matched = ingredient != null && matches.containsKey(ingredient)
-            val note: (@Composable () -> Unit)? = if (byAi || matched) {
+            val byAi = id != null && marks.aiRows[id] == text
+            val matched = ingredient != null && marks.matches.containsKey(ingredient)
+            val partsError = row.key in marks.partsErrors
+            val note: (@Composable () -> Unit)? = if (byAi || matched || partsError) {
                 {
                     Column {
+                        if (partsError) Text(stringResource(R.string.parts_error_row))
                         if (byAi) Text(stringResource(R.string.review_line_ai))
-                        if (matched) MatchNote(matches[ingredient])
+                        if (matched) MatchNote(marks.matches[ingredient])
                     }
                 }
             } else {
                 null
             }
-            EditorRowField(row, numbers[index], isStep, actions, Modifier.draggableHandle(), note)
+            // Only an ingredient line has Details (Phase 8.17b).
+            val details = onDetails?.takeIf { ingredient != null }?.let { open -> { open(row.key) } }
+            EditorRowField(row, numbers[index], isStep, actions, Modifier.draggableHandle(), RowExtras(note, details, partsError))
         }
     }
 }
+
+/** Under and beside an editor line: its [note], the Details button, and whether its Details need a look. */
+private data class RowExtras(val note: (@Composable () -> Unit)? = null, val onDetails: (() -> Unit)? = null, val isError: Boolean = false)
 
 /**
  * "Correct it" (Forkcast's field): what's wrong, in the user's words, sent with the form as it is. Send sits inside the
@@ -546,7 +595,7 @@ private fun MatchNote(match: LineMatch?) {
 }
 
 @Composable
-private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, actions: EditorActions, handle: Modifier, note: (@Composable () -> Unit)? = null) {
+private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, actions: EditorActions, handle: Modifier, extras: RowExtras = RowExtras()) {
     val locale = LocalConfiguration.current.locales[0]
     val moveUp = stringResource(R.string.editor_move_up)
     val moveDown = stringResource(R.string.editor_move_down)
@@ -592,7 +641,16 @@ private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, 
                 onValueChange = { text -> actions.onEdit { it.setRowText(row.key, text) } },
                 label = { Text(label) },
                 singleLine = header,
-                supportingText = note,
+                supportingText = extras.note,
+                isError = extras.isError,
+                // In the field, so the row keeps its width for the words (Phase 8.17b).
+                trailingIcon = extras.onDetails?.let { open ->
+                    {
+                        IconButton(onClick = open) {
+                            Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.parts_open))
+                        }
+                    }
+                },
                 textStyle = if (header) MaterialTheme.typography.titleSmall else MaterialTheme.typography.bodyLarge,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.weight(1f),
@@ -604,14 +662,22 @@ private fun <T> EditorRowField(row: EditorRow<T>, number: Int, isStep: Boolean, 
     }
 }
 
+/** Add a line, add a heading, and for ingredients Paste ingredients (Phase 8.17b). Wraps at a large font size. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddButtons(main: Int, onMain: () -> Unit, group: Int, onGroup: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun AddButtons(main: Int, onMain: () -> Unit, group: Int, onGroup: () -> Unit, onPaste: (() -> Unit)? = null) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
         OutlinedButton(onClick = onMain) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = null, modifier = Modifier.size(18.dp))
             Text(stringResource(main), modifier = Modifier.padding(start = 8.dp))
         }
         TextButton(onClick = onGroup) { Text(stringResource(group)) }
+        onPaste?.let {
+            TextButton(onClick = it) {
+                Icon(painterResource(R.drawable.ic_content_paste), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(stringResource(R.string.paste_open), modifier = Modifier.padding(start = 8.dp))
+            }
+        }
     }
 }
 

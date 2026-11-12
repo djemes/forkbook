@@ -2,6 +2,7 @@ package app.forkbook.core.domain.cooking
 
 import app.forkbook.core.domain.ingredient.IngredientLineParser
 import app.forkbook.core.domain.ingredient.IngredientNames
+import app.forkbook.core.domain.ingredient.IngredientSplitter
 import app.forkbook.core.domain.ingredient.ParsedIngredient
 import app.forkbook.core.domain.nutrition.Densities
 import app.forkbook.core.domain.units.DisplayAmount
@@ -24,9 +25,25 @@ data class CookingLine(
     val rest: String,
     /** The line exactly as written, always one tap away. */
     val original: String,
+    /** The line in its parts, for the recipe page (Phase 8.17); null when they'd leave out something the line says. */
+    val parts: LineParts? = null,
 ) {
     val changed: Boolean get() = amount != null
 }
+
+/**
+ * What follows the amount on the recipe page, in parts (Phase 8.17): the food as written, then how it's cut, a remark,
+ * other choices and the flags. Nothing here is converted or reworded.
+ */
+data class LineParts(
+    /** The food as written, with its size word ("large eggs"); agrees with a scaled count. */
+    val name: String,
+    val preparation: String? = null,
+    val note: String? = null,
+    val alternatives: List<String> = emptyList(),
+    val optional: Boolean = false,
+    val toTaste: Boolean = false,
+)
 
 /** Works out a line for display. The stored line is never changed (CLAUDE.md rule 13). */
 object CookingLines {
@@ -40,23 +57,45 @@ object CookingLines {
         MeasureUnit.PINT, MeasureUnit.QUART, MeasureUnit.GALLON,
     )
 
-    fun line(ingredient: Ingredient, factor: Double, system: UnitSystem): CookingLine {
+    /**
+     * The line at [factor] in [system]. A line with its parts (format 2) is scaled from them: both ends of a range, never
+     * "to taste", and a line with no amount stays as written. [withParts] also works out [CookingLine.parts], which
+     * only the recipe page shows.
+     */
+    fun line(ingredient: Ingredient, factor: Double, system: UnitSystem, withParts: Boolean = false): CookingLine {
         val text = ingredient.originalText
-        val p = IngredientLineParser.parse(text)
-        val start = nameStart(text, p)
-        val written = if (start > 0) text.substring(0, start).trim().takeIf { it.isNotEmpty() } else null
+        val written = IngredientLineParser.parse(text)
+        val p = amountOf(ingredient, written)
+        val start = nameStart(text, written)
+        val writtenAmount = if (start > 0) text.substring(0, start).trim().takeIf { it.isNotEmpty() } else null
         val rest = if (start >= 0) text.substring(start) else text
         val amount = Scaler.scale(p, factor, system, gramsPerMl(ingredient, p), gramsPerItem(ingredient, p), Densities.gramsPerMl(p.name) != null)
-        if (amount == null || start < 0 || keepsWritten(p, factor, system)) return CookingLine(null, null, written, rest, text)
-        val count = amount.numberMax?.value ?: amount.number.value
-        val unitWord = p.unitRaw?.takeIf { p.unit?.dimension == Dimension.COUNT }?.let { IngredientNames.agree(it, count) }
-        val named = if (p.unit == null) agreeName(rest, p, count) else rest
-        return CookingLine(amount, unitWord, null, named, text)
+        val asWritten = amount == null || start < 0 || keepsWritten(p, written, factor, system)
+        val count = amount?.let { it.numberMax?.value ?: it.number.value }
+        val parts = if (withParts) parts(ingredient, rest, written, count.takeIf { !asWritten && p.unit == null }) else null
+        if (asWritten || count == null) return CookingLine(null, null, writtenAmount, rest, text, parts)
+        // The recipe's own word for a counted unit, when the amount is still in it; else the app names the unit.
+        val unitWord = p.unitRaw?.takeIf { p.unit?.dimension == Dimension.COUNT && p.unit == written.unit }?.let { IngredientNames.agree(it, count) }
+        val named = if (p.unit == null) agreeName(rest, written, count) else rest
+        return CookingLine(amount, unitWord, null, named, text, parts)
     }
 
-    /** Same servings, and already in units of this system: the recipe's own words read best. */
-    private fun keepsWritten(p: ParsedIngredient, factor: Double, system: UnitSystem): Boolean {
+    /** The amount to scale: the line's parts when it has them, else what the words say. */
+    private fun amountOf(ingredient: Ingredient, written: ParsedIngredient): ParsedIngredient = when {
+        !ingredient.hasParts -> written
+        // "To taste" has nothing to scale, whatever number came with it.
+        ingredient.toTaste -> written.copy(quantity = null, quantityMax = null)
+        else -> written.copy(
+            quantity = ingredient.quantity,
+            quantityMax = ingredient.quantityMax,
+            unit = ingredient.unit?.let { u -> MeasureUnit.entries.firstOrNull { it.name == u } },
+        )
+    }
+
+    /** Same servings, and already in units of this system: the recipe's own words read best, unless its parts say otherwise. */
+    private fun keepsWritten(p: ParsedIngredient, written: ParsedIngredient, factor: Double, system: UnitSystem): Boolean {
         if (factor != 1.0) return false
+        if (p.quantity != written.quantity || p.quantityMax != written.quantityMax || p.unit != written.unit) return false
         val unit = p.unit
         return when {
             system == UnitSystem.AS_WRITTEN || unit == null || unit.dimension == Dimension.COUNT -> true
@@ -64,6 +103,51 @@ object CookingLines {
             else -> unit in US_UNITS
         }
     }
+
+    // ---- The page's parts
+
+    /** Words a line's flags and joins are written with, which no part needs to hold. */
+    private val FLAG_WORDS = setOf(
+        "optional", "opcional", "or", "ou", "to", "taste", "a", "gosto", "and", "e", "of", "de", "do", "da", "the", "for", "para",
+        "if", "se", "needed", "desired", "necessário", "more", "mais", "plus", "extra",
+    )
+    private val WORD = Regex("""[\p{L}\p{N}]+""")
+
+    /**
+     * [rest], the line after its amount, in parts. The food's words are the line's own; the rest comes from the line's
+     * parts, or from the rules when it has none. Null when the rules aren't sure of the line or a word of it would go
+     * missing: then the page shows the line as written.
+     */
+    private fun parts(ingredient: Ingredient, rest: String, written: ParsedIngredient, count: Double?): LineParts? {
+        val split = IngredientSplitter.split(ingredient.originalText)
+        if (split.ambiguous || split.name.isBlank()) return null
+        val sizeAt = written.size?.let { rest.indexOf(it, ignoreCase = true) } ?: -1
+        val nameAt = rest.indexOf(split.name, ignoreCase = true)
+        val size = written.size?.takeIf { sizeAt in 0 until nameAt }?.let { rest.substring(sizeAt, sizeAt + it.length) }
+        val food = count?.let { IngredientNames.agree(split.name, it) } ?: split.name
+        val parts = if (ingredient.hasParts) {
+            LineParts(
+                listOfNotNull(size, food).joinToString(" "),
+                ingredient.preparation,
+                ingredient.note,
+                ingredient.alternatives,
+                ingredient.isOptional,
+                ingredient.toTaste,
+            )
+        } else {
+            LineParts(listOfNotNull(size, food).joinToString(" "), split.preparation, split.note, split.alternatives, split.isOptional, split.toTaste)
+        }
+        return parts.takeIf { holdsEveryWord(rest, it, split.name) }
+    }
+
+    private fun holdsEveryWord(rest: String, parts: LineParts, writtenName: String): Boolean {
+        val held = words(listOfNotNull(parts.name, writtenName, parts.preparation, parts.note).joinToString(" ") + " " + parts.alternatives.joinToString(" "))
+        return words(rest).all { it in held || it in FLAG_WORDS }
+    }
+
+    private fun words(text: String): Set<String> = WORD.findAll(text.lowercase()).map { it.value }.toSet()
+
+    // ---- Amounts
 
     /** Where the food starts in the line: its size word when it has one ("large eggs"). */
     private fun nameStart(text: String, p: ParsedIngredient): Int {

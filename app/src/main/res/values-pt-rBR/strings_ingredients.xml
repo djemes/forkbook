@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="amount_pinch">
+        <item quantity="one">%1$s pitada</item>
+        <item quantity="many">%1$s pitadas</item>
+        <item quantity="other">%1$s pitadas</item>
+    </plurals>
+    <plurals name="amount_dash">
+        <item quantity="one">%1$s pingo</item>
+        <item quantity="many">%1$s pingos</item>
+        <item quantity="other">%1$s pingos</item>
+    </plurals>
+    <plurals name="amount_drop">
+        <item quantity="one">%1$s gota</item>
+        <item quantity="many">%1$s gotas</item>
+        <item quantity="other">%1$s gotas</item>
+    </plurals>
+    <plurals name="amount_clove">
+        <item quantity="one">%1$s dente</item>
+        <item quantity="many">%1$s dentes</item>
+        <item quantity="other">%1$s dentes</item>
+    </plurals>
+    <plurals name="amount_slice">
+        <item quantity="one">%1$s fatia</item>
+        <item quantity="many">%1$s fatias</item>
+        <item quantity="other">%1$s fatias</item>
+    </plurals>
+    <plurals name="amount_piece">
+        <item quantity="one">%1$s pedaço</item>
+        <item quantity="many">%1$s pedaços</item>
+        <item quantity="other">%1$s pedaços</item>
+    </plurals>
+    <plurals name="amount_can">
+        <item quantity="one">%1$s lata</item>
+        <item quantity="many">%1$s latas</item>
+        <item quantity="other">%1$s latas</item>
+    </plurals>
+    <plurals name="amount_jar">
+        <item quantity="one">%1$s pote</item>
+        <item quantity="many">%1$s potes</item>
+        <item quantity="other">%1$s potes</item>
+    </plurals>
+    <plurals name="amount_package">
+        <item quantity="one">%1$s pacote</item>
+        <item quantity="many">%1$s pacotes</item>
+        <item quantity="other">%1$s pacotes</item>
+    </plurals>
+    <plurals name="amount_stick">
+        <item quantity="one">%1$s tablete</item>
+        <item quantity="many">%1$s tabletes</item>
+        <item quantity="other">%1$s tabletes</item>
+    </plurals>
+    <plurals name="amount_bunch">
+        <item quantity="one">%1$s maço</item>
+        <item quantity="many">%1$s maços</item>
+        <item quantity="other">%1$s maços</item>
+    </plurals>
+    <plurals name="amount_sprig">
+        <item quantity="one">%1$s ramo</item>
+        <item quantity="many">%1$s ramos</item>
+        <item quantity="other">%1$s ramos</item>
+    </plurals>
+    <plurals name="amount_handful">
+        <item quantity="one">%1$s punhado</item>
+        <item quantity="many">%1$s punhados</item>
+        <item quantity="other">%1$s punhados</item>
+    </plurals>
+    <plurals name="amount_head">
+        <item quantity="one">%1$s cabeça</item>
+        <item quantity="many">%1$s cabeças</item>
+        <item quantity="other">%1$s cabeças</item>
+    </plurals>
+    <plurals name="amount_stalk">
+        <item quantity="one">%1$s talo</item>
+        <item quantity="many">%1$s talos</item>
+        <item quantity="other">%1$s talos</item>
+    </plurals>
+    <plurals name="amount_leaf">
+        <item quantity="one">%1$s folha</item>
+        <item quantity="many">%1$s folhas</item>
+        <item quantity="other">%1$s folhas</item>
+    </plurals>
+    <plurals name="amount_fillet">
+        <item quantity="one">%1$s filé</item>
+        <item quantity="many">%1$s filés</item>
+        <item quantity="other">%1$s filés</item>
+    </plurals>
+    <plurals name="amount_strip">
+        <item quantity="one">%1$s tira</item>
+        <item quantity="many">%1$s tiras</item>
+        <item quantity="other">%1$s tiras</item>
+    </plurals>
+    <plurals name="amount_cube">
+        <item quantity="one">%1$s cubo</item>
+        <item quantity="many">%1$s cubos</item>
+        <item quantity="other">%1$s cubos</item>
+    </plurals>
+    <plurals name="amount_sheet">
+        <item quantity="one">%1$s folha</item>
+        <item quantity="many">%1$s folhas</item>
+        <item quantity="other">%1$s folhas</item>
+    </plurals>
+    <plurals name="amount_bottle">
+        <item quantity="one">%1$s garrafa</item>
+        <item quantity="many">%1$s garrafas</item>
+        <item quantity="other">%1$s garrafas</item>
+    </plurals>
+
+    <string name="measure_none">Sem unidade (uma contagem)</string>
+    <string name="measure_g">gramas (g)</string>
+    <string name="measure_kg">quilos (kg)</string>
+    <string name="measure_mg">miligramas (mg)</string>
+    <string name="measure_oz">onças (oz)</string>
+    <string name="measure_lb">libras (lb)</string>
+    <string name="measure_ml">mililitros (ml)</string>
+    <string name="measure_cl">centilitros (cl)</string>
+    <string name="measure_dl">decilitros (dl)</string>
+    <string name="measure_l">litros (l)</string>
+    <string name="measure_tsp">colheres de chá</string>
+    <string name="measure_tbsp">colheres de sopa</string>
+    <string name="measure_fl_oz">onças líquidas (fl oz)</string>
+    <string name="measure_cup">xícaras</string>
+    <string name="measure_pint">pints</string>
+    <string name="measure_quart">quarts</string>
+    <string name="measure_gallon">galões</string>
+    <string name="measure_pinch">pitadas</string>
+    <string name="measure_dash">pingos</string>
+    <string name="measure_drop">gotas</string>
+    <string name="measure_clove">dentes</string>
+    <string name="measure_slice">fatias</string>
+    <string name="measure_piece">pedaços</string>
+    <string name="measure_can">latas</string>
+    <string name="measure_jar">potes</string>
+    <string name="measure_package">pacotes</string>
+    <string name="measure_stick">tabletes</string>
+    <string name="measure_bunch">maços</string>
+    <string name="measure_sprig">ramos</string>
+    <string name="measure_handful">punhados</string>
+    <string name="measure_head">cabeças</string>
+    <string name="measure_stalk">talos</string>
+    <string name="measure_leaf">folhas</string>
+    <string name="measure_fillet">filés</string>
+    <string name="measure_strip">tiras</string>
+    <string name="measure_cube">cubos</string>
+    <string name="measure_sheet">folhas (massa, papel)</string>
+    <string name="measure_bottle">garrafas</string>
+
+    <string name="ingredient_or">ou %1$s</string>
+    <string name="ingredient_part_separator">", "</string>
+    <string name="ingredient_optional">(opcional)</string>
+    <string name="ingredient_to_taste">a gosto</string>
+
+    <string name="parts_open">Detalhes do ingrediente</string>
+    <string name="parts_title">Detalhes do ingrediente</string>
+    <string name="parts_intro">O Forkbook lê estas partes da linha. Mude o que estiver errado: elas definem as quantidades quando você muda as porções e o que vai para a lista de compras.</string>
+    <string name="parts_line">Como está escrito</string>
+    <string name="parts_amount">Quantidade</string>
+    <string name="parts_amount_max">Até</string>
+    <string name="parts_amount_max_hint">Para uma faixa, como 3–4</string>
+    <string name="parts_unit">Unidade</string>
+    <string name="parts_name">Alimento</string>
+    <string name="parts_name_hint">Em minúsculas e no singular, como alho. Serve para achar o alimento e juntar itens da lista de compras.</string>
+    <string name="parts_preparation">Preparo</string>
+    <string name="parts_preparation_hint">ex.: bem picado</string>
+    <string name="parts_note">Observação</string>
+    <string name="parts_note_hint">ex.: gosto de arroz agulhinha</string>
+    <string name="parts_alternatives">Ou use</string>
+    <string name="parts_alternatives_hint">Separe as opções com vírgulas.</string>
+    <string name="parts_aisle">Seção</string>
+    <string name="parts_aisle_auto">Automática</string>
+    <string name="parts_optional">Opcional</string>
+    <string name="parts_to_taste">A gosto</string>
+    <string name="parts_to_taste_hint">Nunca muda com as porções.</string>
+    <string name="parts_buy_title">O que comprar</string>
+    <string name="parts_buy_hint">Só quando você compra outra coisa, como um limão para o suco de limão.</string>
+    <string name="parts_buy_name">Comprar</string>
+    <string name="parts_buy_amount">Quantos ou quanto</string>
+    <string name="parts_buy_estimate">Calculado a partir da quantidade</string>
+    <string name="parts_undo">Desfazer estas mudanças</string>
+    <string name="parts_done">Pronto</string>
+    <string name="parts_error_number">Digite um número, como 2, 1,5 ou 1/2.</string>
+    <string name="parts_error_range">Digite um número maior que a quantidade.</string>
+    <string name="parts_error_row">Confira as quantidades nos Detalhes do ingrediente.</string>
+
+    <string name="paste_open">Colar ingredientes</string>
+    <string name="paste_title">Colar ingredientes</string>
+    <string name="paste_field">Ingredientes, um por linha</string>
+    <string name="paste_read">Ler as linhas</string>
+    <string name="paste_check">Marque as linhas para adicionar. Corrija as que o Forkbook leu errado.</string>
+    <string name="paste_check_line">Confira esta linha: o Forkbook não tem certeza do que ela diz.</string>
+    <string name="paste_heading">Título de grupo</string>
+    <string name="paste_edit_text">Editar o texto</string>
+    <string name="paste_none">Nenhuma linha para adicionar. Cole os ingredientes acima.</string>
+    <plurals name="paste_add">
+        <item quantity="one">Adicionar %1$d ingrediente</item>
+        <item quantity="many">Adicionar %1$d ingredientes</item>
+        <item quantity="other">Adicionar %1$d ingredientes</item>
+    </plurals>
+</resources>

@@ -131,6 +131,26 @@ data class Ingredient(
     /** The line has its parts (format 2): they stand until its text changes. */
     val hasParts: Boolean get() = canonicalName != null
 
+    /** The line's parts as format 2 gives them; null when it has none yet. */
+    val parts: IngredientParts?
+        get() = if (!hasParts) {
+            null
+        } else {
+            IngredientParts(
+                quantity = quantity,
+                quantityMax = quantityMax,
+                unit = unit?.let { u -> MeasureUnit.entries.firstOrNull { it.name == u } },
+                name = canonicalName,
+                preparation = preparation,
+                note = note,
+                optional = isOptional,
+                toTaste = toTaste,
+                alternatives = alternatives,
+                aisle = aisle,
+                buy = buy,
+            )
+        }
+
     /** This line with [parts] as its own. A line to taste or optional is left out of nutrition. */
     fun withParts(parts: IngredientParts): Ingredient = copy(
         quantity = parts.quantity,

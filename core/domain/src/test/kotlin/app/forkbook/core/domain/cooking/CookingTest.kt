@@ -2,6 +2,7 @@ package app.forkbook.core.domain.cooking
 
 import app.forkbook.core.domain.units.TemperatureConverter
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.IngredientParts
 import app.forkbook.core.model.MeasureUnit
 import app.forkbook.core.model.UnitSystem
 import com.google.common.truth.Truth.assertThat
@@ -78,6 +79,83 @@ class CookingLinesTest {
 
     @Test fun aSizeWordStaysWithTheFood() {
         assertThat(line("2 large eggs", factor = 2.0).rest).isEqualTo("large eggs")
+    }
+
+    // ---- Format 2: a line's parts (Phase 8.17)
+
+    private fun withParts(text: String, parts: IngredientParts) = Ingredient("i", text).withParts(parts)
+
+    @Test fun bothEndsOfARangeScale() {
+        val l = CookingLines.line(withParts("3–4 cloves garlic", IngredientParts(3.0, 4.0, MeasureUnit.CLOVE, "garlic")), 2.0, UnitSystem.AS_WRITTEN)
+        assertThat(l.amount!!.number.value).isEqualTo(6.0)
+        assertThat(l.amount!!.numberMax!!.value).isEqualTo(8.0)
+        assertThat(l.unitWord).isEqualTo("cloves")
+    }
+
+    @Test fun toTasteNeverScales() {
+        val l = CookingLines.line(withParts("1 tsp salt, or to taste", IngredientParts(1.0, null, MeasureUnit.TEASPOON, "salt", toTaste = true)), 2.0, UnitSystem.AS_WRITTEN)
+        assertThat(l.changed).isFalse()
+        assertThat(l.writtenAmount).isEqualTo("1 tsp")
+    }
+
+    @Test fun aLineWhosePartsHaveNoAmountStaysAsWritten() {
+        val l = CookingLines.line(withParts("A handful of parsley", IngredientParts(name = "parsley")), 2.0, UnitSystem.AS_WRITTEN)
+        assertThat(l.changed).isFalse()
+    }
+
+    @Test fun anAmountChangedInThePartsShowsAtTheSameServings() {
+        val l = CookingLines.line(withParts("2 eggs", IngredientParts(3.0, name = "egg")), 1.0, UnitSystem.AS_WRITTEN)
+        assertThat(l.amount!!.number.value).isEqualTo(3.0)
+        assertThat(l.original).isEqualTo("2 eggs")
+    }
+
+    @Test fun aCountedUnitThePartsChangedHasNoWordOfTheLine() {
+        val l = CookingLines.line(withParts("1 head garlic", IngredientParts(12.0, null, MeasureUnit.CLOVE, "garlic")), 1.0, UnitSystem.AS_WRITTEN)
+        assertThat(l.amount!!.unit).isEqualTo(MeasureUnit.CLOVE)
+        assertThat(l.unitWord).isNull()
+    }
+
+    private fun parts(text: String, factor: Double = 1.0) = CookingLines.line(Ingredient("i", text), factor, UnitSystem.AS_WRITTEN, withParts = true).parts
+
+    @Test fun thePageSeesPreparationAndNoteApart() {
+        val p = parts("3–4 cloves garlic, smashed then peeled")!!
+        assertThat(p.name).isEqualTo("garlic")
+        assertThat(p.preparation).isEqualTo("smashed then peeled")
+        val rice = parts("1 cup jasmine rice (I like Lundberg White Jasmine Rice)")!!
+        assertThat(rice.name).isEqualTo("jasmine rice")
+        assertThat(rice.note).isEqualTo("I like Lundberg White Jasmine Rice")
+    }
+
+    @Test fun alternativesAndFlags() {
+        val yogurt = parts("1 cup plain yogurt (or Greek yogurt)")!!
+        assertThat(yogurt.name).isEqualTo("plain yogurt")
+        assertThat(yogurt.alternatives).containsExactly("Greek yogurt")
+        assertThat(parts("2 tbsp chopped parsley (optional)")!!.optional).isTrue()
+        assertThat(parts("Salt, to taste")!!.toTaste).isTrue()
+    }
+
+    @Test fun theSizeWordAndAScaledCountStayWithTheFood() {
+        assertThat(parts("2 large eggs")!!.name).isEqualTo("large eggs")
+        assertThat(parts("2 large eggs", factor = 0.5)!!.name).isEqualTo("large egg")
+    }
+
+    @Test fun aLineThePartsCantHoldIsShownAsWritten() {
+        assertThat(parts("For the sauce:")).isNull()
+        assertThat(parts("1 2 x cups of something and more and things")).isNull()
+    }
+
+    @Test fun thePartsALineCarriesWin() {
+        val ing = withParts("2 lemons", IngredientParts(2.0, name = "lemon", preparation = "juiced", note = "Meyer if you can"))
+        val p = CookingLines.line(ing, 1.0, UnitSystem.AS_WRITTEN, withParts = true).parts!!
+        assertThat(p.name).isEqualTo("lemons")
+        assertThat(p.preparation).isEqualTo("juiced")
+        assertThat(p.note).isEqualTo("Meyer if you can")
+    }
+
+    @Test fun portuguese() {
+        val p = parts("2 dentes de alho picados")!!
+        assertThat(p.name).contains("alho")
+        assertThat(p.preparation).isEqualTo("picados")
     }
 }
 

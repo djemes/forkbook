@@ -2,7 +2,12 @@ package app.forkbook.ui.editor
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.domain.EditorRow
+import app.forkbook.core.domain.ingredient.PastedIngredients
+import app.forkbook.core.model.Aisle
+import app.forkbook.core.model.BuyItem
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.IngredientParts
+import app.forkbook.core.model.MeasureUnit
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
@@ -139,5 +144,93 @@ class EditorFormTest {
         assertThat(form.copy(cookedWeight = "0").errors(Locale.US)).containsExactly(FormError.COOKED_WEIGHT_INVALID)
         assertThat(form.copy(cookedWeight = "lots").errors(Locale.US)).containsExactly(FormError.COOKED_WEIGHT_INVALID)
         assertThat(form.copy(cookedWeight = "").errors(Locale.US)).isEmpty()
+    }
+
+    // ---- Details and Paste ingredients (Phase 8.17b)
+
+    private fun keyOf(form: EditorForm, id: String) = form.ingredients.filterIsInstance<EditorRow.Item<IngredientDraft>>().first { it.value.id == id }.key
+
+    private val garlic = Ingredient("g", "3–4 cloves garlic, smashed then peeled").withParts(
+        IngredientParts(3.0, 4.0, MeasureUnit.CLOVE, "garlic", preparation = "smashed then peeled", aisle = Aisle.PRODUCE),
+    )
+
+    @Test fun `details show the line's own parts, and follow its text until the user changes them`() {
+        val form = EditorForm.from(recipe.copy(ingredients = listOf(garlic)), en, newId)
+        val key = keyOf(form, "g")
+        val shown = form.partsOf(key, en)!!
+        assertThat(shown.amount).isEqualTo("3")
+        assertThat(shown.amountMax).isEqualTo("4")
+        assertThat(shown.unit).isEqualTo(MeasureUnit.CLOVE)
+        assertThat(shown.preparation).isEqualTo("smashed then peeled")
+
+        // A new text, no Details touched: the rules read the new words.
+        val retyped = form.setRowText(key, "2 lemons, juiced")
+        assertThat(retyped.partsOf(key, en)!!.name).isEqualTo("lemon")
+        assertThat(retyped.partsOf(key, en)!!.preparation).isEqualTo("juiced")
+    }
+
+    @Test fun `parts set by hand are saved with the line, and its food stays when the words don't change`() {
+        val matched = garlic.copy(foodId = "f1")
+        val form = EditorForm.from(recipe.copy(ingredients = listOf(matched)), en, newId)
+        val key = keyOf(form, "g")
+        val edited = form.setParts(key, form.partsOf(key, en)!!.copy(amount = "6", amountMax = "", note = "I like it strong", alternatives = "garlic paste, shallot"))
+        val line = edited.toRecipe(recipe, en, newId).ingredients.single()
+        assertThat(line.originalText).isEqualTo(garlic.originalText)
+        assertThat(line.foodId).isEqualTo("f1")
+        assertThat(line.quantity).isEqualTo(6.0)
+        assertThat(line.quantityMax).isNull()
+        assertThat(line.note).isEqualTo("I like it strong")
+        assertThat(line.alternatives).containsExactly("garlic paste", "shallot").inOrder()
+        assertThat(line.aisle).isEqualTo(Aisle.PRODUCE)
+
+        // Typed parts stand when the words change afterwards; Undo puts the line's own back.
+        val retyped = edited.setRowText(key, "6 cloves garlic")
+        assertThat(retyped.partsOf(key, en)!!.note).isEqualTo("I like it strong")
+        assertThat(retyped.setParts(key, null).partsOf(key, en)!!.note).isEmpty()
+    }
+
+    @Test fun `untouched numbers keep every decimal, and typed ones read kitchen amounts`() {
+        val third = Ingredient("t", "1/3 cup sugar").withParts(IngredientParts(1.0 / 3, unit = MeasureUnit.CUP, name = "sugar"))
+        val form = EditorForm.from(recipe.copy(ingredients = listOf(third)), en, newId)
+        val key = keyOf(form, "t")
+        val parts = form.partsOf(key, en)!!
+        assertThat(parts.copy(name = "brown sugar").toParts("1/3 cup sugar").quantity).isEqualTo(1.0 / 3)
+        assertThat(parts.copy(amount = "1 1/2").toParts("x").quantity).isEqualTo(1.5)
+        assertThat(parts.copy(amount = "½").toParts("x").quantity).isEqualTo(0.5)
+        assertThat(PartsForm(amount = "1,5", locale = ptBr).toParts("x").quantity).isEqualTo(1.5)
+    }
+
+    @Test fun `a number that isn't one blocks Save and marks its row`() {
+        val form = EditorForm.from(recipe.copy(ingredients = listOf(garlic)), en, newId)
+        val key = keyOf(form, "g")
+        val bad = form.setParts(key, form.partsOf(key, en)!!.copy(amount = "lots"))
+        assertThat(bad.errors(en)).contains(FormError.PARTS_INVALID)
+        assertThat(bad.partsErrors()).containsExactly(key)
+        assertThat(PartsForm(amount = "4", amountMax = "3").errors()).containsExactly(PartsError.AMOUNT_MAX)
+        assertThat(PartsForm(buyName = "lemon", buyAmount = "two").errors()).containsExactly(PartsError.BUY_AMOUNT)
+    }
+
+    @Test fun `what to buy is the user's once its amount is typed`() {
+        val juice = Ingredient("j", "3 tbsp lemon juice").withParts(
+            IngredientParts(3.0, unit = MeasureUnit.TABLESPOON, name = "lemon juice", buy = BuyItem("lemon", 1.5, estimate = true)),
+        )
+        val form = EditorForm.from(recipe.copy(ingredients = listOf(juice)), en, newId)
+        val key = keyOf(form, "j")
+        val parts = form.partsOf(key, en)!!
+        assertThat(parts.buyEstimate).isTrue()
+        assertThat(parts.copy(buyName = "Lemons").toParts("x").buy).isEqualTo(BuyItem("lemon", 1.5, estimate = true))
+        assertThat(parts.copy(buyName = "").toParts("x").buy).isNull()
+    }
+
+    @Test fun `a blank food name is the rules' reading of the line`() {
+        assertThat(PartsForm().toParts("2 Roma Tomatoes, diced").name).isEqualTo("roma tomato")
+    }
+
+    @Test fun `pasted lines go after the list, headings as groups, and the blank first line goes`() {
+        val pasted = PastedIngredients.read("Ingredients\n• 2 cups flour\nFor the sauce:\n1 can tomatoes\n\n2. Salt, to taste")
+        val form = EditorForm.blank(newId).copy(title = "T").addPasted(pasted, newId)
+        val back = form.toRecipe(Recipe(id = "r", title = ""), en, newId)
+        assertThat(back.ingredients.map { it.originalText to it.groupLabel })
+            .containsExactly("2 cups flour" to null, "1 can tomatoes" to "For the sauce", "Salt, to taste" to "For the sauce").inOrder()
     }
 }

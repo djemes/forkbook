@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An ingredient line in its parts (Phase 8.17b): the recipe page, the editor's Details and Paste ingredients. -->
+<resources>
+    <!-- Counted units with their number, as the page shows a scaled line. -->
+    <plurals name="amount_pinch">
+        <item quantity="one">%1$s pinch</item>
+        <item quantity="other">%1$s pinches</item>
+    </plurals>
+    <plurals name="amount_dash">
+        <item quantity="one">%1$s dash</item>
+        <item quantity="other">%1$s dashes</item>
+    </plurals>
+    <plurals name="amount_drop">
+        <item quantity="one">%1$s drop</item>
+        <item quantity="other">%1$s drops</item>
+    </plurals>
+    <plurals name="amount_clove">
+        <item quantity="one">%1$s clove</item>
+        <item quantity="other">%1$s cloves</item>
+    </plurals>
+    <plurals name="amount_slice">
+        <item quantity="one">%1$s slice</item>
+        <item quantity="other">%1$s slices</item>
+    </plurals>
+    <plurals name="amount_piece">
+        <item quantity="one">%1$s piece</item>
+        <item quantity="other">%1$s pieces</item>
+    </plurals>
+    <plurals name="amount_can">
+        <item quantity="one">%1$s can</item>
+        <item quantity="other">%1$s cans</item>
+    </plurals>
+    <plurals name="amount_jar">
+        <item quantity="one">%1$s jar</item>
+        <item quantity="other">%1$s jars</item>
+    </plurals>
+    <plurals name="amount_package">
+        <item quantity="one">%1$s package</item>
+        <item quantity="other">%1$s packages</item>
+    </plurals>
+    <plurals name="amount_stick">
+        <item quantity="one">%1$s stick</item>
+        <item quantity="other">%1$s sticks</item>
+    </plurals>
+    <plurals name="amount_bunch">
+        <item quantity="one">%1$s bunch</item>
+        <item quantity="other">%1$s bunches</item>
+    </plurals>
+    <plurals name="amount_sprig">
+        <item quantity="one">%1$s sprig</item>
+        <item quantity="other">%1$s sprigs</item>
+    </plurals>
+    <plurals name="amount_handful">
+        <item quantity="one">%1$s handful</item>
+        <item quantity="other">%1$s handfuls</item>
+    </plurals>
+    <plurals name="amount_head">
+        <item quantity="one">%1$s head</item>
+        <item quantity="other">%1$s heads</item>
+    </plurals>
+    <plurals name="amount_stalk">
+        <item quantity="one">%1$s stalk</item>
+        <item quantity="other">%1$s stalks</item>
+    </plurals>
+    <plurals name="amount_leaf">
+        <item quantity="one">%1$s leaf</item>
+        <item quantity="other">%1$s leaves</item>
+    </plurals>
+    <plurals name="amount_fillet">
+        <item quantity="one">%1$s fillet</item>
+        <item quantity="other">%1$s fillets</item>
+    </plurals>
+    <plurals name="amount_strip">
+        <item quantity="one">%1$s strip</item>
+        <item quantity="other">%1$s strips</item>
+    </plurals>
+    <plurals name="amount_cube">
+        <item quantity="one">%1$s cube</item>
+        <item quantity="other">%1$s cubes</item>
+    </plurals>
+    <plurals name="amount_sheet">
+        <item quantity="one">%1$s sheet</item>
+        <item quantity="other">%1$s sheets</item>
+    </plurals>
+    <plurals name="amount_bottle">
+        <item quantity="one">%1$s bottle</item>
+        <item quantity="other">%1$s bottles</item>
+    </plurals>
+
+    <!-- The units in the Details menu. -->
+    <string name="measure_none">No unit (a count)</string>
+    <string name="measure_g">grams (g)</string>
+    <string name="measure_kg">kilograms (kg)</string>
+    <string name="measure_mg">milligrams (mg)</string>
+    <string name="measure_oz">ounces (oz)</string>
+    <string name="measure_lb">pounds (lb)</string>
+    <string name="measure_ml">milliliters (ml)</string>
+    <string name="measure_cl">centiliters (cl)</string>
+    <string name="measure_dl">deciliters (dl)</string>
+    <string name="measure_l">liters (l)</string>
+    <string name="measure_tsp">teaspoons (tsp)</string>
+    <string name="measure_tbsp">tablespoons (tbsp)</string>
+    <string name="measure_fl_oz">fluid ounces (fl oz)</string>
+    <string name="measure_cup">cups</string>
+    <string name="measure_pint">pints</string>
+    <string name="measure_quart">quarts</string>
+    <string name="measure_gallon">gallons</string>
+    <string name="measure_pinch">pinches</string>
+    <string name="measure_dash">dashes</string>
+    <string name="measure_drop">drops</string>
+    <string name="measure_clove">cloves</string>
+    <string name="measure_slice">slices</string>
+    <string name="measure_piece">pieces</string>
+    <string name="measure_can">cans</string>
+    <string name="measure_jar">jars</string>
+    <string name="measure_package">packages</string>
+    <string name="measure_stick">sticks</string>
+    <string name="measure_bunch">bunches</string>
+    <string name="measure_sprig">sprigs</string>
+    <string name="measure_handful">handfuls</string>
+    <string name="measure_head">heads</string>
+    <string name="measure_stalk">stalks</string>
+    <string name="measure_leaf">leaves</string>
+    <string name="measure_fillet">fillets</string>
+    <string name="measure_strip">strips</string>
+    <string name="measure_cube">cubes</string>
+    <string name="measure_sheet">sheets</string>
+    <string name="measure_bottle">bottles</string>
+
+    <!-- The recipe page: "1 cup plain yogurt or Greek yogurt, strained (optional)". -->
+    <string name="ingredient_or">or %1$s</string>
+    <string name="ingredient_part_separator">", "</string>
+    <string name="ingredient_optional">(optional)</string>
+    <string name="ingredient_to_taste">to taste</string>
+
+    <!-- The editor's Details for one ingredient line. -->
+    <string name="parts_open">Ingredient details</string>
+    <string name="parts_title">Ingredient details</string>
+    <string name="parts_intro">Forkbook reads these from the line. Change them if it got something wrong: they set the amounts when you change servings and what goes on the shopping list.</string>
+    <string name="parts_line">As written</string>
+    <string name="parts_amount">Amount</string>
+    <string name="parts_amount_max">Up to</string>
+    <string name="parts_amount_max_hint">For a range, like 3–4</string>
+    <string name="parts_unit">Unit</string>
+    <string name="parts_name">Food</string>
+    <string name="parts_name_hint">Lowercase and singular, like garlic. Used to find the food and to join shopping list items.</string>
+    <string name="parts_preparation">Preparation</string>
+    <string name="parts_preparation_hint">e.g. finely chopped</string>
+    <string name="parts_note">Note</string>
+    <string name="parts_note_hint">e.g. I like a short-grain rice</string>
+    <string name="parts_alternatives">Or use</string>
+    <string name="parts_alternatives_hint">Separate choices with commas.</string>
+    <string name="parts_aisle">Aisle</string>
+    <string name="parts_aisle_auto">Automatic</string>
+    <string name="parts_optional">Optional</string>
+    <string name="parts_to_taste">To taste</string>
+    <string name="parts_to_taste_hint">Never scaled with the servings.</string>
+    <string name="parts_buy_title">What to buy</string>
+    <string name="parts_buy_hint">Only when you buy something else, like a lemon for lemon juice.</string>
+    <string name="parts_buy_name">Buy</string>
+    <string name="parts_buy_amount">How many or how much</string>
+    <string name="parts_buy_estimate">Worked out from the amount</string>
+    <string name="parts_undo">Undo these changes</string>
+    <string name="parts_done">Done</string>
+    <string name="parts_error_number">Enter a number, like 2, 1.5 or 1/2.</string>
+    <string name="parts_error_range">Enter a number above the amount.</string>
+    <!-- Under a line in the editor whose Details have a number that isn't one. -->
+    <string name="parts_error_row">Check the amounts in Ingredient details.</string>
+
+    <!-- Paste ingredients, in the editor's Ingredients. -->
+    <string name="paste_open">Paste ingredients</string>
+    <string name="paste_title">Paste ingredients</string>
+    <string name="paste_field">Ingredients, one per line</string>
+    <string name="paste_read">Read the lines</string>
+    <string name="paste_check">Tick the lines to add. Fix any that Forkbook read wrong.</string>
+    <string name="paste_check_line">Check this line: Forkbook isn’t sure what it says.</string>
+    <string name="paste_heading">Group heading</string>
+    <string name="paste_edit_text">Edit the text</string>
+    <string name="paste_none">No lines to add. Paste the ingredients above.</string>
+    <plurals name="paste_add">
+        <item quantity="one">Add %1$d ingredient</item>
+        <item quantity="other">Add %1$d ingredients</item>
+    </plurals>
+</resources>

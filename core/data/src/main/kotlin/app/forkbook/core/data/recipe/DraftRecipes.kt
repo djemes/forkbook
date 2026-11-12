@@ -88,8 +88,10 @@ object DraftRecipes {
             categories = recipe.tags.filter { it.kind == TagKind.COURSE }.map { it.name },
             notes = recipe.notes,
             foundFrom = null,
+            // Parts set on the form (the editor's Details) go with the line; a line without keeps what was found.
             ingredients = recipe.ingredients.filter { it.originalText.isNotBlank() }.map {
-                foundLines[it.originalText]?.copy(group = it.groupLabel) ?: DraftIngredient(it.originalText, it.groupLabel)
+                val line = foundLines[it.originalText]?.copy(group = it.groupLabel) ?: DraftIngredient(it.originalText, it.groupLabel)
+                it.parts?.let { parts -> line.copy(parts = parts) } ?: line
             },
             steps = recipe.steps.filter { it.text.isNotBlank() }.map {
                 foundSteps[it.text]?.copy(section = it.sectionLabel) ?: DraftStep(it.text, it.sectionLabel, timerSeconds = it.timerSeconds)
