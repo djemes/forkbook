@@ -150,8 +150,8 @@ private fun summary(text: String): String {
         withUnit(number, split.quantityMax ?: low, split.unit, unitWord = null)
     }
     val flags = listOfNotNull(
-        stringResource(R.string.parts_optional).takeIf { split.isOptional },
-        stringResource(R.string.parts_to_taste).takeIf { split.toTaste },
+        stringResource(R.string.ingredient_optional).takeIf { split.isOptional },
+        stringResource(R.string.ingredient_to_taste).takeIf { split.toTaste },
     )
     val alternatives = split.alternatives.map { stringResource(R.string.ingredient_or, it) }
     return (listOfNotNull(amount, split.canonicalName.ifBlank { null }, split.preparation, split.note) + alternatives + flags)
