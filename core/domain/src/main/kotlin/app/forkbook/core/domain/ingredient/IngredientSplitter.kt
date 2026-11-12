@@ -123,6 +123,9 @@ object IngredientSplitter {
 
     private fun aisleOf(name: String, unit: MeasureUnit?, preparation: String?): Aisle? = Aisles.guess(name, unit, preparation).takeIf { it != Aisle.OTHER }
 
+    /** [text] as one amount the way recipes write them ("1/2", "1½", "1 1/2", "0,5"), or null when it's anything else. */
+    fun amountOf(text: String): Double? = Amounts.value(LineText.clean(text))
+
     /** The unit [word] is, when all of it is a unit as recipes write them ("Tbsp.", "tablespoons", "colheres de sopa"). */
     fun unitOf(word: String): MeasureUnit? {
         val text = LineText.portugueseMeasures(LineText.clean(word))

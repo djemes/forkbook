@@ -3,37 +3,48 @@ package app.forkbook.ui.detail
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.domain.cooking.CookingLine
+import app.forkbook.core.domain.cooking.CookingLines
+import app.forkbook.core.domain.cooking.LineParts
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientUnit
 import app.forkbook.core.model.NutritionStatus
+import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.common.ServingsSlider
 import app.forkbook.ui.cooking.cookingLineText
+import app.forkbook.ui.cooking.lineAmountText
+import app.forkbook.ui.cooking.lineWeightText
 import app.forkbook.ui.nutrition.LineNutrition
 import app.forkbook.ui.nutrition.LineState
 import app.forkbook.ui.nutrition.NutrientText
@@ -70,7 +81,19 @@ internal fun Ingredients(state: DetailUiState, actions: DetailActions) {
     val lines = state.nutrition?.lines
     val onChooseFood = actions.onChooseFood
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionTitle(stringResource(R.string.recipe_ingredients))
+        // The cart sits in the heading (Phase 8.17): one tap from any line, and no button after a long list.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { SectionTitle(stringResource(R.string.recipe_ingredients)) }
+            if (ingredients.isNotEmpty()) {
+                IconButton(onClick = actions.onAddToShopping, modifier = Modifier.padding(top = 8.dp)) {
+                    Icon(
+                        painterResource(R.drawable.ic_add_shopping_cart),
+                        contentDescription = stringResource(R.string.shopping_add_to_list),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
         if (ingredients.isNotEmpty()) ServingsControls(state, actions)
         if (ingredients.isEmpty()) Placeholder(stringResource(R.string.recipe_no_ingredients))
         state.headingHint?.let { HeadingHint(it, actions) }
@@ -99,27 +122,58 @@ internal fun Ingredients(state: DetailUiState, actions: DetailActions) {
             ) {
                 Text(stringResource(R.string.ingredient_bullet), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.primary)
                 Column {
-                    val shown = state.lines[ingredient.id]?.takeIf { it.changed }
-                    if (shown != null) {
-                        Text(cookingLineText(shown), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Text(
-                            stringResource(R.string.cooking_as_written, shown.original),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        Text(ingredient.originalText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                    // A page built without its lines (a preview) works them out at the recipe's own servings.
+                    val shown = key(ingredient) {
+                        state.lines[ingredient.id] ?: remember(ingredient) { CookingLines.line(ingredient, 1.0, UnitSystem.AS_WRITTEN, withParts = true) }
                     }
+                    IngredientLine(shown)
                     line?.let { MatchLine(it) }
                 }
             }
         }
-        if (ingredients.isNotEmpty()) {
-            OutlinedButton(onClick = actions.onAddToShopping, modifier = Modifier.heightIn(min = MIN_TOUCH_HEIGHT)) {
-                Icon(painterResource(R.drawable.ic_add_shopping_cart), contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.shopping_add_to_list))
-            }
+    }
+}
+
+/**
+ * One line in its parts (Phase 8.17): amount and food as written, other choices, then how it's cut and its flags in
+ * lighter text, and a note under it in small text. A line the parts can't hold is shown as written. A line the slider
+ * changed has the recipe's own words under it, as cooking mode does (CK-8).
+ */
+@Composable
+private fun IngredientLine(line: CookingLine) {
+    val parts = line.parts
+    val text = when {
+        parts != null -> partsText(line, parts)
+        line.changed -> cookingLineText(line)
+        else -> AnnotatedString(line.original)
+    }
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+    parts?.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    if (line.changed) {
+        Text(stringResource(R.string.cooking_as_written, line.original), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun partsText(line: CookingLine, parts: LineParts): AnnotatedString {
+    val amount = if (line.changed) lineAmountText(line) else parts.writtenAmount
+    val weight = lineWeightText(line)
+    val alternatives = parts.alternatives.map { stringResource(R.string.ingredient_or, it) }
+    val separator = stringResource(R.string.ingredient_part_separator)
+    val toTaste = stringResource(R.string.ingredient_to_taste).takeIf { parts.toTaste }
+    val optional = stringResource(R.string.ingredient_optional).takeIf { parts.optional }
+    val muted = SpanStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
+    return buildAnnotatedString {
+        if (amount != null) {
+            // Stressed only when the slider changed it, as before format 2.
+            if (line.changed) withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(amount) } else append(amount)
+            append(" ")
+        }
+        append(parts.name)
+        (alternatives + listOfNotNull(weight)).forEach { append(" $it") }
+        withStyle(muted) {
+            listOfNotNull(parts.preparation, toTaste).forEach { append(separator + it) }
+            optional?.let { append(" $it") }
         }
     }
 }

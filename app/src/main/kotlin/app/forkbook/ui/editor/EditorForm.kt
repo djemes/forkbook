@@ -3,9 +3,11 @@ package app.forkbook.ui.editor
 import app.forkbook.core.domain.EditorRow
 import app.forkbook.core.domain.GroupedRows
 import app.forkbook.core.domain.RecipeRules
+import app.forkbook.core.domain.ingredient.IngredientSplitter
 import app.forkbook.core.importer.VideoCheck
 import app.forkbook.core.importer.VideoLinks
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.IngredientParts
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
@@ -13,13 +15,20 @@ import app.forkbook.core.model.TagKind
 import app.forkbook.ui.format.Formats
 import java.util.Locale
 
-/** An ingredient line being edited. [source] keeps the parsed fields of a line the user hasn't changed. */
-data class IngredientDraft(val id: String, val text: String, val source: Ingredient? = null)
+/**
+ * An ingredient line being edited. [source] keeps the parsed fields of a line the user hasn't changed. [parts]: the
+ * line's parts as the user set them in Details (Phase 8.17b); null while they're the line's own, which follow its text.
+ */
+data class IngredientDraft(val id: String, val text: String, val source: Ingredient? = null, val parts: PartsForm? = null) {
+    /** The parts the line has without the user's Details: its source's while its text is the same, else the rules'. */
+    val lineParts: IngredientParts
+        get() = source?.takeIf { it.originalText == text }?.parts ?: IngredientSplitter.split(text).toParts()
+}
 
 /** A step being edited. [timerSeconds] is the timer its source gave it (format 2), kept while the step's words are. */
 data class StepDraft(val id: String, val text: String, val timerSeconds: Int? = null, val timerFor: String? = null)
 
-enum class FormError { TITLE_MISSING, SERVINGS_INVALID, PREP_INVALID, COOK_INVALID, TOTAL_INVALID, COOKED_WEIGHT_INVALID, VIDEO_INVALID }
+enum class FormError { TITLE_MISSING, SERVINGS_INVALID, PREP_INVALID, COOK_INVALID, TOTAL_INVALID, COOKED_WEIGHT_INVALID, VIDEO_INVALID, PARTS_INVALID }
 
 /**
  * Everything the editor shows, as the user typed it. Numbers stay text until [toRecipe], so a half-typed
@@ -56,6 +65,7 @@ data class EditorForm(
         val cooked = Formats.parseNumber(cookedWeight, locale)
         if (cookedWeight.isNotBlank() && (cooked == null || cooked <= 0.0)) add(FormError.COOKED_WEIGHT_INVALID)
         if (VideoLinks.check(video) == VideoCheck.Invalid) add(FormError.VIDEO_INVALID)
+        if (partsErrors().isNotEmpty()) add(FormError.PARTS_INVALID)
     }
 
     /** The total shown as a hint while the user hasn't set one: prep + cook. */
@@ -89,7 +99,9 @@ data class EditorForm(
             tags = base.tags.filter { it.kind != TagKind.TAG } + editedTags,
             ingredients = GroupedRows.fromRows(ingredients) { draft, label ->
                 val unchanged = draft.source?.takeIf { it.originalText == draft.text }
-                unchanged?.copy(groupLabel = label) ?: Ingredient(draft.id, draft.text, groupLabel = label)
+                val line = unchanged?.copy(groupLabel = label) ?: Ingredient(draft.id, draft.text, groupLabel = label)
+                // Parts set in Details are the line's own; untouched, a line keeps its source's or is split when saved.
+                draft.parts?.let { line.withParts(it.toParts(draft.text)) } ?: line
             },
             steps = GroupedRows.fromRows(steps) { draft, label -> Step(draft.id, draft.text, label, draft.timerSeconds.takeIf { draft.timerFor == draft.text }) },
         )

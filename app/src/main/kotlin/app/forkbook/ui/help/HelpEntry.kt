@@ -28,6 +28,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     START_WITHOUT_AI(HelpTopic.GETTING_STARTED, R.string.help_q_without_ai, R.string.help_a_without_ai),
 
     RECIPE_ADD(HelpTopic.RECIPES, R.string.help_q_recipe_add, R.string.help_a_recipe_add),
+    RECIPE_INGREDIENTS(HelpTopic.RECIPES, R.string.help_q_recipe_ingredients, R.string.help_a_recipe_ingredients),
     RECIPE_FIND(HelpTopic.RECIPES, R.string.help_q_recipe_find, R.string.help_a_recipe_find),
     RECIPE_GROUPS(HelpTopic.RECIPES, R.string.help_q_recipe_groups, R.string.help_a_recipe_groups),
     RECIPE_DELETED(HelpTopic.RECIPES, R.string.help_q_recipe_deleted, R.string.help_a_recipe_deleted),

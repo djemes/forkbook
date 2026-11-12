@@ -22,15 +22,20 @@ import app.forkbook.core.domain.units.TemperatureConverter
 import app.forkbook.core.model.Dimension
 import app.forkbook.core.model.MeasureUnit
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.format.countedAmount
 import java.util.Locale
 
 private fun number(n: KitchenNumber, locale: Locale): String = Formats.kitchen(n, locale)
 
 /** A number and unit, "2 cups" or "250 g", in the app's language. Counted units keep the recipe's own word. */
 @Composable
-private fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String = when {
+internal fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String = when {
     unit == null -> number
-    unit.dimension == Dimension.COUNT -> if (unitWord != null) stringResource(R.string.cooking_amount_counted, number, unitWord) else number
+    unit.dimension == Dimension.COUNT -> when {
+        unitWord != null -> stringResource(R.string.cooking_amount_counted, number, unitWord)
+        // A unit the line's parts gave that its words don't use (format 2): the app's own word for it.
+        else -> countedAmount(unit)?.let { pluralStringResource(it, Formats.pluralCount(count), number) } ?: number
+    }
     else -> when (unit) {
         MeasureUnit.GRAM -> stringResource(R.string.amount_g, number)
         MeasureUnit.KILOGRAM -> stringResource(R.string.amount_kg, number)
@@ -62,14 +67,24 @@ private fun amountText(amount: DisplayAmount, unitWord: String?): String {
     return if (amount.approximate) stringResource(R.string.cooking_amount_about, text) else text
 }
 
+/** The line's amount as it shows: scaled or converted, else as written. Null for a line with none. */
+@Composable
+fun lineAmountText(line: CookingLine): String? = line.amount?.let { amountText(it, line.unitWord) } ?: line.writtenAmount
+
+/** A counted fraction's weight, "(≈ 75 g)", for after the line (CK-7). */
+@Composable
+fun lineWeightText(line: CookingLine): String? {
+    val locale = LocalConfiguration.current.locales[0]
+    return line.amount?.gramsHint?.let {
+        stringResource(R.string.cooking_amount_weight, stringResource(R.string.amount_g, Formats.number(Math.round(it).toDouble(), locale)))
+    }
+}
+
 /** The ingredient line in the cooking role: the amount in 600, and a counted fraction's weight at the end (CK-7, planning/DESIGN.md §3). */
 @Composable
 fun cookingLineText(line: CookingLine): AnnotatedString {
-    val locale = LocalConfiguration.current.locales[0]
-    val amount = line.amount?.let { amountText(it, line.unitWord) } ?: line.writtenAmount
-    val weight = line.amount?.gramsHint?.let {
-        stringResource(R.string.cooking_amount_weight, stringResource(R.string.amount_g, Formats.number(Math.round(it).toDouble(), locale)))
-    }
+    val amount = lineAmountText(line)
+    val weight = lineWeightText(line)
     return buildAnnotatedString {
         if (amount != null) {
             withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(amount) }

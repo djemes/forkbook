@@ -124,8 +124,8 @@ class RecipeDetailViewModel @AssistedInject constructor(
         val servings = picked ?: recipe.openingServings
         val factor = Scaler.factor(recipe.servings, servings)
         val view = NutritionView.build(recipe, c.foods, nutrition.calculate(recipe, c.foods, factor), factor)
-        // As written, scaled: units are a cooking-mode choice (CK-8).
-        val lines = recipe.ingredients.associate { it.id to CookingLines.line(it, factor, UnitSystem.AS_WRITTEN) }
+        // As written, scaled: units are a cooking-mode choice (CK-8). In parts, for the page (Phase 8.17).
+        val lines = recipe.ingredients.associate { it.id to CookingLines.line(it, factor, UnitSystem.AS_WRITTEN, withParts = true) }
         Scaled(c, servings, view, lines)
     }
 
