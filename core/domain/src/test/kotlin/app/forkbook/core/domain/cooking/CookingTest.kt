@@ -139,6 +139,16 @@ class CookingLinesTest {
         assertThat(parts("2 large eggs", factor = 0.5)!!.name).isEqualTo("large egg")
     }
 
+    @Test fun aCutBeforeTheFoodIsntPartOfTheAmount() {
+        val p = parts("2 tbsp chopped parsley (optional)")!!
+        assertThat(p.writtenAmount).isEqualTo("2 tbsp")
+        assertThat(p.name).isEqualTo("parsley")
+        assertThat(p.preparation).isEqualTo("chopped")
+        assertThat(parts("3–4 cloves garlic")!!.writtenAmount).isEqualTo("3–4 cloves")
+        assertThat(parts("2 eggs")!!.writtenAmount).isEqualTo("2")
+        assertThat(parts("Juice of 1 lemon")).isNull()
+    }
+
     @Test fun aLineThePartsCantHoldIsShownAsWritten() {
         assertThat(parts("For the sauce:")).isNull()
         assertThat(parts("1 2 x cups of something and more and things")).isNull()

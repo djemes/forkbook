@@ -123,7 +123,11 @@ fun PartsContent(line: String, form: PartsForm, byHand: Boolean, actions: PartsA
         )
         UnitPicker(form.buyUnit, R.string.parts_unit) { change(form.copy(buyUnit = it, buyEstimate = false)) }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        ) {
             if (byHand) {
                 TextButton(onClick = actions.onUndo, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.parts_undo)) }
             }

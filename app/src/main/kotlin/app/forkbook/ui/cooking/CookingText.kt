@@ -29,7 +29,7 @@ private fun number(n: KitchenNumber, locale: Locale): String = Formats.kitchen(n
 
 /** A number and unit, "2 cups" or "250 g", in the app's language. Counted units keep the recipe's own word. */
 @Composable
-private fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String = when {
+internal fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String = when {
     unit == null -> number
     unit.dimension == Dimension.COUNT -> when {
         unitWord != null -> stringResource(R.string.cooking_amount_counted, number, unitWord)

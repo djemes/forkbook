@@ -181,4 +181,7 @@
         <item quantity="one">Add %1$d ingredient</item>
         <item quantity="other">Add %1$d ingredients</item>
     </plurals>
+
+    <string name="help_q_recipe_ingredients">How do I fix how Forkbook read an ingredient?</string>
+    <string name="help_a_recipe_ingredients">Forkbook reads each ingredient line in parts: the amount, the unit, the food, how it\'s cut, a note, other choices, and what to buy. It does this with its own rules, without AI, and keeps your words as written. The parts set the amounts when you change servings, and what goes on the shopping list. To fix one, edit the recipe and tap the sliders icon at the end of the line: change any part, then Done, then Save. If you change the line\'s words later, parts you set stay. Undo these changes puts back what Forkbook read. To add many lines at once, tap Paste ingredients, paste the list, and check each line before adding. A line marked Check this line is one Forkbook isn\'t sure of: fix its words or untick it. On the recipe page, a line Forkbook can\'t show in parts without leaving out a word is shown exactly as written.</string>
 </resources>

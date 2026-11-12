@@ -156,7 +156,7 @@ private fun IngredientLine(line: CookingLine) {
 
 @Composable
 private fun partsText(line: CookingLine, parts: LineParts): AnnotatedString {
-    val amount = lineAmountText(line)
+    val amount = if (line.changed) lineAmountText(line) else parts.writtenAmount
     val weight = lineWeightText(line)
     val alternatives = parts.alternatives.map { stringResource(R.string.ingredient_or, it) }
     val separator = stringResource(R.string.ingredient_part_separator)

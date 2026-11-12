@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -39,8 +40,8 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.ingredient.IngredientSplitter
 import app.forkbook.core.domain.ingredient.PastedIngredients
+import app.forkbook.ui.cooking.withUnit
 import app.forkbook.ui.format.Formats
-import app.forkbook.ui.format.measureName
 
 /** One pasted line on the check step: its words (editable), what it is, and whether it goes in. */
 data class PasteRow(val text: String, val heading: Boolean = false, val ambiguous: Boolean = false, val ticked: Boolean = true) {
@@ -112,7 +113,12 @@ fun PasteContent(state: PasteState, onChange: (PasteState) -> Unit, onAdd: () ->
 private fun PasteLine(row: PasteRow, onChange: (PasteRow) -> Unit) {
     Row(verticalAlignment = Alignment.Top) {
         // The box and the field are two targets: ticking never opens the keyboard.
-        Checkbox(checked = row.ticked, onCheckedChange = { onChange(row.copy(ticked = it)) }, modifier = Modifier.padding(top = 8.dp))
+        // Named by its line for TalkBack, since the line's field is a separate target.
+        Checkbox(
+            checked = row.ticked,
+            onCheckedChange = { onChange(row.copy(ticked = it)) },
+            modifier = Modifier.padding(top = 8.dp).semantics { contentDescription = row.text },
+        )
         OutlinedTextField(
             value = row.text,
             onValueChange = { text ->
@@ -133,21 +139,22 @@ private fun PasteLine(row: PasteRow, onChange: (PasteRow) -> Unit) {
     }
 }
 
-/** How the rules read a line, in its parts: "3–4 · cloves · garlic · smashed then peeled". */
+/** How the rules read a line, in its parts: "3–4 cloves · garlic · smashed then peeled". */
 @Composable
 private fun summary(text: String): String {
     val locale = LocalConfiguration.current.locales[0]
     val split = remember(text) { IngredientSplitter.split(text) }
     val amount = split.quantity?.let { low ->
         val high = split.quantityMax?.let { Formats.number(it, locale) }
-        high?.let { stringResource(R.string.cooking_amount_range, Formats.number(low, locale), it) } ?: Formats.number(low, locale)
+        val number = high?.let { stringResource(R.string.cooking_amount_range, Formats.number(low, locale), it) } ?: Formats.number(low, locale)
+        withUnit(number, split.quantityMax ?: low, split.unit, unitWord = null)
     }
-    val unit = split.unit?.let { stringResource(measureName(it)) }
     val flags = listOfNotNull(
         stringResource(R.string.parts_optional).takeIf { split.isOptional },
         stringResource(R.string.parts_to_taste).takeIf { split.toTaste },
     )
-    return (listOfNotNull(amount, unit, split.canonicalName.ifBlank { null }, split.preparation, split.note) + split.alternatives.map { stringResource(R.string.ingredient_or, it) } + flags)
+    val alternatives = split.alternatives.map { stringResource(R.string.ingredient_or, it) }
+    return (listOfNotNull(amount, split.canonicalName.ifBlank { null }, split.preparation, split.note) + alternatives + flags)
         .joinToString(stringResource(R.string.list_separator))
 }
 

@@ -334,7 +334,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         loaded = true,
         recipe = recipe,
         chosenServings = 8.0,
-        lines = recipe.ingredients.associate { it.id to CookingLines.line(it, 2.0, UnitSystem.AS_WRITTEN) },
+        lines = recipe.ingredients.associate { it.id to CookingLines.line(it, 2.0, UnitSystem.AS_WRITTEN, withParts = true) },
     )
 
     @Test fun recipeDetailScaled() = capture("${name}_detail_scaled") { RecipeDetailScreen(scaledDetail(), DetailActions(onBack = {})) }

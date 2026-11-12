@@ -43,6 +43,8 @@ data class LineParts(
     val alternatives: List<String> = emptyList(),
     val optional: Boolean = false,
     val toTaste: Boolean = false,
+    /** The amount and unit as written ("2 tbsp" of "2 tbsp chopped parsley"), without the words a part holds. */
+    val writtenAmount: String? = null,
 )
 
 /** Works out a line for display. The stored line is never changed (CLAUDE.md rule 13). */
@@ -72,7 +74,7 @@ object CookingLines {
         val amount = Scaler.scale(p, factor, system, gramsPerMl(ingredient, p), gramsPerItem(ingredient, p), Densities.gramsPerMl(p.name) != null)
         val asWritten = amount == null || start < 0 || keepsWritten(p, written, factor, system)
         val count = amount?.let { it.numberMax?.value ?: it.number.value }
-        val parts = if (withParts) parts(ingredient, rest, written, count.takeIf { !asWritten && p.unit == null }) else null
+        val parts = if (withParts) parts(ingredient, writtenAmount, rest, written, count.takeIf { !asWritten && p.unit == null }) else null
         if (asWritten || count == null) return CookingLine(null, null, writtenAmount, rest, text, parts)
         // The recipe's own word for a counted unit, when the amount is still in it; else the app names the unit.
         val unitWord = p.unitRaw?.takeIf { p.unit?.dimension == Dimension.COUNT && p.unit == written.unit }?.let { IngredientNames.agree(it, count) }
@@ -118,9 +120,13 @@ object CookingLines {
      * parts, or from the rules when it has none. Null when the rules aren't sure of the line or a word of it would go
      * missing: then the page shows the line as written.
      */
-    private fun parts(ingredient: Ingredient, rest: String, written: ParsedIngredient, count: Double?): LineParts? {
+    private fun parts(ingredient: Ingredient, lead: String?, rest: String, written: ParsedIngredient, count: Double?): LineParts? {
         val split = IngredientSplitter.split(ingredient.originalText)
         if (split.ambiguous || split.name.isBlank()) return null
+        // "2 tbsp chopped parsley": the words before the food that aren't the amount ("chopped") belong to a part.
+        val amountEnd = lead?.let { amountEnd(it, written.unitRaw) } ?: 0
+        val amount = lead?.substring(0, amountEnd)?.trim()?.ifEmpty { null }
+        val between = lead?.substring(amountEnd).orEmpty()
         val sizeAt = written.size?.let { rest.indexOf(it, ignoreCase = true) } ?: -1
         val nameAt = rest.indexOf(split.name, ignoreCase = true)
         val size = written.size?.takeIf { sizeAt in 0 until nameAt }?.let { rest.substring(sizeAt, sizeAt + it.length) }
@@ -133,11 +139,21 @@ object CookingLines {
                 ingredient.alternatives,
                 ingredient.isOptional,
                 ingredient.toTaste,
+                amount,
             )
         } else {
-            LineParts(listOfNotNull(size, food).joinToString(" "), split.preparation, split.note, split.alternatives, split.isOptional, split.toTaste)
+            LineParts(listOfNotNull(size, food).joinToString(" "), split.preparation, split.note, split.alternatives, split.isOptional, split.toTaste, amount)
         }
-        return parts.takeIf { holdsEveryWord(rest, it, split.name) }
+        return parts.takeIf { holdsEveryWord("$between $rest", it, split.name) }
+    }
+
+    private val LEADING_AMOUNT = Regex("""^[\d\s½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞./,–—-]+""")
+
+    /** Where the amount and unit end in the words before the food: after the unit as written, else after the number. */
+    private fun amountEnd(lead: String, unitRaw: String?): Int {
+        val number = LEADING_AMOUNT.find(lead)?.value?.trimEnd()?.length ?: 0
+        val unit = unitRaw?.let { lead.indexOf(it, startIndex = number, ignoreCase = true) }?.takeIf { it >= 0 }
+        return if (unit != null) unit + unitRaw.length else number
     }
 
     private fun holdsEveryWord(rest: String, parts: LineParts, writtenName: String): Boolean {

@@ -196,4 +196,7 @@
         <item quantity="many">Adicionar %1$d ingredientes</item>
         <item quantity="other">Adicionar %1$d ingredientes</item>
     </plurals>
+
+    <string name="help_q_recipe_ingredients">Como corrijo o jeito que o Forkbook leu um ingrediente?</string>
+    <string name="help_a_recipe_ingredients">O Forkbook lê cada linha de ingrediente em partes: a quantidade, a unidade, o alimento, o preparo, uma observação, outras opções e o que comprar. Ele faz isso com regras próprias, sem IA, e mantém suas palavras como estão escritas. As partes definem as quantidades quando você muda as porções e o que vai para a lista de compras. Para corrigir uma, edite a receita e toque no ícone de controles no fim da linha: mude qualquer parte, depois Pronto, depois Salvar. Se você mudar as palavras da linha depois, as partes que você definiu continuam. Desfazer estas mudanças volta ao que o Forkbook leu. Para adicionar muitas linhas de uma vez, toque em Colar ingredientes, cole a lista e confira cada linha antes de adicionar. Uma linha marcada com Confira esta linha é uma de que o Forkbook não tem certeza: corrija as palavras ou desmarque. Na página da receita, uma linha que o Forkbook não consegue mostrar em partes sem deixar de fora uma palavra aparece exatamente como está escrita.</string>
 </resources>
