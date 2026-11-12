@@ -26,8 +26,8 @@ internal object LeadReader {
     private val MULTIPLIER = Regex("""^(\d+)\s*[x×]\s*(?=\d)""", RegexOption.IGNORE_CASE)
     private val COMBINED = Regex("""^(?:plus|\+|and)\s+""", RegexOption.IGNORE_CASE)
     private val SLASH_ALT = Regex("""^/\s*""")
-    private val OF = Regex("""^of(?![\p{L}])\s*""", RegexOption.IGNORE_CASE)
-    private val DOZEN = Regex("""^dozen(?![\p{L}])\s*""", RegexOption.IGNORE_CASE)
+    private val OF = Regex("""^(?:of|de|do|da|dos|das)(?![\p{L}])\s*""", RegexOption.IGNORE_CASE)
+    private val DOZEN = Regex("""^(?:dozen|dúzias?|duzias?)(?![\p{L}])\s*""", RegexOption.IGNORE_CASE)
     val UNCOUNTED_UNITS = setOf(MeasureUnit.PINCH, MeasureUnit.DASH, MeasureUnit.DROP)
 
     private class State(var rest: String) {
@@ -57,6 +57,8 @@ internal object LeadReader {
         readUnit(s, multiplier)
         if (multiplier != null) applyMultiplier(s, multiplier)
         s.unit?.let { s.skip(it.length) }
+        // Portuguese says how full after the spoon: "2 colheres de sopa cheias de açúcar".
+        if (s.unit != null) s.rest = LineText.skipWords(s.rest, LineText.MODIFIERS_AFTER)
         readCombined(s)
         if (s.eat(SLASH_ALT) != null) s.rest = readMeasure(s.rest)?.second ?: s.rest
         if (s.size == null) readSize(s)

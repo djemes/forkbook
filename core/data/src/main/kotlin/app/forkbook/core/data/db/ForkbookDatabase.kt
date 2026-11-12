@@ -26,7 +26,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 13,
+    version = 14,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -219,7 +219,6 @@ object ForkbookMigrations {
         }
     }
 
-    /** Every migration, oldest first. */
     /** v11 (Phase 8.5, LIB-12): a recipe's group correction. Every recipe starts on Automatic. */
     val MIGRATION_10_11 = object : Migration(10, 11) {
         override fun migrate(db: SupportSQLiteDatabase) {
@@ -242,9 +241,46 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v14 (Phase 8.17, recipe format 2): the parts of an ingredient line, a recipe's yield in parts and unit system, and
+     * a step's timer. It is also the clean break the owner chose (2026-11-10): recipes saved by the betas are in the
+     * older format and are cleared, with everything that hangs on them: their lines, steps and tags, the search index,
+     * food snapshots no remembered match uses, recipe lines on the shopping list, and the Imports queue, whose drafts
+     * are in the older format too. Typed shopping items, aisle and match memory, AI services and usage stay.
+     * [LegacyCopy] keeps a copy of the file as it was, before this runs.
+     */
+    val MIGRATION_13_14 = object : Migration(13, 14) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            listOf(
+                "`canonicalName` TEXT DEFAULT NULL",
+                "`note` TEXT DEFAULT NULL",
+                "`alternativesJson` TEXT DEFAULT NULL",
+                "`aisle` TEXT DEFAULT NULL",
+                "`buyName` TEXT DEFAULT NULL",
+                "`buyQuantity` REAL DEFAULT NULL",
+                "`buyUnit` TEXT DEFAULT NULL",
+                "`buyIsEstimate` INTEGER NOT NULL DEFAULT 0",
+                "`toTaste` INTEGER NOT NULL DEFAULT 0",
+            ).forEach { db.execSQL("ALTER TABLE `recipe_ingredient` ADD COLUMN $it") }
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `yieldAmount` REAL DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `yieldLabel` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `unitSystem` TEXT DEFAULT NULL")
+            db.execSQL("ALTER TABLE `recipe_step` ADD COLUMN `timerSeconds` INTEGER DEFAULT NULL")
+
+            // Children first, so the order holds with or without foreign keys enforced.
+            listOf("recipe_tag", "tag", "recipe_ingredient", "recipe_step", "recipe_fts", "recipe", "import_job")
+                .forEach { db.execSQL("DELETE FROM `$it`") }
+            db.execSQL("DELETE FROM `food_cache` WHERE `id` NOT IN (SELECT `foodId` FROM `ingredient_match_memory`)")
+            db.execSQL("DELETE FROM `shopping_item` WHERE `recipeId` IS NOT NULL OR `recipeTitle` IS NOT NULL")
+            // A timer keeps counting; the recipe it was started from is gone.
+            db.execSQL("UPDATE `kitchen_timer` SET `recipeId` = NULL, `stepIndex` = NULL")
+        }
+    }
+
+    /** Every migration, oldest first. */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
-        MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13,
+        MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
     )
 }
 

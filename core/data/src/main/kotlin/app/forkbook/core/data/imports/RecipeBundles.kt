@@ -13,6 +13,7 @@ import app.forkbook.core.data.recipe.DraftRecipes
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.importer.DraftChecks
+import app.forkbook.core.importer.JsonRefusal
 import app.forkbook.core.importer.JsonImage
 import app.forkbook.core.importer.RecipeJson
 import app.forkbook.core.model.ImportKind
@@ -95,7 +96,9 @@ class RecipeBundles @Inject constructor(
             isZip(head) -> openZip(file)
             file.length() > RecipeJson.MAX_FILE_CHARS -> null
             else -> {
-                val items = RecipeJson.items(text(file.readBytes()), RecipeJson.MAX_FILE_CHARS)
+                val text = text(file.readBytes())
+                refused(RecipeJson.refusal(text, RecipeJson.MAX_FILE_CHARS))?.let { return@withContext it }
+                val items = RecipeJson.items(text, RecipeJson.MAX_FILE_CHARS)
                 if (items.isEmpty()) null else staged(items.map { it to null })
             }
         }
@@ -103,6 +106,7 @@ class RecipeBundles @Inject constructor(
 
     /** Pasted or shared text with several recipes in it, read the same way as a file. Empty: there were none. */
     suspend fun openText(text: String): OpenedRecipeFile? = withContext(Dispatchers.IO) {
+        refused(RecipeJson.refusal(text))?.let { return@withContext it }
         val items = RecipeJson.items(text)
         if (items.isEmpty()) null else staged(items.map { it to null })
     }
@@ -126,16 +130,27 @@ class RecipeBundles @Inject constructor(
     private suspend fun readZip(zip: ZipFile, entries: List<ZipEntry>): OpenedRecipeFile {
         val jsons = entries.filter { it.name.endsWith(JSON, ignoreCase = true) }.sortedBy { it.name }
         var total = 0L
+        var refusal: JsonRefusal? = null
         val items = jsons.flatMap { entry ->
             val bytes = zip.getInputStream(entry).use { readAtMost(it, RecipeJson.MAX_FILE_CHARS) } ?: throw IOException("too large")
             total += bytes.size
             if (total > MAX_ZIP_JSON) throw IOException("too large")
             val folder = entry.name.substringBeforeLast('/', "")
-            RecipeJson.items(text(bytes), RecipeJson.MAX_FILE_CHARS).map { it to folder }
+            val json = text(bytes)
+            RecipeJson.refusal(json, RecipeJson.MAX_FILE_CHARS)?.let { if (refusal != JsonRefusal.NEWER_VERSION) refusal = it }
+            RecipeJson.items(json, RecipeJson.MAX_FILE_CHARS).map { it to folder }
         }.take(MAX_RECIPES)
+        // One older or newer file in the zip refuses it all, so nothing is half added.
+        refused(refusal)?.let { return it }
         if (items.isEmpty()) return OpenedRecipeFile.Rejected(RecipeFileProblem.EMPTY)
         val pictures = entries.filter { e -> PICTURE_ENDINGS.any { e.name.endsWith(it, ignoreCase = true) } }
         return staged(items) { name, folder -> find(pictures, name, folder)?.let { entry -> zip.getInputStream(entry).use { readAtMost(it, JsonImage.MAX_BYTES) } } }
+    }
+
+    private fun refused(refusal: JsonRefusal?): OpenedRecipeFile.Rejected? = when (refusal) {
+        null -> null
+        JsonRefusal.OLDER_TEMPLATE -> OpenedRecipeFile.Rejected(RecipeFileProblem.OLDER_TEMPLATE)
+        JsonRefusal.NEWER_VERSION -> OpenedRecipeFile.Rejected(RecipeFileProblem.NEWER_VERSION)
     }
 
     /**
@@ -165,7 +180,7 @@ class RecipeBundles @Inject constructor(
             val check = DraftChecks.check(draft)
             val duplicate = duplicates.find(draft)
             val needs = check.needs + listOfNotNull(ReviewNeed.DUPLICATE.takeIf { duplicate != null }, ReviewNeed.PICTURE.takeIf { pictureFailed })
-            rows += FileRecipe(id, draft.title?.trim()?.ifEmpty { null } ?: "#${i + 1}", picture, duplicate, needs, check.noAmount)
+            rows += FileRecipe(id, draft.title?.trim()?.ifEmpty { null } ?: "#${i + 1}", picture, duplicate, needs, check.noAmount, check.unclear.size)
             drafts[id] = StagedDraft(draft, picture, needs, item.pdfPage)
         }
         return OpenedRecipeFile.Drafts(rows, drafts)

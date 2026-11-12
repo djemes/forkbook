@@ -41,4 +41,21 @@ class AiChatDialogTest {
         assertThat(copied).contains("\"format\": \"forkbook-recipes\"")
         assertThat(copied).endsWith("The recipes:\n")
     }
+
+    /** Phase 8.17: an older template's answer is refused with the new template one tap away. */
+    @Test fun anOlderTemplatesAnswerOffersTheNewTemplate() {
+        compose.setContent {
+            ForkbookTheme {
+                app.forkbook.ui.recipefile.RecipeFileScreen(
+                    app.forkbook.ui.recipefile.RecipeFileState(loaded = true, problem = app.forkbook.core.data.backup.RecipeFileProblem.OLDER_TEMPLATE),
+                    app.forkbook.ui.recipefile.RecipeFileActions(),
+                )
+            }
+        }
+        compose.onNodeWithText("This was made with an older AI template", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Copy the AI template").performClick()
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val copied = context.getSystemService(ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        assertThat(copied).contains("\"version\": 2")
+    }
 }

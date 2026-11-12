@@ -1,6 +1,7 @@
 package app.forkbook.core.data.nutrition
 
 import app.forkbook.core.domain.ingredient.IngredientLineParser
+import app.forkbook.core.domain.ingredient.IngredientSplitter
 import app.forkbook.core.domain.ingredient.ParsedIngredient
 import app.forkbook.core.domain.nutrition.GramResolver
 import app.forkbook.core.domain.nutrition.NutritionCalculator
@@ -31,6 +32,10 @@ data class NutritionSummary(
  * The ingredient pipeline (planning/ARCHITECTURE.md §4): parse → match → grams → nutrients. Numbers only
  * come from food databases (CLAUDE.md rule 2); nothing here calls AI or the network. An import's AI hints
  * ([Ingredient.aiName], [Ingredient.aiGrams]) are tried last: a name to look up, and an amount marked "≈ estimate".
+ *
+ * Since recipe format 2 (Phase 8.17) a line has its parts. One that comes with them ([Ingredient.hasParts]: from
+ * Forkbook's recipe JSON, or split at an earlier save) keeps them, and its amount and unit are what gets weighed. One
+ * without (typed, or its text changed in the editor) is split by [IngredientSplitter].
  */
 @Singleton
 @Suppress("TooManyFunctions") // The ingredient pipeline (planning/ARCHITECTURE.md §4), a function per step.
@@ -53,11 +58,11 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
     }
 
     private suspend fun resolveLine(ingredient: Ingredient, unchanged: Ingredient?, persist: Boolean): Pair<Ingredient, Food?>? {
-        val p = IngredientLineParser.parse(ingredient.originalText)
-        val parsed = ingredient.withParse(p)
+        val parsed = withParts(ingredient)
+        val p = effective(parsed)
         if (p.notCounted) return parsed.copy(grams = null, gramsSource = null, foodId = null, matchStatus = MatchStatus.NOT_COUNTED, matchConfidence = null) to null
         val kept = unchanged?.foodId?.let { foods.food(it) }
-        val match = if (kept == null) match(p) ?: aiMatch(ingredient) else null
+        val match = if (kept == null) findFood(parsed, p) else null
         val food = kept ?: match?.food?.let { if (persist) foods.snapshot(it) else it }
         val confidence = if (kept != null) unchanged.matchConfidence else match?.confidence
         val userGrams = unchanged?.takeIf { it.gramsSource == GramsSource.USER }?.grams
@@ -74,6 +79,48 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
             matchConfidence = confidence,
         ) to food
     }
+
+    /** The line with its parts: its own when it has them, else the rules'. The as-written name and unit word are always the line's. */
+    private fun withParts(ingredient: Ingredient): Ingredient {
+        if (!ingredient.hasParts) {
+            val split = IngredientSplitter.split(ingredient.originalText)
+            return ingredient.withParts(split.toParts()).copy(
+                // A line the rules can't name still has what was written.
+                canonicalName = split.canonicalName.ifBlank { split.name.lowercase() },
+                name = split.name,
+                unitRaw = split.unitRaw,
+                notCounted = split.notCounted,
+            )
+        }
+        val p = IngredientLineParser.parse(ingredient.originalText)
+        return ingredient.copy(
+            name = p.name.ifBlank { ingredient.canonicalName.orEmpty() },
+            unitRaw = p.unitRaw?.takeIf { p.unit?.name == ingredient.unit },
+            // A pinch and "for frying" are the line's own words, whoever gave the parts.
+            notCounted = ingredient.toTaste || ingredient.isOptional || p.notCounted,
+        )
+    }
+
+    /**
+     * What gets matched and weighed for a line that has its parts: the line as the rules read it (the size, a weight
+     * in brackets), with the amount, unit and flags the parts say.
+     */
+    private fun effective(ingredient: Ingredient): ParsedIngredient {
+        val p = IngredientLineParser.parse(ingredient.originalText)
+        val amounts = if (ingredient.quantity != null) {
+            p.copy(quantity = ingredient.quantity, quantityMax = ingredient.quantityMax, unit = MeasureUnit.entries.firstOrNull { it.name == ingredient.unit })
+        } else {
+            p
+        }
+        return amounts.copy(isOptional = ingredient.isOptional, notCounted = ingredient.notCounted, toTaste = ingredient.toTaste)
+    }
+
+    /** By the name as written, then the canonical name, then an AI's hint. */
+    private suspend fun findFood(line: Ingredient, p: ParsedIngredient): FoodRepository.Match? = match(p) ?: canonicalMatch(line, p) ?: aiMatch(line)
+
+    /** The canonical name, when the name as written found nothing: "EVOO" is "extra virgin olive oil". */
+    private suspend fun canonicalMatch(ingredient: Ingredient, p: ParsedIngredient): FoodRepository.Match? =
+        ingredient.canonicalName?.takeIf { !it.equals(p.name, ignoreCase = true) }?.let { foods.match(it) }
 
     /** The AI's name for a line the database couldn't place, then its search words (NUT-3). */
     private suspend fun aiMatch(ingredient: Ingredient): FoodRepository.Match? =
@@ -116,11 +163,12 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
         return recipe.copy(
             ingredients = recipe.ingredients.map { ing ->
                 if (ing.id != ingredientId) return@map ing
-                val p = IngredientLineParser.parse(ing.originalText)
+                val line = withParts(ing)
+                val p = effective(line)
                 foods.remember(p.name, stored)
                 val grams = ing.takeIf { it.gramsSource == GramsSource.USER }?.grams?.let { GramResolver.Result(it, GramsSource.USER) }
                     ?: weigh(p, stored) ?: aiGrams(ing, ing)
-                ing.withParse(p).copy(
+                line.copy(
                     foodId = stored.id,
                     matchStatus = if (grams?.source == GramsSource.AI_ESTIMATE) MatchStatus.ESTIMATED_AMOUNT else MatchStatus.MATCHED,
                     matchConfidence = 1.0,
@@ -138,7 +186,7 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
             ingredients = recipe.ingredients.map { ing ->
                 if (ing.id != ingredientId) return@map ing
                 if (grams != null && grams > 0) return@map ing.copy(grams = grams, gramsSource = GramsSource.USER)
-                val auto = weigh(IngredientLineParser.parse(ing.originalText), ing.foodId?.let { foodsById[it] })
+                val auto = weigh(effective(withParts(ing)), ing.foodId?.let { foodsById[it] })
                 ing.copy(grams = auto?.grams, gramsSource = auto?.source)
             },
         )
@@ -165,16 +213,5 @@ class NutritionRepository @Inject constructor(private val foods: FoodRepository)
         status = result.status,
         carbsGPerServing = result[NutrientKey.CARBS_G].amount,
         fatGPerServing = result[NutrientKey.FAT_G].amount,
-    )
-
-    private fun Ingredient.withParse(p: ParsedIngredient) = copy(
-        quantity = p.quantity,
-        quantityMax = p.quantityMax,
-        unit = p.unit?.name,
-        unitRaw = p.unitRaw,
-        name = p.name,
-        preparation = p.preparation,
-        isOptional = p.isOptional,
-        notCounted = p.notCounted,
     )
 }

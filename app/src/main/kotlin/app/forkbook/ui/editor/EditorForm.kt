@@ -16,7 +16,8 @@ import java.util.Locale
 /** An ingredient line being edited. [source] keeps the parsed fields of a line the user hasn't changed. */
 data class IngredientDraft(val id: String, val text: String, val source: Ingredient? = null)
 
-data class StepDraft(val id: String, val text: String)
+/** A step being edited. [timerSeconds] is the timer its source gave it (format 2), kept while the step's words are. */
+data class StepDraft(val id: String, val text: String, val timerSeconds: Int? = null, val timerFor: String? = null)
 
 enum class FormError { TITLE_MISSING, SERVINGS_INVALID, PREP_INVALID, COOK_INVALID, TOTAL_INVALID, COOKED_WEIGHT_INVALID, VIDEO_INVALID }
 
@@ -72,6 +73,9 @@ data class EditorForm(
             // Left blank, it's a guess; typing a number is the only thing that clears the mark (owner, 2026-11-01).
             servingsEstimated = Formats.parseNumber(servings, locale) == null,
             yieldText = yieldText.ifBlank { null },
+            // The yield in parts says what the words said; once the words change, only the words stand.
+            yieldAmount = base.yieldAmount.takeIf { yieldText == base.yieldText.orEmpty() },
+            yieldLabel = base.yieldLabel.takeIf { yieldText == base.yieldText.orEmpty() },
             prepMin = Formats.parseMinutes(prep),
             cookMin = Formats.parseMinutes(cook),
             totalMin = Formats.parseMinutes(total),
@@ -87,7 +91,7 @@ data class EditorForm(
                 val unchanged = draft.source?.takeIf { it.originalText == draft.text }
                 unchanged?.copy(groupLabel = label) ?: Ingredient(draft.id, draft.text, groupLabel = label)
             },
-            steps = GroupedRows.fromRows(steps) { draft, label -> Step(draft.id, draft.text, label) },
+            steps = GroupedRows.fromRows(steps) { draft, label -> Step(draft.id, draft.text, label, draft.timerSeconds.takeIf { draft.timerFor == draft.text }) },
         )
     }
 
@@ -154,7 +158,7 @@ data class EditorForm(
                 headerKey = { INGREDIENT_HEADER_PREFIX + newId() },
             ).map { row -> row.mapItem { it.first } },
             steps = GroupedRows.toRows(
-                recipe.steps.map { StepDraft(it.id, it.text) to it.sectionLabel },
+                recipe.steps.map { StepDraft(it.id, it.text, it.timerSeconds, it.text) to it.sectionLabel },
                 labelOf = { it.second },
                 keyOf = { STEP_PREFIX + it.first.id },
                 headerKey = { STEP_HEADER_PREFIX + newId() },

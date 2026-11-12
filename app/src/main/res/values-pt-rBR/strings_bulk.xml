@@ -16,6 +16,21 @@
         <item quantity="other">%1$d linhas sem quantidade</item>
     </plurals>
     <string name="bulk_need_picture">a foto não pode ser lida</string>
+    <plurals name="bulk_need_unclear">
+        <item quantity="one">%1$d linha para conferir</item>
+        <item quantity="many">%1$d linhas para conferir</item>
+        <item quantity="other">%1$d linhas para conferir</item>
+    </plurals>
+    <string name="bulk_need_format">partes fora do formato</string>
+    <string name="review_unclear_lines">Confira estas linhas: o Forkbook não conseguiu separar todas as partes delas.</string>
+    <string name="review_format_title">Parte desta receita não seguiu o formato do Forkbook. Essas linhas ficaram como estão escritas. Confira:</string>
+    <string name="review_format_line">%1$s: %2$s</string>
+    <string name="format_text_missing">veio sem o texto, então a linha foi montada a partir das partes</string>
+    <string name="format_unit">“%1$s” não é uma unidade que o Forkbook conhece</string>
+    <string name="format_quantity">“%1$s” não é uma quantidade</string>
+    <string name="format_aisle">“%1$s” não é uma seção do mercado</string>
+    <string name="format_buy">o que comprar está sem nome</string>
+    <string name="format_unreadable">uma parte não pôde ser lida</string>
     <plurals name="bulk_added">
         <item quantity="one">%1$d receita adicionada.</item>
         <item quantity="many">%1$d receitas adicionadas.</item>

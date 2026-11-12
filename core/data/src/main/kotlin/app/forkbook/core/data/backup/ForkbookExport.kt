@@ -53,11 +53,21 @@ data class ForkbookExport(
     companion object {
         const val APP = "Forkbook"
 
-        /** v1 is the first format (Phase 7.2, user database v10); v2 adds [imports], [appLanguage] and [keptHeadings] (Phase 8.12). */
-        const val SCHEMA_VERSION = 2
+        /**
+         * v1 is the first format (Phase 7.2, user database v10); v2 adds [imports], [appLanguage] and [keptHeadings]
+         * (Phase 8.12); v3 is recipe format 2 (Phase 8.17, user database v14): an ingredient line's parts, a recipe's
+         * yield in parts and unit system, a step's timer, the Household aisle.
+         */
+        const val SCHEMA_VERSION = 3
 
-        /** The oldest export this version restores: its own and the one before it (rule 15). */
+        /** The oldest export this version restores: its own and the ones before it (rule 15). */
         const val OLDEST_IMPORTED = 1
+
+        /**
+         * The first schema whose recipes this version restores. Recipes before it are in the betas' format and stay out,
+         * with what hangs on them (the clean break, owner 2026-11-10); the rest of such a file restores as before.
+         */
+        const val RECIPES_FROM = 3
     }
 }
 

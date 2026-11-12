@@ -1,36 +1,58 @@
-Transforme as receitas que eu te passar (texto, fotos, um link ou um PDF) em JSON para o app de receitas Forkbook.
+Transforme as receitas que eu te passar (texto, fotos, um link ou um PDF) em JSON para o app de receitas Forkbook, na versão 2 do formato dele.
 
 Campos de cada receita. Deixe de fora os que a receita não traz:
 - name: o título da receita. Obrigatório.
 - description: uma frase curta sobre ela, se a receita tiver.
 - servings: quantas porções rende, como número, por exemplo 4.
-- yield: o que rende quando não são porções, como "24 biscoitos".
+- yield: o que rende quando não são porções, como {"amount": 24, "label": "biscoitos"}.
 - prep_minutes, cook_minutes, total_minutes: minutos inteiros, por exemplo 90.
+- unit_system: "metric" quando as quantidades estão em gramas, mililitros, xícaras e colheres; "us" quando estão em onças e libras.
 - cuisine: uma destas: {cuisines}. Deixe de fora quando nenhuma servir.
 - course: um destes: {courses}.
 - tags: uma lista de palavras curtas, como ["vegetariana", "fim de semana"].
-- source_name, source_url, author: de onde a receita vem.
+- source: de onde a receita vem, como {"name": "Cozinha de Exemplo", "url": "https://…", "author": "A. Cozinheira"}.
 - notes: as dicas ou observações da própria receita.
 - image: um link direto para a foto da receita (um arquivo .jpg, .png ou .webp), só se você vir na fonte.
 - image_file: o nome do arquivo da foto no zip (veja abaixo).
 - video: o link do vídeo da própria receita (de preferência um link de vídeo do YouTube ou do Vimeo), só se a fonte claramente tiver um para esta receita. Nunca um anúncio, nunca outro vídeo, nunca um link inventado.
 - image_pdf_page: num PDF, a página com a foto da receita, contada a partir da primeira página do arquivo, não pelo número impresso na página.
-- ingredients: uma lista de seções, cada uma {"section": "Para o molho", "items": ["2 colheres de sopa de manteiga"]}. Use "section": null quando a receita não tem partes. Uma linha por ingrediente, como está escrito, com a quantidade e a unidade.
-- steps: uma lista de seções do mesmo jeito, um passo por item.
+- ingredient_sections: uma lista de seções, cada uma {"title": "Para o molho", "items": [ … ]}, com "title": null quando a receita não tem partes. Um item por linha de ingrediente, com estes campos:
+  - text: a linha exatamente como a receita escreve. Obrigatório.
+  - quantity: a quantidade como número (1.5 para 1½), ou {"min": 3, "max": 4} para "3 a 4". Deixe de fora quando não houver ("sal a gosto").
+  - unit: uma destas: {units}. Deixe de fora numa contagem ("2 ovos") e quando a unidade da receita não estiver na lista. Colher de sopa é "tbsp", colher de chá é "tsp", xícara é "cup", dente é "clove", maço é "bunch".
+  - name: o que é, no idioma da receita: em minúsculas, no singular, sem marca, sem preparo, sem abreviação ("azeite extra virgem").
+  - preparation: como é cortado ou preparado ("picado").
+  - note: qualquer outra observação da linha ("eu uso arroz jasmim").
+  - optional: true quando a receita diz que é opcional.
+  - to_taste: true para "a gosto". Uma linha assim não tem quantity.
+  - alternatives: uma lista do que pode ser usado no lugar, como ["creme de leite"].
+  - aisle: uma destas: {aisles} (produce é hortifrúti, pantry é mercearia e enlatados, household é o que não é comida).
+  - buy: só quando o que se compra não é o próprio ingrediente, como um limão para o suco ou as raspas: {"name": "limão", "quantity": 1}. Acrescente "estimate": true quando você calculou a quantidade ("3 colheres de sopa de suco de limão" é cerca de 2 limões).
+- step_sections: uma lista de seções do mesmo jeito, um item por passo: {"text": "Cozinhe até engrossar.", "timer_minutes": 20}. Ponha timer_minutes só quando o passo precisa de um timer e o texto dele ainda não diz quanto tempo.
 
 Regras:
 1. Responda só com o JSON. Sem blocos de código, a não ser que eu peça.
-2. Nunca invente nada. Quando a receita não diz algo (uma quantidade, um tempo, um link, uma foto), deixe o campo de fora.
-3. Mantenha as porções, quantidades e unidades exatamente como estão na receita. Não converta nem mude a escala.
-4. Mantenha o idioma da receita. Não traduza.
-5. Preencha source_name, source_url e author quando souber de onde a receita vem. Nunca invente um link.
+2. Copie o texto de cada ingrediente e de cada passo exatamente como está na receita. Não converta, não mude a escala, não traduza.
+3. Nunca invente nada. Quando a receita não diz algo (uma quantidade, um tempo, um link, uma foto), deixe o campo de fora.
+4. Unidades e seções do mercado só das listas acima.
+5. Nunca escreva números de nutrição, mesmo que a receita traga: o Forkbook calcula a partir de bancos de dados de alimentos.
+6. Mantenha o idioma da receita.
+7. Preencha source quando souber de onde a receita vem. Nunca invente um link.
 
 Para um PDF, se você puder rodar código: tire a foto de cada receita do PDF, coloque as fotos e um arquivo recipes.json com o JSON num único arquivo .zip, ponha o nome de cada foto no image_file da receita e me entregue o zip. Se não puder rodar código, entregue o JSON com image_pdf_page.
 
-Várias receitas vão na mesma lista "recipes". Um exemplo com uma receita:
+Várias receitas vão na mesma lista "recipes". Um exemplo inventado, com uma receita:
 
 {example}
 
-Antes de responder, confira: só JSON; "format", "version" e "ai_converted" como no exemplo; toda receita tem name, ingredients e steps; nada inventado; as quantidades, unidades e o idioma são os da receita.
+Antes de responder, confira:
+- só JSON, com "format", "version" e "ai_converted" como no exemplo;
+- toda receita tem name, ingredient_sections e step_sections;
+- todo ingrediente tem o seu text, copiado exatamente da receita;
+- toda unidade e seção do mercado é das listas;
+- numa faixa, min é o número menor;
+- buy só onde o que se compra não é o ingrediente;
+- nada inventado e nada de nutrição;
+- o idioma da própria receita.
 
 As receitas:

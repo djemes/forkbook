@@ -10,6 +10,7 @@ object IngredientNames {
         "leaves" to "leaf", "halves" to "half", "loaves" to "loaf", "knives" to "knife", "wolves" to "wolf",
         "potatoes" to "potato", "tomatoes" to "tomato", "mangoes" to "mango", "avocadoes" to "avocado",
         "anchovies" to "anchovy", "cherries" to "cherry", "berries" to "berry",
+        "pães" to "pão", "mãos" to "mão", "alemães" to "alemão",
     )
 
     /** Words whose final "s" isn't a plural. */
@@ -51,6 +52,8 @@ object IngredientNames {
         IRREGULAR[w]?.let { return it }
         return when {
             w in UNCOUNTABLE || w.length <= 3 -> w
+            // Portuguese: "limões" → "limão", "pães" → "pão". No English word ends this way.
+            w.endsWith("ões") || w.endsWith("ães") -> w.dropLast(3) + "ão"
             w.endsWith("ies") -> w.dropLast(3) + "y"
             w.endsWith("oes") -> w.dropLast(2)
             SIBILANT_ES.containsMatchIn(w) -> w.dropLast(2)
@@ -58,6 +61,56 @@ object IngredientNames {
             w.endsWith("s") -> w.dropLast(1)
             else -> w
         }
+    }
+
+    /**
+     * Words that stay plural in a canonical name, because that's how the food is named: "rolled oats", "black beans".
+     * Only [canonical] reads it: match memory's keys ([normalize]) stay as they always were.
+     */
+    private val NAMED_IN_PLURAL = setOf(
+        "oats", "beans", "peas", "chickpeas", "lentils", "nuts", "seeds", "noodles", "breadcrumbs", "crumbs", "flakes",
+        "chips", "sprinkles", "cornflakes", "herbs", "chives", "capers", "sprouts", "greens", "grits",
+    )
+
+    /** Plurals [singular]'s rules get wrong, for canonical names. */
+    private val CANONICAL_SINGULAR = mapOf(
+        "cookies" to "cookie", "brownies" to "brownie", "smoothies" to "smoothie", "veggies" to "veggie", "pies" to "pie",
+        "chilies" to "chili", "chillies" to "chilli", "texas" to "texas", "madras" to "madras", "paris" to "paris",
+    )
+
+    /** Short forms written out, so "EVOO" and "extra-virgin olive oil" are one food. Whole words, lowercase. */
+    private val ABBREVIATIONS: List<Pair<Regex, String>> = listOf(
+        "evoo" to "extra virgin olive oil",
+        "xvoo" to "extra virgin olive oil",
+        "ev olive oil" to "extra virgin olive oil",
+        "extra-virgin" to "extra virgin",
+        "extravirgem" to "extra virgem",
+        "extra-virgem" to "extra virgem",
+        "ap flour" to "all-purpose flour",
+        "a.p. flour" to "all-purpose flour",
+        "all purpose flour" to "all-purpose flour",
+        "s&p" to "salt and pepper",
+        "s & p" to "salt and pepper",
+        "oj" to "orange juice",
+        "mayo" to "mayonnaise",
+        "parm" to "parmesan",
+        "veg oil" to "vegetable oil",
+        "evap milk" to "evaporated milk",
+        "bicarb" to "bicarbonate of soda",
+    ).map { (short, full) -> Regex("""(?<![\p{L}\p{N}])${Regex.escape(short)}(?![\p{L}\p{N}])""") to full }
+
+    /**
+     * A food's canonical name (recipe format 2): lowercase, every word singular, abbreviations written out, nothing in
+     * brackets. "Roma Tomatoes" → "roma tomato", "EVOO" → "extra virgin olive oil", "tomates maduros" → "tomate maduro".
+     * Running it on its own result changes nothing, so it also makes the key two names are compared by.
+     */
+    fun canonical(name: String): String {
+        var text = name.lowercase().replace(PARENS, " ")
+        for ((short, full) in ABBREVIATIONS) text = short.replace(text, full)
+        return text.replace(NOT_WORD, " ")
+            .split(SPACES)
+            .filter { it.isNotBlank() && it != "-" }
+            .joinToString(" ") { word -> if (word in NAMED_IN_PLURAL) word else CANONICAL_SINGULAR[word] ?: singular(word) }
     }
 
     /** [name] with its last word agreeing with [count] ("onion" at 2 → "onions", "eggs" at 1 → "egg"), keeping its case. */
@@ -77,6 +130,7 @@ object IngredientNames {
         return when {
             w in UNCOUNTABLE -> word
             IRREGULAR.containsValue(w) -> IRREGULAR.entries.first { it.value == w }.key
+            w.endsWith("ão") -> word.dropLast(2) + "ões"
             SIBILANT.containsMatchIn(w) -> word + "es"
             CONSONANT_Y.containsMatchIn(w) -> word.dropLast(1) + "ies"
             w.length <= 2 || w.endsWith("s") -> word

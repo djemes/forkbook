@@ -1,30 +1,58 @@
 {
   "format": "forkbook-recipes",
-  "version": 1,
+  "version": 2,
   "ai_converted": true,
   "recipes": [
     {
-      "name": "Margherita pizza",
-      "description": "A thin, crisp base with tomato and mozzarella.",
-      "servings": 2,
-      "prep_minutes": 20,
-      "cook_minutes": 10,
-      "total_minutes": 110,
-      "cuisine": "Italian",
+      "name": "Lemon chicken with herb yogurt",
+      "description": "Roast chicken thighs with lemon and garlic, and a cool yogurt sauce.",
+      "servings": 4,
+      "prep_minutes": 15,
+      "cook_minutes": 35,
+      "total_minutes": 50,
+      "unit_system": "us",
+      "cuisine": "Mediterranean",
       "course": "Mains",
-      "tags": ["pizza", "weekend"],
-      "source_name": "Example Kitchen",
-      "source_url": "https://example.com/margherita-pizza",
-      "image": "https://example.com/photos/margherita-pizza.jpg",
+      "tags": ["chicken", "weeknight"],
+      "source": { "name": "Example Kitchen", "url": "https://example.com/lemon-chicken", "author": "A. Cook" },
+      "image": "https://example.com/photos/lemon-chicken.jpg",
       "video": "https://www.youtube.com/watch?v=aBcDeFgHiJk",
-      "notes": "Heat the oven for 30 minutes before baking.",
-      "ingredients": [
-        { "section": "Dough", "items": ["300 g flour", "190 ml warm water", "7 g dried yeast", "1 tsp salt"] },
-        { "section": "Topping", "items": ["100 g passata", "200 g mozzarella", "Basil leaves (optional)"] }
+      "notes": "The yogurt sauce keeps for two days in the fridge.",
+      "ingredient_sections": [
+        {
+          "title": null,
+          "items": [
+            { "text": "2 lb boneless chicken thighs", "quantity": 2, "unit": "lb", "name": "boneless chicken thigh", "aisle": "meat_fish" },
+            { "text": "3–4 cloves garlic, smashed then peeled", "quantity": { "min": 3, "max": 4 }, "unit": "clove", "name": "garlic", "preparation": "smashed then peeled", "aisle": "produce" },
+            { "text": "2 Tbsp EVOO", "quantity": 2, "unit": "tbsp", "name": "extra virgin olive oil", "aisle": "pantry" },
+            { "text": "Zest of 1 lemon", "quantity": 1, "name": "lemon zest", "aisle": "produce", "buy": { "name": "lemon", "quantity": 1 } },
+            { "text": "Salt and pepper, to taste", "name": "salt and pepper", "to_taste": true, "aisle": "spices" }
+          ]
+        },
+        {
+          "title": "For the herb yogurt",
+          "items": [
+            { "text": "1 cup Greek yogurt (or sour cream)", "quantity": 1, "unit": "cup", "name": "greek yogurt", "alternatives": ["sour cream"], "aisle": "dairy_eggs" },
+            { "text": "2 Tbsp fresh lemon juice", "quantity": 2, "unit": "tbsp", "name": "lemon juice", "preparation": "fresh", "aisle": "produce", "buy": { "name": "lemon", "quantity": 1, "estimate": true } },
+            { "text": "1 small bunch dill, chopped (optional)", "quantity": 1, "unit": "bunch", "name": "dill", "preparation": "chopped", "optional": true, "aisle": "produce" },
+            { "text": "1 tsp honey (I like a mild clover honey)", "quantity": 1, "unit": "tsp", "name": "honey", "note": "I like a mild clover honey", "aisle": "pantry" }
+          ]
+        }
       ],
-      "steps": [
-        { "section": "Dough", "items": ["Mix the flour, water, yeast and salt, and knead for 10 minutes.", "Cover and leave to rise for 1 hour."] },
-        { "section": null, "items": ["Stretch the dough thin, spread the passata and add the mozzarella.", "Bake at 250 °C for 10 minutes and add the basil."] }
+      "step_sections": [
+        {
+          "title": null,
+          "items": [
+            { "text": "Heat the oven to 425 °F. Toss the chicken with the garlic, olive oil, lemon zest, salt and pepper." },
+            { "text": "Roast until golden and cooked through.", "timer_minutes": 35 }
+          ]
+        },
+        {
+          "title": "For the herb yogurt",
+          "items": [
+            { "text": "Stir the yogurt, lemon juice, dill and honey together, and season to taste." }
+          ]
+        }
       ]
     }
   ]

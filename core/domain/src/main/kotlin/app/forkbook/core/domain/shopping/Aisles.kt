@@ -3,6 +3,7 @@ package app.forkbook.core.domain.shopping
 import app.forkbook.core.domain.ask.AskWords
 import app.forkbook.core.domain.ingredient.IngredientLineParser
 import app.forkbook.core.model.Aisle
+import app.forkbook.core.model.MeasureUnit
 
 /**
  * Which aisle a shopping item is likely in, by word rules in English and Portuguese: no AI, no network (CLAUDE.md
@@ -22,7 +23,21 @@ object Aisles {
     }
 
     fun guess(text: String): Aisle {
-        val name = " " + AskWords.fold(foodName(text)).replace(NOT_LETTERS, " ") + " "
+        val parsed = IngredientLineParser.parse(text)
+        return guess(parsed.name.trim().ifEmpty { text.trim() }, parsed.unit, parsed.preparation)
+    }
+
+    /**
+     * The aisle of a food by its [name], with what the line says besides: a can of anything but a drink is with the
+     * canned goods, and how it's prepared can name the product ("coco ralado").
+     */
+    fun guess(name: String, unit: MeasureUnit?, preparation: String? = null): Aisle {
+        val byName = byWords(name).takeIf { it != Aisle.OTHER } ?: preparation?.let { byWords("$name $it") } ?: Aisle.OTHER
+        return if (unit == MeasureUnit.CAN && byName != Aisle.DRINKS && byName != Aisle.HOUSEHOLD) Aisle.PANTRY else byName
+    }
+
+    private fun byWords(text: String): Aisle {
+        val name = " " + AskWords.fold(text).replace(NOT_LETTERS, " ") + " "
         return RULES.firstOrNull { (_, words) -> words.any { it.containsMatchIn(name) } }?.first ?: Aisle.OTHER
     }
 
@@ -45,6 +60,19 @@ object Aisles {
         }
 
     private val RULES: List<Pair<Aisle, List<Regex>>> = listOf(
+        // Not food (Phase 8.17). First, so "água sanitária" isn't a drink and "baking paper" isn't baking powder's aisle.
+        Aisle.HOUSEHOLD to phrases(
+            "paper towel", "kitchen roll", "kitchen paper", "toilet paper", "napkin", "aluminum foil", "aluminium foil", "tin foil",
+            "foil", "parchment paper", "baking paper", "wax paper", "plastic wrap", "cling film", "cling wrap", "trash bag",
+            "garbage bag", "bin bag", "freezer bag", "zip-top bag", "sandwich bag", "dish soap", "dishwashing liquid",
+            "dishwasher tablet", "detergent", "bleach", "hand soap", "soap", "toothpick", "wooden skewer", "bamboo skewer", "metal skewer", "cupcake liner",
+            "muffin liner", "baking cup", "cheesecloth", "kitchen twine", "butcher twine", "candle", "matches", "light bulb",
+            "battery", "batteries", "shampoo", "toothpaste",
+            "papel toalha", "papel-toalha", "papel aluminio", "papel-aluminio", "papel manteiga", "papel-manteiga",
+            "papel higienico", "filme plastico", "papel filme", "guardanapo", "saco de lixo", "sacos de lixo", "detergente", "sabao",
+            "sabonete", "agua sanitaria", "palito de dente", "espeto de bambu", "forminha", "barbante", "vela", "fosforo", "pilha",
+            "amaciante", "esponja de aco", "pasta de dente",
+        ),
         Aisle.FROZEN to phrases("frozen", "ice cream", "congelado", "congelada", "sorvete"),
         Aisle.PANTRY to phrases(
             "coconut milk", "coconut cream", "peanut butter", "almond butter", "stock", "broth", "bouillon", "stock cube",
@@ -52,7 +80,7 @@ object Aisles {
             "egg noodle", "breadcrumb", "bread crumb", "panko", "condensed milk", "evaporated milk", "curry paste",
             "caldo", "enlatado", "extrato de tomate", "molho de tomate", "tomate pelado", "farinha de rosca", "leite condensado",
             "leite de coco", "pasta de amendoim", "lata", "conserva", "raisin", "uva passa", "desiccated coconut",
-            "coconut", "coco ralado",
+            "coconut", "coco ralado", "vegetable oil", "vegetable shortening", "oleo vegetal",
         ),
         Aisle.SPICES to phrases(
             "salt", "black pepper", "white pepper", "peppercorn", "cayenne", "garlic powder", "onion powder", "chili powder",

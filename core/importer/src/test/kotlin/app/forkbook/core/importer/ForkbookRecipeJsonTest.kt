@@ -36,7 +36,7 @@ class ForkbookRecipeJsonTest {
     """.trimIndent()
 
     private fun file(vararg recipes: String, ai: Boolean = true) =
-        """{"format": "forkbook-recipes", "version": 1, ${if (ai) "\"ai_converted\": true," else ""} "recipes": [${recipes.joinToString(",")}]}"""
+        """{"format": "forkbook-recipes", "version": 2, ${if (ai) "\"ai_converted\": true," else ""} "recipes": [${recipes.joinToString(",")}]}"""
 
     private val pizza = file(pizzaRecipe)
 
@@ -72,7 +72,7 @@ class ForkbookRecipeJsonTest {
     }
 
     @Test fun linesStayAsWritten() {
-        // No unit list and no conversion: the recipe's own words (rule 13).
+        // A plain line is kept as written, never converted (rule 13); its parts come from the rules.
         val cups = pizza.replace("300 g flour", "2 ½ cups flour, sifted")
         assertThat(RecipeJson.read(cups).single().ingredients.first().text).isEqualTo("2 ½ cups flour, sifted")
     }
@@ -96,11 +96,12 @@ class ForkbookRecipeJsonTest {
     }
 
     @Test fun whatChatsReallyWriteStillReads() {
-        // No envelope, numbers as strings, flat lists, an ISO time out of habit, a comma-separated course.
+        // No envelope, numbers as strings, flat lists, an ISO time out of habit, a comma-separated course. Without the
+        // envelope, the version on a recipe says it's an answer to the current template (Phase 8.17).
         val loose = """[
-            {"name": "Rice", "servings": "4", "prep_minutes": "PT15M", "course": "Sides, Mains", "tags": "easy, quick",
+            {"name": "Rice", "version": 2, "servings": "4", "prep_minutes": "PT15M", "course": "Sides, Mains", "tags": "easy, quick",
              "ingredients": ["200 g rice", "400 ml water"], "steps": ["Rinse the rice.", "Simmer for 12 minutes."]},
-            {"name": "Beans", "yield": "Serves 6", "ingredients": [{"section": "Beans", "items": ["400 g beans"]}], "steps": [{"items": ["Cook."]}]}
+            {"name": "Beans", "version": "2", "yield": "Serves 6", "ingredients": [{"section": "Beans", "items": ["400 g beans"]}], "steps": [{"items": ["Cook."]}]}
         ]"""
         val (rice, beans) = RecipeJson.read(loose)
         assertThat(rice.servings).isEqualTo(4.0)

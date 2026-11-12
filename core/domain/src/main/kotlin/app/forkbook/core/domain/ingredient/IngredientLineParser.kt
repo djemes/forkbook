@@ -29,6 +29,8 @@ data class ParsedIngredient(
     val statedMl: Double? = null,
     /** What follows "or" ("milk or cream" → "cream"). Only the first choice is counted. */
     val alternative: String? = null,
+    /** "To taste", said or understood ("salt"), on a line with no amount: there's nothing to scale. */
+    val toTaste: Boolean = false,
 ) {
     /** The amount nutrition uses: the middle of a range, else the quantity. */
     val countedQuantity: Double? get() = quantity?.let { low -> quantityMax?.let { (low + it) / 2 } ?: low }
@@ -37,34 +39,48 @@ data class ParsedIngredient(
 /**
  * Parses one ingredient line ("2 cups (250 g) all-purpose flour, sifted"). Handles Unicode and ASCII
  * fractions, mixed numbers, ranges, "x" counts, metric and US units, "1 (14 oz) can", "juice of 1 lemon",
- * "to taste" and "a pinch", parentheticals, and "or" alternatives (planning/ARCHITECTURE.md §4).
+ * "to taste" and "a pinch", parentheticals, and "or" alternatives (planning/ARCHITECTURE.md §4), in English and in
+ * Portuguese ("2 colheres (sopa) de azeite", "1 cebola média picada", "sal a gosto").
  */
 object IngredientLineParser {
 
     private val PAREN = Regex("""[(\[]([^()\[\]]*)[)\]]""")
     private val JUICE_OF = Regex("""^(juice|zest|zest and juice|juice and zest)\s+(?:of\s+)""", RegexOption.IGNORE_CASE)
-    private val OPTIONAL_PREFIX = Regex("""^optional\s*[:\-–]\s*""", RegexOption.IGNORE_CASE)
-    private val VAGUE = Regex("""^(?:a bit of|a little bit of|a little|a touch of|some)(?![\p{L}])\s*""", RegexOption.IGNORE_CASE)
-    private val OR_PREFIX = Regex("""^or\b""", RegexOption.IGNORE_CASE)
+
+    // "Suco de 1 limão": only before a number, since "suco de limão" with no amount is already the food's name.
+    private val JUICE_OF_PT = Regex("""^(suco|sumo|raspas|suco e raspas|raspas e suco)\s+de\s+(?=[\d½⅓⅔¼¾]|um\b|uma\b|meio\b|meia\b|dois\b|duas\b)""", RegexOption.IGNORE_CASE)
+    private val OPTIONAL_PREFIX = Regex("""^(?:optional|opcional)\s*[:\-–]\s*""", RegexOption.IGNORE_CASE)
+    private val VAGUE = Regex("""^(?:a bit of|a little bit of|a little|a touch of|some|um pouquinho de|um pouco de)(?![\p{L}])\s*""", RegexOption.IGNORE_CASE)
+    private val OR_PREFIX = Regex("""^(?:or|ou)\b""", RegexOption.IGNORE_CASE)
     private val EACH = Regex("""\beach\b""", RegexOption.IGNORE_CASE)
 
     /** The line with leading "optional:", "a bit of" and "juice of" taken off, and what they said. */
-    private data class Prefixes(val cleaned: String, val rest: String, val optional: Boolean, val vague: Boolean, val juiceWord: String?)
+    private data class Prefixes(
+        val cleaned: String,
+        val rest: String,
+        val optional: Boolean,
+        val vague: Boolean,
+        val juiceWord: String?,
+        /** [juiceWord] is Portuguese, where it goes before the fruit: "suco de limão". */
+        val juiceFirst: Boolean,
+    )
 
     fun parse(line: String): ParsedIngredient {
         val pre = prefixes(line)
         val parenMatches = PAREN.findAll(pre.cleaned).toList()
         val lead = LeadReader.read(pre.rest)
-        val name = if (pre.juiceWord != null) "${lead.rest} ${pre.juiceWord.lowercase()}" else lead.rest
-        val notes = LineNotes.read(name)
-        val optional = pre.optional || notes.optional || parenMatches.any { it.groupValues[1].trim().equals("optional", ignoreCase = true) }
+        val notes = LineNotes.read(nameWithJuice(pre, lead.rest))
+        val optional = pre.optional || notes.optional || parenMatches.any { m -> isOptionalWord(m.groupValues[1]) }
         val (core, alternative) = LineNotes.splitAlternative(notes.name)
-        val (food, prepParts) = LineNotes.splitPreparation(core)
+        val (named, prepParts) = LineNotes.splitPreparation(core)
+        // Portuguese puts the size after the food: "1 cebola grande".
+        val (food, sizeAfter) = trailingSize(lead, named)
 
         val hints = parenMatches.mapNotNull { m -> measureHint(m.groupValues[1])?.let { Hint(it, perItem = isPerItem(pre.cleaned, m)) } }
         val (grams, ml) = statedAmounts(lead, hints)
         val hasAmount = lead.quantity != null || grams != null
-        val noAmountMeansSkip = pre.vague || notes.noAmountNote || food.lowercase() in LineText.SEASONINGS
+        val seasoning = food.lowercase() in LineText.SEASONINGS
+        val noAmountMeansSkip = pre.vague || notes.noAmountNote || seasoning
         val notCounted = optional || notes.neverCounted || lead.unit in LeadReader.UNCOUNTED_UNITS || !hasAmount && noAmountMeansSkip
 
         return ParsedIngredient(
@@ -72,7 +88,7 @@ object IngredientLineParser {
             quantityMax = lead.quantityMax,
             unit = lead.unit,
             unitRaw = lead.unitRaw,
-            size = lead.size,
+            size = lead.size ?: sizeAfter,
             name = food.ifBlank { pre.cleaned },
             preparation = (prepParts + notes.prep).filter { it.isNotBlank() }.joinToString(", ").ifBlank { null },
             isOptional = optional,
@@ -80,17 +96,37 @@ object IngredientLineParser {
             statedGrams = grams,
             statedMl = ml,
             alternative = alternative,
+            toTaste = !hasAmount && (notes.toTaste || seasoning),
         )
     }
 
+    private fun trailingSize(lead: Lead, name: String): Pair<String, String?> = if (lead.size == null) LineText.splitTrailingSize(name) else name to null
+
+    /** "Juice of 1 lemon" is lemon juice; "suco de 1 limão" is suco de limão. */
+    private fun nameWithJuice(pre: Prefixes, rest: String): String = when {
+        pre.juiceWord == null -> rest
+        pre.juiceFirst -> "${pre.juiceWord.lowercase()} de $rest"
+        else -> "$rest ${pre.juiceWord.lowercase()}"
+    }
+
+    private fun isOptionalWord(text: String) = LineNotes.OPTIONAL_WORDS.any { it.equals(text.trim(), ignoreCase = true) }
+
+    /** The texts in parentheses or brackets in [line], cleaned as the parser sees them. */
+    internal fun parentheticals(line: String): List<String> =
+        PAREN.findAll(LineText.portugueseMeasures(LineText.clean(line))).map { it.groupValues[1].trim() }.filter { it.isNotEmpty() }.toList()
+
+    /** Whether a parenthetical states an amount ("250 g", "about 2 lb"), which the parser has already read. */
+    internal fun statesAmount(parenthetical: String): Boolean = measureHint(parenthetical) != null
+
     private fun prefixes(line: String): Prefixes {
-        var cleaned = LineText.clean(line)
+        var cleaned = LineText.portugueseMeasures(LineText.clean(line))
         val optional = OPTIONAL_PREFIX.find(cleaned)?.also { cleaned = cleaned.substring(it.range.last + 1).trim() } != null
         var rest = LineText.tidy(PAREN.replace(cleaned, " "))
         val vague = VAGUE.find(rest)?.also { rest = rest.substring(it.range.last + 1).trim() } != null
         // "Juice of 1 lemon": the amount sits after the food word.
         val juice = JUICE_OF.find(rest)?.also { rest = rest.substring(it.range.last + 1) }
-        return Prefixes(cleaned, rest, optional, vague, juice?.groupValues?.get(1))
+        val juicePt = if (juice == null) JUICE_OF_PT.find(rest)?.also { rest = rest.substring(it.range.last + 1) } else null
+        return Prefixes(cleaned, rest, optional, vague, (juice ?: juicePt)?.groupValues?.get(1), juicePt != null)
     }
 
     // ---- Parentheticals and stated totals

@@ -2,8 +2,8 @@ package app.forkbook.core.domain.ingredient
 
 /**
  * Reads the amount at the start of an ingredient line: "2", "1.5", "1,5", "½", "1½", "1 1/2", "1-1/2",
- * ranges ("2-3", "2 to 3", "1/2–3/4"), and English number words ("a", "one", "half a", "a dozen").
- * Other languages add their words to [NUMBER_WORDS] later (planning/ARCHITECTURE.md §4).
+ * ranges ("2-3", "2 to 3", "2 a 3", "1/2–3/4"), and number words in English and Portuguese ("a", "one", "half a",
+ * "a dozen", "uma", "meia"), in [NUMBER_WORDS] (planning/ARCHITECTURE.md §4).
  */
 internal object Amounts {
 
@@ -20,7 +20,7 @@ internal object Amounts {
     private const val DECIMAL = """\d+(?:[.,]\d+)?"""
     private const val FRACTION = """\d+\s*/\s*\d+"""
     val SINGLE = """(?:\d+\s+\d+\s*/\s*\d+|\d+-\d+/\d+|\d+\s*[$VULGAR_CLASS]|[$VULGAR_CLASS]|$FRACTION|$DECIMAL)"""
-    private val RANGE = Regex("""^($SINGLE)(?:\s*(?:-|–|—|to|or)\s*($SINGLE))?""")
+    private val RANGE = Regex("""^($SINGLE)(?:\s*(?:-|–|—|to|or|a|ou)\s*($SINGLE))?""")
 
     val NUMBER_WORDS = mapOf(
         "a" to 1.0, "an" to 1.0, "one" to 1.0, "two" to 2.0, "three" to 3.0, "four" to 4.0, "five" to 5.0,
@@ -28,6 +28,10 @@ internal object Amounts {
         "half" to 0.5, "a half" to 0.5, "half a" to 0.5, "half an" to 0.5, "one half" to 0.5, "a quarter" to 0.25,
         "a dozen" to 12.0, "one dozen" to 12.0, "dozen" to 12.0, "a couple of" to 2.0, "a couple" to 2.0,
         "a few" to 3.0, "few" to 3.0,
+        // Portuguese.
+        "um" to 1.0, "uma" to 1.0, "dois" to 2.0, "duas" to 2.0, "três" to 3.0, "tres" to 3.0, "quatro" to 4.0,
+        "cinco" to 5.0, "seis" to 6.0, "sete" to 7.0, "oito" to 8.0, "nove" to 9.0, "dez" to 10.0,
+        "meio" to 0.5, "meia" to 0.5, "metade de" to 0.5, "uma dúzia" to 12.0, "uma duzia" to 12.0, "meia dúzia" to 6.0, "meia duzia" to 6.0,
     )
 
     // Longest phrases first, whole words only.
@@ -65,7 +69,7 @@ internal object Amounts {
         return Read(value, null, length)
     }
 
-    private val DOZEN = Regex("""^\s+dozen(?![\p{L}])""", RegexOption.IGNORE_CASE)
+    private val DOZEN = Regex("""^\s+(?:dozen|dúzias?|duzias?)(?![\p{L}])""", RegexOption.IGNORE_CASE)
     private val DECIMAL_COMMA = Regex("""^(\d+),(\d+)$""")
     private val MIXED_SPACE = Regex("""^(\d+)\s+(\d+)\s*/\s*(\d+)$""")
     private val MIXED_DASH = Regex("""^(\d+)-(\d+)/(\d+)$""")

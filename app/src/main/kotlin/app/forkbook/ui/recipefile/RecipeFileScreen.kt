@@ -63,6 +63,7 @@ import app.forkbook.core.data.imports.RecipeBundles
 import app.forkbook.core.model.ReviewNeed
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
+import app.forkbook.ui.imports.rememberTemplateCopy
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import coil3.compose.AsyncImage
@@ -354,6 +355,8 @@ private fun needsLine(recipe: FileRecipe): String? {
             ReviewNeed.NO_SERVINGS -> stringResource(R.string.bulk_need_no_servings)
             ReviewNeed.PICTURE -> stringResource(R.string.bulk_need_picture)
             ReviewNeed.CHOOSE_PICTURE -> stringResource(R.string.bulk_need_choose_picture)
+            ReviewNeed.UNCLEAR_LINES -> pluralStringResource(R.plurals.bulk_need_unclear, recipe.unclear, recipe.unclear)
+            ReviewNeed.FORMAT -> stringResource(R.string.bulk_need_format)
             ReviewNeed.DUPLICATE -> null
         }
     }
@@ -424,6 +427,8 @@ private fun Problem(problem: RecipeFileProblem, onBackup: () -> Unit) {
                     RecipeFileProblem.IS_BACKUP -> R.string.recipe_file_is_backup
                     RecipeFileProblem.NEWER_VERSION -> R.string.recipe_file_newer
                     RecipeFileProblem.EMPTY -> R.string.recipe_file_empty
+                    RecipeFileProblem.OLDER_TEMPLATE -> R.string.recipe_file_older_template
+                    RecipeFileProblem.OLDER_VERSION -> R.string.recipe_file_older
                 },
             ),
             style = MaterialTheme.typography.bodyLarge,
@@ -431,7 +436,17 @@ private fun Problem(problem: RecipeFileProblem, onBackup: () -> Unit) {
         if (problem == RecipeFileProblem.IS_BACKUP) {
             OutlinedButton(onClick = onBackup, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.recipe_file_open_backup)) }
         }
-        HelpLink(if (problem == RecipeFileProblem.IS_BACKUP) HelpEntry.BACKUP_RESTORE_FAILED else HelpEntry.RECIPE_FILE)
+        if (problem == RecipeFileProblem.OLDER_TEMPLATE) {
+            val copy = rememberTemplateCopy()
+            Button(onClick = copy, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.ai_template_copy)) }
+        }
+        HelpLink(
+            when (problem) {
+                RecipeFileProblem.IS_BACKUP -> HelpEntry.BACKUP_RESTORE_FAILED
+                RecipeFileProblem.OLDER_TEMPLATE -> HelpEntry.AI_TEMPLATE
+                else -> HelpEntry.RECIPE_FILE
+            },
+        )
     }
 }
 

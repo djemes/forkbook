@@ -20,7 +20,13 @@ class AislesTest {
         assertAisle(Aisle.SPICES, "Salt, to taste", "1 tsp ground cumin", "1 bay leaf", "1/2 tsp black pepper", "1 tsp garlic powder")
         assertAisle(Aisle.FROZEN, "200 g frozen peas", "Vanilla ice cream")
         assertAisle(Aisle.DRINKS, "Coffee beans", "1 bottle white wine")
-        assertAisle(Aisle.OTHER, "Paper towels")
+        assertAisle(Aisle.HOUSEHOLD, "Paper towels", "Aluminum foil", "1 roll parchment paper", "Dish soap", "Trash bags")
+        assertAisle(Aisle.OTHER, "Something else")
+    }
+
+    @Test fun aCanIsWithTheCannedGoodsUnlessItIsADrink() {
+        assertAisle(Aisle.PANTRY, "1 can corn", "2 cans tuna", "1 (14 oz) can diced tomatoes")
+        assertAisle(Aisle.DRINKS, "1 can beer")
     }
 
     @Test fun portugueseFoodsToo() {
@@ -30,6 +36,8 @@ class AislesTest {
         assertAisle(Aisle.PANTRY, "2 xícaras de farinha de trigo", "1 lata de milho", "Azeite", "Leite de coco")
         assertAisle(Aisle.SPICES, "Sal a gosto", "Pimenta-do-reino", "1 colher de chá de cominho")
         assertAisle(Aisle.BAKERY, "Pão francês")
+        assertAisle(Aisle.HOUSEHOLD, "Papel-toalha", "Papel alumínio", "Detergente", "Água sanitária", "Sacos de lixo")
+        assertAisle(Aisle.PANTRY, "100 g de coco ralado")
     }
 
     @Test fun theKeyIgnoresAmountsCaseAccentsAndPlurals() {

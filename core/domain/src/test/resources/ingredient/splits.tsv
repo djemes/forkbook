@@ -1,0 +1,87 @@
+# Ingredient lines and the parts the splitter must give (recipe format 2). Every line is made up for this table.
+# Columns, tab-separated: line | quantity | quantityMax | unit | canonical name | preparation | note | alternatives | aisle | buy | flags
+# "-" means none. alternatives: separated by ";". buy: name:quantity:estimate (quantity "-" when unknown, estimate y or n).
+# flags: opt = optional, taste = to taste, nc = not counted, amb = ambiguous (needs a look).
+# --- the owner's shopping list (2026-11-10): preparation and personal notes out of the name, one way to write a unit
+3–4 cloves garlic, smashed then peeled	3	4	CLOVE	garlic	smashed then peeled	-	-	PRODUCE	-	-
+2 cups rice (I like Lundberg White Jasmine Rice)	2	-	CUP	rice	-	I like Lundberg White Jasmine Rice	-	PANTRY	-	-
+3 Tablespoons EVOO	3	-	TABLESPOON	extra virgin olive oil	-	-	-	PANTRY	-	-
+3 Tbsp extra-virgin olive oil	3	-	TABLESPOON	extra virgin olive oil	-	-	-	PANTRY	-	-
+3 tbsp. Extra Virgin Olive Oil	3	-	TABLESPOON	extra virgin olive oil	-	-	-	PANTRY	-	-
+1 red onion, thinly sliced	1	-	-	red onion	thinly sliced	-	-	PRODUCE	-	-
+2 Red Onions	2	-	-	red onion	-	-	-	PRODUCE	-	-
+1 tsp ground turmeric	1	-	TEASPOON	ground turmeric	-	-	-	SPICES	-	-
+# --- notes
+1 cup basmati rice, preferably aged	1	-	CUP	basmati rice	-	preferably aged	-	PANTRY	-	-
+2 cups long-grain rice such as basmati	2	-	CUP	long-grain rice	-	such as basmati	-	PANTRY	-	-
+1 can (400 g) chopped tomatoes (any brand works)	1	-	CAN	tomato	chopped	any brand works	-	PANTRY	-	-
+200 g dark chocolate, chopped, I use 70% cocoa	200	-	GRAM	dark chocolate	chopped	I use 70% cocoa	-	PANTRY	-	-
+2 tbsp soy sauce (see notes)	2	-	TABLESPOON	soy sauce	-	see notes	-	PANTRY	-	-
+500 g chicken thighs, boneless (about 4)	500	-	GRAM	chicken thigh	boneless	about 4	-	MEAT_FISH	-	-
+# --- alternatives
+1 cup sour cream or Greek yogurt	1	-	CUP	sour cream	-	-	Greek yogurt	DAIRY_EGGS	-	-
+1 cup sour cream (or Greek yogurt)	1	-	CUP	sour cream	-	-	Greek yogurt	DAIRY_EGGS	-	-
+2 tbsp honey, or maple syrup	2	-	TABLESPOON	honey	-	-	maple syrup	PANTRY	-	-
+1 cup chicken or vegetable broth	1	-	CUP	chicken broth	-	-	vegetable broth	PANTRY	-	-
+# --- optional and to taste
+1 handful parsley, chopped (optional)	1	-	HANDFUL	parsley	chopped	-	-	PRODUCE	-	opt,nc
+Optional: 1 tsp chili flakes	1	-	TEASPOON	chili flakes	-	-	-	SPICES	-	opt,nc
+Salt, to taste	-	-	-	salt	-	-	-	SPICES	-	taste,nc
+Salt and pepper	-	-	-	salt and pepper	-	-	-	SPICES	-	taste,nc
+Freshly ground black pepper, to taste	-	-	-	black pepper	Freshly ground	-	-	SPICES	-	taste,nc
+1 tsp salt, or to taste	1	-	TEASPOON	salt	-	-	-	SPICES	-	-
+A pinch of nutmeg	1	-	PINCH	nutmeg	-	-	-	SPICES	-	nc
+Vegetable oil, for frying	-	-	-	vegetable oil	for frying	-	-	PANTRY	-	nc
+# --- what to buy
+Juice of 2 lemons	2	-	-	lemon juice	-	-	-	PRODUCE	lemon:2:n	-
+3 tbsp lemon juice	3	-	TABLESPOON	lemon juice	-	-	-	PRODUCE	lemon:1.5:y	-
+3 tablespoons freshly squeezed lemon juice	3	-	TABLESPOON	lemon juice	freshly squeezed	-	-	PRODUCE	lemon:1.5:y	-
+Zest of 1 lemon	1	-	-	lemon zest	-	-	-	PRODUCE	lemon:1:n	-
+1 tbsp lime zest	1	-	TABLESPOON	lime zest	-	-	-	PRODUCE	lime:1.5:y	-
+Zest and juice of 1 lime	1	-	-	lime zest and juice	-	-	-	PRODUCE	lime:1:n	-
+1 cup orange juice	1	-	CUP	orange juice	-	-	-	PRODUCE	-	-
+Juice of 1–2 oranges	1	2	-	orange juice	-	-	-	PRODUCE	orange:2:n	-
+2 egg yolks	2	-	-	egg yolk	-	-	-	DAIRY_EGGS	egg:2:n	-
+3 large egg whites	3	-	-	egg white	-	-	-	DAIRY_EGGS	egg:3:n	-
+# --- the rest of a line stays what it was
+2 cups (250 g) all-purpose flour, sifted	2	-	CUP	all-purpose flour	sifted	-	-	PANTRY	-	-
+1 (14 oz) can coconut milk	1	-	CAN	coconut milk	-	-	-	PANTRY	-	-
+2 AP flour tortillas	2	-	-	all-purpose flour tortilla	-	-	-	BAKERY	-	-
+1 roll paper towels	1	-	-	roll paper towel	-	-	-	HOUSEHOLD	-	-
+1 cup rolled oats	1	-	CUP	rolled oats	-	-	-	PANTRY	-	-
+12 chocolate chip cookies	12	-	-	chocolate chip cookie	-	-	-	PANTRY	-	-
+# --- lines that need a look
+For the sauce:	-	-	-	for the sauce	-	-	-	PANTRY	-	amb
+2 x	2	-	-	x	-	-	-	-	-	amb
+1 knob of butter	1	-	-	knob of butter	-	-	-	DAIRY_EGGS	-	amb
+2 tomatoes and 1 onion and 3 carrots or 2 parsnips or turnips, all diced small	2	-	-	tomato and 1 onion and 3 carrot	all diced small	-	2 parsnips or turnips	PRODUCE	-	amb
+# --- Portuguese
+2 colheres (sopa) de azeite	2	-	TABLESPOON	azeite	-	-	-	PANTRY	-	-
+2 colheres de sopa de azeite extravirgem	2	-	TABLESPOON	azeite extra virgem	-	-	-	PANTRY	-	-
+1 colher (chá) de cúrcuma	1	-	TEASPOON	cúrcuma	-	-	-	SPICES	-	-
+1 col. de chá de cominho	1	-	TEASPOON	cominho	-	-	-	SPICES	-	-
+1 xícara (chá) de farinha de trigo	1	-	CUP	farinha de trigo	-	-	-	PANTRY	-	-
+2 xícaras de chá de açúcar	2	-	CUP	açúcar	-	-	-	PANTRY	-	-
+1/2 xícara de leite	0.5	-	CUP	leite	-	-	-	DAIRY_EGGS	-	-
+3 a 4 dentes de alho amassados	3	4	CLOVE	alho	amassados	-	-	PRODUCE	-	-
+1 cebola roxa média picada	1	-	-	cebola roxa	picada	-	-	PRODUCE	-	-
+2 tomates maduros sem pele, em cubos	2	-	-	tomate maduro	sem pele, em cubos	-	-	PRODUCE	-	-
+200 g de farinha de trigo	200	-	GRAM	farinha de trigo	-	-	-	PANTRY	-	-
+500 g de peito de frango cortado em cubos	500	-	GRAM	peito de frango	cortado em cubos	-	-	MEAT_FISH	-	-
+3 ovos	3	-	-	ovo	-	-	-	DAIRY_EGGS	-	-
+1 lata de leite condensado	1	-	CAN	leite condensado	-	-	-	PANTRY	-	-
+1 maço de salsinha picada	1	-	BUNCH	salsinha	picada	-	-	PRODUCE	-	-
+Sal a gosto	-	-	-	sal	-	-	-	SPICES	-	taste,nc
+Sal e pimenta-do-reino a gosto	-	-	-	sal e pimenta-do-reino	-	-	-	SPICES	-	taste,nc
+Uma pitada de noz-moscada	1	-	PINCH	noz-moscada	-	-	-	SPICES	-	nc
+Coentro picado (opcional)	-	-	-	coentro	picado	-	-	PRODUCE	-	opt,nc
+Óleo para fritar	-	-	-	óleo	para fritar	-	-	PANTRY	-	nc
+2 xícaras de arroz (eu uso arroz jasmim)	2	-	CUP	arroz	-	eu uso arroz jasmim	-	PANTRY	-	-
+1 xícara de iogurte natural ou creme de leite	1	-	CUP	iogurte natural	-	-	creme de leite	DAIRY_EGGS	-	-
+Suco de 2 limões	2	-	-	suco de limão	-	-	-	PRODUCE	limão:2:n	-
+3 colheres de sopa de suco de limão	3	-	TABLESPOON	suco de limão	-	-	-	PRODUCE	limão:1.5:y	-
+Raspas de 1 limão	1	-	-	raspa de limão	-	-	-	PRODUCE	limão:1:n	-
+2 gemas	2	-	-	gema	-	-	-	-	ovo:2:n	-
+meia xícara de azeite, de preferência extravirgem	0.5	-	CUP	azeite	-	de preferência extravirgem	-	PANTRY	-	-
+1 rolo de papel-toalha	1	-	-	rolo de papel-toalha	-	-	-	HOUSEHOLD	-	-
+2 colheres de sobremesa de açúcar	2	-	-	colhere de sobremesa de açúcar	-	-	-	PANTRY	-	amb

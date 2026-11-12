@@ -127,6 +127,27 @@ class ShareScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pr
         RecipeFileScreen(RecipeFileState(loaded = true, problem = RecipeFileProblem.IS_BACKUP), RecipeFileActions())
     }
 
+    /** Recipe format 2 (Phase 8.17): an older AI template's answer, and rows with lines to check or parts off the format. */
+    @Test fun recipeFileOlderTemplate() = capture("${name}_recipe_file_older_template") {
+        RecipeFileScreen(RecipeFileState(loaded = true, problem = RecipeFileProblem.OLDER_TEMPLATE), RecipeFileActions())
+    }
+
+    @Test fun bulkJsonFormatTwo() = capture("${name}_bulk_json_format2") {
+        RecipeFileScreen(
+            RecipeFileState(
+                loaded = true,
+                json = true,
+                recipes = listOf(
+                    FileRecipe("1", "Lemon chicken with herb yogurt", null, duplicateOf = null),
+                    FileRecipe("2", "Weeknight stew", null, duplicateOf = null, needs = setOf(ReviewNeed.UNCLEAR_LINES), unclear = 2),
+                    FileRecipe("3", "Lemon tart", null, duplicateOf = null, needs = setOf(ReviewNeed.FORMAT)),
+                ),
+                picked = setOf("1", "2", "3"),
+            ),
+            RecipeFileActions(),
+        )
+    }
+
     /** The PDF's page, drawn as it is into the PDF; once, since paper has no dark theme or window size. */
     @Test fun pdfPage() {
         if (!phone || night) return

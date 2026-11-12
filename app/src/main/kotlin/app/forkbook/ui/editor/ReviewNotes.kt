@@ -34,7 +34,10 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.ask.AimCheck
 import app.forkbook.core.model.AdaptPreset
+import app.forkbook.core.importer.DraftChecks
 import app.forkbook.core.model.DraftField
+import app.forkbook.core.model.FormatProblem
+import app.forkbook.core.model.FormatProblemKind
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.Origin
@@ -72,6 +75,9 @@ data class ReviewState(
     /** The PDF its picture is chosen from (Phase 8.11), while it's on the phone: the editor offers From the PDF. */
     val pdf: PdfPictureRef? = null,
 ) {
+    /** Lines the rules couldn't split with confidence (Phase 8.17), as written. */
+    val unclear: List<String> by lazy { DraftChecks.unclearLines(draft) }
+
     companion object {
         @Suppress("LongParameterList") // What review shows beside the draft: each comes from its own place.
         fun of(
@@ -171,6 +177,12 @@ fun ReviewNotes(
             )
         }
         review.gaps.forEach { Text(stringResource(gapText(it)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        if (draft.formatProblems.isNotEmpty()) FormatProblems(draft.formatProblems)
+        val unclear = review.unclear
+        if (unclear.isNotEmpty()) {
+            Text(stringResource(R.string.review_unclear_lines), style = MaterialTheme.typography.bodyMedium)
+            unclear.forEach { Text(BULLET + it, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant) }
+        }
         draft.userText?.takeIf { draft.aiService != null }?.let { YouWrote(it, asked = written) }
         draft.aim?.let { AimNotes(it, aim) }
         if (adapted && review.before != null && after != null) BeforeAfter(review.before, after)
@@ -282,6 +294,24 @@ private fun BeforeAfter(before: Map<NutrientKey, NutrientValue>, after: Map<Nutr
 }
 
 private val BEFORE_AFTER = listOf(NutrientKey.ENERGY_KCAL, NutrientKey.PROTEIN_G, NutrientKey.CARBS_G, NutrientKey.FAT_G)
+
+/** What a recipe's JSON got wrong (Phase 8.17), one line each: the line, then what was wrong with it. */
+@Composable
+private fun FormatProblems(problems: List<FormatProblem>) {
+    Text(stringResource(R.string.review_format_title), style = MaterialTheme.typography.bodyMedium)
+    problems.forEach { problem ->
+        val what = when (problem.kind) {
+            FormatProblemKind.TEXT_MISSING -> stringResource(R.string.format_text_missing)
+            FormatProblemKind.UNIT -> stringResource(R.string.format_unit, problem.value.orEmpty())
+            FormatProblemKind.QUANTITY -> stringResource(R.string.format_quantity, problem.value.orEmpty())
+            FormatProblemKind.AISLE -> stringResource(R.string.format_aisle, problem.value.orEmpty())
+            FormatProblemKind.BUY -> stringResource(R.string.format_buy)
+            FormatProblemKind.UNREADABLE -> stringResource(R.string.format_unreadable)
+        }
+        val words = problem.line?.let { stringResource(R.string.review_format_line, it, what) } ?: what
+        Text(BULLET + words, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
 
 /** "What changed" after "Make it fit" or Adapt: the AI's own list, one line each. */
 @Composable

@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
  * One ingredient line as the source gives it, with its group heading. [inferred]: an AI added it, the source didn't
  * say it. [aiName], [aiQuery] and [aiGrams] are an AI's suggestion for matching the line to a food (NUT-3): a plain
  * English food name, a database search, and an amount in grams when the line's own amount can't be weighed. Never
- * nutrition (CLAUDE.md rule 2).
+ * nutrition (CLAUDE.md rule 2). [parts]: the line's parts when the source gave them (recipe format 2); null leaves
+ * them to the rules when the recipe is saved.
  */
 @Serializable
 data class DraftIngredient(
@@ -16,11 +17,44 @@ data class DraftIngredient(
     val aiName: String? = null,
     val aiQuery: String? = null,
     val aiGrams: Double? = null,
+    val parts: IngredientParts? = null,
 )
 
-/** One step as the source gives it, with its section heading. [inferred]: an AI wrote it, the source didn't say it. */
+/**
+ * One step as the source gives it, with its section heading. [inferred]: an AI wrote it, the source didn't say it.
+ * [timerSeconds]: a timer the source gives for a step whose words name no time (recipe format 2).
+ */
 @Serializable
-data class DraftStep(val text: String, val section: String? = null, val inferred: Boolean = false)
+data class DraftStep(val text: String, val section: String? = null, val inferred: Boolean = false, val timerSeconds: Int? = null)
+
+/** What Forkbook's recipe JSON got wrong in one place (recipe format 2). Stored by name in a draft; add new ones at the end. */
+@Serializable
+enum class FormatProblemKind {
+    /** An ingredient with no `text`: its line was put together from its parts. */
+    TEXT_MISSING,
+
+    /** A unit that isn't one of the format's. */
+    UNIT,
+
+    /** An amount that isn't a number above zero, or a range whose low end is above its high end. */
+    QUANTITY,
+
+    /** An aisle that isn't one of the app's. */
+    AISLE,
+
+    /** `buy` without a name. */
+    BUY,
+
+    /** An ingredient or step that is neither text nor an object with text: it couldn't be kept. */
+    UNREADABLE,
+}
+
+/**
+ * One thing a recipe's JSON got wrong, for review: the [line] it was on, as far as it could be read, and what was
+ * written ([value], "glug"). The line itself is kept, with that part left to the rules.
+ */
+@Serializable
+data class FormatProblem(val kind: FormatProblemKind, val line: String? = null, val value: String? = null)
 
 /** A field of a draft an AI filled in although the source didn't say it, for the marks in review (IMP-9). */
 @Serializable
@@ -36,6 +70,11 @@ data class RecipeDraft(
     val description: String? = null,
     val servings: Double? = null,
     val yieldText: String? = null,
+    /** What it makes in parts, 24 and "cookies" (recipe format 2). */
+    val yieldAmount: Double? = null,
+    val yieldLabel: String? = null,
+    /** How the source wrote its amounts (recipe format 2): US or METRIC. */
+    val unitSystem: UnitSystem? = null,
     val prepMin: Int? = null,
     val cookMin: Int? = null,
     val totalMin: Int? = null,
@@ -87,6 +126,8 @@ data class RecipeDraft(
     val pictureFailed: Boolean = false,
     /** Its picture is to be chosen from a PDF kept for it (Phase 8.11): review offers that PDF's pictures. */
     val pdfPicture: PdfPictureRef? = null,
+    /** What its JSON got wrong (recipe format 2): review lists them. Nothing was dropped. */
+    val formatProblems: List<FormatProblem> = emptyList(),
 ) {
     /** Enough to cook from. */
     val isRecipe: Boolean get() = !title.isNullOrBlank() && ingredients.isNotEmpty() && steps.isNotEmpty()
@@ -121,6 +162,12 @@ enum class ReviewNeed {
 
     /** Its page of the PDF has no clear picture (Phase 8.11): one is chosen in review. */
     CHOOSE_PICTURE,
+
+    /** Ingredient lines the rules couldn't split with confidence (Phase 8.17). */
+    UNCLEAR_LINES,
+
+    /** Its JSON has parts that don't follow the format (Phase 8.17): review lists them. */
+    FORMAT,
 }
 
 /** Stored by enum name, so never rename an entry; add new ones at the end. */

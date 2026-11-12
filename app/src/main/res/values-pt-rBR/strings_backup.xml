@@ -45,6 +45,11 @@
     <string name="backup_preview_recipes">Receitas: %1$d</string>
     <string name="backup_preview_shopping">Itens da lista de compras: %1$d</string>
     <string name="backup_preview_ai_services">Serviços de IA: %1$d</string>
+    <plurals name="backup_preview_older_recipes">
+        <item quantity="one">%1$d receita de uma versão antiga do Forkbook não é restaurada.</item>
+        <item quantity="many">%1$d receitas de uma versão antiga do Forkbook não são restauradas.</item>
+        <item quantity="other">%1$d receitas de uma versão antiga do Forkbook não são restauradas.</item>
+    </plurals>
     <string name="backup_preview_reviews">Receitas para revisar em Importações: %1$d</string>
     <string name="backup_preview_keys">Chaves salvas: %1$d</string>
     <string name="backup_preview_covers">Fotos de receitas: %1$d</string>
