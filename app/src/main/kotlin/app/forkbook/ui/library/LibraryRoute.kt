@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -40,6 +41,7 @@ import app.forkbook.R
 import app.forkbook.ui.recipefile.AddedSnackbar
 import app.forkbook.ui.recipefile.OpenFileNav
 import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
+import app.forkbook.ui.shopping.AlreadyOnListDialog
 import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.ai.AiConsentSheet
@@ -142,6 +144,9 @@ fun LibraryRoute(
     var selected by rememberSaveable { mutableStateOf<String?>(null) }
     var adding by rememberSaveable { mutableStateOf<AddStep?>(null) }
     var sharing by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    // "Add to shopping list" for recipes already on it (Phase 8.17): the selection, and those of it on the list.
+    var shopIds by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    var shopAlready by rememberSaveable { mutableStateOf<List<String>>(emptyList()) }
     var focusSearch by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
 
@@ -217,6 +222,26 @@ fun LibraryRoute(
 
     IdeasLayer(ideas, nav)
 
+    shopIds?.let { ids ->
+        val count = shopAlready.size
+        AlreadyOnListDialog(
+            title = if (ids.size == 1) {
+                stringResource(R.string.shopping_already_title, state.recipes.firstOrNull { it.id == ids.single() }?.title.orEmpty())
+            } else {
+                pluralStringResource(R.plurals.shopping_already_many_title, count, count)
+            },
+            body = stringResource(if (ids.size == 1) R.string.shopping_already_body else R.string.shopping_already_many_body),
+            onAddAgain = {
+                shopIds = null
+                viewModel.addToShopping(ids) { added -> scope.launch { snackbar.showSnackbar(shopResult(resources, added)) } }
+            },
+            onSkip = {
+                shopIds = null
+                val rest = ids - shopAlready.toSet()
+                if (rest.isNotEmpty()) viewModel.addToShopping(rest) { added -> scope.launch { snackbar.showSnackbar(shopResult(resources, added)) } }
+            },
+        )
+    }
     sharing?.let { ids ->
         ShareRecipesSheet(
             ids,
@@ -318,9 +343,15 @@ fun LibraryRoute(
             viewModel.deleteSelected()
         },
         onShopSelected = {
-            viewModel.addSelectedToShopping { added ->
-                scope.launch {
-                    snackbar.showSnackbar(resources.getString(if (added > 0) R.string.shopping_added else R.string.shopping_nothing_added))
+            val ids = state.selection.toList()
+            viewModel.clearSelection()
+            scope.launch {
+                val already = viewModel.onShoppingList(ids)
+                if (already.isEmpty()) {
+                    viewModel.addToShopping(ids) { added -> scope.launch { snackbar.showSnackbar(shopResult(resources, added)) } }
+                } else {
+                    shopAlready = already
+                    shopIds = ids
                 }
             }
         },
@@ -415,3 +446,6 @@ private fun NothingSelected() {
         )
     }
 }
+
+private fun shopResult(resources: android.content.res.Resources, added: Int): String =
+    resources.getString(if (added > 0) R.string.shopping_added else R.string.shopping_nothing_added)

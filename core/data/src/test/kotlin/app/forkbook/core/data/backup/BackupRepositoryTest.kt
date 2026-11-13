@@ -9,6 +9,7 @@ import app.forkbook.core.data.db.AiProfileEntity
 import app.forkbook.core.data.db.AisleMemoryEntity
 import app.forkbook.core.data.db.ImportJobEntity
 import app.forkbook.core.data.db.MatchMemoryEntity
+import app.forkbook.core.data.db.ShoppingNameRuleEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.imports.decodeDraft
 import app.forkbook.core.data.imports.encode
@@ -16,6 +17,7 @@ import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.data.settings.LibraryView
+import app.forkbook.core.data.settings.PantrySettings
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.DraftIngredient
@@ -34,6 +36,7 @@ import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.RecipeSource
+import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
@@ -110,11 +113,12 @@ class BackupRepositoryTest {
         a.shopping.addText("Olive oil")
         a.db.nutritionDao().remember(MatchMemoryEntity("red lentil", "USDA_BUNDLED:172420", 1_000))
         a.db.backupDao().upsertAisleMemory(listOf(AisleMemoryEntity("olive oil", Aisle.PANTRY, 1_000)))
+        a.db.backupDao().upsertShoppingNameRules(listOf(ShoppingNameRuleEntity("scallion", "green onion", false, 1_000)))
         a.db.backupDao().upsertAiProfiles(listOf(profile("p1", baseUrl = null, provider = ProviderId.GEMINI)))
         a.db.backupDao().upsertUsageRecords(
             listOf(UsageRecordEntity("2026-11-01|p1|m", "2026-11-01", "p1", ProviderId.GEMINI, "m", 3, 2, 0, 1, 100, 50, 1_000, 1_000)),
         )
-        settingsA.updateData { it.copy(units = UnitSystem.US, shoppingView = ShoppingView.BY_AISLE) }
+        settingsA.updateData { it.copy(units = UnitSystem.US, shoppingView = ShoppingView.A_TO_Z, pantry = PantrySettings(PantryMode.COLLAPSE, listOf("salt"))) }
     }
 
     private fun profile(id: String, baseUrl: String?, provider: ProviderId = ProviderId.OPENAI_COMPAT, updatedAt: Long = 1_000) =
@@ -135,8 +139,9 @@ class BackupRepositoryTest {
     )
 
     /** The rows as sets: tables are read without an order. */
-    private fun ForkbookExport.rows() = listOf(recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, aiProfiles, usageRecords)
-        .map { it.toSet() }
+    private fun ForkbookExport.rows() = listOf(
+        recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, shoppingNameRules, aiProfiles, usageRecords,
+    ).map { it.toSet() }
 
     @Test fun backUpThenReplaceReproducesEverything() = runTest {
         seedA()

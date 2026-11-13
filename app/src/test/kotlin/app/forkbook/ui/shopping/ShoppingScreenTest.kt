@@ -1,27 +1,35 @@
 package app.forkbook.ui.shopping
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.longClick
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.R
-import app.forkbook.core.domain.shopping.Shopping
+import app.forkbook.core.data.settings.PantrySettings
+import app.forkbook.core.domain.shopping.ShoppingRow
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.Ingredient
+import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.Recipe
-import app.forkbook.core.model.ShoppingItem
 import app.forkbook.core.model.ShoppingView
+import app.forkbook.ui.settings.PantryStaplesScreen
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -29,7 +37,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** SHOP-1, SHOP-2: tick, add, select, and adding a recipe's lines. */
+/** SHOP-1, SHOP-2, Phase 8.17: merged rows, tick, add, select, Merge and Split, recipe chips, the cart, staples. */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36])
 class ShoppingScreenTest {
@@ -38,26 +46,80 @@ class ShoppingScreenTest {
 
     private val context = ApplicationProvider.getApplicationContext<Context>()
 
-    private val items = listOf(
-        ShoppingItem("a", "4 onions", recipeId = "soup", recipeTitle = "Onion soup", position = 1),
-        ShoppingItem("b", "Milk", position = 2),
-    )
+    private fun text(row: String) = compose.onNodeWithText(row, substring = true)
 
-    private fun list(selection: Set<String> = emptySet()) = ShoppingUiState(loaded = true, groups = Shopping.groups(items), selection = selection)
+    /** Brings a row of the lazy list into view, composing it first. */
+    private fun scrollTo(row: String, substring: Boolean = true) = compose.onNode(hasScrollAction()).performScrollToNode(hasText(row, substring = substring))
 
-    @Test fun aTapTicksTheWholeRowAndTheGroupsShowTheirRecipe() {
-        val checked = mutableListOf<Pair<String, Boolean>>()
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onCheck = { id, on -> checked += id to on })) } }
-        compose.onNodeWithText("Onion soup").assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.shopping_your_items)).assertIsDisplayed()
-        compose.onNodeWithText("Milk").performClick()
-        assertThat(checked).containsExactly("b" to true)
+    @Test fun oneRowPerThingToBuyAndATapTicksAllOfIt() {
+        val checked = mutableListOf<Pair<ShoppingRow, Boolean>>()
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onCheck = { row, on -> checked += row to on })) } }
+        text("Garlic · 15 cloves (about 2 heads)").assertIsDisplayed()
+        scrollTo("Lemon · 3")
+        text("for juice and zest").assertExists()
+        scrollTo("Olive oil · ½ cup + 1 tbsp")
+        scrollTo("Red onion · 2 (you need 1½)")
+        scrollTo("Garlic · 15")
+        text("Garlic · 15").performClick()
+        assertThat(checked.single().first.items).hasSize(5)
+        assertThat(checked.single().second).isTrue()
+    }
+
+    @Test fun theInfoButtonShowsWhichRecipesItsFor() {
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions()) } }
+        scrollTo("Red onion")
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_info, "red onion")).assertExists()
+        // A row of one typed item has nothing more to show.
+        scrollTo("Paper towel")
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_info, "paper towel")).assertDoesNotExist()
+    }
+
+    @Test fun theRowsSheetListsEachRecipesLine() {
+        val row = ShoppingSamples.state().rows.first { it.name == "red onion" }
+        compose.setContent { ForkbookTheme { RowSheetContent(row) } }
+        compose.onNodeWithText("1 red onion, sliced").assertIsDisplayed()
+        compose.onNodeWithText("½ red onion, diced").assertIsDisplayed()
+        compose.onNodeWithText("Lentil soup").assertIsDisplayed()
+        compose.onNodeWithText("Red onion · 2 (you need 1½)", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("2 (you need 1½)").assertIsDisplayed()
+    }
+
+    @Test fun aRecipeChipTakesOffOnlyItsItems() {
+        val removed = mutableListOf<Pair<String, String>>()
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onRemoveRecipe = { key, title -> removed += key to title })) } }
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_remove_recipe, "Tzatziki")).performClick()
+        assertThat(removed).containsExactly("r:tzatziki" to "Tzatziki")
+    }
+
+    @Test fun tickedRowsAreInTheCartWhichFolds() {
+        val folded = mutableListOf<Boolean>()
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onCartCollapsed = { folded += it })) } }
+        scrollTo("Baguette")
+        compose.onNodeWithText(context.getString(R.string.shopping_in_cart, 2)).performClick()
+        assertThat(folded).containsExactly(true)
+    }
+
+    @Test fun aFoldedCartHidesItsRows() {
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(cartCollapsed = true), ShoppingActions()) } }
+        scrollTo(context.getString(R.string.shopping_in_cart, 2), substring = false)
+        text("Baguette").assertDoesNotExist()
+    }
+
+    @Test fun staplesSetToCollapseWaitInProbablyHave() {
+        var pantry = 0
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(collapsed = listOf("salt")), ShoppingActions(onPantry = { pantry++ })) } }
+        text("Salt · 1 tsp").assertDoesNotExist()
+        scrollTo(context.getString(R.string.shopping_probably_have, 1), substring = false)
+        compose.onNodeWithText(context.getString(R.string.shopping_probably_have, 1)).performClick()
+        scrollTo("Salt · 1 tsp")
+        compose.onNodeWithText(context.getString(R.string.settings_pantry)).performClick()
+        assertThat(pantry).isEqualTo(1)
     }
 
     /** 8.7: Clear all asks first, and Cancel leaves the list alone. */
     @Test fun clearAllAsksFirst() {
         var cleared = 0
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onClearAll = { cleared++ })) } }
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onClearAll = { cleared++ })) } }
         compose.onNodeWithContentDescription("More options").performClick()
         compose.onNodeWithText("Clear all…").performClick()
         compose.onNodeWithText("Clear the shopping list?").assertIsDisplayed()
@@ -71,7 +133,7 @@ class ShoppingScreenTest {
 
     @Test fun addItemTakesOneLine() {
         val added = mutableListOf<String>()
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onAdd = { added += it })) } }
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onAdd = { added += it })) } }
         compose.onNodeWithContentDescription(context.getString(R.string.shopping_add_item)).performClick()
         compose.onNodeWithText(context.getString(R.string.shopping_save)).assertIsNotEnabled()
         compose.onNodeWithText(context.getString(R.string.shopping_item_label)).performTextInput("Bread")
@@ -79,56 +141,109 @@ class ShoppingScreenTest {
         assertThat(added).containsExactly("Bread")
     }
 
-    @Test fun longPressSelects() {
+    @Test fun longPressSelectsARow() {
         val selected = mutableListOf<String>()
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onToggleSelected = { selected += it })) } }
-        compose.onNodeWithText("Milk").performTouchInput { longClick() }
-        assertThat(selected).containsExactly("b")
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onToggleSelected = { selected += it })) } }
+        text("Garlic · 15").performTouchInput { longClick() }
+        assertThat(selected).containsExactly("garlic")
     }
 
-    @Test fun theSelectionBarEditsTheOneSelectedItem() {
+    @Test fun twoSelectedRowsMergeAndAMergedRowSplits() {
+        var merged = 0
+        var split = 0
+        val actions = ShoppingActions(onMergeSelected = { merged++ }, onSplitSelected = { split++ })
+        var state by mutableStateOf(ShoppingSamples.state(selection = setOf("garlic", "red onion")))
+        compose.setContent { ForkbookTheme { ShoppingScreen(state, actions) } }
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_split)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_merge)).performClick()
+        assertThat(merged).isEqualTo(1)
+        state = ShoppingSamples.state(selection = setOf("garlic"))
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_merge)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_edit_item)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(context.getString(R.string.shopping_split)).performClick()
+        assertThat(split).isEqualTo(1)
+    }
+
+    @Test fun theSelectionBarEditsARowOfOneItem() {
         val edits = mutableListOf<Pair<String, String>>()
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(setOf("b")), ShoppingActions(onEdit = { id, text -> edits += id to text })) } }
+        compose.setContent {
+            ForkbookTheme { ShoppingScreen(ShoppingSamples.state(selection = setOf("paper towel")), ShoppingActions(onEdit = { id, text -> edits += id to text })) }
+        }
         compose.onNodeWithContentDescription(context.getString(R.string.shopping_edit_item)).performClick()
-        compose.onNode(hasSetTextAction()).performTextReplacement("Oat milk")
+        compose.onNode(hasSetTextAction()).performTextReplacement("Kitchen roll")
         compose.onNodeWithText(context.getString(R.string.shopping_save)).performClick()
-        assertThat(edits).containsExactly("b" to "Oat milk")
+        assertThat(edits.single().second).isEqualTo("Kitchen roll")
     }
 
-    @Test fun theChipChangesHowTheListIsOrganized() {
+    @Test fun theChipOffersByAisleAndAToZ() {
         val views = mutableListOf<ShoppingView>()
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(), ShoppingActions(onView = { views += it })) } }
-        compose.onNodeWithText(context.getString(R.string.shopping_view_recipe)).performClick()
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onView = { views += it })) } }
         compose.onNodeWithText(context.getString(R.string.shopping_view_aisle)).performClick()
-        assertThat(views).containsExactly(ShoppingView.BY_AISLE)
+        compose.onNodeWithText(context.getString(R.string.shopping_view_a_to_z)).performClick()
+        assertThat(views).containsExactly(ShoppingView.A_TO_Z)
     }
 
     @Test fun byAisleShowsTheAislesAsHeadings() {
-        val state = ShoppingUiState(loaded = true, groups = Shopping.groups(items, ShoppingView.BY_AISLE), view = ShoppingView.BY_AISLE)
-        compose.setContent { ForkbookTheme { ShoppingScreen(state, ShoppingActions()) } }
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions()) } }
         compose.onNodeWithText(context.getString(R.string.aisle_produce)).assertIsDisplayed()
-        compose.onNodeWithText(context.getString(R.string.aisle_dairy_eggs)).assertIsDisplayed()
+        scrollTo(context.getString(R.string.aisle_household), substring = false)
     }
 
     @Test fun theSelectionMovesToAnAisle() {
         val moved = mutableListOf<Aisle>()
-        compose.setContent { ForkbookTheme { ShoppingScreen(list(setOf("b")), ShoppingActions(onMoveSelected = { moved += it })) } }
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(selection = setOf("garlic")), ShoppingActions(onMoveSelected = { moved += it })) } }
         compose.onNodeWithContentDescription(context.getString(R.string.shopping_move)).performClick()
         compose.onNodeWithText(context.getString(R.string.aisle_drinks)).performScrollTo().performClick()
         assertThat(moved).containsExactly(Aisle.DRINKS)
     }
 
-    @Test fun theSheetStartsWithoutWhatMostKitchensHave() {
+    @Test fun theSheetStartsWithoutWhatMostKitchensHaveOrHiddenStaples() {
         val recipe = Recipe(
             id = "soup",
             title = "Onion soup",
-            ingredients = listOf(Ingredient("i1", "4 onions"), Ingredient("i2", "Salt, to taste", notCounted = true), Ingredient("i3", "1 l stock")),
+            ingredients = listOf(
+                Ingredient("i1", "4 onions"),
+                Ingredient("i2", "Salt, to taste", notCounted = true),
+                Ingredient("i3", "1 l stock"),
+                Ingredient("i4", "2 tbsp vegetable oil"),
+            ),
         )
         var picked: Set<String>? = null
-        compose.setContent { ForkbookTheme { AddToShoppingContent(recipe, 4.0, emptyMap()) { picked = it } } }
+        compose.setContent { ForkbookTheme { AddToShoppingContent(recipe, 4.0, emptyMap(), { picked = it }, hidden = listOf("oil")) } }
         val add = { n: Int -> context.resources.getQuantityString(R.plurals.shopping_add_count, n, n) }
         compose.onNodeWithText("1 l stock").performClick()
         compose.onNodeWithText(add(1)).performClick()
         assertThat(picked).containsExactly("i1")
+    }
+
+    @Test fun aRecipeAlreadyOnTheListAsksFirst() {
+        val answers = mutableListOf<String>()
+        compose.setContent {
+            ForkbookTheme {
+                AlreadyOnListDialog(
+                    context.getString(R.string.shopping_already_title, "Shawarma"),
+                    context.getString(R.string.shopping_already_body),
+                    onAddAgain = { answers += "again" },
+                    onSkip = { answers += "skip" },
+                )
+            }
+        }
+        compose.onNodeWithText("Shawarma is already on your shopping list").assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.shopping_add_again)).performClick()
+        compose.onNodeWithText(context.getString(R.string.shopping_skip)).performClick()
+        assertThat(answers).containsExactly("again", "skip").inOrder()
+    }
+
+    @Test fun pantryStaplesStartFromTheSuggestionsAndSaveWhatsShown() {
+        val changes = mutableListOf<PantrySettings>()
+        compose.setContent { ForkbookTheme { PantryStaplesScreen(PantrySettings(), { changes += it }, {}) } }
+        compose.onNodeWithText("salt").assertExists()
+        compose.onNodeWithText(context.getString(R.string.pantry_mode_hide)).performClick()
+        assertThat(changes.single()).isEqualTo(PantrySettings(PantryMode.HIDE, listOf("salt", "pepper", "water", "oil", "sugar", "flour")))
+        compose.onNodeWithText(context.getString(R.string.pantry_add_label)).performScrollTo().performTextInput("olive oil")
+        compose.onNodeWithText(context.getString(R.string.pantry_add)).performClick()
+        assertThat(changes.last().names).contains("olive oil")
+        compose.onNodeWithContentDescription(context.getString(R.string.pantry_remove, "water")).performScrollTo().performClick()
+        assertThat(changes.last().names).doesNotContain("water")
     }
 }

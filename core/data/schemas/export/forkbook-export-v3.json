@@ -86,6 +86,12 @@
         "$ref": "#/$defs/aisleMemory"
       }
     },
+    "shoppingNameRules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/shoppingNameRule"
+      }
+    },
     "aiProfiles": {
       "type": "array",
       "items": {
@@ -864,7 +870,7 @@
     },
     "shoppingItem": {
       "type": "object",
-      "description": "A shopping list item (table shopping_item).",
+      "description": "One contribution to the shopping list (table shopping_item): a recipe line or a typed item. Since version 3, what it buys at the recipe's servings (name to forName); a typed item without them is read from its text.",
       "required": [
         "id",
         "text",
@@ -916,6 +922,98 @@
         },
         "updatedAt": {
           "type": "integer"
+        },
+        "name": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quantity": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "quantityMax": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "GRAM",
+            "KILOGRAM",
+            "MILLIGRAM",
+            "OUNCE",
+            "POUND",
+            "MILLILITER",
+            "CENTILITER",
+            "DECILITER",
+            "LITER",
+            "TEASPOON",
+            "TABLESPOON",
+            "FLUID_OUNCE",
+            "CUP",
+            "PINT",
+            "QUART",
+            "GALLON",
+            "PINCH",
+            "DASH",
+            "DROP",
+            "CLOVE",
+            "SLICE",
+            "PIECE",
+            "CAN",
+            "JAR",
+            "PACKAGE",
+            "STICK",
+            "BUNCH",
+            "SPRIG",
+            "HANDFUL",
+            "HEAD",
+            "STALK",
+            "LEAF",
+            "FILLET",
+            "STRIP",
+            "CUBE",
+            "SHEET",
+            "BOTTLE",
+            null
+          ]
+        },
+        "aisle": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "PRODUCE",
+            "MEAT_FISH",
+            "DAIRY_EGGS",
+            "BAKERY",
+            "PANTRY",
+            "SPICES",
+            "FROZEN",
+            "DRINKS",
+            "HOUSEHOLD",
+            "OTHER",
+            null
+          ]
+        },
+        "estimate": {
+          "type": "boolean"
+        },
+        "forName": {
+          "type": [
+            "string",
+            "null"
+          ]
         }
       }
     },
@@ -945,6 +1043,33 @@
             "HOUSEHOLD",
             "OTHER"
           ]
+        },
+        "updatedAt": {
+          "type": "integer"
+        }
+      }
+    },
+    "shoppingNameRule": {
+      "type": "object",
+      "description": "The shopping list's Merge and Split for a name (table shopping_name_rule, version 3): mergeInto joins key's rows into that name's; apart keeps one name's items apart.",
+      "required": [
+        "key",
+        "mergeInto",
+        "apart",
+        "updatedAt"
+      ],
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "mergeInto": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "apart": {
+          "type": "boolean"
         },
         "updatedAt": {
           "type": "integer"
@@ -1144,6 +1269,32 @@
             "A_TO_Z",
             "ORDER_ADDED"
           ]
+        },
+        "shoppingCartCollapsed": {
+          "type": "boolean"
+        },
+        "pantry": {
+          "type": "object",
+          "description": "Settings › Cooking › Pantry staples. names is null until the list is first changed.",
+          "properties": {
+            "mode": {
+              "type": "string",
+              "enum": [
+                "OFF",
+                "HIDE",
+                "COLLAPSE"
+              ]
+            },
+            "names": {
+              "type": [
+                "array",
+                "null"
+              ],
+              "items": {
+                "type": "string"
+              }
+            }
+          }
         },
         "library": {
           "description": "Added in app 1.0 (Phase 8.14): the Library's layout, sort and Group by, the last ones picked. Filters are never kept. Missing in older files: list, recently added, not grouped.",

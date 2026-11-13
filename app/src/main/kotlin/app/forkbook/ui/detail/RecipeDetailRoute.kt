@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -24,6 +26,7 @@ import app.forkbook.ui.ask.AdaptViewModel
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.PickerActions
 import app.forkbook.ui.shopping.AddToShoppingSheet
+import app.forkbook.ui.shopping.AlreadyOnListDialog
 import app.forkbook.ui.video.VideoPlayback
 import app.forkbook.ui.video.VideoViewModel
 import app.forkbook.ui.video.rememberVideoUi
@@ -90,6 +93,9 @@ fun RecipeDetailRoute(
         }
     }
     var addingToShopping by rememberSaveable(id) { mutableStateOf(false) }
+    var askAgain by rememberSaveable(id) { mutableStateOf(false) }
+    val hidden by viewModel.hiddenStaples.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     var sharing by rememberSaveable(id) { mutableStateOf(false) }
     RecipeDetailScreen(
         state = state,
@@ -111,7 +117,9 @@ fun RecipeDetailRoute(
                 savedServings = it
             },
             onSaveDefaultServings = { viewModel.servings.saveDefault() },
-            onAddToShopping = { addingToShopping = true },
+            onAddToShopping = {
+                scope.launch { if (viewModel.isOnShoppingList()) askAgain = true else addingToShopping = true }
+            },
             onChooseFood = { viewModel.openPicker(it) },
             onMakeGroup = headings::makeGroup,
             onKeepHeading = headings::keep,
@@ -127,6 +135,17 @@ fun RecipeDetailRoute(
         ),
     )
     val recipe = state.recipe
+    if (askAgain && recipe != null) {
+        AlreadyOnListDialog(
+            title = stringResource(R.string.shopping_already_title, recipe.title),
+            body = stringResource(R.string.shopping_already_body),
+            onAddAgain = {
+                askAgain = false
+                addingToShopping = true
+            },
+            onSkip = { askAgain = false },
+        )
+    }
     if (addingToShopping && recipe != null) {
         AddToShoppingSheet(
             recipe,
@@ -137,6 +156,7 @@ fun RecipeDetailRoute(
                 viewModel.addToShopping(it)
             },
             onDismiss = { addingToShopping = false },
+            hidden = hidden,
         )
     }
     if (sharing) ShareRecipesSheet(listOf(id), onDismiss = { sharing = false })

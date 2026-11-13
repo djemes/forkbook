@@ -149,6 +149,7 @@ class RoomBackupRepository @Inject constructor(
             matchMemory = dao.matchMemory(),
             shoppingItems = dao.shoppingItems(),
             aisleMemory = dao.aisleMemory(),
+            shoppingNameRules = dao.shoppingNameRules(),
             aiProfiles = dao.aiProfiles(),
             usageRecords = dao.usageRecords(),
             imports = dao.reviewImports().mapNotNull { it.toReviewImport() },
@@ -238,6 +239,7 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertMatchMemory(export.matchMemory)
             dao.upsertShoppingItems(export.shoppingItems)
             dao.upsertAisleMemory(export.aisleMemory)
+            dao.upsertShoppingNameRules(export.shoppingNameRules)
             dao.upsertAiProfiles(aiProfiles)
             dao.upsertUsageRecords(export.usageRecords)
             dao.insertImports(export.imports.map { it.toEntity() })
@@ -261,6 +263,7 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertMatchMemory(newer(dao.matchMemory(), export.matchMemory, { it.key }, { it.updatedAt }, null))
             dao.upsertShoppingItems(newer(dao.shoppingItems(), export.shoppingItems, { it.id }, { it.updatedAt }, tally))
             dao.upsertAisleMemory(newer(dao.aisleMemory(), export.aisleMemory, { it.key }, { it.updatedAt }, null))
+            dao.upsertShoppingNameRules(newer(dao.shoppingNameRules(), export.shoppingNameRules, { it.key }, { it.updatedAt }, null))
             val localProfiles = dao.aiProfiles()
             val profiles = newer(localProfiles, export.aiProfiles, { it.id }, { it.updatedAt }, null)
             // Counted among the services people see; deleted ones (kept for Undo) travel too, uncounted.

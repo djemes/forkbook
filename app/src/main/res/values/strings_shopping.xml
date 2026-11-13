@@ -45,10 +45,8 @@
         <item quantity="other">Cleared %1$d checked items</item>
     </plurals>
     <!-- How the list is organized (the chip under the top bar). -->
-    <string name="shopping_view_recipe">By recipe</string>
     <string name="shopping_view_aisle">By aisle</string>
     <string name="shopping_view_a_to_z">A to Z</string>
-    <string name="shopping_view_added">Order added</string>
     <string name="shopping_move">Move to aisle</string>
     <string name="shopping_move_title">Move to aisle</string>
     <!-- "Moved to Dairy and eggs" -->
@@ -63,4 +61,78 @@
     <string name="aisle_drinks">Drinks</string>
     <string name="aisle_household">Household</string>
     <string name="aisle_other">Other</string>
+    <!-- Phase 8.17: rows merged across recipes. "Garlic · 15 cloves". -->
+    <string name="shopping_row">%1$s · %2$s</string>
+    <!-- Amounts that can't be added up, side by side: "12 cloves + 1 tbsp". -->
+    <string name="shopping_amount_plus">%1$s + %2$s</string>
+    <!-- A count rounded up to what can be bought: "2 (you need 1½)". -->
+    <string name="shopping_you_need">%1$s (you need %2$s)</string>
+    <!-- How it's bought: "15 cloves (about 2 heads)". -->
+    <string name="shopping_with_hint">%1$s (about %2$s)</string>
+    <!-- Under a row bought for something else: "for juice and zest". -->
+    <string name="shopping_for">for %1$s</string>
+    <string name="shopping_two">%1$s and %2$s</string>
+    <string name="shopping_list_item">%1$s, %2$s</string>
+    <string name="shopping_from">From:</string>
+    <!-- A recipe chip's description for TalkBack: "Remove Shawarma from the list". -->
+    <string name="shopping_remove_recipe">Remove %1$s from the list</string>
+    <!-- After a recipe chip's ×, with Undo. -->
+    <string name="shopping_recipe_removed">Removed %1$s from the list</string>
+    <string name="shopping_in_cart">In cart (%1$d)</string>
+    <string name="shopping_probably_have">Probably have (%1$d)</string>
+    <string name="shopping_probably_have_hint">Your pantry staples. Tick what you need to buy.</string>
+    <string name="shopping_section_shown">Shown</string>
+    <string name="shopping_section_folded">Folded</string>
+    <!-- The row's info button: "Recipes for garlic". -->
+    <string name="shopping_info">Recipes for %1$s</string>
+    <string name="shopping_info_estimate">Some amounts are worked out from the recipe, like lemons for lemon juice.</string>
+    <string name="shopping_merge">Merge</string>
+    <string name="shopping_split">Split</string>
+    <!-- "Merged into Green onion" -->
+    <string name="shopping_merged">Merged into %1$s</string>
+    <!-- "Split Garlic" -->
+    <string name="shopping_split_done">Split %1$s</string>
+    <!-- Adding a recipe that's already on the list. -->
+    <string name="shopping_already_title">%1$s is already on your shopping list</string>
+    <string name="shopping_already_body">Add again to add its amounts to what’s there.</string>
+    <plurals name="shopping_already_many_title">
+        <item quantity="one">%1$d of these recipes is already on your shopping list</item>
+        <item quantity="other">%1$d of these recipes are already on your shopping list</item>
+    </plurals>
+    <string name="shopping_already_many_body">Add again to add their amounts to what’s there. Skip adds only the others.</string>
+    <string name="shopping_add_again">Add again</string>
+    <string name="shopping_skip">Skip</string>
+    <!-- Settings › Cooking › Pantry staples (Phase 8.17). -->
+    <string name="settings_pantry">Pantry staples</string>
+    <string name="pantry_summary_off">Off</string>
+    <string name="pantry_summary_hide">Start unticked when you add a recipe</string>
+    <string name="pantry_summary_collapse">Under “Probably have” on the list</string>
+    <string name="pantry_body">Things you usually have at home, like salt and oil. Forkbook can leave them unticked when you add a recipe, or keep them apart at the end of the list.</string>
+    <string name="pantry_mode_off">Off</string>
+    <string name="pantry_mode_off_body">Staples are added like anything else.</string>
+    <string name="pantry_mode_hide">Leave them unticked</string>
+    <string name="pantry_mode_hide_body">When you add a recipe, they start unticked. Tick one to add it.</string>
+    <string name="pantry_mode_collapse">Probably have</string>
+    <string name="pantry_mode_collapse_body">They’re added, in a folded “Probably have” section at the end of the list.</string>
+    <string name="pantry_list_title">Your staples</string>
+    <string name="pantry_list_body">A staple also covers its kinds: “salt” is kosher salt and sea salt too, but never another food like “salted butter”.</string>
+    <string name="pantry_add_label">Add a staple</string>
+    <string name="pantry_add">Add</string>
+    <!-- "Remove salt" -->
+    <string name="pantry_remove">Remove %1$s</string>
+    <string name="pantry_empty">No staples yet.</string>
+    <!-- Suggested at first, in the app's language. -->
+    <string-array name="pantry_suggested">
+        <item>salt</item>
+        <item>pepper</item>
+        <item>water</item>
+        <item>oil</item>
+        <item>sugar</item>
+        <item>flour</item>
+    </string-array>
+    <!-- Help (Phase 8.17). -->
+    <string name="help_q_shopping_merge">How does the shopping list add things up?</string>
+    <string name="help_a_shopping_merge">Each thing to buy has one row, however many recipes use it. Garlic from three recipes is one “Garlic” row with the cloves added up. Amounts add up when they can: teaspoons, tablespoons and cups together, grams and kilograms together. When they can\'t, like a weight and a cup of the same food, they stay side by side: “Flour · 200 g + 1 cup”.\n\nThings you buy whole are rounded up, with what the recipes need beside it: “Lemon · 2 (you need 1½)”. Juice and zest of the same fruit come from the same lemons, so they share the lemon row. Measured things keep their exact totals.\n\nTap ⓘ on a row to see which recipes it\'s for. To join two rows that are the same thing, like “scallion” and “green onion”, long-press both and tap Merge; Split separates them again. Forkbook remembers both. The × on a recipe\'s chip at the top takes off only that recipe\'s items.</string>
+    <string name="help_q_pantry_staples">What are pantry staples?</string>
+    <string name="help_a_pantry_staples">Things you usually have at home, like salt, pepper and oil. In Settings › Cooking › Pantry staples you can leave them unticked when you add a recipe, so they\'re only added if you tick them, or keep them in a folded “Probably have” section at the end of the shopping list. It\'s off until you turn it on.\n\nA staple also covers its kinds: “salt” is kosher salt and sea salt too, and “flour” is all-purpose flour. It never covers another food that only shares a word, like “bell pepper” for pepper. Add “olive oil” yourself if you keep it.</string>
 </resources>

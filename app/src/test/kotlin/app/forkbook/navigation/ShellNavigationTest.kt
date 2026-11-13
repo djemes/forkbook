@@ -49,7 +49,7 @@ class ShellNavigationTest {
                         remember { SnackbarHostState() },
                     )
                 },
-                shopping = { onBack -> ShoppingScreen(ShoppingUiState(loaded = true), ShoppingActions(onBack = onBack)) },
+                shopping = { onBack, _ -> ShoppingScreen(ShoppingUiState(loaded = true), ShoppingActions(onBack = onBack)) },
             )
         }
     }

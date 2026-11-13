@@ -1,8 +1,7 @@
 package app.forkbook.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.forkbook.core.domain.shopping.Shopping
-import app.forkbook.core.domain.shopping.ShoppingHeading
+import app.forkbook.core.domain.shopping.ShoppingRows
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Recipe
@@ -59,7 +58,7 @@ class ShoppingRepositoryTest {
         assertThat(milk.text).isEqualTo("Milk")
         assertThat(milk.fromRecipe).isFalse()
 
-        t.shopping.setChecked(milk.id, true)
+        t.shopping.setChecked(listOf(milk.id), true)
         assertThat(items().single().checked).isTrue()
 
         val cleared = t.shopping.clearChecked()
@@ -82,15 +81,50 @@ class ShoppingRepositoryTest {
         val edited = items().last()
         assertThat(edited.text).isEqualTo("8 red onions")
         assertThat(edited.scale).isEqualTo(1.0)
-        assertThat(Shopping.groups(items()).map { it.heading }).containsExactly(ShoppingHeading.Typed, ShoppingHeading.Recipe("Onion soup")).inOrder()
+        assertThat(edited.name).isEqualTo("red onion")
+        assertThat(edited.recipeTitle).isEqualTo("Onion soup")
+    }
+
+    @Test fun whatToBuyIsStoredFromTheLineAndRowsMerge() = runTest {
+        val soup = soup()
+        t.shopping.addFromRecipe(soup, setOf("soup-0"), servings = 4.0)
+        t.shopping.addText("2 onions")
+        val onions = items().first()
+        assertThat(onions.name).isEqualTo("onion")
+        assertThat(onions.quantity).isEqualTo(4.0)
+        assertThat(onions.aisle).isEqualTo(Aisle.PRODUCE)
+        val row = ShoppingRows.rows(items()).single()
+        assertThat(row.items).hasSize(2)
+        assertThat(t.shopping.isOnList("soup")).isTrue()
+        assertThat(t.shopping.isOnList("stew")).isFalse()
+
+        val gone = t.shopping.removeRecipe(ShoppingRows.recipeKey(onions))
+        assertThat(gone.map { it.id }).containsExactly(onions.id)
+        assertThat(items().map { it.text }).containsExactly("2 onions")
+    }
+
+    @Test fun mergeAndSplitAreRemembered() = runTest {
+        t.shopping.addText("2 scallions")
+        t.shopping.addText("3 green onions")
+        val rows = ShoppingRows.rows(items())
+        t.shopping.merge(rows.reversed())
+        val merged = ShoppingRows.rows(items(), ShoppingRows.Options(rules = t.shopping.rules.first())).single()
+        assertThat(merged.name).isEqualTo("green onion")
+        t.shopping.split(merged)
+        assertThat(t.shopping.rules.first()).isEmpty()
+
+        t.shopping.addText("1 scallion")
+        val (scallions) = ShoppingRows.rows(items())
+        t.shopping.split(scallions)
+        assertThat(ShoppingRows.rows(items(), ShoppingRows.Options(rules = t.shopping.rules.first()))).hasSize(3)
     }
 
     @Test fun movingAFoodRemembersItsAisleForNextTime() = runTest {
         t.shopping.addText("400 ml coconut milk")
-        t.shopping.moveToAisle(items().map { it.id }, Aisle.DRINKS)
+        t.shopping.moveToAisle(ShoppingRows.rows(items()).map { it.nameKey }, Aisle.DRINKS)
         t.shopping.addText("Coconut milk")
         val remembered = t.shopping.rememberedAisles.first()
-        assertThat(items().map { Shopping.aisleOf(it, remembered) }).containsExactly(Aisle.DRINKS, Aisle.DRINKS)
+        assertThat(ShoppingRows.rows(items(), ShoppingRows.Options(remembered = remembered)).map { it.aisle }).containsExactly(Aisle.DRINKS)
     }
 
     @Test fun deleteReturnsTheItemsForUndo() = runTest {

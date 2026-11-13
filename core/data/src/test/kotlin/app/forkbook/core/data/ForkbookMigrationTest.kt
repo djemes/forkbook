@@ -444,6 +444,30 @@ class ForkbookMigrationTest {
                 assertThat(c.isNull(1)).isTrue()
                 assertThat(c.getInt(2)).isEqualTo(1)
             }
+
+            checkShoppingV14(db)
+        }
+    }
+
+    /** v14's shopping list: a typed item from before has nothing to buy stored, and the new columns and table take data. */
+    private fun checkShoppingV14(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.query("SELECT name, quantity, unit, aisle, estimate, forName FROM shopping_item").use { c ->
+            assertThat(c.moveToFirst()).isTrue()
+            assertThat((0..5).filter { it != 4 }.all { c.isNull(it) }).isTrue()
+            assertThat(c.getInt(4)).isEqualTo(0)
+        }
+        // And the list keeps what to buy, and Merge and Split.
+        db.execSQL(
+            """
+            INSERT INTO shopping_item (id, text, scale, recipeId, recipeTitle, checked, position, createdAt, updatedAt,
+                name, quantity, unit, aisle, estimate, forName)
+            VALUES ('sh9', '3 tbsp lemon juice', 1.5, 'r2', 'Cookies', 0, 9, 30, 30, 'lemon', 1.5, NULL, 'PRODUCE', 1, 'lemon juice')
+            """.trimIndent(),
+        )
+        db.execSQL("INSERT INTO shopping_name_rule (`key`, mergeInto, apart, updatedAt) VALUES ('scallion', 'green onion', 0, 30)")
+        db.query("SELECT COUNT(*) FROM shopping_name_rule").use { c ->
+            assertThat(c.moveToFirst()).isTrue()
+            assertThat(c.getInt(0)).isEqualTo(1)
         }
     }
 

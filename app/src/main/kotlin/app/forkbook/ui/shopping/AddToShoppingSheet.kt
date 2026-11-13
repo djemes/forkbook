@@ -40,20 +40,28 @@ import app.forkbook.ui.format.Formats
 
 /**
  * "Add to shopping list" from a recipe (SHOP-1): every line at the servings on the page, as the page shows it, ticked
- * except what most kitchens have. One full-width button adds the ticked ones, with a line saying why it can't.
+ * except what most kitchens have and the pantry staples set to Hide ([hidden]). One full-width button adds the ticked
+ * ones, with a line saying why it can't.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddToShoppingSheet(recipe: Recipe, servings: Double, lines: Map<String, CookingLine>, onAdd: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+fun AddToShoppingSheet(
+    recipe: Recipe,
+    servings: Double,
+    lines: Map<String, CookingLine>,
+    onAdd: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+    hidden: List<String> = emptyList(),
+) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        AddToShoppingContent(recipe, servings, lines, onAdd)
+        AddToShoppingContent(recipe, servings, lines, onAdd, hidden)
     }
 }
 
 @Composable
-fun AddToShoppingContent(recipe: Recipe, servings: Double, lines: Map<String, CookingLine>, onAdd: (Set<String>) -> Unit) {
+fun AddToShoppingContent(recipe: Recipe, servings: Double, lines: Map<String, CookingLine>, onAdd: (Set<String>) -> Unit, hidden: List<String> = emptyList()) {
     val locale = LocalConfiguration.current.locales[0]
-    var ticked by rememberSaveable(recipe.id) { mutableStateOf(recipe.ingredients.filter { Shopping.startsTicked(it) }.map { it.id }) }
+    var ticked by rememberSaveable(recipe.id) { mutableStateOf(recipe.ingredients.filter { Shopping.startsTicked(it, hidden) }.map { it.id }) }
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp),
         modifier = Modifier
