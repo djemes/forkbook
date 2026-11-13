@@ -139,8 +139,9 @@ class BackupRepositoryTest {
     )
 
     /** The rows as sets: tables are read without an order. */
-    private fun ForkbookExport.rows() = listOf(recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, shoppingNameRules, aiProfiles, usageRecords)
-        .map { it.toSet() }
+    private fun ForkbookExport.rows() = listOf(
+        recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, shoppingNameRules, aiProfiles, usageRecords,
+    ).map { it.toSet() }
 
     @Test fun backUpThenReplaceReproducesEverything() = runTest {
         seedA()

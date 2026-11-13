@@ -245,10 +245,11 @@ object ForkbookMigrations {
 
     /**
      * v14 (Phase 8.17, recipe format 2): the parts of an ingredient line, a recipe's yield in parts and unit system, a
-     * step's timer, what each shopping item buys and the shopping list's Merge and Split by name. It is also the clean break the owner chose (2026-11-10): recipes saved by the betas are in the
-     * older format and are cleared, with everything that hangs on them: their lines, steps and tags, the search index,
-     * food snapshots no remembered match uses, recipe lines on the shopping list, and the Imports queue, whose drafts
-     * are in the older format too. Typed shopping items, aisle and match memory, AI services and usage stay.
+     * step's timer, what each shopping item buys and the shopping list's Merge and Split by name. It is also the clean
+     * break the owner chose (2026-11-10): recipes saved by the betas are in the older format and are cleared, with
+     * everything that hangs on them: their lines, steps and tags, the search index, food snapshots no remembered match
+     * uses, recipe lines on the shopping list, and the Imports queue, whose drafts are in the older format too. Typed
+     * shopping items, aisle and match memory, AI services and usage stay.
      * [LegacyCopy] keeps a copy of the file as it was, before this runs.
      */
     val MIGRATION_13_14 = object : Migration(13, 14) {

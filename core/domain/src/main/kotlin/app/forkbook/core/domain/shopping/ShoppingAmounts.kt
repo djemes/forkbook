@@ -7,7 +7,6 @@ import app.forkbook.core.model.Dimension
 import app.forkbook.core.model.MeasureUnit
 import app.forkbook.core.model.UnitSystem
 import kotlin.math.ceil
-import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
 
@@ -36,24 +35,13 @@ data class Measure(val quantity: Double, val quantityMax: Double? = null, val un
 object ShoppingAmounts {
 
     private const val EPS = 1e-6
-    private const val TBSP_PER_CUP = 16.0
-    private const val TBSP_PER_QUARTER = 4.0
-    private const val TSP_PER_TBSP = 3.0
-    private const val OZ_PER_LB = 16.0
     private const val HINT_FROM = 4.0
-    private const val LARGE_CUPS = 4.0
 
     private val SMALL_COUNTS = setOf(MeasureUnit.PINCH, MeasureUnit.DASH, MeasureUnit.DROP)
     private val METRIC_UNITS = setOf(
         MeasureUnit.GRAM, MeasureUnit.KILOGRAM, MeasureUnit.MILLIGRAM, MeasureUnit.MILLILITER, MeasureUnit.CENTILITER,
         MeasureUnit.DECILITER, MeasureUnit.LITER,
     )
-    private val SPOONS = setOf(MeasureUnit.TEASPOON, MeasureUnit.TABLESPOON)
-
-    /** A sum with both ends of its ranges. */
-    private data class Sum(val min: Double, val max: Double) {
-        operator fun plus(m: Measure) = Sum(min + m.quantity, max + (m.quantityMax ?: m.quantity))
-    }
 
     fun total(key: String, measures: List<Measure>, system: UnitSystem): RowAmount {
         val counted = crossed(key, measures)
@@ -61,8 +49,8 @@ object ShoppingAmounts {
         val groups = counted.groupBy { bucket(it.unit) }
         groups.forEach { (bucket, group) ->
             when (bucket) {
-                Dimension.MASS -> pieces += mass(group, resolve(system, group))
-                Dimension.VOLUME -> pieces += volume(group, resolve(system, group))
+                Dimension.MASS -> pieces += MeasuredTotals.mass(group, resolve(system, group))
+                Dimension.VOLUME -> pieces += MeasuredTotals.volume(group, resolve(system, group))
                 else -> group.groupBy { it.unit }.forEach { (unit, same) -> pieces += count(same, unit) }
             }
         }
@@ -89,7 +77,7 @@ object ShoppingAmounts {
     /** "As written" totals in the system the lines use: metric when every unit is, US when none is. */
     private fun resolve(system: UnitSystem, group: List<Measure>): UnitSystem {
         if (system != UnitSystem.AS_WRITTEN) return system
-        val units = group.mapNotNull { it.unit }.filterNot { it in SPOONS }
+        val units = group.mapNotNull { it.unit }.filterNot { it in MeasuredTotals.SPOONS }
         return when {
             units.isEmpty() -> UnitSystem.US
             units.all { it in METRIC_UNITS } -> UnitSystem.METRIC
@@ -118,87 +106,10 @@ object ShoppingAmounts {
         }
     }
 
-    private fun mass(group: List<Measure>, system: UnitSystem): AmountPiece {
-        val g = group.fold(Sum(0.0, 0.0)) { s, m -> s + m.inBase() }
-        val unit = when (system) {
-            UnitSystem.US -> if (g.max >= MeasureUnit.POUND.factor - EPS) MeasureUnit.POUND else MeasureUnit.OUNCE
-            else -> if (g.max >= MeasureUnit.KILOGRAM.factor - EPS) MeasureUnit.KILOGRAM else MeasureUnit.GRAM
-        }
-        return single(g, unit)
-    }
-
-    private fun volume(group: List<Measure>, system: UnitSystem): List<AmountPiece> {
-        val ml = group.fold(Sum(0.0, 0.0)) { s, m -> s + m.inBase() }
-        val spoonsOnly = group.all { it.unit in SPOONS }
-        return when {
-            ml.max > ml.min + EPS -> listOf(single(ml, bestVolume(ml.max, system, spoonsOnly)))
-            system == UnitSystem.US -> spoonsAndCups(ml.max, cups = true)
-            // Spoons are metric-friendly, as on the recipe page: "6 tbsp", not "89 ml".
-            spoonsOnly -> spoonsAndCups(ml.max, cups = false)
-            ml.max >= MeasureUnit.LITER.factor - EPS -> listOf(single(ml, MeasureUnit.LITER))
-            else -> listOf(single(ml, MeasureUnit.MILLILITER))
-        }
-    }
-
-    private fun bestVolume(ml: Double, system: UnitSystem, spoonsOnly: Boolean): MeasureUnit {
-        val tbsp = ml / MeasureUnit.TABLESPOON.factor
-        return when {
-            system == UnitSystem.US || spoonsOnly -> when {
-                tbsp < 1 - EPS -> MeasureUnit.TEASPOON
-                tbsp < TBSP_PER_QUARTER - EPS || spoonsOnly && system != UnitSystem.US -> MeasureUnit.TABLESPOON
-                else -> MeasureUnit.CUP
-            }
-            ml >= MeasureUnit.LITER.factor - EPS -> MeasureUnit.LITER
-            else -> MeasureUnit.MILLILITER
-        }
-    }
-
-    /**
-     * A volume as a cook measures it: under a quarter cup (or without [cups]) in tablespoons and teaspoons ("1 tbsp +
-     * 1½ tsp"); up to four cups in quarter or third cups and whole tablespoons ("½ cup + 1 tbsp"); more in cups.
-     */
-    @Suppress("ReturnCount") // One return per size of amount.
-    private fun spoonsAndCups(ml: Double, cups: Boolean): List<AmountPiece> {
-        val tbsp = ml / MeasureUnit.TABLESPOON.factor
-        if (tbsp < TBSP_PER_QUARTER - EPS || !cups) {
-            var whole = floor(tbsp + EPS)
-            var tsp = KitchenRounding.round((tbsp - whole) * TSP_PER_TBSP, MeasureUnit.TEASPOON)
-            if (tsp.value >= TSP_PER_TBSP - EPS) {
-                whole += 1
-                tsp = KitchenNumber.decimal(0.0)
-            }
-            return listOfNotNull(
-                whole.takeIf { it > 0 }?.let { AmountPiece(whole(it), unit = MeasureUnit.TABLESPOON) },
-                tsp.takeIf { it.value > EPS }?.let { AmountPiece(it, unit = MeasureUnit.TEASPOON) },
-            ).ifEmpty { listOf(AmountPiece(KitchenRounding.round(tbsp * TSP_PER_TBSP, MeasureUnit.TEASPOON), unit = MeasureUnit.TEASPOON)) }
-        }
-        val cups = tbsp / TBSP_PER_CUP
-        if (cups >= LARGE_CUPS - EPS) return listOf(AmountPiece(KitchenRounding.round(cups, MeasureUnit.CUP), unit = MeasureUnit.CUP))
-        val quarters = floor(tbsp / TBSP_PER_QUARTER + EPS) * TBSP_PER_QUARTER
-        val thirds = floor(tbsp / (TBSP_PER_CUP / 3) + EPS) * (TBSP_PER_CUP / 3)
-        // Thirds only when they come out even: "⅓ cup", not "⅓ cup + 1 tbsp" for 6 tablespoons.
-        val (inCups, denominator) = if ((tbsp - thirds).roundToInt() == 0 && (tbsp - quarters).roundToInt() != 0) thirds to 3 else quarters to 4
-        val rest = (tbsp - inCups).roundToInt()
-        return listOfNotNull(
-            AmountPiece(KitchenNumber.fraction(inCups / TBSP_PER_CUP, listOf(denominator)), unit = MeasureUnit.CUP),
-            rest.takeIf { it > 0 }?.let { AmountPiece(whole(it.toDouble()), unit = MeasureUnit.TABLESPOON) },
-        )
-    }
-
-    private fun single(sum: Sum, unit: MeasureUnit): AmountPiece {
-        val min = KitchenRounding.round(sum.min / unit.factor, unit)
-        val max = KitchenRounding.round(sum.max / unit.factor, unit)
-        return if (max.value > min.value + EPS) AmountPiece(min, max, unit) else AmountPiece(max, unit = unit)
-    }
-
     /** How it's bought, when the table knows: "about 2 heads" for 15 cloves, "about 1½ sticks" of butter in US units. */
     private fun hint(key: String, measures: List<Measure>, system: UnitSystem): AmountPiece? = ShoppingTables.hints(key).firstNotNullOfOrNull { hint ->
         if (hint.system != null && hint.system != system) return@firstNotNullOfOrNull null
-        val total = when (hint.from) {
-            MeasureUnit.MILLILITER -> measures.filter { it.unit?.isVolume == true }.sumOf { it.inBase().let { b -> b.quantityMax ?: b.quantity } }
-            MeasureUnit.GRAM -> measures.filter { it.unit?.isMass == true }.sumOf { it.inBase().let { b -> b.quantityMax ?: b.quantity } }
-            else -> measures.filter { it.unit == hint.from }.sumOf { it.quantityMax ?: it.quantity }
-        }
+        val total = hintTotal(hint, measures)
         val each = total / hint.each
         when {
             total <= EPS -> null
@@ -208,13 +119,25 @@ object ShoppingAmounts {
         }
     }
 
-    /** In grams or millilitres. */
-    private fun Measure.inBase(): Measure {
-        val factor = unit?.factor ?: 1.0
-        return Measure(quantity * factor, quantityMax?.let { it * factor }, unit, use)
+    /** What the hint counts from, at the upper end of ranges: millilitres, grams, or its own unit. */
+    private fun hintTotal(hint: ShoppingTables.Hint, measures: List<Measure>): Double = when (hint.from) {
+        MeasureUnit.MILLILITER -> measures.filter { it.unit?.isVolume == true }.sumOf { it.inBase().let { b -> b.quantityMax ?: b.quantity } }
+        MeasureUnit.GRAM -> measures.filter { it.unit?.isMass == true }.sumOf { it.inBase().let { b -> b.quantityMax ?: b.quantity } }
+        else -> measures.filter { it.unit == hint.from }.sumOf { it.quantityMax ?: it.quantity }
     }
 
     private fun isWhole(v: Double) = kotlin.math.abs(v - v.roundToInt()) < EPS
-
-    private fun whole(v: Double) = KitchenNumber.decimal(v.roundToInt().toDouble())
 }
+
+/** A sum with both ends of its ranges. */
+internal data class Sum(val min: Double, val max: Double) {
+    operator fun plus(m: Measure) = Sum(min + m.quantity, max + (m.quantityMax ?: m.quantity))
+}
+
+/** In grams or millilitres. */
+internal fun Measure.inBase(): Measure {
+    val factor = unit?.factor ?: 1.0
+    return Measure(quantity * factor, quantityMax?.let { it * factor }, unit, use)
+}
+
+internal fun whole(v: Double) = KitchenNumber.decimal(v.roundToInt().toDouble())

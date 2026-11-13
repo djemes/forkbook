@@ -17,7 +17,8 @@ class ShoppingRowsTest {
 
     /** A recipe line as the list stores it: what to buy read from the line, at [scale]. */
     private fun line(text: String, recipe: String = "soup", scale: Double = 1.0, checked: Boolean = false): ShoppingItem {
-        val item = ShoppingItem(id = "i${++position}", text = text, scale = scale, recipeId = recipe, recipeTitle = recipe.replaceFirstChar { it.uppercase() }, checked = checked, position = position)
+        val title = recipe.replaceFirstChar { it.uppercase() }
+        val item = ShoppingItem(id = "i${++position}", text = text, scale = scale, recipeId = recipe, recipeTitle = title, checked = checked, position = position)
         return item.withParts(ShoppingParts.of(Ingredient(item.id, text)))
     }
 
