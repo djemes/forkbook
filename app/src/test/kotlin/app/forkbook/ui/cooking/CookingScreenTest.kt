@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.model.KitchenTimer
+import app.forkbook.core.model.Step
 import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.screens.SampleRecipes
@@ -68,6 +69,29 @@ class CookingScreenTest {
         compose.onNodeWithText("Add a note (optional)").performTextInput("Used less salt")
         compose.onNodeWithText("Done cooking").performClick()
         assertThat(note).isEqualTo("Used less salt")
+    }
+
+    /** Phase 8.17: a source's timer adds a chip only where the step's words name no time, and "You'll need" counts it. */
+    @Test fun aSourcesTimerAddsAChipWhereTheWordsNameNone() {
+        val steps = listOf(
+            Step("s1", "Simmer until the lentils fall apart.", timerSeconds = 20 * 60),
+            Step("s2", "Fry the onion for 8 minutes.", timerSeconds = 10 * 60),
+        )
+        val recipe = curry.copy(steps = steps)
+        val content = CookingViewModel.build(recipe, 4.0, UnitSystem.METRIC)
+        assertThat(content.steps.map { it.sourceTimerMs }).containsExactly(20 * 60_000L, null).inOrder()
+        assertThat(content.needed.map { it.durationMs }).containsExactly(20 * 60_000L, 8 * 60_000L).inOrder()
+
+        val requests = mutableListOf<TimerRequest>()
+        compose.setContent {
+            ForkbookTheme {
+                CookingScreen(base.copy(recipe = recipe, content = content), CookingActions(onTimer = { requests += it }), ringProblem = null, fixedNow = 0L)
+            }
+        }
+        compose.onNodeWithText("Start").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("20 min").performClick()
+        assertThat(requests.single()).isEqualTo(TimerRequest("Step 1", 0, 20 * 60_000L))
     }
 
     /** 8.7: from the first frame, Back and a moving line while the steps are worked out, never a blank screen. */

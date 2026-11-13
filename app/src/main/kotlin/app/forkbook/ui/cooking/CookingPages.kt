@@ -50,6 +50,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.cooking.StepPart
+import app.forkbook.core.domain.timer.TimerSpan
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
@@ -184,9 +185,13 @@ internal fun StepPage(state: CookingUiState, step: CookStep, actions: CookingAct
             style = CookingStep,
             color = MaterialTheme.colorScheme.onBackground,
         )
-        if (step.durations.isNotEmpty()) {
+        val locale = LocalConfiguration.current.locales[0]
+        val chips = step.durations + listOfNotNull(
+            step.sourceTimerMs?.let { StepPart.Duration(Formats.duration(it, locale), TimerSpan(IntRange.EMPTY, it, null, null)) },
+        )
+        if (chips.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (duration in step.durations) DurationChip(state, step, duration, fallback, actions)
+                for (duration in chips) DurationChip(state, step, duration, fallback, actions)
             }
         }
         val mentioned = step.ingredientIds.mapNotNull { state.content.lines[it] }
