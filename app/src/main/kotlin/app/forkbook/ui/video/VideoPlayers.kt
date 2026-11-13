@@ -35,6 +35,8 @@ import androidx.media3.ui.PlayerView
 import app.forkbook.BuildConfig
 import app.forkbook.core.importer.VideoLink
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 
 /**
  * Where a video was, and whether it was playing, so rotation, full screen and coming back go on from there.
@@ -46,7 +48,9 @@ data class VideoSpot(val seconds: Int = 0, val playing: Boolean = true)
  * The player for [link] (Phase 8.15): YouTube's and Vimeo's own embedded players, or Media3 for a video file. It
  * starts at [start], tells [onSpot] where it is about once a second, and [onError] what went wrong (YouTube's error
  * code, or [VideoPlayback.GENERIC]). It pauses when the app goes to the background and stops when it leaves the screen.
- * A new value of [pauses] after it started pauses it, as its own pause button would (a timer ringing in cooking mode, 8.16).
+ * [control], when given, plays, pauses and seeks it through the player's own API (cooking mode's controls, 8.16); with
+ * [nativeControls] off the provider's controls are hidden (YouTube's documented `controls=0`), and the app's are the
+ * only ones.
  */
 @Composable
 @Suppress("LongParameterList") // Where to start, and what the player says back.
@@ -57,11 +61,12 @@ fun VideoPlayer(
     onError: (Int) -> Unit,
     onEnded: () -> Unit,
     modifier: Modifier = Modifier,
-    pauses: Int = 0,
+    control: VideoControl? = null,
+    nativeControls: Boolean = true,
 ) {
     when (link) {
-        is VideoLink.YouTube, is VideoLink.Vimeo -> EmbeddedPlayer(link, start, PlayerEvents(onSpot, onError, onEnded), pauses, modifier)
-        is VideoLink.File -> FilePlayer(link.url, start, PlayerEvents(onSpot, onError, onEnded), pauses, modifier)
+        is VideoLink.YouTube, is VideoLink.Vimeo -> EmbeddedPlayer(link, start, PlayerEvents(onSpot, onError, onEnded), control, nativeControls, modifier)
+        is VideoLink.File -> FilePlayer(link.url, start, PlayerEvents(onSpot, onError, onEnded), control, nativeControls, modifier)
         // Never shown: such a link opens in its app or the browser.
         is VideoLink.Page -> Unit
     }
@@ -76,7 +81,8 @@ fun VideoPlayer(
  */
 @SuppressLint("SetJavaScriptEnabled") // The embedded players are JavaScript; the page is the app's own, below.
 @Composable
-private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEvents, pauses: Int, modifier: Modifier) {
+@Suppress("LongParameterList") // The link, where to start, what it says back, and who drives it.
+private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEvents, control: VideoControl?, nativeControls: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val current by rememberUpdatedState(events)
@@ -121,13 +127,21 @@ private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEven
             web.destroy()
         }
     }
-    // Only a pause asked for after this player started: a new one (after full screen) starts as it was told.
-    val asked = remember(web) { pauses }
-    LaunchedEffect(web, pauses) { if (pauses != asked) web.evaluateJavascript("pauseVideo()", null) }
+    // Only commands sent while this player is on screen: a new one (after full screen) starts as it was told.
+    LaunchedEffect(web, control) {
+        control?.commands?.collect { command ->
+            val script = when (command) {
+                VideoControl.Command.Play -> "playVideo()"
+                VideoControl.Command.Pause -> "pauseVideo()"
+                is VideoControl.Command.SeekBy -> "seekBy(${command.seconds})"
+            }
+            web.evaluateJavascript(script, null)
+        }
+    }
     AndroidView(
         factory = {
             // The page loads once the view is in the window.
-            web.apply { post { loadDataWithBaseURL(BASE_URL, EmbedPages.page(link, start), "text/html", "utf-8", null) } }
+            web.apply { post { loadDataWithBaseURL(BASE_URL, EmbedPages.page(link, start, nativeControls), "text/html", "utf-8", null) } }
         },
         modifier = modifier,
     )
@@ -158,7 +172,8 @@ private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private v
 
 /** A video file, streamed by Media3 with its own controls. It takes the audio focus as any video player does. */
 @Composable
-private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, pauses: Int, modifier: Modifier) {
+@Suppress("LongParameterList") // The file, where to start, what it says back, and who drives it.
+private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, control: VideoControl?, nativeControls: Boolean, modifier: Modifier) {
     val context = LocalContext.current
     val current by rememberUpdatedState(events)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -188,15 +203,31 @@ private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, paus
             player.release()
         }
     }
-    val asked = remember(player) { pauses }
-    LaunchedEffect(player, pauses) { if (pauses != asked) player.pause() }
+    LaunchedEffect(player, control) {
+        control?.commands?.collect { command ->
+            when (command) {
+                VideoControl.Command.Play -> player.play()
+                VideoControl.Command.Pause -> player.pause()
+                is VideoControl.Command.SeekBy -> player.seekTo((player.currentPosition + command.seconds * MILLIS).coerceAtLeast(0L))
+            }
+            current.onSpot(VideoSpot((player.currentPosition / MILLIS).toInt(), player.playWhenReady))
+        }
+    }
     LaunchedEffect(player) {
         while (true) {
             current.onSpot(VideoSpot((player.currentPosition / MILLIS).toInt(), player.playWhenReady))
             delay(MILLIS)
         }
     }
-    AndroidView(factory = { PlayerView(it).apply { this.player = player } }, modifier = modifier)
+    AndroidView(
+        factory = {
+            PlayerView(it).apply {
+                this.player = player
+                useController = nativeControls
+            }
+        },
+        modifier = modifier,
+    )
 }
 
 /** What a player says back: where it is, an error, and that the video ended. */
@@ -211,9 +242,9 @@ private const val MILLIS = 1000L
 /** The players' pages. Ids come from [VideoLink], which takes only letters, digits, `-` and `_`, so nothing else gets in. */
 internal object EmbedPages {
 
-    fun page(link: VideoLink, start: VideoSpot): String = when (link) {
-        is VideoLink.YouTube -> youtube(link.id, start)
-        is VideoLink.Vimeo -> vimeo(link, start)
+    fun page(link: VideoLink, start: VideoSpot, controls: Boolean = true): String = when (link) {
+        is VideoLink.YouTube -> youtube(link.id, start, controls)
+        is VideoLink.Vimeo -> vimeo(link, start, controls)
         else -> ""
     }
 
@@ -226,13 +257,14 @@ internal object EmbedPages {
     /**
      * YouTube's IFrame Player API, with `host` set to youtube-nocookie.com (privacy-enhanced mode). `fs=0`: the card's
      * Full screen button is used instead, `rel=0`: related videos are from the same channel, `playsinline=1`: it plays
-     * in the card.
+     * in the card. `controls=0` (documented) hides YouTube's controls where the app's own drive the player through the
+     * IFrame API; those are never drawn over the player (YouTube's Required Minimum Functionality).
      */
-    fun youtube(id: String, start: VideoSpot): String {
+    fun youtube(id: String, start: VideoSpot, controls: Boolean = true): String {
         val origin = BASE_URL.trimEnd('/')
         val autoplay = if (start.playing) 1 else 0
         val src = "https://www.youtube-nocookie.com/embed/$id?enablejsapi=1&playsinline=1&rel=0&fs=0&autoplay=$autoplay" +
-            "&start=${start.seconds}&origin=$origin"
+            "&start=${start.seconds}&origin=$origin&controls=${if (controls) 1 else 0}"
         return HEAD + """<iframe id="p" src="$src" allow="autoplay; encrypted-media; picture-in-picture"
 referrerpolicy="strict-origin-when-cross-origin"></iframe><script>
 var player;
@@ -241,12 +273,15 @@ function onYouTubeIframeAPIReady(){
 player=new YT.Player('p',{events:{onError:function(e){$BRIDGE.error(e.data);},onStateChange:function(e){report();if(e.data===0){$BRIDGE.ended();}}}});
 setInterval(report,1000);}
 function pauseVideo(){if(player&&player.pauseVideo){player.pauseVideo();}}
+function playVideo(){if(player&&player.playVideo){player.playVideo();}}
+function seekBy(d){if(player&&player.seekTo){player.seekTo(Math.max(0,player.getCurrentTime()+d),true);report();}}
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>"""
     }
 
     /** Vimeo's player with Do Not Track (`dnt=1`), driven by Vimeo's Player SDK. */
-    fun vimeo(link: VideoLink.Vimeo, start: VideoSpot): String {
-        val src = link.embedUrl(start.seconds).replace("autoplay=1", "autoplay=${if (start.playing) 1 else 0}")
+    fun vimeo(link: VideoLink.Vimeo, start: VideoSpot, controls: Boolean = true): String {
+        val autoplay = "autoplay=${if (start.playing) 1 else 0}" + if (controls) "" else "&controls=0"
+        val src = link.embedUrl(start.seconds).replace("autoplay=1", autoplay)
         return HEAD + """<iframe id="v" src="$src" allow="autoplay; encrypted-media"></iframe>
 <script src="https://player.vimeo.com/api/player.js"></script><script>
 var player=new Vimeo.Player(document.getElementById('v'));var playing=${start.playing};
@@ -254,6 +289,35 @@ player.on('play',function(){playing=true;});player.on('pause',function(){playing
 player.on('timeupdate',function(d){$BRIDGE.spot(d.seconds,playing);});
 player.on('error',function(e){console.log('vimeo error '+JSON.stringify(e));if(e&&e.name==='NotAllowedError'){return;}$BRIDGE.error(-1);});
 function pauseVideo(){player.pause();}
+function playVideo(){player.play();}
+function seekBy(d){player.getCurrentTime().then(function(t){return player.setCurrentTime(Math.max(0,t+d));}).then(function(s){$BRIDGE.spot(s,playing);});}
 </script></body></html>"""
+    }
+}
+
+/**
+ * What drives a player from outside (cooking mode's own controls, 8.16): play, pause, and seek by seconds, sent to the
+ * player on screen through its API. Commands sent while no player is listening are dropped, never kept for a later one.
+ */
+class VideoControl {
+    sealed interface Command {
+        data object Play : Command
+
+        data object Pause : Command
+
+        data class SeekBy(val seconds: Int) : Command
+    }
+
+    private val flow = MutableSharedFlow<Command>(extraBufferCapacity = BUFFER)
+    val commands: SharedFlow<Command> = flow
+
+    fun play() = flow.tryEmit(Command.Play)
+
+    fun pause() = flow.tryEmit(Command.Pause)
+
+    fun seekBy(seconds: Int) = flow.tryEmit(Command.SeekBy(seconds))
+
+    private companion object {
+        const val BUFFER = 8
     }
 }

@@ -1,24 +1,24 @@
 package app.forkbook.ui.cooking
 
-import android.app.Activity
 import android.os.SystemClock
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -40,20 +39,26 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -62,13 +67,14 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.cooking.DockCorner
 import app.forkbook.core.domain.cooking.VideoDock
+import app.forkbook.core.importer.VideoLink
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
 import app.forkbook.ui.video.BACK_WITHIN_MS
 import app.forkbook.ui.video.PlayState
 import app.forkbook.ui.video.VIDEO_RATIO
-import app.forkbook.ui.video.VideoActivity
+import app.forkbook.ui.video.VideoControl
 import app.forkbook.ui.video.VideoPlayback
 import app.forkbook.ui.video.VideoPlayer
 import app.forkbook.ui.video.VideoSession
@@ -80,7 +86,7 @@ import kotlin.math.roundToInt
 
 /**
  * Cooking mode's video (Phase 8.16): the recipe's video, its [session] (shared with the recipe page, so it goes on from
- * the same second), whether the player is open, where it rests, and how many times a ringing timer paused it.
+ * the same second), whether the player is open, where it rests, and the [control] that plays, pauses and seeks it.
  */
 @Stable
 class CookingVideo(ui: VideoUi, val session: VideoSession, shown: Boolean, corner: DockCorner, private val isOnline: () -> Boolean) {
@@ -88,7 +94,10 @@ class CookingVideo(ui: VideoUi, val session: VideoSession, shown: Boolean, corne
     var ui by mutableStateOf(ui)
     var shown by mutableStateOf(shown)
     var corner by mutableStateOf(corner)
+
+    /** How many times a ringing timer paused it. */
     var pauses by mutableIntStateOf(0)
+    val control = VideoControl()
 
     /** The top bar's button: open or close the player, or open a video that doesn't play here in its own app. */
     fun toggle(openOutside: () -> Unit, offline: () -> Unit) {
@@ -111,8 +120,24 @@ class CookingVideo(ui: VideoUi, val session: VideoSession, shown: Boolean, corne
 
     /** A timer started ringing: the video pauses, so the alarm is what's heard (owner's choice, Q1). */
     fun pause() {
-        if (shown) pauses++
+        if (!shown) return
+        pauses++
+        control.pause()
     }
+
+    fun playOrPause() {
+        if (session.playing) control.pause() else control.play()
+        // Said at once, so the button changes before the player reports back.
+        session.playing = !session.playing
+    }
+
+    fun seekBy(seconds: Int) {
+        control.seekBy(seconds)
+        session.seconds = (session.seconds + seconds).coerceAtLeast(0)
+    }
+
+    /** YouTube's and Vimeo's players: nothing of the app's may be drawn over them, so the controls sit beside them. */
+    val controlsBeside: Boolean get() = ui.link !is VideoLink.File
 }
 
 /**
@@ -169,12 +194,12 @@ internal fun VideoButton(video: CookingVideo, snackbar: SnackbarHostState) {
     }
 }
 
-/** The card's size in a window [areaWidth] wide: the video's width, and the card's height with its button row. */
+/** The card's size in an area [areaWidth] wide: the video's width and height, with nothing else on it. */
 @Composable
 internal fun videoCardSize(areaWidth: Dp): Pair<Dp, Dp> {
     val density = LocalDensity.current.density
     val width = VideoDock.videoWidth(areaWidth.value, density, VIDEO_MARGIN.value).dp
-    return width to (VideoDock.videoHeight(width.value).dp + CONTROLS_HEIGHT)
+    return width to VideoDock.videoHeight(width.value).dp
 }
 
 /** What the steps leave free above or below them while the floating video is open. */
@@ -182,14 +207,17 @@ internal fun videoCardSize(areaWidth: Dp): Pair<Dp, Dp> {
 internal fun videoReserve(video: CookingVideo?, areaWidth: Dp): Pair<Dp, Dp> {
     if (video == null || !video.shown) return 0.dp to 0.dp
     val (_, height) = videoCardSize(areaWidth)
-    val room = VideoDock.reserved(height.value, VIDEO_MARGIN.value).dp
+    // With TalkBack the controls beside the video stay, so the steps leave room for them too.
+    val bar = if (video.controlsBeside && talkBackOn()) BAR_HEIGHT + BAR_GAP else 0.dp
+    val room = VideoDock.reserved(height.value, VIDEO_MARGIN.value).dp + bar
     return if (video.corner.top) room to 0.dp else 0.dp to room
 }
 
 /**
- * The floating video over a single-pane cooking mode (Phase 8.16): dragged anywhere, it settles in the nearest corner
- * when let go, in the room the steps leave free ([videoReserve]), so it never covers the step or the timers. TalkBack
- * moves it with an action per corner.
+ * The floating video over a single-pane cooking mode (Phase 8.16, owner's feedback of 2026-11-13): only the video, no
+ * bar. Press and hold, then drag it anywhere; let go and it settles in the nearest corner, in the room the steps leave
+ * free ([videoReserve]), so it never covers the step or the timers. A tap shows the controls. TalkBack moves it with an
+ * action per corner.
  */
 @Composable
 internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar: SnackbarHostState) {
@@ -206,42 +234,108 @@ internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar
     val offset = remember { Animatable(target(video.corner), Offset.VectorConverter) }
     var dragging by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val controls = rememberControls()
+    val haptics = LocalHapticFeedback.current
     LaunchedEffect(video.corner, areaW, areaH, cardW, cardH) { if (!dragging) offset.animateTo(target(video.corner)) }
-    val drag = Modifier.pointerInput(areaW, areaH, cardW, cardH, rtl) {
-        detectDragGestures(
-            onDragStart = { dragging = true },
-            onDragEnd = {
-                dragging = false
-                val at = offset.value
-                val corner = VideoDock.nearest(at.x + cardW / 2, at.y + cardH / 2, areaW, areaH, rtl)
-                video.corner = corner
-                scope.launch { offset.animateTo(target(corner)) }
-            },
-            onDragCancel = {
-                dragging = false
-                scope.launch { offset.animateTo(target(video.corner)) }
-            },
-        ) { change, amount ->
-            change.consume()
-            scope.launch { offset.snapTo(offset.value + amount) }
+    val gestures = Modifier.videoGestures(
+        onTap = controls::tap,
+        onDragStart = {
+            // The hold became a drag: said by touch, as a long press is everywhere on Android.
+            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            dragging = true
+            controls.hide()
+        },
+        onDrag = { amount -> scope.launch { offset.snapTo(offset.value + amount) } },
+        onDragEnd = {
+            dragging = false
+            val at = offset.value
+            val corner = VideoDock.nearest(at.x + cardW / 2, at.y + cardH / 2, areaW, areaH, rtl)
+            video.corner = corner
+            scope.launch { offset.animateTo(target(corner)) }
+        },
+    )
+    val moves = moveActions(video, rtl)
+    val position = Modifier.absoluteOffset { IntOffset(offset.value.x.roundToInt(), offset.value.y.roundToInt()) }
+    VideoFrame(video, snackbar, controls, gestures, moves, position.width(width).height(height), floating = true)
+    if (video.controlsBeside) {
+        // Beside the video, never over it: under a card at the top, over one at the bottom.
+        val barH = with(density) { BAR_HEIGHT.toPx() }
+        val gap = with(density) { BAR_GAP.toPx() }
+        val barY = if (video.corner.top) offset.value.y + cardH + gap else offset.value.y - barH - gap
+        AnimatedVisibility(
+            controls.visible && !dragging,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.absoluteOffset { IntOffset(offset.value.x.roundToInt(), barY.roundToInt()) }.width(width),
+        ) {
+            ControlsBar(video, controls)
         }
     }
-    val moves = moveActions(video, rtl)
-    VideoCard(
-        video,
-        snackbar,
-        handle = drag.then(Modifier.semantics { customActions = moves }),
-        modifier = Modifier
-            .absoluteOffset { IntOffset(offset.value.x.roundToInt(), offset.value.y.roundToInt()) }
-            .width(width),
-        draggable = true,
-    )
 }
 
 /** The video at the top of the side pane, on windows wide enough for two panes: nothing to move. */
 @Composable
 internal fun DockedVideo(video: CookingVideo, snackbar: SnackbarHostState) {
-    if (video.shown) VideoCard(video, snackbar, handle = Modifier, modifier = Modifier.fillMaxWidth(), draggable = false)
+    if (!video.shown) return
+    val controls = rememberControls()
+    Column(verticalArrangement = Arrangement.spacedBy(BAR_GAP)) {
+        VideoFrame(
+            video,
+            snackbar,
+            controls,
+            Modifier.videoGestures(onTap = controls::tap),
+            emptyList(),
+            Modifier.fillMaxWidth().aspectRatio(VIDEO_RATIO),
+            floating = false,
+        )
+        if (video.controlsBeside) {
+            AnimatedVisibility(controls.visible, enter = fadeIn(), exit = fadeOut()) { ControlsBar(video, controls) }
+        }
+    }
+}
+
+/**
+ * Press and hold, then drag; a quick tap is a tap; a quick swipe does nothing. A hold that's let go without moving
+ * settles where it was, never a tap, so the two can't be mixed up. Over the player, the only thing that takes its
+ * touches: YouTube's and Vimeo's players then never act on a touch meant for the card.
+ */
+private fun Modifier.videoGestures(
+    onTap: () -> Unit,
+    onDragStart: (() -> Unit)? = null,
+    onDrag: (Offset) -> Unit = {},
+    onDragEnd: () -> Unit = {},
+): Modifier = pointerInput(onDragStart != null) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        down.consume()
+        var moved = false
+        val released = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Main).changes.firstOrNull { it.id == down.id } ?: return@withTimeoutOrNull true
+                if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true
+                change.consume()
+                if (!change.pressed) return@withTimeoutOrNull true
+            }
+        }
+        when {
+            released == true -> if (!moved) onTap()
+            moved || onDragStart == null -> {
+                // A swipe that started before the hold, or a card that doesn't move: wait for the finger to lift.
+                do {
+                    val event = awaitPointerEvent()
+                    event.changes.forEach { it.consume() }
+                } while (event.changes.any { it.pressed })
+            }
+            else -> {
+                onDragStart()
+                drag(down.id) { change ->
+                    onDrag(change.positionChange())
+                    change.consume()
+                }
+                onDragEnd()
+            }
+        }
+    }
 }
 
 @Composable
@@ -264,82 +358,78 @@ private fun moveActions(video: CookingVideo, rtl: Boolean): List<CustomAccessibi
     }
 
 /**
- * The card: a row of buttons above the 16:9 player, never over it (YouTube's rules for embedded players): the drag
- * handle, Full screen and ×. Errors close it and say why, as on the recipe page.
+ * The video and the layer over it that takes its touches; a video file's controls drawn over it, on a light scrim.
+ * Errors close it and say why, as on the recipe page.
  */
 @Composable
-@Suppress("LongMethod") // The card, its player and what the player says back.
-private fun VideoCard(video: CookingVideo, snackbar: SnackbarHostState, handle: Modifier, modifier: Modifier, draggable: Boolean) {
+@Suppress("LongParameterList", "LongMethod") // The frame, its player, its gestures and what the player says back.
+private fun VideoFrame(
+    video: CookingVideo,
+    snackbar: SnackbarHostState,
+    controls: VideoControlsState,
+    gestures: Modifier,
+    moves: List<CustomAccessibilityAction>,
+    modifier: Modifier,
+    floating: Boolean,
+) {
     val session = video.session
-    val context = LocalContext.current
     val resources = LocalResources.current
     val openHelp = LocalHelp.current
     val scope = rememberCoroutineScope()
-    val fullScreen = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-        if (VideoActivity.ended(result.data)) {
-            session.seconds = 0
-            video.close()
-        } else {
-            VideoActivity.spot(result.data)?.let {
-                session.seconds = it.seconds
-                session.playing = it.playing
-                session.generation++
-            }
-        }
-    }
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        shadowElevation = if (draggable) 6.dp else 0.dp,
-        tonalElevation = 3.dp,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier,
+    val label = stringResource(R.string.cooking_video_label)
+    val showControls = stringResource(R.string.cooking_video_controls)
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier
+            .then(if (floating) Modifier.shadow(6.dp, shape) else Modifier)
+            .clip(shape)
+            .background(Color.Black),
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().heightIn(min = CONTROLS_HEIGHT).then(handle)) {
-                if (draggable) {
-                    Icon(
-                        painterResource(R.drawable.ic_drag_handle),
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(start = 12.dp).size(20.dp),
-                    )
-                }
-                Spacer(Modifier.weight(1f))
-                IconButton(onClick = { fullScreen.launch(VideoActivity.intent(context, video.ui.link.url, VideoSpot(session.seconds, session.playing))) }) {
-                    Icon(painterResource(R.drawable.ic_fullscreen), contentDescription = stringResource(R.string.video_fullscreen))
-                }
-                IconButton(onClick = video::close) {
-                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.cooking_video_hide))
-                }
-            }
-            Box(Modifier.fillMaxWidth().aspectRatio(VIDEO_RATIO).background(Color.Black)) {
-                key(session.generation) {
-                    VideoPlayer(
-                        video.ui.link,
-                        VideoSpot(session.seconds, session.playing),
-                        onSpot = {
-                            session.seconds = it.seconds
-                            session.playing = it.playing
-                        },
-                        onError = { code ->
-                            session.state = VideoPlayback.error(code)
-                            video.shown = false
-                            val message = if (session.state == PlayState.BLOCKED) R.string.video_blocked else R.string.video_unplayable
-                            scope.launch { snackbar.showError(resources.getString(message), resources.getString(R.string.help_link)) { openHelp(HelpEntry.RECIPE_VIDEO) } }
-                        },
-                        onEnded = {
-                            session.seconds = 0
-                            video.close()
-                        },
-                        modifier = Modifier.fillMaxSize(),
-                        pauses = video.pauses,
-                    )
-                }
+        key(session.generation) {
+            VideoPlayer(
+                video.ui.link,
+                VideoSpot(session.seconds, session.playing),
+                onSpot = {
+                    session.seconds = it.seconds
+                    session.playing = it.playing
+                },
+                onError = { code ->
+                    session.state = VideoPlayback.error(code)
+                    video.shown = false
+                    val message = if (session.state == PlayState.BLOCKED) R.string.video_blocked else R.string.video_unplayable
+                    scope.launch { snackbar.showError(resources.getString(message), resources.getString(R.string.help_link)) { openHelp(HelpEntry.RECIPE_VIDEO) } }
+                },
+                onEnded = {
+                    session.seconds = 0
+                    video.close()
+                },
+                modifier = Modifier.fillMaxSize(),
+                control = video.control,
+                nativeControls = false,
+            )
+        }
+        // Transparent: it takes the touches, never draws over the player.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .then(gestures)
+                .semantics {
+                    contentDescription = label
+                    customActions = moves
+                    onClick(showControls) {
+                        controls.tap()
+                        true
+                    }
+                },
+        )
+        if (!video.controlsBeside) {
+            AnimatedVisibility(controls.visible, enter = fadeIn(), exit = fadeOut(), modifier = Modifier.matchParentSize()) {
+                OverlayControls(video, controls)
             }
         }
     }
 }
 
 private val VIDEO_MARGIN = 12.dp
-private val CONTROLS_HEIGHT = 48.dp
+internal val BAR_HEIGHT = 48.dp
+internal val BAR_GAP = 8.dp

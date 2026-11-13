@@ -53,4 +53,11 @@
     <string name="cooking_video_move_top_right">Move the video to the top right</string>
     <string name="cooking_video_move_bottom_left">Move the video to the bottom left</string>
     <string name="cooking_video_move_bottom_right">Move the video to the bottom right</string>
+    <!-- The cooking video's controls (owner's feedback, 2026-11-13). -->
+    <string name="cooking_video_label">Recipe video</string>
+    <string name="cooking_video_controls">Show video controls</string>
+    <string name="cooking_video_play">Play</string>
+    <string name="cooking_video_pause">Pause</string>
+    <string name="cooking_video_back_10">Back 10 seconds</string>
+    <string name="cooking_video_forward_10">Forward 10 seconds</string>
 </resources>

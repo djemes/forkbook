@@ -44,4 +44,11 @@
     <string name="cooking_video_move_top_right">Mover o vídeo para o canto superior direito</string>
     <string name="cooking_video_move_bottom_left">Mover o vídeo para o canto inferior esquerdo</string>
     <string name="cooking_video_move_bottom_right">Mover o vídeo para o canto inferior direito</string>
+    <!-- Os controles do vídeo no modo de cozinhar. -->
+    <string name="cooking_video_label">Vídeo da receita</string>
+    <string name="cooking_video_controls">Mostrar os controles do vídeo</string>
+    <string name="cooking_video_play">Tocar</string>
+    <string name="cooking_video_pause">Pausar</string>
+    <string name="cooking_video_back_10">Voltar 10 segundos</string>
+    <string name="cooking_video_forward_10">Avançar 10 segundos</string>
 </resources>
