@@ -31,6 +31,8 @@ import app.forkbook.core.data.settings.NotificationSettings
 import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.domain.ask.AskRanking
 import app.forkbook.core.domain.cooking.CookingLines
+import app.forkbook.core.domain.cooking.DockCorner
+import app.forkbook.core.importer.VideoLinks
 import app.forkbook.core.model.AgreementAcceptance
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.DraftIngredient
@@ -59,6 +61,7 @@ import app.forkbook.ui.common.SecretText
 import app.forkbook.ui.cooking.CookingActions
 import app.forkbook.ui.cooking.CookingScreen
 import app.forkbook.ui.cooking.CookingUiState
+import app.forkbook.ui.cooking.CookingVideo
 import app.forkbook.ui.cooking.CookingViewModel
 import app.forkbook.ui.cooking.RingProblem
 import app.forkbook.ui.detail.ChangeGroupChoices
@@ -107,6 +110,8 @@ import app.forkbook.ui.settings.SupportCardState
 import app.forkbook.ui.settings.UnitsScreen
 import app.forkbook.ui.settings.UsdaKeyCheck
 import app.forkbook.ui.theme.ForkbookTheme
+import app.forkbook.ui.video.VideoSession
+import app.forkbook.ui.video.VideoUi
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
@@ -414,6 +419,22 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     }
 
     @Test fun cookingFinish() = capture("${name}_cooking_finish") { Cooking(cooking.copy(page = 5)) }
+
+    /** Phase 8.16: the video open on a step with timers, floating in a corner on phones, at the side pane's top on wide windows. */
+    @Test fun cookingVideo() = capture("${name}_cooking_video") { CookingWithVideo() }
+
+    @Test fun cookingVideoLargeText() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_cooking_video_font200", fontScale = 2f) { CookingWithVideo() }
+    }
+
+    @Composable
+    private fun CookingWithVideo() {
+        val video = remember {
+            CookingVideo(VideoUi(VideoLinks.parse("https://youtu.be/aBcDeFgHiJk")!!, previews = false), VideoSession(), shown = true, corner = DockCorner.BOTTOM_END) { true }
+        }
+        CookingScreen(cooking.copy(page = 1, timers = trayTimers.drop(1)), CookingActions(), null, fixedNow = 0L, video = video)
+    }
 
     @Test fun cookingRingProblem() = capture("${name}_cooking_ring_problem") { Cooking(cooking.copy(page = 1, timers = trayTimers.drop(1)), RingProblem.NOTIFICATIONS_OFF) }
 

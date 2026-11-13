@@ -334,5 +334,5 @@ private const val BACKING_ALPHA = 0.82f
 /** Dark text and icons on the light backing, in light and dark theme alike: it sits on a photo, not on the page. */
 private val ON_BACKING = Color(0xFF1A1C1A)
 
-/** A hero back on screen within this was only turned or moved between panes. */
-private const val BACK_WITHIN_MS = 4_000L
+/** A page back on screen within this long was only turned (or left for cooking mode), so its video goes on. */
+internal const val BACK_WITHIN_MS = 4_000L

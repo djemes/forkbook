@@ -46,6 +46,7 @@ data class VideoSpot(val seconds: Int = 0, val playing: Boolean = true)
  * The player for [link] (Phase 8.15): YouTube's and Vimeo's own embedded players, or Media3 for a video file. It
  * starts at [start], tells [onSpot] where it is about once a second, and [onError] what went wrong (YouTube's error
  * code, or [VideoPlayback.GENERIC]). It pauses when the app goes to the background and stops when it leaves the screen.
+ * A new value of [pauses] after it started pauses it, as its own pause button would (a timer ringing in cooking mode, 8.16).
  */
 @Composable
 @Suppress("LongParameterList") // Where to start, and what the player says back.
@@ -56,10 +57,11 @@ fun VideoPlayer(
     onError: (Int) -> Unit,
     onEnded: () -> Unit,
     modifier: Modifier = Modifier,
+    pauses: Int = 0,
 ) {
     when (link) {
-        is VideoLink.YouTube, is VideoLink.Vimeo -> EmbeddedPlayer(link, start, PlayerEvents(onSpot, onError, onEnded), modifier)
-        is VideoLink.File -> FilePlayer(link.url, start, PlayerEvents(onSpot, onError, onEnded), modifier)
+        is VideoLink.YouTube, is VideoLink.Vimeo -> EmbeddedPlayer(link, start, PlayerEvents(onSpot, onError, onEnded), pauses, modifier)
+        is VideoLink.File -> FilePlayer(link.url, start, PlayerEvents(onSpot, onError, onEnded), pauses, modifier)
         // Never shown: such a link opens in its app or the browser.
         is VideoLink.Page -> Unit
     }
@@ -74,7 +76,7 @@ fun VideoPlayer(
  */
 @SuppressLint("SetJavaScriptEnabled") // The embedded players are JavaScript; the page is the app's own, below.
 @Composable
-private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEvents, modifier: Modifier) {
+private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEvents, pauses: Int, modifier: Modifier) {
     val context = LocalContext.current
     val uri = LocalUriHandler.current
     val current by rememberUpdatedState(events)
@@ -119,6 +121,9 @@ private fun EmbeddedPlayer(link: VideoLink, start: VideoSpot, events: PlayerEven
             web.destroy()
         }
     }
+    // Only a pause asked for after this player started: a new one (after full screen) starts as it was told.
+    val asked = remember(web) { pauses }
+    LaunchedEffect(web, pauses) { if (pauses != asked) web.evaluateJavascript("pauseVideo()", null) }
     AndroidView(
         factory = {
             // The page loads once the view is in the window.
@@ -153,7 +158,7 @@ private class PlayerBridge(private val onSpot: (Int, Boolean) -> Unit, private v
 
 /** A video file, streamed by Media3 with its own controls. It takes the audio focus as any video player does. */
 @Composable
-private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, modifier: Modifier) {
+private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, pauses: Int, modifier: Modifier) {
     val context = LocalContext.current
     val current by rememberUpdatedState(events)
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -183,6 +188,8 @@ private fun FilePlayer(url: String, start: VideoSpot, events: PlayerEvents, modi
             player.release()
         }
     }
+    val asked = remember(player) { pauses }
+    LaunchedEffect(player, pauses) { if (pauses != asked) player.pause() }
     LaunchedEffect(player) {
         while (true) {
             current.onSpot(VideoSpot((player.currentPosition / MILLIS).toInt(), player.playWhenReady))
