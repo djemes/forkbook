@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -236,11 +237,15 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    /** "Add to shopping list" in the selection bar (SHOP-1): each recipe at its saved servings, then [onDone] with how many had lines. */
-    fun addSelectedToShopping(onDone: (Int) -> Unit) {
-        val ids = state.value.selection.toList()
-        clearSelection()
-        viewModelScope.launch { onDone(shopping.addRecipes(ids)) }
+    /** Which of [ids] already have items on the shopping list: adding them again asks first (Phase 8.17). */
+    suspend fun onShoppingList(ids: List<String>): List<String> = ids.filter { shopping.isOnList(it) }
+
+    /**
+     * "Add to shopping list" in the selection bar (SHOP-1): each recipe at its saved servings, without the pantry
+     * staples set to Hide, then [onDone] with how many had lines.
+     */
+    fun addToShopping(ids: List<String>, onDone: (Int) -> Unit) {
+        viewModelScope.launch { onDone(shopping.addRecipes(ids, settings.settings.first().pantry.hidden)) }
     }
 
     private companion object {

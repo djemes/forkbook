@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.CookingSettings
+import app.forkbook.core.data.settings.PantrySettings
 import app.forkbook.core.data.settings.ImportSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.settings.ThemeMode
@@ -41,6 +42,9 @@ class SettingsViewModel @Inject constructor(private val repository: SettingsRepo
     fun setCooking(change: (CookingSettings) -> CookingSettings) = viewModelScope.launch {
         repository.update { it.copy(cooking = change(it.cooking)) }
     }
+
+    /** Settings › Cooking › Pantry staples (Phase 8.17). */
+    fun setPantry(pantry: PantrySettings) = viewModelScope.launch { repository.update { it.copy(pantry = pantry) } }
 
     fun setImports(change: (ImportSettings) -> ImportSettings) = viewModelScope.launch {
         repository.update { it.copy(imports = change(it.imports)) }

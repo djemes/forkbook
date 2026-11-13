@@ -9,19 +9,19 @@ import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.core.app.ActivityScenario
 import app.forkbook.core.domain.cooking.CookingLines
-import app.forkbook.core.domain.shopping.Aisles
-import app.forkbook.core.domain.shopping.Shopping
-import app.forkbook.core.model.Aisle
+import app.forkbook.core.data.settings.PantrySettings
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MealTargetWords
-import app.forkbook.core.model.ShoppingItem
+import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.settings.MealTargetsScreen
+import app.forkbook.ui.settings.PantryStaplesScreen
 import app.forkbook.ui.shopping.AddToShoppingContent
+import app.forkbook.ui.shopping.RowSheetContent
 import app.forkbook.ui.shopping.ShoppingActions
+import app.forkbook.ui.shopping.ShoppingSamples
 import app.forkbook.ui.shopping.ShoppingScreen
-import app.forkbook.ui.shopping.ShoppingUiState
 import app.forkbook.ui.theme.ForkbookTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -32,7 +32,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Phase 7.1: the shopping list, adding a recipe to it, and Settings › Meal targets. */
+/** Phase 7.1 and 8.17: the shopping list, a row's recipes, adding a recipe to it, Pantry staples and Meal targets. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -54,42 +54,35 @@ class ShoppingScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize,
         if (fontScale != 1f) RuntimeEnvironment.setFontScale(1f)
     }
 
-    /** The curry at 6 servings (it's written for 4), two things typed by hand, and some already in the basket. */
-    private val items = listOf(
-        ShoppingItem("a", "600 g chicken thighs, in chunks", scale = 1.5, recipeId = "curry", recipeTitle = "Weeknight chicken curry", position = 1),
-        ShoppingItem("b", "1 onion, finely chopped", scale = 1.5, recipeId = "curry", recipeTitle = "Weeknight chicken curry", checked = true, position = 2),
-        ShoppingItem("c", "400 ml coconut milk", scale = 1.5, recipeId = "curry", recipeTitle = "Weeknight chicken curry", position = 3),
-        ShoppingItem("d", "Milk", position = 4),
-        ShoppingItem("e", "Coffee beans", checked = true, position = 5),
-        ShoppingItem("f", "2 cucumbers", recipeId = "salad", recipeTitle = "Greek salad", position = 6),
-        ShoppingItem("g", "200 g feta", recipeId = "salad", recipeTitle = "Greek salad", position = 7),
-    )
-
-    private val list = ShoppingUiState(loaded = true, groups = Shopping.groups(items))
+    /** The owner's case (Phase 8.17): five made-up recipes sharing garlic, lemons, olive oil, red onion and turmeric. */
+    private val list = ShoppingSamples.state()
 
     @Test fun shoppingList() = capture("${name}_shopping") { ShoppingScreen(list, ShoppingActions()) }
 
-    private val remembered = mapOf(Aisles.key("coffee beans") to Aisle.PANTRY)
-
-    @Test fun shoppingByAisle() = capture("${name}_shopping_by_aisle") {
-        ShoppingScreen(ShoppingUiState(loaded = true, groups = Shopping.groups(items, ShoppingView.BY_AISLE, remembered), view = ShoppingView.BY_AISLE), ShoppingActions())
-    }
-
     @Test fun shoppingAToZ() {
         if (!phone) return
-        capture("${name}_shopping_a_to_z") {
-            ShoppingScreen(ShoppingUiState(loaded = true, groups = Shopping.groups(items, ShoppingView.A_TO_Z), view = ShoppingView.A_TO_Z), ShoppingActions())
-        }
+        capture("${name}_shopping_a_to_z") { ShoppingScreen(ShoppingSamples.state(ShoppingView.A_TO_Z), ShoppingActions()) }
     }
 
     @Test fun shoppingSelecting() {
         if (!phone) return
-        capture("${name}_shopping_selecting") { ShoppingScreen(list.copy(selection = setOf("d")), ShoppingActions()) }
+        capture("${name}_shopping_selecting") { ShoppingScreen(ShoppingSamples.state(selection = setOf("garlic", "red onion")), ShoppingActions()) }
     }
 
     @Test fun shoppingLargeText() {
         if (!phone) return
         capture("${name}_shopping_font200", fontScale = 2f) { ShoppingScreen(list, ShoppingActions()) }
+    }
+
+    @Test fun shoppingRowSheet() = capture("${name}_shopping_row_sheet") {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { RowSheetContent(list.rows.first { it.name == "lemon" }) }
+    }
+
+    @Test fun pantryStaples() = capture("${name}_pantry_staples") { PantryStaplesScreen(PantrySettings(PantryMode.COLLAPSE), {}, {}) }
+
+    @Test fun pantryStaplesLargeText() {
+        if (!phone) return
+        capture("${name}_pantry_staples_font200", fontScale = 2f) { PantryStaplesScreen(PantrySettings(PantryMode.COLLAPSE), {}, {}) }
     }
 
     private val curry = SampleRecipes.curry.let { recipe ->
@@ -101,7 +94,7 @@ class ShoppingScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize,
 
     @Composable
     private fun Sheet() = Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        AddToShoppingContent(curry, 6.0, curry.ingredients.associate { it.id to CookingLines.line(it, 1.5, UnitSystem.AS_WRITTEN) }) {}
+        AddToShoppingContent(curry, 6.0, curry.ingredients.associate { it.id to CookingLines.line(it, 1.5, UnitSystem.AS_WRITTEN) }, {})
     }
 
     @Test fun addToShopping() = capture("${name}_shopping_add") { Sheet() }

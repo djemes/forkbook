@@ -48,10 +48,8 @@
         <item quantity="many">%1$d itens marcados removidos</item>
         <item quantity="other">%1$d itens marcados removidos</item>
     </plurals>
-    <string name="shopping_view_recipe">Por receita</string>
     <string name="shopping_view_aisle">Por seção</string>
     <string name="shopping_view_a_to_z">De A a Z</string>
-    <string name="shopping_view_added">Ordem de adição</string>
     <string name="shopping_move">Mover para a seção</string>
     <string name="shopping_move_title">Mover para a seção</string>
     <string name="shopping_moved">Movido para %1$s</string>
@@ -65,4 +63,64 @@
     <string name="aisle_drinks">Bebidas</string>
     <string name="aisle_household">Casa e limpeza</string>
     <string name="aisle_other">Outros</string>
+    <string name="shopping_row">%1$s · %2$s</string>
+    <string name="shopping_amount_plus">%1$s + %2$s</string>
+    <string name="shopping_you_need">%1$s (você precisa de %2$s)</string>
+    <string name="shopping_with_hint">%1$s (cerca de %2$s)</string>
+    <string name="shopping_for">para %1$s</string>
+    <string name="shopping_two">%1$s e %2$s</string>
+    <string name="shopping_list_item">%1$s, %2$s</string>
+    <string name="shopping_from">De:</string>
+    <string name="shopping_remove_recipe">Tirar %1$s da lista</string>
+    <string name="shopping_recipe_removed">%1$s saiu da lista</string>
+    <string name="shopping_in_cart">No carrinho (%1$d)</string>
+    <string name="shopping_probably_have">Você deve ter (%1$d)</string>
+    <string name="shopping_probably_have_hint">Itens da sua despensa. Marque o que precisa comprar.</string>
+    <string name="shopping_section_shown">Aberta</string>
+    <string name="shopping_section_folded">Fechada</string>
+    <string name="shopping_info">Receitas com %1$s</string>
+    <string name="shopping_info_estimate">Algumas quantidades são calculadas a partir da receita, como limões para o suco de limão.</string>
+    <string name="shopping_merge">Juntar</string>
+    <string name="shopping_split">Separar</string>
+    <string name="shopping_merged">Juntado em %1$s</string>
+    <string name="shopping_split_done">%1$s separado</string>
+    <string name="shopping_already_title">%1$s já está na sua lista de compras</string>
+    <string name="shopping_already_body">Adicionar de novo soma as quantidades ao que já está lá.</string>
+    <plurals name="shopping_already_many_title">
+        <item quantity="one">%1$d destas receitas já está na sua lista de compras</item>
+        <item quantity="many">%1$d destas receitas já estão na sua lista de compras</item>
+        <item quantity="other">%1$d destas receitas já estão na sua lista de compras</item>
+    </plurals>
+    <string name="shopping_already_many_body">Adicionar de novo soma as quantidades ao que já está lá. Pular adiciona só as outras.</string>
+    <string name="shopping_add_again">Adicionar de novo</string>
+    <string name="shopping_skip">Pular</string>
+    <string name="settings_pantry">Itens da despensa</string>
+    <string name="pantry_summary_off">Desativado</string>
+    <string name="pantry_summary_hide">Começam desmarcados ao adicionar uma receita</string>
+    <string name="pantry_summary_collapse">Em “Você deve ter” na lista</string>
+    <string name="pantry_body">O que você costuma ter em casa, como sal e óleo. O Forkbook pode deixar esses itens desmarcados ao adicionar uma receita, ou separados no fim da lista.</string>
+    <string name="pantry_mode_off">Desativado</string>
+    <string name="pantry_mode_off_body">Entram na lista como qualquer outro item.</string>
+    <string name="pantry_mode_hide">Deixar desmarcados</string>
+    <string name="pantry_mode_hide_body">Ao adicionar uma receita, começam desmarcados. Marque um para adicionar.</string>
+    <string name="pantry_mode_collapse">Você deve ter</string>
+    <string name="pantry_mode_collapse_body">Entram na lista, numa seção fechada “Você deve ter” no fim.</string>
+    <string name="pantry_list_title">Seus itens da despensa</string>
+    <string name="pantry_list_body">Um item vale também para seus tipos: “sal” inclui sal grosso e sal fino, mas nunca outro alimento, como “manteiga com sal”.</string>
+    <string name="pantry_add_label">Adicionar um item</string>
+    <string name="pantry_add">Adicionar</string>
+    <string name="pantry_remove">Remover %1$s</string>
+    <string name="pantry_empty">Nenhum item ainda.</string>
+    <string-array name="pantry_suggested">
+        <item>sal</item>
+        <item>pimenta-do-reino</item>
+        <item>água</item>
+        <item>óleo</item>
+        <item>açúcar</item>
+        <item>farinha de trigo</item>
+    </string-array>
+    <string name="help_q_shopping_merge">Como a lista de compras soma os itens?</string>
+    <string name="help_a_shopping_merge">Cada coisa a comprar tem uma linha, quantas receitas a usem. Alho de três receitas é uma linha “Alho” com os dentes somados. As quantidades se somam quando dá: colheres de chá, colheres de sopa e xícaras juntas, gramas e quilos juntos. Quando não dá, como um peso e uma xícara do mesmo alimento, ficam lado a lado: “Farinha · 200 g + 1 xícara”.\n\nO que se compra inteiro é arredondado para cima, com o que as receitas precisam ao lado: “Limão · 2 (você precisa de 1½)”. Suco e raspas da mesma fruta saem dos mesmos limões, então ficam na mesma linha. O que se mede mantém o total exato.\n\nToque em ⓘ numa linha para ver de quais receitas ela vem. Para juntar duas linhas que são a mesma coisa, como “cebolinha” e “cebola verde”, toque e segure as duas e toque em Juntar; Separar desfaz. O Forkbook lembra das duas coisas. O × no chip de uma receita, lá em cima, tira só os itens daquela receita.</string>
+    <string name="help_q_pantry_staples">O que são itens da despensa?</string>
+    <string name="help_a_pantry_staples">O que você costuma ter em casa, como sal, pimenta-do-reino e óleo. Em Configurações › Cozinhar › Itens da despensa, você pode deixar esses itens desmarcados ao adicionar uma receita, para que só entrem se você marcar, ou guardá-los numa seção fechada “Você deve ter” no fim da lista de compras. Fica desativado até você ativar.\n\nUm item vale também para seus tipos: “sal” inclui sal grosso e sal fino, e “farinha de trigo” inclui a farinha de trigo refinada. Nunca vale para outro alimento que só tem uma palavra em comum, como “pimentão” para pimenta. Adicione “azeite” se você costuma ter.</string>
 </resources>

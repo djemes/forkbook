@@ -59,6 +59,7 @@ import app.forkbook.ui.recipefile.RecipeFileRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
 import app.forkbook.ui.settings.CookingSettingsRoute
+import app.forkbook.ui.settings.PantryStaplesRoute
 import app.forkbook.ui.settings.ImportSettingsRoute
 import app.forkbook.ui.settings.FoodDatabasesRoute
 import app.forkbook.ui.settings.LanguageRoute
@@ -108,6 +109,9 @@ import kotlinx.serialization.Serializable
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
 @Serializable data object CookingSettingsDestination
+
+/** Settings › Cooking › Pantry staples (Phase 8.17), also from the shopping list's "Probably have". */
+@Serializable data object PantryStaplesDestination
 @Serializable data object ImportSettingsDestination
 @Serializable data object MealTargetsDestination
 @Serializable data object NotificationsDestination
@@ -211,7 +215,8 @@ fun ForkbookNavHost(
     onOpenHandled: () -> Unit = {},
     settings: @Composable (SettingsActions, () -> Unit) -> Unit = { actions, onBack -> SettingsRoute(onBack, actions) },
     home: @Composable (HomeNav) -> Unit = { LibraryRoute(it) },
-    shopping: @Composable (() -> Unit) -> Unit = { ShoppingRoute(onBack = it) },
+    /** The shopping list, with Back and its way to Pantry staples. */
+    shopping: @Composable (() -> Unit, () -> Unit) -> Unit = { onBack, onPantry -> ShoppingRoute(onBack = onBack, onPantry = onPantry) },
 ) {
     val back: () -> Unit = { navController.popBackStack() }
     val twoPanes = showsTwoPanes()
@@ -279,7 +284,7 @@ fun ForkbookNavHost(
             }
             recipePages(navController, twoPanes, home)
             settingsPages(navController, settings)
-            composable<ShoppingDestination> { shopping(back) }
+            composable<ShoppingDestination> { shopping(back) { navController.navigate(PantryStaplesDestination) } }
         }
     }
 }
@@ -525,7 +530,8 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
         )
     }
     composable<UnitsDestination> { UnitsRoute(onBack = back) }
-    composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back) }
+    composable<CookingSettingsDestination> { CookingSettingsRoute(onBack = back, onPantry = { navController.navigate(PantryStaplesDestination) }) }
+    composable<PantryStaplesDestination> { PantryStaplesRoute(onBack = back) }
     composable<ImportSettingsDestination> { ImportSettingsRoute(onBack = back) }
     composable<MealTargetsDestination> { MealTargetsRoute(onBack = back) }
     composable<NotificationsDestination> { NotificationsRoute(onBack = back) }

@@ -145,6 +145,13 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val eventChannel = Channel<DetailEvent>(Channel.BUFFERED)
     val events = eventChannel.receiveAsFlow()
 
+    /** Pantry staples set to Hide start unticked in the add sheet (Phase 8.17). */
+    val hiddenStaples: StateFlow<List<String>> = settings.settings.map { it.pantry.hidden }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), emptyList())
+
+    /** The recipe already has items on the list: adding it again asks first (Phase 8.17). */
+    suspend fun isOnShoppingList(): Boolean = shopping.isOnList(recipeId)
+
     /** The ticked lines, at the servings the page shows (SHOP-1). */
     fun addToShopping(picked: Set<String>) {
         val current = state.value

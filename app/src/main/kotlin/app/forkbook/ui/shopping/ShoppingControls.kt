@@ -45,7 +45,7 @@ import app.forkbook.core.model.ShoppingView
 
 // The shopping list's controls: how it's organized, Move to aisle, and the one-line item dialog.
 
-/** The Library's sort chip: how the list is organized, with a check on the one in use. */
+/** The Library's sort chip: how the list is organized (By aisle or A to Z), with a check on the one in use. */
 @Composable
 internal fun ViewChip(view: ShoppingView, onView: (ShoppingView) -> Unit, modifier: Modifier = Modifier) {
     var open by remember { mutableStateOf(false) }
@@ -57,10 +57,10 @@ internal fun ViewChip(view: ShoppingView, onView: (ShoppingView) -> Unit, modifi
             leadingIcon = { Icon(painterResource(R.drawable.ic_sort), contentDescription = null, modifier = Modifier.size(18.dp)) },
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            ShoppingView.entries.forEach { option ->
+            ShoppingView.OFFERED.forEach { option ->
                 DropdownMenuItem(
                     text = { Text(stringResource(viewName(option))) },
-                    trailingIcon = { if (option == view) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
+                    trailingIcon = { if (option == view.shown) Icon(painterResource(R.drawable.ic_check), contentDescription = null) },
                     onClick = {
                         open = false
                         onView(option)
@@ -98,12 +98,11 @@ internal fun MoveDialog(onDismiss: () -> Unit, onMove: (Aisle) -> Unit) {
     )
 }
 
+/** The views before Phase 8.17 show as By aisle. */
 @StringRes
-fun viewName(view: ShoppingView): Int = when (view) {
-    ShoppingView.BY_RECIPE -> R.string.shopping_view_recipe
-    ShoppingView.BY_AISLE -> R.string.shopping_view_aisle
+fun viewName(view: ShoppingView): Int = when (view.shown) {
     ShoppingView.A_TO_Z -> R.string.shopping_view_a_to_z
-    ShoppingView.ORDER_ADDED -> R.string.shopping_view_added
+    else -> R.string.shopping_view_aisle
 }
 
 @StringRes
@@ -145,3 +144,18 @@ internal fun ItemTextDialog(title: Int, initial: String, onDismiss: () -> Unit, 
 }
 
 private const val MAX_TEXT = 200
+
+/**
+ * A recipe that's already on the list (Phase 8.17): Add again adds its amounts to what's there, Skip adds nothing. The
+ * Library asks once for every selected recipe already on it.
+ */
+@Composable
+fun AlreadyOnListDialog(title: String, body: String, onAddAgain: () -> Unit, onSkip: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onSkip,
+        title = { Text(title) },
+        text = { Text(body) },
+        confirmButton = { TextButton(onClick = onAddAgain) { Text(stringResource(R.string.shopping_add_again)) } },
+        dismissButton = { TextButton(onClick = onSkip) { Text(stringResource(R.string.shopping_skip)) } },
+    )
+}
