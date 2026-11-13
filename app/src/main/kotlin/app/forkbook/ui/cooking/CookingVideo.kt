@@ -125,7 +125,8 @@ fun rememberCookingVideo(ui: VideoUi?, session: (String) -> VideoSession, isOnli
     val kept = remember(ui.link.url) { session(ui.link.url) }
     var shown by rememberSaveable(ui.link.url) {
         val left = kept.leftAt
-        mutableStateOf(kept.state == PlayState.PLAYING && left != 0L && SystemClock.elapsedRealtime() - left <= BACK_WITHIN_MS)
+        // The recipe page is still on screen while cooking mode slides in (left is 0), or it just left.
+        mutableStateOf(kept.state == PlayState.PLAYING && (left == 0L || SystemClock.elapsedRealtime() - left <= BACK_WITHIN_MS))
     }
     var corner by rememberSaveable { mutableStateOf(DockCorner.BOTTOM_END) }
     val video = remember(kept) { CookingVideo(ui, kept, shown, corner, isOnline) }
