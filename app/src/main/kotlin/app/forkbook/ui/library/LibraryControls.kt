@@ -80,10 +80,11 @@ internal fun ControlsRow(state: LibraryUiState, actions: LibraryActions, onShowF
             if (!filtering) FiltersChip(filters, onShowFilters)
             if (!grouped) GroupChip(state, actions)
         }
+        // The icon shows the layout in use (owner, 2026-11-13); the description says what a tap does.
         IconButton(onClick = actions.onToggleLayout) {
             val grid = state.layout == LibraryLayout.GRID
             Icon(
-                painterResource(if (grid) R.drawable.ic_view_list else R.drawable.ic_grid_view),
+                painterResource(if (grid) R.drawable.ic_grid_view else R.drawable.ic_view_list),
                 contentDescription = stringResource(if (grid) R.string.library_show_list else R.string.library_show_grid),
             )
         }
