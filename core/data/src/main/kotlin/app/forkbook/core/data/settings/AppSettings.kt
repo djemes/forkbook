@@ -9,6 +9,7 @@ import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibraryLayout
 import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.MealTargetWords
+import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.UnitSystem
 import kotlinx.coroutines.flow.Flow
@@ -38,8 +39,12 @@ data class AppSettings(
     val ai: AiSettings = AiSettings(),
     /** Settings › Meal targets (SET-5): what Ask's words mean without a number. */
     val mealTargets: MealTargetWords = MealTargetWords(),
-    /** How the shopping list is organized: the last view picked. */
-    val shoppingView: ShoppingView = ShoppingView.BY_RECIPE,
+    /** How the shopping list is organized: the last view picked (By aisle or A to Z since Phase 8.17). */
+    val shoppingView: ShoppingView = ShoppingView.BY_AISLE,
+    /** The shopping list's "In cart" section is collapsed (Phase 8.17). */
+    val shoppingCartCollapsed: Boolean = false,
+    /** Settings › Cooking › Pantry staples (Phase 8.17). */
+    val pantry: PantrySettings = PantrySettings(),
     /** The Library's list or grid, sort and Group by: the last ones picked (8.14). Filters are never kept. */
     val library: LibraryView = LibraryView(),
     /** Settings › Backup & data's automatic backup and the Library's reminder (Phase 7.3). */
@@ -51,6 +56,22 @@ data class AppSettings(
     /** Settings › Imports (SET-12, Phase 8.10). */
     val imports: ImportSettings = ImportSettings(),
 )
+
+/**
+ * Pantry staples (Phase 8.17): what the owner usually has. Off by default. [names] is null until the list is first
+ * changed, and the app's suggestions in its language stand for it until then.
+ */
+@Serializable
+data class PantrySettings(
+    val mode: PantryMode = PantryMode.OFF,
+    val names: List<String>? = null,
+) {
+    /** The staples that start unticked when adding from a recipe. */
+    fun hidden(suggested: List<String>): List<String> = if (mode == PantryMode.HIDE) names ?: suggested else emptyList()
+
+    /** The staples shown in "Probably have". */
+    fun collapsed(suggested: List<String>): List<String> = if (mode == PantryMode.COLLAPSE) names ?: suggested else emptyList()
+}
 
 /** How the Library shows its recipes (LIB-4, LIB-12), kept like the shopping list's view. */
 @Serializable

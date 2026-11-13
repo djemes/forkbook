@@ -33,6 +33,8 @@ interface BackupDao {
 
     @Query("SELECT * FROM shopping_aisle_memory") suspend fun aisleMemory(): List<AisleMemoryEntity>
 
+    @Query("SELECT * FROM shopping_name_rule") suspend fun shoppingNameRules(): List<ShoppingNameRuleEntity>
+
     @Query("SELECT * FROM ai_profile") suspend fun aiProfiles(): List<AiProfileEntity>
 
     @Query("SELECT * FROM usage_record") suspend fun usageRecords(): List<UsageRecordEntity>
@@ -73,6 +75,8 @@ interface BackupDao {
 
     @Upsert suspend fun upsertAisleMemory(rows: List<AisleMemoryEntity>)
 
+    @Upsert suspend fun upsertShoppingNameRules(rows: List<ShoppingNameRuleEntity>)
+
     @Upsert suspend fun upsertAiProfiles(rows: List<AiProfileEntity>)
 
     @Upsert suspend fun upsertUsageRecords(rows: List<UsageRecordEntity>)
@@ -104,6 +108,8 @@ interface BackupDao {
 
     @Query("DELETE FROM shopping_aisle_memory") suspend fun clearAisleMemory()
 
+    @Query("DELETE FROM shopping_name_rule") suspend fun clearShoppingNameRules()
+
     @Query("DELETE FROM ai_profile") suspend fun clearAiProfiles()
 
     @Query("DELETE FROM usage_record") suspend fun clearUsageRecords()
@@ -118,6 +124,7 @@ interface BackupDao {
         clearMatchMemory()
         clearShoppingItems()
         clearAisleMemory()
+        clearShoppingNameRules()
         clearAiProfiles()
         clearUsageRecords()
     }

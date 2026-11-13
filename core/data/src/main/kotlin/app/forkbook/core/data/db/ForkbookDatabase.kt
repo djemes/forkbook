@@ -14,6 +14,7 @@ import app.forkbook.core.model.ImportPhase
 import app.forkbook.core.model.ImportProblem
 import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.MatchStatus
+import app.forkbook.core.model.MeasureUnit
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.SourcePlatform
@@ -44,6 +45,7 @@ import app.forkbook.core.model.TimerState
         AiResultCacheEntity::class,
         ShoppingItemEntity::class,
         AisleMemoryEntity::class,
+        ShoppingNameRuleEntity::class,
     ],
 )
 @TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class, ShoppingConverters::class)
@@ -242,8 +244,8 @@ object ForkbookMigrations {
     }
 
     /**
-     * v14 (Phase 8.17, recipe format 2): the parts of an ingredient line, a recipe's yield in parts and unit system, and
-     * a step's timer. It is also the clean break the owner chose (2026-11-10): recipes saved by the betas are in the
+     * v14 (Phase 8.17, recipe format 2): the parts of an ingredient line, a recipe's yield in parts and unit system, a
+     * step's timer, what each shopping item buys and the shopping list's Merge and Split by name. It is also the clean break the owner chose (2026-11-10): recipes saved by the betas are in the
      * older format and are cleared, with everything that hangs on them: their lines, steps and tags, the search index,
      * food snapshots no remembered match uses, recipe lines on the shopping list, and the Imports queue, whose drafts
      * are in the older format too. Typed shopping items, aisle and match memory, AI services and usage stay.
@@ -266,6 +268,20 @@ object ForkbookMigrations {
             db.execSQL("ALTER TABLE `recipe` ADD COLUMN `yieldLabel` TEXT DEFAULT NULL")
             db.execSQL("ALTER TABLE `recipe` ADD COLUMN `unitSystem` TEXT DEFAULT NULL")
             db.execSQL("ALTER TABLE `recipe_step` ADD COLUMN `timerSeconds` INTEGER DEFAULT NULL")
+            // The shopping list's rows are merged from what each item buys; typed items from before are read from their text.
+            listOf(
+                "`name` TEXT DEFAULT NULL",
+                "`quantity` REAL DEFAULT NULL",
+                "`quantityMax` REAL DEFAULT NULL",
+                "`unit` TEXT DEFAULT NULL",
+                "`aisle` TEXT DEFAULT NULL",
+                "`estimate` INTEGER NOT NULL DEFAULT 0",
+                "`forName` TEXT DEFAULT NULL",
+            ).forEach { db.execSQL("ALTER TABLE `shopping_item` ADD COLUMN $it") }
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `shopping_name_rule` (`key` TEXT NOT NULL, `mergeInto` TEXT, `apart` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+            )
 
             // Children first, so the order holds with or without foreign keys enforced.
             listOf("recipe_tag", "tag", "recipe_ingredient", "recipe_step", "recipe_fts", "recipe", "import_job")
@@ -326,6 +342,11 @@ class ShoppingConverters {
     @TypeConverter fun fromAisle(value: Aisle): String = value.name
 
     @TypeConverter fun toAisle(value: String): Aisle = Aisle.entries.firstOrNull { it.name == value } ?: Aisle.OTHER
+
+    @TypeConverter fun fromUnit(value: MeasureUnit?): String? = value?.name
+
+    /** An unknown unit reads as none: the item still shows, as a count. */
+    @TypeConverter fun toUnit(value: String?): MeasureUnit? = value?.let { v -> MeasureUnit.entries.firstOrNull { it.name == v } }
 }
 
 /** Import enums (v4), stored by name like the rest. An unknown status reads as failed, so nothing runs by surprise. */

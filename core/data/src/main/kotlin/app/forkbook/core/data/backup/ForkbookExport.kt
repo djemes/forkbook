@@ -8,6 +8,7 @@ import app.forkbook.core.data.db.MatchMemoryEntity
 import app.forkbook.core.data.db.RecipeEntity
 import app.forkbook.core.data.db.RecipeTagEntity
 import app.forkbook.core.data.db.ShoppingItemEntity
+import app.forkbook.core.data.db.ShoppingNameRuleEntity
 import app.forkbook.core.data.db.StepEntity
 import app.forkbook.core.data.db.TagEntity
 import app.forkbook.core.data.db.UsageRecordEntity
@@ -40,6 +41,8 @@ data class ForkbookExport(
     val matchMemory: List<MatchMemoryEntity> = emptyList(),
     val shoppingItems: List<ShoppingItemEntity> = emptyList(),
     val aisleMemory: List<AisleMemoryEntity> = emptyList(),
+    /** The shopping list's Merge and Split by name (schema 3). */
+    val shoppingNameRules: List<ShoppingNameRuleEntity> = emptyList(),
     val aiProfiles: List<AiProfileEntity> = emptyList(),
     val usageRecords: List<UsageRecordEntity> = emptyList(),
     val settings: AppSettings? = null,
@@ -56,7 +59,8 @@ data class ForkbookExport(
         /**
          * v1 is the first format (Phase 7.2, user database v10); v2 adds [imports], [appLanguage] and [keptHeadings]
          * (Phase 8.12); v3 is recipe format 2 (Phase 8.17, user database v14): an ingredient line's parts, a recipe's
-         * yield in parts and unit system, a step's timer, the Household aisle.
+         * yield in parts and unit system, a step's timer, the Household aisle, what each shopping item buys and
+         * [shoppingNameRules].
          */
         const val SCHEMA_VERSION = 3
 

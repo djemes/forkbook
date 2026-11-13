@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 14,
-    "identityHash": "6f692740ee9b1eab570ca2460d761a46",
+    "identityHash": "7e40419cfb3a2e1b71035a4d43fa3a92",
     "entities": [
       {
         "tableName": "recipe",
@@ -1348,7 +1348,7 @@
       },
       {
         "tableName": "shopping_item",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, `scale` REAL NOT NULL, `grams` REAL, `recipeId` TEXT, `recipeTitle` TEXT, `checked` INTEGER NOT NULL, `position` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, `scale` REAL NOT NULL, `grams` REAL, `recipeId` TEXT, `recipeTitle` TEXT, `checked` INTEGER NOT NULL, `position` INTEGER NOT NULL, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `name` TEXT DEFAULT NULL, `quantity` REAL DEFAULT NULL, `quantityMax` REAL DEFAULT NULL, `unit` TEXT DEFAULT NULL, `aisle` TEXT DEFAULT NULL, `estimate` INTEGER NOT NULL DEFAULT 0, `forName` TEXT DEFAULT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -1406,6 +1406,49 @@
             "columnName": "updatedAt",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "quantity",
+            "columnName": "quantity",
+            "affinity": "REAL",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "quantityMax",
+            "columnName": "quantityMax",
+            "affinity": "REAL",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "unit",
+            "columnName": "unit",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "aisle",
+            "columnName": "aisle",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
+          },
+          {
+            "fieldPath": "estimate",
+            "columnName": "estimate",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "forName",
+            "columnName": "forName",
+            "affinity": "TEXT",
+            "defaultValue": "NULL"
           }
         ],
         "primaryKey": {
@@ -1455,11 +1498,46 @@
             "key"
           ]
         }
+      },
+      {
+        "tableName": "shopping_name_rule",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`key` TEXT NOT NULL, `mergeInto` TEXT, `apart` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`key`))",
+        "fields": [
+          {
+            "fieldPath": "key",
+            "columnName": "key",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mergeInto",
+            "columnName": "mergeInto",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "apart",
+            "columnName": "apart",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "key"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '6f692740ee9b1eab570ca2460d761a46')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7e40419cfb3a2e1b71035a4d43fa3a92')"
     ]
   }
 }
