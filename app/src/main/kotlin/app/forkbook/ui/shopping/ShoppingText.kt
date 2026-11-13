@@ -7,6 +7,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import app.forkbook.R
 import app.forkbook.core.domain.cooking.CookingLines
+import app.forkbook.core.domain.ingredient.IngredientNames
+import app.forkbook.core.domain.shopping.Aisles
 import app.forkbook.core.domain.shopping.AmountPiece
 import app.forkbook.core.domain.shopping.RowAmount
 import app.forkbook.core.domain.shopping.ShoppingRow
@@ -103,7 +105,9 @@ private val GLUE = setOf("of", "de", "do", "da")
 
 /** "lemon juice" bought as "lemon" is for its "juice"; "suco de limão" for its "suco". The whole name when nothing's left. */
 internal fun useWord(forName: String, name: String): String {
-    val bought = name.lowercase().split(' ').toSet()
-    val left = forName.split(' ').filter { it.lowercase() !in bought }.dropWhile { it.lowercase() in GLUE }.dropLastWhile { it.lowercase() in GLUE }
+    // Word by word, singular and without accents, so a row typed as "lemons" still takes "lemon" out of "lemon juice".
+    fun word(w: String) = Aisles.key(IngredientNames.singular(w))
+    val bought = name.split(' ').map(::word).toSet()
+    val left = forName.split(' ').filter { word(it) !in bought }.dropWhile { it.lowercase() in GLUE }.dropLastWhile { it.lowercase() in GLUE }
     return left.joinToString(" ").ifBlank { forName }
 }
