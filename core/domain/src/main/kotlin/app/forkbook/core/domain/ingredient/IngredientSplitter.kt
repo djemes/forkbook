@@ -71,12 +71,12 @@ object IngredientSplitter {
         nameNote?.let { notes += it }
         val preparation = sortPreparation(parsed.preparation, notes, alternatives)
 
-        val canonical = IngredientNames.canonical(name)
-        val aisle = Aisles.guess(canonical.ifEmpty { name }, parsed.unit, preparation).takeIf { it != Aisle.OTHER }
+        val (canonical, unit) = unitAfter(IngredientNames.canonical(name), parsed.unit)
+        val aisle = Aisles.guess(canonical.ifEmpty { name }, unit, preparation).takeIf { it != Aisle.OTHER }
         return SplitIngredient(
             quantity = parsed.quantity,
             quantityMax = parsed.quantityMax,
-            unit = parsed.unit,
+            unit = unit,
             unitRaw = parsed.unitRaw,
             name = name,
             canonicalName = canonical,
@@ -87,7 +87,7 @@ object IngredientSplitter {
             toTaste = parsed.toTaste,
             notCounted = parsed.notCounted,
             aisle = aisle,
-            buy = BuyRules.of(canonical, parsed.quantity, parsed.quantityMax, parsed.unit),
+            buy = BuyRules.of(canonical, parsed.quantity, parsed.quantityMax, unit),
             confidence = confidence(line, parsed, name, canonical),
         )
     }
@@ -112,6 +112,15 @@ object IngredientSplitter {
             aisle = given.aisle ?: name?.let { aisleOf(it, amount.unit, preparation) },
             buy = given.buy ?: name?.let { BuyRules.of(it, amount.quantity, amount.quantityMax, amount.unit) },
         )
+    }
+
+    /** Counted parts written after the food: "3 garlic cloves" is 3 cloves of garlic, "2 celery stalks" 2 stalks of celery. */
+    private val UNIT_AFTER = mapOf(" clove" to MeasureUnit.CLOVE, " stalk" to MeasureUnit.STALK, " sprig" to MeasureUnit.SPRIG)
+
+    private fun unitAfter(canonical: String, unit: MeasureUnit?): Pair<String, MeasureUnit?> {
+        if (unit != null) return canonical to unit
+        val (end, counted) = UNIT_AFTER.entries.firstOrNull { canonical.endsWith(it.key) } ?: return canonical to null
+        return canonical.dropLast(end.length).trim().takeIf { it.isNotEmpty() }?.let { it to counted } ?: (canonical to null)
     }
 
     /** The amount the source gave, with its unit only; else the line's own. */

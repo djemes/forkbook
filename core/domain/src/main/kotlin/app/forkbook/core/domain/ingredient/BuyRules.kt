@@ -77,6 +77,23 @@ object BuyRules {
         }
     }
 
+    /** What part of a fruit a line uses (the shopping list's juice-and-zest rows), by its canonical [name]. */
+    enum class Use { JUICE, ZEST, BOTH }
+
+    /**
+     * Which part of the fruit [canonical] is, or null when it's the whole thing or no fruit: a lemon's juice and zest
+     * come from the same lemons, so the list buys for the larger of the two, not their sum.
+     */
+    fun use(canonical: String): Use? {
+        val name = canonical.trim().lowercase()
+        return when {
+            JUICE_AND_ZEST.containsMatchIn(name) || JUICE_AND_ZEST_PT.containsMatchIn(name) -> Use.BOTH
+            JUICE.containsMatchIn(name) || JUICE_PT.containsMatchIn(name) -> Use.JUICE
+            ZEST_ONLY.containsMatchIn(name) || ZEST_PT.containsMatchIn(name) -> Use.ZEST
+            else -> null
+        }
+    }
+
     /** [mlEach]: how much of it one fruit gives, or null when only a count can say how many to buy. */
     private fun fromFruit(fruit: Fruit, mlEach: Double?, amount: Double?, unit: MeasureUnit?): BuyItem? = when {
         // "Juice of 2 lemons".
