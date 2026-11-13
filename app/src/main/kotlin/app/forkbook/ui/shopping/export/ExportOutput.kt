@@ -1,6 +1,7 @@
 package app.forkbook.ui.shopping.export
 
 import android.content.ClipData
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -13,6 +14,7 @@ import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
 import androidx.core.content.FileProvider
+import app.forkbook.ShareActivity
 import app.forkbook.ui.backup.BackupShares
 import app.forkbook.ui.share.PaperSize
 import java.io.File
@@ -58,13 +60,15 @@ object ExportOutput {
         context.startActivity(Intent.createChooser(send, chooserTitle))
     }
 
-    /** The text export, straight to a messaging app: no file. */
+    /** The text export, straight to a messaging app: no file. Forkbook's own share target (recipe text) isn't offered. */
     fun shareText(context: Context, text: String, subject: String, chooserTitle: String) {
         val send = Intent(Intent.ACTION_SEND)
             .setType(ExportFormat.TEXT.mimeType)
             .putExtra(Intent.EXTRA_TEXT, text)
             .putExtra(Intent.EXTRA_SUBJECT, subject)
-        context.startActivity(Intent.createChooser(send, chooserTitle))
+        val chooser = Intent.createChooser(send, chooserTitle)
+            .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, ShareActivity::class.java)))
+        context.startActivity(chooser)
     }
 
     /** Android's print dialog (which also offers "Save as PDF"); [context] must be the activity. */
