@@ -42,26 +42,34 @@ internal fun withUnit(res: Resources, number: String, count: Double, unit: Measu
         // A unit the line's parts gave that its words don't use (format 2): the app's own word for it.
         else -> countedAmount(unit)?.let { res.getQuantityString(it, Formats.pluralCount(count), number) } ?: number
     }
-    else -> when (unit) {
-        MeasureUnit.GRAM -> res.getString(R.string.amount_g, number)
-        MeasureUnit.KILOGRAM -> res.getString(R.string.amount_kg, number)
-        MeasureUnit.MILLIGRAM -> res.getString(R.string.amount_mg, number)
-        MeasureUnit.OUNCE -> res.getString(R.string.amount_oz, number)
-        MeasureUnit.POUND -> res.getString(R.string.amount_lb, number)
-        MeasureUnit.MILLILITER -> res.getString(R.string.amount_ml, number)
-        MeasureUnit.CENTILITER -> res.getString(R.string.amount_cl, number)
-        MeasureUnit.DECILITER -> res.getString(R.string.amount_dl, number)
-        MeasureUnit.LITER -> res.getString(R.string.amount_l, number)
-        MeasureUnit.FLUID_OUNCE -> res.getString(R.string.amount_fl_oz, number)
-        MeasureUnit.TEASPOON -> res.getQuantityString(R.plurals.amount_tsp, Formats.pluralCount(count), number)
-        MeasureUnit.TABLESPOON -> res.getQuantityString(R.plurals.amount_tbsp, Formats.pluralCount(count), number)
-        MeasureUnit.CUP -> res.getQuantityString(R.plurals.amount_cup, Formats.pluralCount(count), number)
-        MeasureUnit.PINT -> res.getQuantityString(R.plurals.amount_pint, Formats.pluralCount(count), number)
-        MeasureUnit.QUART -> res.getQuantityString(R.plurals.amount_quart, Formats.pluralCount(count), number)
-        MeasureUnit.GALLON -> res.getQuantityString(R.plurals.amount_gallon, Formats.pluralCount(count), number)
-        else -> number
-    }
+    else -> AMOUNT_WORDS[unit]?.let { res.getString(it, number) }
+        ?: AMOUNT_PLURALS[unit]?.let { res.getQuantityString(it, Formats.pluralCount(count), number) }
+        ?: number
 }
+
+/** Metric and US units whose word doesn't change with the number. */
+private val AMOUNT_WORDS = mapOf(
+    MeasureUnit.GRAM to R.string.amount_g,
+    MeasureUnit.KILOGRAM to R.string.amount_kg,
+    MeasureUnit.MILLIGRAM to R.string.amount_mg,
+    MeasureUnit.OUNCE to R.string.amount_oz,
+    MeasureUnit.POUND to R.string.amount_lb,
+    MeasureUnit.MILLILITER to R.string.amount_ml,
+    MeasureUnit.CENTILITER to R.string.amount_cl,
+    MeasureUnit.DECILITER to R.string.amount_dl,
+    MeasureUnit.LITER to R.string.amount_l,
+    MeasureUnit.FLUID_OUNCE to R.string.amount_fl_oz,
+)
+
+/** Kitchen measures with a plural: "1 cup", "2 cups". */
+private val AMOUNT_PLURALS = mapOf(
+    MeasureUnit.TEASPOON to R.plurals.amount_tsp,
+    MeasureUnit.TABLESPOON to R.plurals.amount_tbsp,
+    MeasureUnit.CUP to R.plurals.amount_cup,
+    MeasureUnit.PINT to R.plurals.amount_pint,
+    MeasureUnit.QUART to R.plurals.amount_quart,
+    MeasureUnit.GALLON to R.plurals.amount_gallon,
+)
 
 /** The amount in words, marked "≈" when it went through a density (CK-8). */
 @Composable

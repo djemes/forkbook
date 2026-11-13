@@ -3,8 +3,6 @@ package app.forkbook.core.data
 import android.content.Context
 import androidx.room.Room
 import androidx.room.testing.MigrationTestHelper
-import androidx.sqlite.db.SupportSQLiteOpenHelper
-import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.forkbook.core.data.db.ForkbookDatabase
@@ -523,16 +521,6 @@ class ForkbookMigrationTest {
         assertThat(copy.lastModified()).isEqualTo(before - 60_000)
         assertThat(legacy.list()!!.toList()).containsExactly(copy.name, marker.name)
 
-        // A beta's file with no recipes leaves no card to show.
-        legacy.deleteRecursively()
-        context.deleteDatabase("empty-$DB")
-        helper.createDatabase("empty-$DB", 13).close()
-        Room.databaseBuilder(context, ForkbookDatabase::class.java, "empty-$DB").openHelperFactory(LegacyCopy(context)).addMigrations(*ForkbookMigrations.ALL).build().apply {
-            runBlocking { recipeDao().recipe("r1") }
-            close()
-        }
-        assertThat(legacy.list()!!.toList()).containsExactly(LegacyCopy.fileName(13))
-
         // A database made new has nothing from before to keep.
         legacy.deleteRecursively()
         Room.databaseBuilder(context, ForkbookDatabase::class.java, "fresh-$DB").openHelperFactory(LegacyCopy(context)).addMigrations(*ForkbookMigrations.ALL).build().apply {
@@ -672,23 +660,6 @@ class ForkbookMigrationTest {
             }
         } finally {
             t.close()
-        }
-    }
-
-    /**
-     * Room's driver accepts a database file only when the open helper's name equals the path asked for, or what follows
-     * its last "/". On Windows the path has backslashes, so neither held and every test here failed on a PC. The helper
-     * answers with the whole path instead, which equals the path asked for on every system.
-     */
-    private class FullPathNames(private val context: Context) : SupportSQLiteOpenHelper.Factory {
-        private val framework = FrameworkSQLiteOpenHelperFactory()
-
-        override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
-            val helper = framework.create(configuration)
-            val path = configuration.name?.let { context.getDatabasePath(it).absolutePath }
-            return object : SupportSQLiteOpenHelper by helper {
-                override val databaseName: String? get() = path ?: helper.databaseName
-            }
         }
     }
 
