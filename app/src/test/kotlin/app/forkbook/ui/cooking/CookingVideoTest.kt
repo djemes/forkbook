@@ -3,14 +3,17 @@ package app.forkbook.ui.cooking
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.domain.cooking.DockCorner
 import app.forkbook.core.importer.VideoLinks
@@ -28,7 +31,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** Phase 8.16: the video in cooking mode: open and close, a ringing timer pauses it, TalkBack moves it, other apps' links. */
+/**
+ * Phase 8.16 and the owner's feedback of 2026-11-13: the video in cooking mode is only the video; a tap shows its
+ * controls, which hide after 3 seconds or at the next tap; press and hold drags it; a ringing timer pauses it.
+ */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [36], qualifiers = "w411dp-h891dp")
 class CookingVideoTest {
@@ -44,32 +50,102 @@ class CookingVideoTest {
         page = 1,
     )
 
-    private fun video(url: String = "https://youtu.be/aBcDeFgHiJk", online: Boolean = true) =
-        CookingVideo(VideoUi(VideoLinks.parse(url)!!, previews = false), VideoSession(), shown = false, corner = DockCorner.BOTTOM_END) { online }
+    private fun video(url: String = "https://youtu.be/aBcDeFgHiJk", online: Boolean = true, shown: Boolean = false) =
+        CookingVideo(VideoUi(VideoLinks.parse(url)!!, previews = false), VideoSession(), shown = shown, corner = DockCorner.BOTTOM_END) { online }
+
+    private fun show(video: CookingVideo, state: CookingUiState = base) =
+        compose.setContent { ForkbookTheme { CookingScreen(state, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
+
+    private fun frame() = compose.onNodeWithContentDescription("Recipe video")
 
     @Test fun theTopBarOpensAndClosesTheVideo() {
         val video = video()
-        compose.setContent { ForkbookTheme { CookingScreen(base, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
+        show(video)
         compose.onNodeWithContentDescription("Show the video").performClick()
         assertThat(video.shown).isTrue()
         assertThat(video.session.state).isEqualTo(PlayState.PLAYING)
-        compose.onNodeWithContentDescription("Full screen").assertIsDisplayed()
-        // The top bar's button and the card's × both say Hide; the top bar's comes first.
-        compose.onAllNodesWithContentDescription("Hide the video")[0].performClick()
+        // Only the video: no buttons until it's tapped.
+        frame().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Hide the video").performClick()
         assertThat(video.shown).isFalse()
         assertThat(video.session.state).isEqualTo(PlayState.READY)
     }
 
+    @Test fun aTapShowsTheControlsWhichHideAfterThreeSecondsOrAtTheNextTap() {
+        val video = video(shown = true)
+        show(video)
+        frame().performTouchInput { click(center) }
+        compose.onNodeWithContentDescription("Full screen").assertExists()
+        compose.onNodeWithContentDescription("Back 10 seconds").assertExists()
+        compose.onNodeWithContentDescription("Forward 10 seconds").assertExists()
+        compose.onNodeWithContentDescription("Pause").assertExists()
+        compose.mainClock.advanceTimeBy(3_500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
+
+        frame().performTouchInput { click(center) }
+        compose.onNodeWithContentDescription("Full screen").assertExists()
+        frame().performTouchInput { click(center) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
+    }
+
+    @Test fun theControlsPlayPauseAndSeek() {
+        val video = video(shown = true).apply { session.seconds = 30 }
+        show(video)
+        frame().performTouchInput { click(center) }
+        compose.onNodeWithContentDescription("Pause").performClick()
+        assertThat(video.session.playing).isFalse()
+        compose.onNodeWithContentDescription("Play").assertExists()
+        compose.onNodeWithContentDescription("Back 10 seconds").performClick()
+        assertThat(video.session.seconds).isEqualTo(20)
+        compose.onNodeWithContentDescription("Forward 10 seconds").performClick()
+        assertThat(video.session.seconds).isEqualTo(30)
+    }
+
+    @Test fun holdingThenDraggingMovesItAndNeverShowsTheControls() {
+        val video = video(shown = true)
+        show(video)
+        frame().performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(10) { moveBy(Offset(-30f, -50f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertThat(video.corner).isEqualTo(DockCorner.TOP_START)
+        compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
+    }
+
+    @Test fun aQuickSwipeDoesNothing() {
+        val video = video(shown = true)
+        show(video)
+        frame().performTouchInput { swipe(center, center.copy(x = 0f), durationMillis = 100) }
+        compose.waitForIdle()
+        assertThat(video.corner).isEqualTo(DockCorner.BOTTOM_END)
+        compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
+    }
+
+    @Test fun aVideoFilesControlsSitOverIt() {
+        val video = video("https://example.com/videos/soup.mp4", shown = true)
+        show(video)
+        frame().performTouchInput { click(center) }
+        compose.onNodeWithContentDescription("Pause").assertExists()
+        compose.onNodeWithContentDescription("Full screen").assertExists()
+    }
+
     @Test fun withNoConnectionItSaysSoAndStaysClosed() {
         val video = video(online = false)
-        compose.setContent { ForkbookTheme { CookingScreen(base, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
+        show(video)
         compose.onNodeWithContentDescription("Show the video").performClick()
         assertThat(video.shown).isFalse()
         compose.onNodeWithText("Video needs an internet connection").assertExists()
     }
 
     @Test fun aRingingTimerPausesTheVideo() {
-        val video = video().apply { shown = true }
+        val video = video(shown = true)
         var state by mutableStateOf(base)
         compose.setContent { ForkbookTheme { CookingScreen(state, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
         assertThat(video.pauses).isEqualTo(0)
@@ -79,11 +155,13 @@ class CookingVideoTest {
     }
 
     @Test fun talkBackMovesTheVideoToAnotherCorner() {
-        val video = video().apply { shown = true }
-        compose.setContent { ForkbookTheme { CookingScreen(base, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
-        val handle = compose.onNode(SemanticsMatcher("has move actions") { node ->
-            node.config.contains(SemanticsActions.CustomActions) && node.config[SemanticsActions.CustomActions].any { it.label == "Move the video to the top left" }
-        })
+        val video = video(shown = true)
+        show(video)
+        val handle = compose.onNode(
+            SemanticsMatcher("has move actions") { node ->
+                node.config.contains(SemanticsActions.CustomActions) && node.config[SemanticsActions.CustomActions].any { it.label == "Move the video to the top left" }
+            },
+        )
         handle.fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Move the video to the top left" }.action()
         compose.waitForIdle()
         assertThat(video.corner).isEqualTo(DockCorner.TOP_START)
@@ -91,7 +169,7 @@ class CookingVideoTest {
 
     @Test fun aVideoThatPlaysElsewhereOpensThere() {
         val video = video("https://www.instagram.com/reel/AbC123/")
-        compose.setContent { ForkbookTheme { CookingScreen(base, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
+        show(video)
         compose.onNodeWithContentDescription("Open in Instagram").assertIsDisplayed()
     }
 }
