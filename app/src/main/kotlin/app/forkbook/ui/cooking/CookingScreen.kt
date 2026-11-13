@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.common.ScreenEntrance
 import kotlinx.coroutines.launch
@@ -83,11 +84,12 @@ fun CookingScreen(
     ringProblem: RingProblem?,
     snackbar: SnackbarHostState = remember { SnackbarHostState() },
     fixedNow: Long? = null,
+    video: CookingVideo? = null,
 ) {
     Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.safeDrawingPadding()) {
             when {
-                state.recipe != null -> ScreenEntrance { CookingBody(state, actions, ringProblem, fixedNow) }
+                state.recipe != null -> ScreenEntrance { CookingBody(state, actions, ringProblem, fixedNow, video, snackbar) }
                 state.loaded -> Column(Modifier.fillMaxSize()) {
                     IconButton(onClick = actions.onBack) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
                     Text(
@@ -107,26 +109,44 @@ fun CookingScreen(
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
-private fun CookingBody(state: CookingUiState, actions: CookingActions, ringProblem: RingProblem?, fixedNow: Long?) {
+@Suppress("LongParameterList") // The screen's state, what it asks for, and its video.
+private fun CookingBody(
+    state: CookingUiState,
+    actions: CookingActions,
+    ringProblem: RingProblem?,
+    fixedNow: Long?,
+    video: CookingVideo?,
+    snackbar: SnackbarHostState,
+) {
     val pager = rememberPagerState(initialPage = state.page.coerceIn(0, state.lastPage)) { state.lastPage + 1 }
     val scope = rememberCoroutineScope()
     var showIngredients by rememberSaveable { mutableStateOf(false) }
     var showSteps by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(pager) { snapshotFlow { pager.settledPage }.collect(actions.onPage) }
     val goTo: (Int) -> Unit = { page -> scope.launch { pager.animateScrollToPage(page) } }
+    // A timer starts ringing: the video pauses, so the alarm is what's heard (Phase 8.16, owner's choice).
+    val ringing = state.timers.any { it.state == TimerState.RINGING }
+    LaunchedEffect(ringing) { if (ringing) video?.pause() }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val twoPanes = maxWidth >= TWO_PANE_WIDTH
         Column(Modifier.fillMaxSize()) {
-            TopRow(state, pager.currentPage, twoPanes, actions.onBack, { showSteps = true }, { showIngredients = true })
+            TopRow(state, pager.currentPage, twoPanes, actions.onBack, { showSteps = true }, { showIngredients = true }) {
+                video?.let { VideoButton(it, snackbar) }
+            }
             Row(Modifier.weight(1f)) {
                 Column(Modifier.weight(if (twoPanes) STEP_WEIGHT else 1f)) {
-                    HorizontalPager(pager, beyondViewportPageCount = 1, modifier = Modifier.weight(1f)) { page ->
-                        when (page) {
-                            0 -> BeforeYouStart(state, actions, showIngredients = !twoPanes)
-                            state.lastPage -> Finish(state, actions)
-                            else -> StepPage(state, state.content.steps[page - 1], actions)
+                    BoxWithConstraints(Modifier.weight(1f)) {
+                        // The floating video rests in room the steps leave free, never over them (Phase 8.16).
+                        val (above, below) = if (twoPanes) 0.dp to 0.dp else videoReserve(video, maxWidth)
+                        HorizontalPager(pager, beyondViewportPageCount = 1, modifier = Modifier.fillMaxSize().padding(top = above, bottom = below)) { page ->
+                            when (page) {
+                                0 -> BeforeYouStart(state, actions, showIngredients = !twoPanes)
+                                state.lastPage -> Finish(state, actions)
+                                else -> StepPage(state, state.content.steps[page - 1], actions)
+                            }
                         }
+                        if (!twoPanes && video != null) FloatingVideo(video, snackbar)
                     }
                     if (!twoPanes) {
                         TimerTray(
@@ -145,6 +165,7 @@ private fun CookingBody(state: CookingUiState, actions: CookingActions, ringProb
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier.weight(SIDE_WEIGHT).verticalScroll(rememberScrollState()).padding(end = 24.dp, bottom = 16.dp),
                     ) {
+                        video?.let { DockedVideo(it, snackbar) }
                         TimerTray(state.timers, actions.timers, ringProblem, actions.onFixRingProblem, large = true, fixedNow = fixedNow)
                         UnitsChips(state, actions.onUnits)
                         IngredientChecklist(state, actions.onCheck)
@@ -193,7 +214,16 @@ private fun Loading(onBack: () -> Unit) {
 
 /** Back and the step progress, and nothing else (planning/DESIGN.md §8). Tapping the progress opens the overview (CK-1). */
 @Composable
-private fun TopRow(state: CookingUiState, page: Int, twoPanes: Boolean, onBack: () -> Unit, onSteps: () -> Unit, onIngredients: () -> Unit) {
+@Suppress("LongParameterList") // Back, the progress, and the buttons beside it.
+private fun TopRow(
+    state: CookingUiState,
+    page: Int,
+    twoPanes: Boolean,
+    onBack: () -> Unit,
+    onSteps: () -> Unit,
+    onIngredients: () -> Unit,
+    extra: @Composable () -> Unit = {},
+) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp)) {
         IconButton(onClick = onBack) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
         val title = pageTitle(state, page)
@@ -212,6 +242,7 @@ private fun TopRow(state: CookingUiState, page: Int, twoPanes: Boolean, onBack: 
                 modifier = Modifier.fillMaxWidth().semantics { contentDescription = title },
             )
         }
+        extra()
         if (!twoPanes) {
             IconButton(onClick = onIngredients) { Icon(painterResource(R.drawable.ic_checklist), stringResource(R.string.recipe_ingredients)) }
         }

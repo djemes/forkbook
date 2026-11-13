@@ -42,6 +42,10 @@ import app.forkbook.core.data.timer.TimerEngine
 import app.forkbook.core.model.TimerState
 import app.forkbook.ui.common.notificationsAllowed
 import app.forkbook.ui.common.openNotificationSettings
+import app.forkbook.ui.video.PlayState
+import app.forkbook.ui.video.VideoPlayback
+import app.forkbook.ui.video.VideoViewModel
+import app.forkbook.ui.video.rememberVideoUi
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -51,8 +55,11 @@ import java.time.format.FormatStyle
 private enum class TimerAsk { NOTIFICATIONS, EXACT_ALARMS }
 
 @Composable
-fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel()) {
+fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel(), videoModel: VideoViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The recipe's video (Phase 8.16), the same session as on its page.
+    val videoUi = rememberVideoUi(state.recipe?.videoUrl, videoModel)
+    val video = rememberCookingVideo(videoUi, { url -> videoModel.session(url) { videoUi?.let(VideoPlayback::initial) ?: PlayState.READY } }, videoModel::isOnline)
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
@@ -114,6 +121,7 @@ fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel
         state = state,
         ringProblem = problem,
         snackbar = snackbar,
+        video = video,
         actions = CookingActions(
             onBack = onBack,
             onPage = viewModel::setPage,
