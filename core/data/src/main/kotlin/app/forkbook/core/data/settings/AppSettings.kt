@@ -58,8 +58,8 @@ data class AppSettings(
 )
 
 /**
- * Pantry staples (Phase 8.17): what the owner usually has. Off by default. [names] is null until the list is first
- * changed, and the app's suggestions in its language stand for it until then.
+ * Pantry staples (Phase 8.17): what the owner usually has. Off by default. [names] is null until the page is first
+ * used, and the page shows the app's suggestions in its language until then; turning a mode on saves the list shown.
  */
 @Serializable
 data class PantrySettings(
@@ -67,10 +67,10 @@ data class PantrySettings(
     val names: List<String>? = null,
 ) {
     /** The staples that start unticked when adding from a recipe. */
-    fun hidden(suggested: List<String>): List<String> = if (mode == PantryMode.HIDE) names ?: suggested else emptyList()
+    val hidden: List<String> get() = if (mode == PantryMode.HIDE) names.orEmpty() else emptyList()
 
     /** The staples shown in "Probably have". */
-    fun collapsed(suggested: List<String>): List<String> = if (mode == PantryMode.COLLAPSE) names ?: suggested else emptyList()
+    val collapsed: List<String> get() = if (mode == PantryMode.COLLAPSE) names.orEmpty() else emptyList()
 }
 
 /** How the Library shows its recipes (LIB-4, LIB-12), kept like the shopping list's view. */
