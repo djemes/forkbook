@@ -88,7 +88,7 @@ object ShoppingRows {
     fun rows(items: List<ShoppingItem>, options: Options = Options()): List<ShoppingRow> {
         val rules = options.rules.associateBy { it.key }
         val read = items.sortedBy { it.position }.map { it to ShoppingParts.of(it) }
-        val byName = read.groupBy { (_, parts) -> resolve(Aisles.key(parts.name), rules) }
+        val byName = read.groupBy { (_, parts) -> resolve(ShoppingTables.sameBuy(Aisles.key(parts.name)), rules) }
         return byName.flatMap { (nameKey, group) ->
             if (rules[nameKey]?.apart == true && group.size > 1) {
                 group.map { row(nameKey, "$nameKey#${it.first.id}", listOf(it), options) }
@@ -109,7 +109,7 @@ object ShoppingRows {
         return ShoppingRow(
             key = key,
             nameKey = nameKey,
-            name = name,
+            name = shownName(first.first, name),
             amount = ShoppingAmounts.total(nameKey, measures, options.system),
             aisle = options.remembered[nameKey] ?: parts.firstNotNullOfOrNull { it.aisle } ?: Aisles.guess(name, first.second.unit),
             items = group.map { it.first },
@@ -118,6 +118,16 @@ object ShoppingRows {
             memberKeys = keys.toSet(),
             staple = PantryStaples.matches(options.collapsed, name),
         )
+    }
+
+    /**
+     * The row's name as shown: a typed item keeps the words it was typed with ("Paper towels", owner 2026-11-13), as long
+     * as they're the same food; a recipe's line shows the canonical name ("garlic").
+     */
+    private fun shownName(item: ShoppingItem, name: String): String {
+        if (item.fromRecipe) return name
+        val typed = Aisles.foodName(item.text)
+        return typed.takeIf { Aisles.key(it) == Aisles.key(name) } ?: name
     }
 
     /** A name after the user's merges, followed to the end; a loop stops where it started. */

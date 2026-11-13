@@ -109,7 +109,8 @@ class ShoppingRepositoryTest {
         val rows = ShoppingRows.rows(items())
         t.shopping.merge(rows.reversed())
         val merged = ShoppingRows.rows(items(), ShoppingRows.Options(rules = t.shopping.rules.first())).single()
-        assertThat(merged.name).isEqualTo("green onion")
+        // Typed items show as typed (owner, 2026-11-13).
+        assertThat(merged.name).isEqualTo("green onions")
         t.shopping.split(merged)
         assertThat(t.shopping.rules.first()).isEmpty()
 

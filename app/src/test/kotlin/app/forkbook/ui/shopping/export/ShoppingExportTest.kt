@@ -61,7 +61,7 @@ class ShoppingExportTest {
             ☐ Salt · 1 tsp
 
             Household
-            ☐ Paper towel
+            ☐ Paper towels
 
             """.trimIndent(),
         )
@@ -94,7 +94,7 @@ class ShoppingExportTest {
         val typed = ShoppingRows.list(listOf(ShoppingSamples.typed("Paper towels")), ShoppingRows.Options(system = UnitSystem.US))
         val content = ShoppingExport.content(typed, ExportOptions(), res, date)
         assertThat(content.recipes).isNull()
-        assertThat(ShoppingExport.text(content, res)).isEqualTo("Shopping list · Nov 12, 2026\n\nHousehold\n☐ Paper towel\n")
+        assertThat(ShoppingExport.text(content, res)).isEqualTo("Shopping list · Nov 12, 2026\n\nHousehold\n☐ Paper towels\n")
     }
 
     /** Robolectric can't write PDFs; the page is drawn to a PNG instead, and the file itself is checked on the emulator. */

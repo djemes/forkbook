@@ -110,7 +110,7 @@ class ShoppingRowsTest {
 
     @Test fun aTypedItemJoinsTheRecipesRowAndGetsAnAisle() {
         val rows = rows(line("2 cloves garlic"), typed("Garlic"), typed("paper towels"))
-        assertThat(rows.map { it.name }).containsExactly("garlic", "paper towel").inOrder()
+        assertThat(rows.map { it.name }).containsExactly("garlic", "paper towels").inOrder()
         assertThat(rows[0].items).hasSize(2)
         assertThat(text(rows[0])).isEqualTo("garlic · 2 clove")
         assertThat(rows[1].aisle).isEqualTo(Aisle.HOUSEHOLD)
@@ -162,7 +162,7 @@ class ShoppingRowsTest {
     @Test fun aToZSortsByName() {
         val list = ShoppingRows.list(listOf(line("2 onions"), typed("Bread"), line("1 carrot")), ShoppingRows.Options(view = ShoppingView.A_TO_Z))
         assertThat(list.sections.single().aisle).isNull()
-        assertThat(list.sections.single().rows.map { it.name }).containsExactly("bread", "carrot", "onion").inOrder()
+        assertThat(list.sections.single().rows.map { it.name }).containsExactly("Bread", "carrot", "onion").inOrder()
         // Views from before 8.17 show By aisle.
         assertThat(ShoppingRows.list(listOf(line("2 onions")), ShoppingRows.Options(view = ShoppingView.BY_RECIPE)).sections.single().aisle).isEqualTo(Aisle.PRODUCE)
     }
@@ -175,12 +175,30 @@ class ShoppingRowsTest {
 
     @Test fun anItemTypedBeforeFormatTwoIsReadFromItsText() {
         val row = rows(ShoppingItem("old", "2 lemons", position = 1)).single()
-        assertThat(text(row)).isEqualTo("lemon · 2")
+        assertThat(text(row)).isEqualTo("lemons · 2")
     }
 
     @Test fun butterInUsUnitsSaysSticks() {
         assertThat(text(rows(line("6 tbsp butter"), system = UnitSystem.US).single())).isEqualTo("butter · ¼ cup + 2 tablespoon (about 1 stick)")
         assertThat(text(rows(line("6 tbsp butter"), system = UnitSystem.METRIC).single())).isEqualTo("butter · 6 tablespoon")
         assertThat(text(rows(line("300 g butter"), system = UnitSystem.US).single())).isEqualTo("butter · 10½ ounce (about 3 stick)")
+    }
+
+    /** Owner, 2026-11-13: extra virgin olive oil is bought as olive oil; one row, named by the plain one when it's there. */
+    @Test fun extraVirginOliveOilJoinsOliveOil() {
+        val rows = rows(line("2 Tbsp EVOO", "a"), line("1 tbsp olive oil", "b"), line("2 colheres de sopa de azeite extra virgem", "c"), system = UnitSystem.US)
+        assertThat(rows.map { it.nameKey }).containsExactly("olive oil", "azeite")
+        assertThat(rows.first().name).isEqualTo("olive oil")
+        assertThat(rows.first().amount.pieces.single().number.value).isEqualTo(3.0)
+        // Alone, it keeps its own words.
+        assertThat(rows(line("2 Tbsp EVOO", "a")).single().name).isEqualTo("extra virgin olive oil")
+    }
+
+    /** Owner, 2026-11-13: a typed item shows as typed, plural and all; a recipe line shows the canonical name. */
+    @Test fun typedItemsKeepTheirWords() {
+        assertThat(rows(typed("Paper towels")).single().name).isEqualTo("Paper towels")
+        val lemons = rows(typed("2 lemons"), line("Juice of 1 lemon", "a"))
+        assertThat(lemons.single().name).isEqualTo("lemons")
+        assertThat(rows(line("Juice of 1 lemon", "a"), typed("2 lemons")).single().name).isEqualTo("lemon")
     }
 }
