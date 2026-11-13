@@ -70,6 +70,7 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     TIMER_RING(HelpTopic.COOKING, R.string.help_q_timer_ring, R.string.help_a_timer_ring),
     TIMER_CLOCK(HelpTopic.COOKING, R.string.help_q_timer_clock, R.string.help_a_timer_clock),
     SHOPPING_MERGE(HelpTopic.COOKING, R.string.help_q_shopping_merge, R.string.help_a_shopping_merge),
+    SHOPPING_EXPORT(HelpTopic.COOKING, R.string.help_q_shopping_export, R.string.help_a_shopping_export),
     PANTRY_STAPLES(HelpTopic.COOKING, R.string.help_q_pantry_staples, R.string.help_a_pantry_staples),
 
     AI_NOT_SET_UP(HelpTopic.AI, R.string.help_q_ai_not_set_up, R.string.help_a_ai_not_set_up),

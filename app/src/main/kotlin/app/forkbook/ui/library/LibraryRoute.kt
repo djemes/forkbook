@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -58,6 +59,7 @@ import app.forkbook.ui.imports.AiChatDialog
 import app.forkbook.ui.imports.PDF_TYPE
 import app.forkbook.ui.imports.PasteTextDialog
 import app.forkbook.ui.imports.displayName
+import app.forkbook.ui.imports.rememberTemplateCopy
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
@@ -124,6 +126,7 @@ fun LibraryRoute(
     val keyAndBackupNotices by noticesViewModel.state.collectAsStateWithLifecycle()
     val crash by crashViewModel.pending.collectAsStateWithLifecycle()
     val noticeState = keyAndBackupNotices.copy(crash = crash)
+    val copyTemplate by rememberUpdatedState(rememberTemplateCopy())
     val noticeActions = remember(nav) {
         NoticeActions(
             addKeys = { anyAi -> if (anyAi) nav.aiSettings() else nav.foodDatabases() },
@@ -132,6 +135,11 @@ fun LibraryRoute(
             dismissBackup = { noticesViewModel.dismissBackup() },
             saveCrash = { crashViewModel.save(it) },
             dismissCrash = { crashViewModel.discard() },
+            copyTemplate = {
+                copyTemplate()
+                noticesViewModel.dismissCleared()
+            },
+            dismissCleared = { noticesViewModel.dismissCleared() },
         )
     }
     val notices: (@Composable () -> Unit)? = if (noticeState.isEmpty) null else ({ LibraryNoticeCards(noticeState, noticeActions) })

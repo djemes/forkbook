@@ -1,8 +1,10 @@
 package app.forkbook.ui.cooking
 
+import android.content.res.Resources
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -27,35 +29,47 @@ import java.util.Locale
 
 private fun number(n: KitchenNumber, locale: Locale): String = Formats.kitchen(n, locale)
 
-/** A number and unit, "2 cups" or "250 g", in the app's language. Counted units keep the recipe's own word. */
+/** [withUnit] in the screen's language. */
 @Composable
-internal fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String = when {
+internal fun withUnit(number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String =
+    withUnit(LocalResources.current, number, count, unit, unitWord)
+
+/** A number and unit, "2 cups" or "250 g", in [res]'s language: for the screen and for files (the shopping list's export). Counted units keep the recipe's own word. */
+internal fun withUnit(res: Resources, number: String, count: Double, unit: MeasureUnit?, unitWord: String?): String = when {
     unit == null -> number
     unit.dimension == Dimension.COUNT -> when {
-        unitWord != null -> stringResource(R.string.cooking_amount_counted, number, unitWord)
+        unitWord != null -> res.getString(R.string.cooking_amount_counted, number, unitWord)
         // A unit the line's parts gave that its words don't use (format 2): the app's own word for it.
-        else -> countedAmount(unit)?.let { pluralStringResource(it, Formats.pluralCount(count), number) } ?: number
+        else -> countedAmount(unit)?.let { res.getQuantityString(it, Formats.pluralCount(count), number) } ?: number
     }
-    else -> when (unit) {
-        MeasureUnit.GRAM -> stringResource(R.string.amount_g, number)
-        MeasureUnit.KILOGRAM -> stringResource(R.string.amount_kg, number)
-        MeasureUnit.MILLIGRAM -> stringResource(R.string.amount_mg, number)
-        MeasureUnit.OUNCE -> stringResource(R.string.amount_oz, number)
-        MeasureUnit.POUND -> stringResource(R.string.amount_lb, number)
-        MeasureUnit.MILLILITER -> stringResource(R.string.amount_ml, number)
-        MeasureUnit.CENTILITER -> stringResource(R.string.amount_cl, number)
-        MeasureUnit.DECILITER -> stringResource(R.string.amount_dl, number)
-        MeasureUnit.LITER -> stringResource(R.string.amount_l, number)
-        MeasureUnit.FLUID_OUNCE -> stringResource(R.string.amount_fl_oz, number)
-        MeasureUnit.TEASPOON -> pluralStringResource(R.plurals.amount_tsp, Formats.pluralCount(count), number)
-        MeasureUnit.TABLESPOON -> pluralStringResource(R.plurals.amount_tbsp, Formats.pluralCount(count), number)
-        MeasureUnit.CUP -> pluralStringResource(R.plurals.amount_cup, Formats.pluralCount(count), number)
-        MeasureUnit.PINT -> pluralStringResource(R.plurals.amount_pint, Formats.pluralCount(count), number)
-        MeasureUnit.QUART -> pluralStringResource(R.plurals.amount_quart, Formats.pluralCount(count), number)
-        MeasureUnit.GALLON -> pluralStringResource(R.plurals.amount_gallon, Formats.pluralCount(count), number)
-        else -> number
-    }
+    else -> AMOUNT_WORDS[unit]?.let { res.getString(it, number) }
+        ?: AMOUNT_PLURALS[unit]?.let { res.getQuantityString(it, Formats.pluralCount(count), number) }
+        ?: number
 }
+
+/** Metric and US units whose word doesn't change with the number. */
+private val AMOUNT_WORDS = mapOf(
+    MeasureUnit.GRAM to R.string.amount_g,
+    MeasureUnit.KILOGRAM to R.string.amount_kg,
+    MeasureUnit.MILLIGRAM to R.string.amount_mg,
+    MeasureUnit.OUNCE to R.string.amount_oz,
+    MeasureUnit.POUND to R.string.amount_lb,
+    MeasureUnit.MILLILITER to R.string.amount_ml,
+    MeasureUnit.CENTILITER to R.string.amount_cl,
+    MeasureUnit.DECILITER to R.string.amount_dl,
+    MeasureUnit.LITER to R.string.amount_l,
+    MeasureUnit.FLUID_OUNCE to R.string.amount_fl_oz,
+)
+
+/** Kitchen measures with a plural: "1 cup", "2 cups". */
+private val AMOUNT_PLURALS = mapOf(
+    MeasureUnit.TEASPOON to R.plurals.amount_tsp,
+    MeasureUnit.TABLESPOON to R.plurals.amount_tbsp,
+    MeasureUnit.CUP to R.plurals.amount_cup,
+    MeasureUnit.PINT to R.plurals.amount_pint,
+    MeasureUnit.QUART to R.plurals.amount_quart,
+    MeasureUnit.GALLON to R.plurals.amount_gallon,
+)
 
 /** The amount in words, marked "≈" when it went through a density (CK-8). */
 @Composable

@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -30,6 +31,8 @@ import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.ui.settings.PantryStaplesScreen
+import app.forkbook.ui.shopping.export.ExportFormat
+import app.forkbook.ui.shopping.export.ExportOptions
 import app.forkbook.ui.theme.ForkbookTheme
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -245,5 +248,24 @@ class ShoppingScreenTest {
         assertThat(changes.last().names).contains("olive oil")
         compose.onNodeWithContentDescription(context.getString(R.string.pantry_remove, "water")).performScrollTo().performClick()
         assertThat(changes.last().names).doesNotContain("water")
+    }
+
+    /** Phase 8.17, §8: ⋮ › Export… offers PDF (preselected) and Text, and leaves the cart out unless that's turned off. */
+    @Test fun exportOffersPdfAndTextWithTheCartLeftOut() {
+        val asked = mutableListOf<ExportOptions>()
+        compose.setContent { ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(onExport = { asked += it })) } }
+        compose.onNodeWithContentDescription(context.getString(R.string.action_more)).performClick()
+        compose.onNodeWithText("Export…").performClick()
+        compose.onNodeWithText("Export the shopping list").assertIsDisplayed()
+        compose.onNodeWithText("PDF").assertIsSelected()
+        compose.onNodeWithText("Export").performClick()
+        assertThat(asked.single()).isEqualTo(ExportOptions(ExportFormat.PDF, leaveOutCart = true))
+
+        compose.onNodeWithContentDescription(context.getString(R.string.action_more)).performClick()
+        compose.onNodeWithText("Export…").performClick()
+        compose.onNodeWithText("Text").performClick()
+        compose.onNodeWithText("Leave out items in the cart").performClick()
+        compose.onNodeWithText("Export").performClick()
+        assertThat(asked.last()).isEqualTo(ExportOptions(ExportFormat.TEXT, leaveOutCart = false))
     }
 }

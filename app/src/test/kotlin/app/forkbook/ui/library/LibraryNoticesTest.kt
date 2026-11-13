@@ -14,6 +14,7 @@ import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.RecipeSummary
+import app.forkbook.testing.FakeClearedRecipesNotice
 import app.forkbook.testing.FakeFolderBackupRepository
 import app.forkbook.testing.FakeMissingKeysRepository
 import app.forkbook.ui.theme.ForkbookTheme
@@ -100,12 +101,34 @@ class LibraryNoticesTest {
     @Test fun notNowPutsThemOff() = kotlinx.coroutines.test.runTest {
         val backups = FakeFolderBackupRepository().apply { noticeState.value = BackupNotice.REMINDER }
         val keys = FakeMissingKeysRepository(listOf(MissingKey(MissingKeysRepository.YOUTUBE, null)))
-        val vm = LibraryNoticesViewModel(backups, keys)
+        val cleared = FakeClearedRecipesNotice(due = true)
+        val vm = LibraryNoticesViewModel(backups, keys, cleared)
         val collected = vm.state.first { !it.isEmpty }
         assertThat(collected.missingKeys).hasSize(1)
         vm.dismissKeys().join()
         vm.dismissBackup().join()
+        vm.dismissCleared().join()
         assertThat(backups.noticeState.value).isNull()
         assertThat(keys.state.value).isEmpty()
+        assertThat(cleared.state.value).isFalse()
+    }
+
+    /** Phase 8.17: once, over an emptied Library, the betas' recipes were removed; Copy copies the template and the card goes. */
+    @Test fun theRemovedRecipesCardShowsOverAnEmptyLibrary() {
+        val cardActions = actions.copy(copyTemplate = { log += "copy" }, dismissCleared = { log += "cleared not now" })
+        compose.setContent {
+            ForkbookTheme {
+                LibraryScreen(
+                    state = LibraryUiState(LibraryQuery(), emptyList(), loaded = true),
+                    actions = LibraryActions(),
+                    snackbar = remember { SnackbarHostState() },
+                    notices = { LibraryNoticeCards(LibraryNotices(recipesCleared = true), cardActions) },
+                )
+            }
+        }
+        compose.onNodeWithText("Recipes from older versions were removed").assertIsDisplayed()
+        compose.onNodeWithText("Copy the AI template").performClick()
+        compose.onNodeWithText("Not now").performClick()
+        assertThat(log).containsExactly("copy", "cleared not now").inOrder()
     }
 }

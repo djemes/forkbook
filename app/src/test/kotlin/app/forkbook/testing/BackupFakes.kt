@@ -7,6 +7,7 @@ import app.forkbook.core.data.backup.folder.FolderBackupRepository
 import app.forkbook.core.data.backup.folder.FolderProblem
 import app.forkbook.core.data.backup.folder.FolderStatus
 import app.forkbook.core.data.backup.folder.ReencryptResult
+import app.forkbook.core.data.db.ClearedRecipesNotice
 import app.forkbook.core.data.secrets.MissingKey
 import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.data.secrets.SecretName
@@ -88,4 +89,13 @@ class FakeMissingKeysRepository(initial: List<MissingKey> = emptyList()) : Missi
     }
 
     override fun start(scope: CoroutineScope) = Unit
+}
+
+class FakeClearedRecipesNotice(due: Boolean = false) : ClearedRecipesNotice {
+    val state = MutableStateFlow(due)
+    override val pending: Flow<Boolean> = state
+
+    override suspend fun dismiss() {
+        state.value = false
+    }
 }

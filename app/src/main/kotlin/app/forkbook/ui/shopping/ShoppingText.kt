@@ -1,9 +1,10 @@
 package app.forkbook.ui.shopping
 
+import android.content.res.Resources
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalResources
 import app.forkbook.R
 import app.forkbook.core.domain.cooking.CookingLines
 import app.forkbook.core.domain.shopping.AmountPiece
@@ -33,44 +34,70 @@ fun shoppingText(item: ShoppingItem): String {
 /** The row's name as a list shows it: "Garlic". */
 fun rowName(row: ShoppingRow, locale: Locale): String = row.name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
 
-/** "Garlic · 15 cloves (about 2 heads)", or the name alone when nothing says how much. */
-@Composable
-fun rowText(row: ShoppingRow): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val amount = amountText(row.amount) ?: return rowName(row, locale)
-    return stringResource(R.string.shopping_row, rowName(row, locale), amount)
-}
+/**
+ * A row in words, in [res]'s language: what the list shows and what its export writes (Phase 8.17), so the two never
+ * read differently.
+ */
+class ShoppingWords(private val res: Resources) {
+    private val locale: Locale = res.configuration.locales[0]
 
-/** The total: pieces side by side ("12 cloves + 1 tbsp"), with what's needed and how it's bought. Null when empty. */
-@Composable
-fun amountText(amount: RowAmount): String? {
-    if (amount.pieces.isEmpty()) return null
-    var text = pieceText(amount.pieces.first())
-    amount.pieces.drop(1).forEach { text = stringResource(R.string.shopping_amount_plus, text, pieceText(it)) }
-    return amount.hint?.let { stringResource(R.string.shopping_with_hint, text, pieceText(it)) } ?: text
-}
-
-@Composable
-private fun pieceText(piece: AmountPiece): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val low = Formats.kitchen(piece.number, locale)
-    val number = piece.numberMax?.let { stringResource(R.string.cooking_amount_range, low, Formats.kitchen(it, locale)) } ?: low
-    val withUnit = withUnit(number, (piece.numberMax ?: piece.number).value, piece.unit, null)
-    return piece.need?.let { stringResource(R.string.shopping_you_need, withUnit, Formats.kitchen(it, locale)) } ?: withUnit
-}
-
-/** "for juice and zest": what a row is bought for, when that isn't itself. Null when it's bought as itself. */
-@Composable
-fun usesText(row: ShoppingRow): String? {
-    val words = row.uses.map { useWord(it, row.name) }.distinct()
-    if (words.isEmpty()) return null
-    var list = words.last()
-    if (words.size > 1) {
-        list = stringResource(R.string.shopping_two, words[words.size - 2], list)
-        words.dropLast(2).reversed().forEach { list = stringResource(R.string.shopping_list_item, it, list) }
+    /** "Garlic · 15 cloves (about 2 heads)", or the name alone when nothing says how much. */
+    fun row(row: ShoppingRow): String {
+        val amount = amount(row.amount) ?: return rowName(row, locale)
+        return res.getString(R.string.shopping_row, rowName(row, locale), amount)
     }
-    return stringResource(R.string.shopping_for, list)
+
+    /** The total: pieces side by side ("12 cloves + 1 tbsp"), with what's needed and how it's bought. Null when empty. */
+    fun amount(amount: RowAmount): String? {
+        if (amount.pieces.isEmpty()) return null
+        var text = piece(amount.pieces.first())
+        amount.pieces.drop(1).forEach { text = res.getString(R.string.shopping_amount_plus, text, piece(it)) }
+        return amount.hint?.let { res.getString(R.string.shopping_with_hint, text, piece(it)) } ?: text
+    }
+
+    private fun piece(piece: AmountPiece): String {
+        val low = Formats.kitchen(piece.number, locale)
+        val number = piece.numberMax?.let { res.getString(R.string.cooking_amount_range, low, Formats.kitchen(it, locale)) } ?: low
+        val withUnit = withUnit(res, number, (piece.numberMax ?: piece.number).value, piece.unit, null)
+        return piece.need?.let { res.getString(R.string.shopping_you_need, withUnit, Formats.kitchen(it, locale)) } ?: withUnit
+    }
+
+    /** "for juice and zest": what a row is bought for, when that isn't itself. Null when it's bought as itself. */
+    fun uses(row: ShoppingRow): String? {
+        val words = row.uses.map { useWord(it, row.name) }.distinct()
+        if (words.isEmpty()) return null
+        return res.getString(R.string.shopping_for, join(words))
+    }
+
+    /** "juice, zest and peel": [words] as a list in a sentence. */
+    fun join(words: List<String>): String {
+        var list = words.lastOrNull() ?: return ""
+        if (words.size > 1) {
+            list = res.getString(R.string.shopping_two, words[words.size - 2], list)
+            words.dropLast(2).reversed().forEach { list = res.getString(R.string.shopping_list_item, it, list) }
+        }
+        return list
+    }
 }
+
+@Composable
+private fun shoppingWords(): ShoppingWords {
+    val res = LocalResources.current
+    val locale = LocalConfiguration.current.locales[0]
+    return remember(res, locale) { ShoppingWords(res) }
+}
+
+/** [ShoppingWords.row] in the screen's language. */
+@Composable
+fun rowText(row: ShoppingRow): String = shoppingWords().row(row)
+
+/** [ShoppingWords.amount] in the screen's language. */
+@Composable
+fun amountText(amount: RowAmount): String? = shoppingWords().amount(amount)
+
+/** [ShoppingWords.uses] in the screen's language. */
+@Composable
+fun usesText(row: ShoppingRow): String? = shoppingWords().uses(row)
 
 private val GLUE = setOf("of", "de", "do", "da")
 

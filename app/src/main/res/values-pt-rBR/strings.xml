@@ -311,4 +311,9 @@
     <string name="shortcut_search_long">Buscar nas suas receitas</string>
     <string name="shortcut_imports">Importações</string>
     <string name="shortcut_imports_long">Ver suas importações</string>
+    <!-- Uma vez, depois da atualização para o formato 2 de receitas (Fase 8.17). -->
+    <string name="cleared_recipes_title">As receitas de versões anteriores foram removidas</string>
+    <string name="cleared_recipes_body">Esta versão do Forkbook guarda as receitas num formato novo, por isso as salvas em versões anteriores não estão mais aqui. Para trazer uma de volta, copie o modelo para IA, cole num chat de IA com a receita e adicione a resposta em Adicionar › Colar texto.</string>
+    <string name="cleared_recipes_copy">Copiar o modelo para IA</string>
+    <string name="cleared_recipes_not_now">Agora não</string>
 </resources>

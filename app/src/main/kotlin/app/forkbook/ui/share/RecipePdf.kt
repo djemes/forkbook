@@ -2,18 +2,18 @@ package app.forkbook.ui.share
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
-import android.text.Layout
-import android.text.StaticLayout
-import android.text.TextPaint
 import android.text.TextUtils
 import app.forkbook.core.domain.PageFit
+import app.forkbook.ui.share.PdfColors.INK
+import app.forkbook.ui.share.PdfColors.MUTED
+import app.forkbook.ui.share.PdfColors.PORCELAIN
+import app.forkbook.ui.share.PdfColors.RULE
+import app.forkbook.ui.share.PdfColors.TOMATO
 import java.io.OutputStream
 import java.util.Locale
 import kotlin.math.max
@@ -235,19 +235,8 @@ class RecipePdf(private val labels: PdfLabels, private val paper: PaperSize, pri
         const val MIN_SCALE = 0.5f
         const val SEPARATOR = " · "
         const val FACT_SEPARATOR = "   ·   "
-
-        // Forkbook's light colors (ui/theme/Color.kt): a printed page is always light.
-        val TOMATO = Color.rgb(0xB9, 0x36, 0x22)
-        val INK = Color.rgb(0x14, 0x20, 0x1B)
-        val MUTED = Color.rgb(0x5E, 0x6B, 0x65)
-        val PORCELAIN = Color.rgb(0xF3, 0xF6, 0xF4)
-        val RULE = Color.rgb(0xD8, 0xDE, 0xDB)
     }
 }
-
-// Drawing helpers, shared by every part of the page.
-
-private const val LINE_SPACING = 1.18f
 
 private fun drawCover(canvas: Canvas, bitmap: Bitmap, box: RectF, radius: Float) {
     // Centre-cropped to the box, like the app's covers.
@@ -261,50 +250,4 @@ private fun drawCover(canvas: Canvas, bitmap: Bitmap, box: RectF, radius: Float)
     canvas.clipPath(Path().apply { addRoundRect(box, radius, radius, Path.Direction.CW) })
     canvas.drawBitmap(bitmap, src, box, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     canvas.restore()
-}
-
-/** Lays [value] out in [w] at ([x], [y]), drawing it when there's a [canvas]; returns its height. */
-private fun text(canvas: Canvas?, value: String, paint: TextPaint, x: Float, y: Float, w: Float, spacing: Float = LINE_SPACING): Float {
-    val layout = layout(value, paint, w.toInt().coerceAtLeast(1), spacing)
-    canvas?.let { place(it, layout, x, y) }
-    return layout.height.toFloat()
-}
-
-private fun place(canvas: Canvas, layout: StaticLayout, x: Float, y: Float) {
-    canvas.save()
-    canvas.translate(x, y)
-    layout.draw(canvas)
-    canvas.restore()
-}
-
-private fun layout(value: String, paint: TextPaint, width: Int, spacing: Float = LINE_SPACING): StaticLayout =
-    StaticLayout.Builder.obtain(value, 0, value.length, paint, width.coerceAtLeast(1))
-        .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-        .setLineSpacing(0f, spacing)
-        .setIncludePad(false)
-        .build()
-
-private fun paint(size: Float, color: Int, bold: Boolean = false, italic: Boolean = false, tracking: Float = 0f) =
-    TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = size
-        this.color = color
-        letterSpacing = tracking
-        val style = when {
-            bold && italic -> Typeface.BOLD_ITALIC
-            bold -> Typeface.BOLD
-            italic -> Typeface.ITALIC
-            else -> Typeface.NORMAL
-        }
-        typeface = Typeface.create(Typeface.SANS_SERIF, style)
-    }
-
-private fun fill(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    this.color = color
-    style = Paint.Style.FILL
-}
-
-private fun stroke(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-    this.color = color
-    style = Paint.Style.STROKE
-    strokeWidth = 0.8f
 }

@@ -227,14 +227,15 @@ fun ShareSheetContent(state: ShareState, actions: ShareActions) {
     }
 }
 
+/** One large choice of format, for this sheet and the shopping list's Export. */
 @Composable
-private fun FormatCard(
-    format: ShareFormat,
+internal fun <T> FormatCard(
+    format: T,
     @DrawableRes icon: Int,
     title: Int,
     detail: Int,
-    selected: ShareFormat,
-    onSelect: (ShareFormat) -> Unit,
+    selected: T,
+    onSelect: (T) -> Unit,
 ) {
     val chosen = format == selected
     OutlinedCard(

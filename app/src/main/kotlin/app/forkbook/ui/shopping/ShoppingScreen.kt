@@ -59,6 +59,10 @@ import app.forkbook.core.domain.shopping.ShoppingRow
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.ShoppingItem
 import app.forkbook.core.model.ShoppingView
+import app.forkbook.ui.shopping.export.ExportOptions
+import app.forkbook.ui.shopping.export.ShoppingExportOutput
+import app.forkbook.ui.shopping.export.ShoppingExportSheet
+import app.forkbook.ui.shopping.export.ShoppingExportViewModel
 import app.forkbook.ui.theme.Motion
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -87,10 +91,17 @@ data class ShoppingActions(
     val onCartCollapsed: (Boolean) -> Unit = {},
     /** Settings › Cooking › Pantry staples, from "Probably have". */
     val onPantry: () -> Unit = {},
+    /** ⋮ › Export…, once the sheet's Export is tapped. */
+    val onExport: (ExportOptions) -> Unit = {},
 )
 
 @Composable
-fun ShoppingRoute(onBack: () -> Unit, onPantry: () -> Unit = {}, viewModel: ShoppingViewModel = hiltViewModel()) {
+fun ShoppingRoute(
+    onBack: () -> Unit,
+    onPantry: () -> Unit = {},
+    viewModel: ShoppingViewModel = hiltViewModel(),
+    exporter: ShoppingExportViewModel = hiltViewModel(),
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -142,8 +153,10 @@ fun ShoppingRoute(onBack: () -> Unit, onPantry: () -> Unit = {}, viewModel: Shop
             onRemoveRecipe = { key, title -> viewModel.removeRecipe(key, title) },
             onCartCollapsed = { viewModel.setCartCollapsed(it) },
             onPantry = onPantry,
+            onExport = { exporter.export(state.list, it, resources) },
         ),
     )
+    ShoppingExportOutput(exporter, snackbar)
 }
 
 private fun capitalized(name: String, locale: Locale) = name.replaceFirstChar { if (it.isLowerCase()) it.titlecase(locale) else it.toString() }
@@ -166,6 +179,7 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     var moving by remember { mutableStateOf(false) }
     var confirmClearAll by remember { mutableStateOf(false) }
+    var exporting by rememberSaveable { mutableStateOf(false) }
     var info by rememberSaveable { mutableStateOf<String?>(null) }
     if (confirmClearAll) ClearAllDialog(state.list.rows.sumOf { it.items.size }, onDismiss = { confirmClearAll = false }, onConfirm = {
         confirmClearAll = false
@@ -183,7 +197,7 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
                 if (selecting) {
                     SelectionBar(state, actions, onEdit = { item, text -> dialog = ItemDialog.Edit(item.id, text) }, onMove = { moving = true })
                 } else {
-                    ListBar(state, actions, onClearAll = { confirmClearAll = true })
+                    ListBar(state, actions, onClearAll = { confirmClearAll = true }, onExport = { exporting = true })
                 }
             }
         },
@@ -232,11 +246,21 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
         )
     }
     state.rows.firstOrNull { it.key == info }?.let { row -> RowSheet(row, onDismiss = { info = null }) }
+    if (exporting) {
+        ShoppingExportSheet(
+            anyInCart = state.anyChecked,
+            onExport = {
+                exporting = false
+                actions.onExport(it)
+            },
+            onDismiss = { exporting = false },
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ListBar(state: ShoppingUiState, actions: ShoppingActions, onClearAll: () -> Unit) {
+private fun ListBar(state: ShoppingUiState, actions: ShoppingActions, onClearAll: () -> Unit, onExport: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
         title = { Text(stringResource(R.string.nav_shopping)) },
@@ -252,6 +276,13 @@ private fun ListBar(state: ShoppingUiState, actions: ShoppingActions, onClearAll
                         Icon(painterResource(R.drawable.ic_more_vert), contentDescription = stringResource(R.string.action_more))
                     }
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.shopping_export)) },
+                            onClick = {
+                                menu = false
+                                onExport()
+                            },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.shopping_clear_checked)) },
                             enabled = state.anyChecked,
