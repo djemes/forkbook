@@ -37,6 +37,8 @@ data class CookStep(
     val parts: List<StepPart>,
     /** Ingredients the step mentions (CK-3), by id. */
     val ingredientIds: List<String>,
+    /** The source's timer for a step whose words name no time (recipe format 2, `timer_minutes`): one more chip. */
+    val sourceTimerMs: Long? = null,
 ) {
     val durations: List<StepPart.Duration> get() = parts.filterIsInstance<StepPart.Duration>()
 }
@@ -189,6 +191,7 @@ class CookingViewModel @Inject constructor(
         private const val KEY_CHECKED = "checked"
         private const val KEY_FINISHED = "finished"
         private const val STOP_TIMEOUT_MS = 5_000L
+        private const val MS_PER_SECOND = 1_000L
 
         /** Pure, so a test can check it without a database. */
         fun build(recipe: Recipe, servings: Double, units: UnitSystem): CookingContent {
@@ -196,12 +199,17 @@ class CookingViewModel @Inject constructor(
             val mentions = StepIngredients.matcher(recipe.ingredients.map { it.originalText })
             val steps = recipe.steps.mapIndexed { index, step ->
                 val mentioned = mentions(step.text).map { recipe.ingredients[it].id }
-                CookStep(index, step.sectionLabel, StepParts.split(step.text, units), mentioned)
+                val parts = StepParts.split(step.text, units)
+                // The step's own words win: a source's timer only adds a chip where they name no time (Phase 8.17).
+                val source = step.timerSeconds?.takeIf { it > 0 && parts.none { p -> p is StepPart.Duration } }?.let { it * MS_PER_SECOND }
+                CookStep(index, step.sectionLabel, parts, mentioned, source)
             }
             return CookingContent(
                 lines = recipe.ingredients.associate { it.id to CookingLines.line(it, factor, units) },
                 steps = steps,
-                needed = steps.flatMap { it.durations }.map { NeededTimer(it.span.lowMs, it.span.name) },
+                needed = steps.flatMap { s ->
+                    s.durations.map { NeededTimer(it.span.lowMs, it.span.name) } + listOfNotNull(s.sourceTimerMs?.let { NeededTimer(it, null) })
+                },
             )
         }
     }
