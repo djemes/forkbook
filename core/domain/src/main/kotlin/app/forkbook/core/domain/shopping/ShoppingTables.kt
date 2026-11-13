@@ -41,4 +41,19 @@ object ShoppingTables {
     fun hints(key: String): List<Hint> = HINTS[key].orEmpty()
 
     private const val BUTTER_STICK_GRAMS = 113.0
+
+    /**
+     * Names that are the same thing to buy, by name key (owner, 2026-11-13): extra virgin olive oil is what most kitchens
+     * buy as olive oil, so one row holds both. Small on purpose; anything else the user merges by hand.
+     */
+    private val SAME_BUY = mapOf(
+        "extra virgin olive oil" to "olive oil",
+        "azeite extra virgem" to "azeite",
+        "azeite extravirgem" to "azeite",
+        "azeite de oliva extra virgem" to "azeite",
+        "azeite de oliva" to "azeite",
+    )
+
+    /** The key [key] is bought under: itself, or the name it's the same thing as. */
+    fun sameBuy(key: String): String = SAME_BUY[key] ?: key
 }
