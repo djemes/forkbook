@@ -123,4 +123,41 @@
     <string name="help_a_shopping_merge">Cada coisa a comprar tem uma linha, quantas receitas a usem. Alho de três receitas é uma linha “Alho” com os dentes somados. As quantidades se somam quando dá: colheres de chá, colheres de sopa e xícaras juntas, gramas e quilos juntos. Quando não dá, como um peso e uma xícara do mesmo alimento, ficam lado a lado: “Farinha · 200 g + 1 xícara”.\n\nO que se compra inteiro é arredondado para cima, com o que as receitas precisam ao lado: “Limão · 2 (você precisa de 1½)”. Suco e raspas da mesma fruta saem dos mesmos limões, então ficam na mesma linha. O que se mede mantém o total exato.\n\nToque em ⓘ numa linha para ver de quais receitas ela vem. Para juntar duas linhas que são a mesma coisa, como “cebolinha” e “cebola verde”, toque e segure as duas e toque em Juntar; Separar desfaz. O Forkbook lembra das duas coisas. O × no chip de uma receita, lá em cima, tira só os itens daquela receita.</string>
     <string name="help_q_pantry_staples">O que são itens da despensa?</string>
     <string name="help_a_pantry_staples">O que você costuma ter em casa, como sal, pimenta-do-reino e óleo. Em Configurações › Cozinhar › Itens da despensa, você pode deixar esses itens desmarcados ao adicionar uma receita, para que só entrem se você marcar, ou guardá-los numa seção fechada “Você deve ter” no fim da lista de compras. Fica desativado até você ativar.\n\nUm item vale também para seus tipos: “sal” inclui sal grosso e sal fino, e “farinha de trigo” inclui a farinha de trigo refinada. Nunca vale para outro alimento que só tem uma palavra em comum, como “pimentão” para pimenta. Adicione “azeite” se você costuma ter.</string>
+    <!-- ⋮ › Exportar… da lista (Fase 8.17). -->
+    <string name="shopping_export">Exportar…</string>
+    <string name="shopping_export_sheet_title">Exportar a lista de compras</string>
+    <string name="shopping_export_pdf">PDF</string>
+    <string name="shopping_export_pdf_detail">Para imprimir ou guardar: por seção, com um quadradinho para marcar cada item</string>
+    <string name="shopping_export_text">Texto</string>
+    <string name="shopping_export_text_detail">Para uma mensagem: uma linha por item, para enviar por outro app</string>
+    <string name="shopping_export_leave_out_cart">Deixar de fora o que está no carrinho</string>
+    <string name="shopping_export_button">Exportar</string>
+    <string name="shopping_export_title">Lista de compras</string>
+    <string name="shopping_export_from">De: %1$s</string>
+    <string name="shopping_export_probably_have">Você deve ter</string>
+    <string name="shopping_export_in_cart">No carrinho</string>
+    <string name="shopping_export_page">Página %1$d</string>
+    <string name="shopping_export_working">Criando o PDF…</string>
+    <string name="shopping_export_failed">Não foi possível criar o PDF. Tente de novo.</string>
+    <string name="shopping_export_save">Salvar…</string>
+    <string name="shopping_export_share">Compartilhar…</string>
+    <string name="shopping_export_print">Imprimir…</string>
+    <string name="shopping_export_close">Fechar</string>
+    <string name="shopping_export_saved">Lista de compras salva</string>
+    <string name="shopping_export_share_title">Compartilhar a lista de compras</string>
+    <string name="shopping_export_print_job">Lista de compras do Forkbook</string>
+    <string name="shopping_export_no_preview">Não dá para mostrar as páginas aqui. Salvar, Compartilhar e Imprimir continuam com o arquivo.</string>
+    <string name="shopping_export_page_of">Página %1$d de %2$d</string>
+    <plurals name="shopping_export_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="many">%1$d itens</item>
+        <item quantity="other">%1$d itens</item>
+    </plurals>
+    <plurals name="shopping_export_pages">
+        <item quantity="one">%1$d página</item>
+        <item quantity="many">%1$d páginas</item>
+        <item quantity="other">%1$d páginas</item>
+    </plurals>
+    <string name="help_q_shopping_export">Como imprimo ou envio minha lista de compras?</string>
+    <string name="help_a_shopping_export">Na lista de compras, toque em ⋮ › Exportar…. O PDF traz tudo por seção, com um quadradinho para marcar cada item, para imprimir, salvar ou compartilhar; ele abre antes numa prévia, com Salvar…, Compartilhar… e Imprimir…. Texto escreve uma linha por item, pronta para enviar por um app de mensagens. O que já está no carrinho fica de fora, a menos que você desligue Deixar de fora o que está no carrinho. A exportação traz o que comprar e quanto, nunca as notas das suas receitas.</string>
 </resources>

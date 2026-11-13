@@ -491,7 +491,10 @@ class ForkbookMigrationTest {
         }
 
         val copy = File(legacy, LegacyCopy.fileName(13))
-        assertThat(legacy.list()!!.toList()).containsExactly(copy.name)
+        // The Library's card about the removed recipes is due: the file had one.
+        val marker = File(legacy, LegacyCopy.CLEARED)
+        assertThat(legacy.list()!!.toList()).containsExactly(copy.name, marker.name)
+        assertThat(marker.readText()).isEqualTo("1")
         // Reading the copy here is this test's doing: nothing in the app opens it.
         val check = File(context.cacheDir, "legacy-check.db").also { copy.copyTo(it, overwrite = true) }
         android.database.sqlite.SQLiteDatabase.openDatabase(check.path, null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY).use { old ->
@@ -518,7 +521,17 @@ class ForkbookMigrationTest {
             close()
         }
         assertThat(copy.lastModified()).isEqualTo(before - 60_000)
-        assertThat(legacy.list()!!.toList()).containsExactly(copy.name)
+        assertThat(legacy.list()!!.toList()).containsExactly(copy.name, marker.name)
+
+        // A beta's file with no recipes leaves no card to show.
+        legacy.deleteRecursively()
+        context.deleteDatabase("empty-$DB")
+        helper.createDatabase("empty-$DB", 13).close()
+        Room.databaseBuilder(context, ForkbookDatabase::class.java, "empty-$DB").openHelperFactory(LegacyCopy(context)).addMigrations(*ForkbookMigrations.ALL).build().apply {
+            runBlocking { recipeDao().recipe("r1") }
+            close()
+        }
+        assertThat(legacy.list()!!.toList()).containsExactly(LegacyCopy.fileName(13))
 
         // A database made new has nothing from before to keep.
         legacy.deleteRecursively()

@@ -1,6 +1,6 @@
 # Forkbook — Privacy Policy
 
-Effective date: November 10, 2026.
+Effective date: November 12, 2026.
 
 ## Summary
 
@@ -26,7 +26,7 @@ Your recipes, their cover photos, the foods you choose for them, the timers you 
 - Find the full recipe opens a Google search for the post's title in your browser, and Find it on the web a Google search for an AI's recipe idea.
 - Opening an outside link, such as a recipe's source, opens it in your browser. That website's policies apply.
 - Creating a backup, yourself or automatically on the days you choose, writes your recipes, their cover photos, the recipes waiting for your review in Imports and their pictures, your shopping list, settings, the app's language, AI services and API keys to a file, wherever you choose to save it: your phone, an SD card, a cloud folder you pick, or an app you share it with. That storage provider's or app's policy applies, if any.
-- Sharing recipes writes them to a file, a Forkbook recipe file or a PDF, and hands it to the app you choose, such as a messaging or email app. The file holds those recipes, their cover photos and, for a recipe file, the foods their nutrition comes from. Your notes are included only if you turn on Include my notes. Favorites, cooking history, your shopping list, settings, AI services and API keys are never included. Whoever receives the file can read it, and the app you send it with applies its own policy.
+- Sharing recipes writes them to a file, a Forkbook recipe file or a PDF, and hands it to the app you choose, such as a messaging or email app. The file holds those recipes, their cover photos and, for a recipe file, the foods their nutrition comes from. Your notes are included only if you turn on Include my notes. Favorites, cooking history, your shopping list, settings, AI services and API keys are never included. Whoever receives the file can read it, and the app you send it with applies its own policy. • Exporting your shopping list writes it as a PDF or as text: what to buy, how much, the aisles and the names of the recipes it is for, never your notes. You choose where it goes: a PDF is saved where you choose, printed through the print service you pick, or handed to an app you choose; text is handed to an app you choose. Whoever receives it can read it, and that app or print service applies its own policy.
 - Android's own backup, if it is turned on in your phone's settings, copies your app data (without API keys, recipe pictures or cookbooks still being read) to your Google account. Google's privacy policy applies.
 
 ## Android permissions

@@ -13,6 +13,7 @@ import app.forkbook.core.data.nutrition.NutritionUpkeep
 import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.data.update.UpdateCheckScheduler
+import app.forkbook.ui.shopping.export.ExportCache
 import dagger.Lazy
 import dagger.hilt.android.HiltAndroidApp
 import kotlinx.coroutines.CoroutineScope
@@ -68,6 +69,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
             nutritionUpkeep.get().calculateMissing()
             nutritionUpkeep.get().fillCarbsAndFat()
         }
+        // As in Forkcast: a shopping list's PDF left over from a preview the app closed under.
+        appScope.launch(Dispatchers.IO) { ExportCache.clear(this@ForkbookApplication) }
         appScope.launch {
             discards.get().forgetDiscarded()
             imports.get().recover()

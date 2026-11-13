@@ -135,4 +135,45 @@
     <string name="help_a_shopping_merge">Each thing to buy has one row, however many recipes use it. Garlic from three recipes is one “Garlic” row with the cloves added up. Amounts add up when they can: teaspoons, tablespoons and cups together, grams and kilograms together. When they can\'t, like a weight and a cup of the same food, they stay side by side: “Flour · 200 g + 1 cup”.\n\nThings you buy whole are rounded up, with what the recipes need beside it: “Lemon · 2 (you need 1½)”. Juice and zest of the same fruit come from the same lemons, so they share the lemon row. Measured things keep their exact totals.\n\nTap ⓘ on a row to see which recipes it\'s for. To join two rows that are the same thing, like “scallion” and “green onion”, long-press both and tap Merge; Split separates them again. Forkbook remembers both. The × on a recipe\'s chip at the top takes off only that recipe\'s items.</string>
     <string name="help_q_pantry_staples">What are pantry staples?</string>
     <string name="help_a_pantry_staples">Things you usually have at home, like salt, pepper and oil. In Settings › Cooking › Pantry staples you can leave them unticked when you add a recipe, so they\'re only added if you tick them, or keep them in a folded “Probably have” section at the end of the shopping list. It\'s off until you turn it on.\n\nA staple also covers its kinds: “salt” is kosher salt and sea salt too, and “flour” is all-purpose flour. It never covers another food that only shares a word, like “bell pepper” for pepper. Add “olive oil” yourself if you keep it.</string>
+    <!-- The list's ⋮ › Export… (Phase 8.17). -->
+    <string name="shopping_export">Export…</string>
+    <string name="shopping_export_sheet_title">Export the shopping list</string>
+    <string name="shopping_export_pdf">PDF</string>
+    <string name="shopping_export_pdf_detail">To print or keep: by aisle, with a box to tick for each item</string>
+    <string name="shopping_export_text">Text</string>
+    <string name="shopping_export_text_detail">For a message: one line per item, to send from another app</string>
+    <string name="shopping_export_leave_out_cart">Leave out items in the cart</string>
+    <string name="shopping_export_button">Export</string>
+    <!-- The PDF's and the text's title, and the file's name: "Forkbook 2026-11-12 Shopping list.pdf". -->
+    <string name="shopping_export_title">Shopping list</string>
+    <!-- "From: Shawarma, Tzatziki and Dal" -->
+    <string name="shopping_export_from">From: %1$s</string>
+    <string name="shopping_export_probably_have">Probably have</string>
+    <string name="shopping_export_in_cart">In cart</string>
+    <!-- The text's first line: "Shopping list · Nov 12, 2026" -->
+    <string name="shopping_export_text_title" translatable="false">%1$s · %2$s</string>
+    <string name="shopping_export_text_row" translatable="false">☐ %1$s</string>
+    <string name="shopping_export_text_checked" translatable="false">☑ %1$s</string>
+    <string name="shopping_export_page">Page %1$d</string>
+    <string name="shopping_export_working">Making the PDF…</string>
+    <string name="shopping_export_failed">Couldn’t make the PDF. Try again.</string>
+    <string name="shopping_export_save">Save…</string>
+    <string name="shopping_export_share">Share…</string>
+    <string name="shopping_export_print">Print…</string>
+    <string name="shopping_export_close">Close</string>
+    <string name="shopping_export_saved">Shopping list saved</string>
+    <string name="shopping_export_share_title">Share the shopping list</string>
+    <string name="shopping_export_print_job">Forkbook shopping list</string>
+    <string name="shopping_export_no_preview">The pages can’t be shown here. Save, Share and Print still have the file.</string>
+    <string name="shopping_export_page_of">Page %1$d of %2$d</string>
+    <plurals name="shopping_export_items">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="shopping_export_pages">
+        <item quantity="one">%1$d page</item>
+        <item quantity="other">%1$d pages</item>
+    </plurals>
+    <string name="help_q_shopping_export">How do I print or send my shopping list?</string>
+    <string name="help_a_shopping_export">On the shopping list, tap ⋮ › Export…. A PDF lists everything by aisle, with a box to tick for each item, to print, save or share; it opens in a preview first, with Save…, Share… and Print…. Text writes one line per item, ready to send from a messaging app. Items already in the cart are left out unless you turn off Leave out items in the cart. The export has what to buy and how much, never your recipes’ notes.</string>
 </resources>

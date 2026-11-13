@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only these cache folders are ever shared: the camera capture (with the camera app, for one photo) and the latest
-     encrypted backup from Back up and share. -->
+<!-- Only these cache folders are ever shared: the camera capture (with the camera app, for one photo), the latest
+     file from Back up and share or a recipe's Share, and the shopping list's exported PDF. -->
 <paths>
     <cache-path name="camera" path="camera/" />
     <cache-path name="share" path="share/" />
+    <cache-path name="export" path="export/" />
 </paths>

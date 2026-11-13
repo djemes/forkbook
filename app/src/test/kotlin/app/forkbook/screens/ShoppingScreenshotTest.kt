@@ -22,6 +22,7 @@ import app.forkbook.ui.shopping.RowSheetContent
 import app.forkbook.ui.shopping.ShoppingActions
 import app.forkbook.ui.shopping.ShoppingSamples
 import app.forkbook.ui.shopping.ShoppingScreen
+import app.forkbook.ui.shopping.export.ShoppingExportSheetContent
 import app.forkbook.ui.theme.ForkbookTheme
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
@@ -32,7 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Phase 7.1 and 8.17: the shopping list, a row's recipes, adding a recipe to it, Pantry staples and Meal targets. */
+/** Phase 7.1 and 8.17: the shopping list, a row's recipes, adding a recipe to it, Export, Pantry staples and Meal targets. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -76,6 +77,18 @@ class ShoppingScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize,
 
     @Test fun shoppingRowSheet() = capture("${name}_shopping_row_sheet") {
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { RowSheetContent(list.rows.first { it.name == "lemon" }) }
+    }
+
+    /** Phase 8.17, §8: ⋮ › Export…, PDF preselected, the cart left out. */
+    @Test fun exportSheet() = capture("${name}_shopping_export") {
+        Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ShoppingExportSheetContent(anyInCart = true, onExport = {}) }
+    }
+
+    @Test fun exportSheetLargeText() {
+        if (!phone) return
+        capture("${name}_shopping_export_font200", fontScale = 2f) {
+            Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) { ShoppingExportSheetContent(anyInCart = true, onExport = {}) }
+        }
     }
 
     @Test fun pantryStaples() = capture("${name}_pantry_staples") { PantryStaplesScreen(PantrySettings(PantryMode.COLLAPSE), {}, {}) }

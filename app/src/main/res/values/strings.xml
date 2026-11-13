@@ -325,4 +325,9 @@
     <string name="shortcut_search_long">Search your recipes</string>
     <string name="shortcut_imports">Imports</string>
     <string name="shortcut_imports_long">See your imports</string>
+    <!-- Once, after the update to recipe format 2 (Phase 8.17). -->
+    <string name="cleared_recipes_title">Recipes from older versions were removed</string>
+    <string name="cleared_recipes_body">This version of Forkbook keeps recipes in a new format, so the ones saved by earlier versions are gone. To bring one back, copy the AI template, paste it into an AI chat with the recipe, and add the answer with Add › Paste text.</string>
+    <string name="cleared_recipes_copy">Copy the AI template</string>
+    <string name="cleared_recipes_not_now">Not now</string>
 </resources>
