@@ -2,6 +2,7 @@ package app.forkbook.ui.cooking
 
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.tween
@@ -14,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.absoluteOffset
@@ -245,8 +247,8 @@ internal fun videoReserve(video: CookingVideo?, areaWidth: Dp): Pair<Dp, Dp> {
 
 /**
  * The floating video over a single-pane cooking mode (Phase 8.16, owner's feedback of 2026-11-13 and 2026-11-14): only
- * the video, no bar. Press and hold, then drag it anywhere: slots show the six places it can rest, the one it would
- * settle in highlighted, with a light tick at each change; let go and it moves into that slot, in the room the steps leave
+ * the video, no bar. Press and hold, then drag it anywhere: a faint band across the top and the bottom shows where it
+ * can rest, one outline the place it would settle in, with a light tick at each change; let go and it moves there, in the room the steps leave
  * free ([videoReserve]), so it never covers the step or the timers. A tap shows the controls. The first time on a phone,
  * "Hold and drag to move" shows beside it while it leans toward the next place. TalkBack moves it with an action per
  * place.
@@ -326,7 +328,8 @@ internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar
         },
     )
     // Under the card, so nothing is drawn over the player.
-    DockSlots(dragging, spots.map { it to target(it) }, aim, width, height)
+    val rows = spots.map { it.top }.distinct().map { top -> target(spots.first { it.top == top }).y }
+    DockZones(dragging, rows, target(aim), width, height)
     val moves = moveActions(video, spots, rtl)
     val position = Modifier.absoluteOffset { IntOffset(offset.value.x.roundToInt(), offset.value.y.roundToInt()) }
     VideoFrame(video, snackbar, controls, gestures, moves, position.width(width).height(height), floating = true)
@@ -347,28 +350,31 @@ internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar
     MoveHintPill(hint && !controls.visible && !dragging, offset.value, video.spot.top, cardW, cardH, gap, width)
 }
 
-/** The six places while dragging: faint slots the card's size, the one it would settle in highlighted. */
+/**
+ * While dragging (owner, 2026-11-14): a faint band across the top and one across the bottom, where the card can rest,
+ * and one primary outline at the exact place it will settle in. They go the moment the drag ends.
+ */
 @Composable
-private fun DockSlots(visible: Boolean, slots: List<Pair<DockSpot, Offset>>, aim: DockSpot, width: Dp, height: Dp) {
-    val shape = RoundedCornerShape(12.dp)
+private fun DockZones(visible: Boolean, rows: List<Float>, aim: Offset, width: Dp, height: Dp) {
     val colors = MaterialTheme.colorScheme
-    AnimatedVisibility(visible, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
-        Box(Modifier.fillMaxSize()) {
-            // The highlighted slot last, so the faint ones that overlap it on a phone never cross its border.
-            slots.sortedBy { it.first == aim }.forEach { (spot, at) ->
-                val chosen = spot == aim
+    AnimatedVisibility(visible, enter = fadeIn(tween(Motion.SHORT)), exit = ExitTransition.None) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            // The band reaches [ZONE_PAD] past the places in it on every side.
+            val inset = VIDEO_MARGIN - ZONE_PAD
+            rows.forEach { y ->
                 Box(
                     Modifier
-                        .absoluteOffset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }
-                        .size(width, height)
-                        .then(if (chosen) Modifier.background(colors.primary.copy(alpha = AIM_FILL), shape) else Modifier)
-                        .border(
-                            if (chosen) 2.dp else 1.dp,
-                            if (chosen) colors.primary else colors.outline.copy(alpha = SLOT_ALPHA),
-                            shape,
-                        ),
+                        .absoluteOffset { IntOffset(inset.roundToPx(), (y - ZONE_PAD.toPx()).roundToInt()) }
+                        .size(maxWidth - inset * 2, height + ZONE_PAD * 2)
+                        .background(colors.primary.copy(alpha = ZONE_FILL), RoundedCornerShape(ZONE_CORNER)),
                 )
             }
+            Box(
+                Modifier
+                    .absoluteOffset { IntOffset(aim.x.roundToInt(), aim.y.roundToInt()) }
+                    .size(width, height)
+                    .border(AIM_STROKE, colors.primary, RoundedCornerShape(12.dp)),
+            )
         }
     }
 }
@@ -564,7 +570,9 @@ private val VIDEO_MARGIN = 12.dp
 private val HINT_LEAN = 24.dp
 private const val HINT_MS = 4_000L
 private const val HALF = 0.5f
-private const val SLOT_ALPHA = 0.5f
-private const val AIM_FILL = 0.12f
+private const val ZONE_FILL = 0.08f
+private val ZONE_PAD = 8.dp
+private val ZONE_CORNER = 20.dp
+private val AIM_STROKE = 2.5.dp
 internal val BAR_HEIGHT = 48.dp
 internal val BAR_GAP = 8.dp
