@@ -9,7 +9,8 @@ What it does, on emulator-5554 (or ANDROID_SERIAL=emulator-NNNN; it refuses anyt
      app's own food matching for their nutrition, so this pictures a debug build: the screens it shows are the
      same in the release build. Then two recipes go on the shopping list and a backup password is set.
   2. for light and dark (cmd uimode night): the Library, the Add sheet, a recipe, its nutrition, cooking mode
-     with a timer, the shopping list, and Backup & data
+     with a timer, the shopping list, and Backup & data; then cooking mode with the recipe's video beside a timer
+     (the demo's public-domain clip, so the emulator needs the internet), paused on one frame for both themes
   3. the AI review: adds "Demo AI" (tools/screenshots/fake_ai.py, a stand-in OpenAI-compatible server on this
      computer, reached through adb reverse: fixed answers, no key), pastes a short recipe, and captures its
      review in light and dark
@@ -69,8 +70,7 @@ def back_to_library():
 def add_to_shopping_list(recipe, untick=()):
     ui.tap(recipe)
     ui.wait_idle(1.5)
-    ui.scroll_to("Add to shopping list")
-    ui.tap("Add to shopping list")
+    ui.tap(desc="Add to shopping list")  # the cart in the Ingredients heading
     ui.wait_idle(1)
     for line in untick:
         ui.tap(line)
@@ -99,6 +99,7 @@ def set_up():
     ui.sh(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
     ui.sh("input keyevent KEYCODE_WAKEUP")
     launch()
+    ui.find("I am 18 or older", timeout=30)  # a debug build's first start after pm clear is slow
     ui.tap("I am 18 or older")
     ui.tap("I have read and agree to the Terms of Use and Disclaimer")
     ui.tap("I agree")
@@ -125,10 +126,6 @@ def set_up():
 
     add_to_shopping_list("Lentil soup", untick=["1 tsp salt"])
     add_to_shopping_list("Tomato pasta")
-    ui.tap(desc="Shopping list")
-    onion = ui.find("1 onion, chopped")
-    ui.tap_xy(90, onion["y"])  # its checkbox
-    back_to_library()
 
     ui.tap(desc="Settings")
     ui.scroll_to("Backup & data")
@@ -202,6 +199,38 @@ def capture_theme(theme, raw_dir):
         shot("backup")
     back_to_library()
 
+
+def capture_video(raw_dir):
+    """Cooking mode with the recipe's video (8.16) beside a running timer, paused a second in, in both themes."""
+    size = ui.screen_size()
+    for theme in ("light", "dark"):
+        ui.sh(f"cmd uimode night {'yes' if theme == 'dark' else 'no'}")
+        ui.wait_idle(2.5)
+        back_to_library()
+        ui.scroll_to("Pumpkin curry soup")
+        ui.tap("Pumpkin curry soup")
+        ui.tap("Start cooking")
+        ui.sh(f"input swipe {int(size[0] * 0.83)} {size[1] // 2} {size[0] // 10} {size[1] // 2} 200")  # past Before you start
+        ui.wait_idle(1.5)
+        ui.tap(desc="Show the video", timeout=3, required=False)  # already shown when the last theme left it open
+        video = ui.find(desc="Recipe video", timeout=10)
+        if video is None:
+            raise RuntimeError("The cooking video didn't open: is the emulator online?")
+        ui.wait_idle(12)  # it loads and plays; the one-time move tip goes away
+        # Tap for the controls, Back 10 seconds (two sevenths of the card's width left of its middle) until it's at
+        # the start, then pause a second in: the stall with the pumpkins, the same frame in both themes. One shell
+        # call, since the controls hide 3 s after the last tap.
+        left, _, right, _ = video["box"]
+        back_x = video["x"] - (right - left) * 2 // 7
+        ui.sh(f"input tap {video['x']} {video['y']}; sleep 0.6; " + f"input tap {back_x} {video['y']}; sleep 0.3; " * 5 +
+              f"sleep 0.9; input tap {video['x']} {video['y']}")
+        ui.wait_idle(4.5)  # the controls hide
+        ui.tap("Soften · 5 minutes")
+        ui.wait_idle(2)
+        ui.screenshot(os.path.join(raw_dir, f"cooking-video-{theme}.png"))
+        ui.tap(desc="Cancel Soften", timeout=3, required=False)
+        back_to_library()
+    ui.sh("cmd uimode night no")
 
 def add_demo_ai():
     """Settings › AI services › Add AI › Advanced: OpenAI-compatible, pointed at fake_ai.py."""
@@ -277,6 +306,7 @@ def main():
     try:
         for theme in ("light", "dark"):
             capture_theme(theme, args.raw)
+        capture_video(args.raw)
         if not args.skip_ai:
             add_demo_ai()
             capture_review(args.raw)

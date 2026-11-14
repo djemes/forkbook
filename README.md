@@ -22,14 +22,14 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/banner-light.webp" width="100%" alt="Three Forkbook screens: the Library with lentil soup and tomato pasta pinned at the top, then four more recipes; a lentil soup recipe with its pin, star and share buttons, time, servings, 269 kcal per serving and the ingredients matched to foods; and cooking mode on step 1 with an 8-minute timer running">
+  <img src="assets/readme/banner-light.webp" width="100%" alt="Three Forkbook screens: the Library with lentil soup and tomato pasta pinned at the top, then more recipes; a lentil soup recipe with its pin, star and share buttons, time, servings, 269 kcal per serving, a cart button by the ingredients and each ingredient matched to a food; and cooking mode on step 1 with an 8-minute timer running">
 </p>
 
 ## Why Forkbook
 
 - **Keep your recipes in one place:** write them in, or bring them from a website, a social post or a cookbook.
 - **Know what's in them:** nutrition worked out from real food data, not guessed.
-- **Cook from them:** one step at a time, with timers that ring.
+- **Cook from them:** one step at a time, with timers that ring and the recipe's video at hand.
 - **Your data stays on your phone:** no account, no ads, no tracking.
 - **Free and open source.**
 
@@ -41,7 +41,7 @@ Forkbook is a sibling of [Forkcast](https://github.com/djemes/forkcast), the cal
 
 ### Your library
 
-Write a recipe in, with ingredients one per line, as you'd say them. Search by title or ingredient, filter by favorites, cuisine, type, tags, time or calories per serving, and group your recipes by cuisine or type, in a list or a grid. Pin what you're cooking this week to the top. Or ask for something, like "quick dinner, 650 kcal": your own recipes that fit come first.
+Write a recipe in, with ingredients one per line, as you'd say them, or paste a whole list: Forkbook reads each line's amount, food and preparation, so scaling and the shopping list get it right. Search by title or ingredient, filter by favorites, cuisine, type, tags, time or calories per serving, and group your recipes by cuisine or type, in a list or a grid that stays as you left it. Pin what you're cooking this week to the top. Or ask for something, like "quick dinner, 650 kcal": your own recipes that fit come first.
 
 <br clear="right">
 
@@ -73,19 +73,27 @@ One step at a time in large text, with the ingredients that step needs. Tap a ti
 
 <br clear="left">
 
-<img src="assets/readme/screens/shopping-light.webp" align="right" width="240" alt="The shopping list, grouped by recipe: lentil soup and tomato pasta, with one item checked off">
+<img src="assets/readme/screens/cooking-video-light.webp" align="right" width="240" alt="Cooking mode on step 1 of a pumpkin curry soup: the step in large text, its ingredients, the recipe's video in a small window above a 5-minute timer">
+
+### Recipe videos
+
+A recipe with a video plays it right where its photo is: YouTube in its privacy-enhanced mode, Vimeo with Do Not Track, or a link to a video file. Recipes from a web page, a YouTube video, a TikTok or a reel bring their video along, found without AI. While you cook, the video sits in a small window you can hold and drag, never over the step you're reading, and a timer that rings pauses it. Videos on Instagram, TikTok and other sites open in their app.
+
+<br clear="right">
+
+<img src="assets/readme/screens/shopping-light.webp" align="left" width="240" alt="The shopping list by aisle, from lentil soup and tomato pasta: onion, carrots and garlic, parmesan, then olive oil added up from both recipes, lentils, broth, spaghetti and tomatoes, each with its recipes one tap away">
 
 ### Shopping list
 
-Add a recipe's ingredients at the servings you'll cook, after unticking what you already have. Check items off in the shop, add your own, and sort the list by recipe, by aisle or from A to Z.
+Add a recipe's ingredients at the servings you'll cook, after unticking what you already have. The list adds things up: olive oil from two recipes is one row, lemons for juice and zest are counted together, and things you count round up. Pantry staples you usually have can start unticked. Tick items into the cart as you shop, add your own, sort by aisle or from A to Z, and export the list as a PDF to print or as text to send.
 
 ### AI, if you want it
 
 With an AI service you set up, Forkbook can read recipes its rules can't, suggest ideas for what you ask, write a recipe, or adapt one: lighter, higher protein, vegetarian, or to fit a calorie target. Nutrition is still worked out from food data, never by the AI. AI is optional, uses your own key (Google's Gemini has a free tier), and asks before anything is sent.
 
-<br clear="right">
+<br clear="left">
 
-<img src="assets/readme/screens/backup-light.webp" align="left" width="240" alt="Backup and data: the backup password is set, Back up now, Back up and share, automatic backup to a folder you choose, and Restore">
+<img src="assets/readme/screens/backup-light.webp" align="right" width="240" alt="Backup and data: the backup password is set, Back up now, Back up and share, automatic backup to a folder you choose, and Restore">
 
 ### Backups
 
@@ -93,7 +101,7 @@ One encrypted backup file you save wherever you want, and automatic backups to a
 
 Works on phones and tablets, in English and Portuguese (Brazil).
 
-<br clear="left">
+<br clear="right">
 
 ## Light and dark
 
@@ -108,7 +116,7 @@ Forkbook follows your phone's light or dark theme, or you pick one in Settings â
 ## Privacy at a glance
 
 <p align="center">
-  <img src="assets/readme/privacy-light.png" width="640" alt="Your phone holds your recipes and their photos, your shopping list and timers, settings and your keys, encrypted. Only what you use connects to it: food databases when you search online (USDA and Open Food Facts); your AI service, optional, with your own key and asked first (recipe text and your requests); your backups, wherever you save them, and Android's device backup if it's on; the recipe websites you import from, read from your phone; and GitHub, to check for updates. No account, no ads, no tracking.">
+  <img src="assets/readme/privacy-light.png" width="640" alt="Your phone holds your recipes and their photos, your shopping list and timers, settings and your keys, encrypted. Only what you use connects to it: food databases when you search online (USDA and Open Food Facts); your AI service, optional, with your own key and asked first (recipe text and your requests); video sites, for previews and the videos you play (YouTube, Vimeo or a video file's site); your backups, wherever you save them, and Android's device backup if it's on; the recipe websites you import from, read from your phone; and GitHub, to check for updates. No account, no ads, no tracking.">
 </p>
 
 Forkbook has no servers and no accounts, and its developer receives none of your data. The [Privacy Policy](PRIVACY.md) lists exactly what goes where.
@@ -131,7 +139,7 @@ Forkbook is a free project by one person and is published here on GitHub. You in
 No. Writing recipes, importing from most websites, cookbooks, nutrition, cooking mode and the shopping list all work without it. AI is an extra for reading tricky recipes, ideas, writing and adapting, with a key from a provider you choose.
 
 **What leaves my phone?**
-Only what a feature you use needs: a food search goes to the food databases, an imported link to its website, a recipe's text or your request to your AI service, an update check to GitHub. Your weight, goals and other health data never go to an AI service. See the [Privacy Policy](PRIVACY.md).
+Only what a feature you use needs: a food search goes to the food databases, an imported link to its website, a recipe's text or your request to your AI service, a recipe's video to the site it plays from, an update check to GitHub. Your weight, goals and other health data never go to an AI service. See the [Privacy Policy](PRIVACY.md).
 
 **How do updates work?**
 Settings â€º Updates checks this page's releases, downloads the new version, checks it, and asks Android to install it. Your recipes stay. While this repository is private, the check can't see it: download new versions from this page yourself.
@@ -145,6 +153,6 @@ Forkbook is free, with no ads. If it helps you, you can leave a tip at [ko-fi.co
 
 AI is optional, uses your own key, and its output can be wrong: check what it reads or writes before you save it. Forkbook is for adults (18+) and is not medical or dietary advice. Nutrition is an estimate: check allergens and ingredients yourself. See the [Terms of Use and Disclaimer](TERMS.md).
 
-Free and open-source under the [GNU GPL, version 3](LICENSE), with an [additional permission](LICENSE-ADDITIONAL-PERMISSION.md). Food data from [USDA FoodData Central](https://fdc.nal.usda.gov) and [Open Food Facts](https://openfoodfacts.org) (Open Database License). Building it: [CONTRIBUTING.md](CONTRIBUTING.md).
+Free and open-source under the [GNU GPL, version 3](LICENSE), with an [additional permission](LICENSE-ADDITIONAL-PERMISSION.md). Food data from [USDA FoodData Central](https://fdc.nal.usda.gov) and [Open Food Facts](https://openfoodfacts.org) (Open Database License). The video in the screenshots is a public-domain clip by the U.S. Department of Agriculture, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pumpkin_Curry_Soup_(20161021-AMS-LSC-9001).webm). Building it: [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Samsung, Ko-fi or any recipe site. Product names belong to their owners.
+Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Vimeo, Samsung, Ko-fi or any recipe site. Product names belong to their owners.

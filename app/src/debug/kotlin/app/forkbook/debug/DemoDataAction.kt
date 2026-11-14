@@ -29,7 +29,15 @@ class DemoDataAction @Inject constructor(private val recipes: RecipeRepository) 
         return R.string.debug_demo_data_done
     }
 
-    private class Demo(val title: String, val servings: Double, val cookMin: Int, val ingredients: List<String>, val steps: List<String>, val favorite: Boolean = false) {
+    private class Demo(
+        val title: String,
+        val servings: Double,
+        val cookMin: Int,
+        val ingredients: List<String>,
+        val steps: List<String>,
+        val favorite: Boolean = false,
+        val videoUrl: String? = null,
+    ) {
         fun toRecipe(): Recipe {
             val id = "demo-" + title.lowercase().replace(' ', '-')
             return Recipe(
@@ -41,12 +49,34 @@ class DemoDataAction @Inject constructor(private val recipes: RecipeRepository) 
                 isFavorite = favorite,
                 ingredients = ingredients.mapIndexed { i, line -> Ingredient("$id-i$i", line) },
                 steps = steps.mapIndexed { i, text -> Step("$id-s$i", text) },
+                videoUrl = videoUrl,
             )
         }
     }
 
     private companion object {
+        /**
+         * A public-domain video file (a U.S. Department of Agriculture work, on Wikimedia Commons), so the README's
+         * cooking-video picture shows Forkbook's own player and no one's channel. Commons serves this 360p MPEG-4 copy over
+         * HTTPS; the emulators' VP9 decoder fails on its WebM copies. Commons answers 429 after many loads in a row.
+         */
+        const val PUMPKIN_SOUP_VIDEO = "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e9/" +
+            "Pumpkin_Curry_Soup_%2820161021-AMS-LSC-9001%29.webm/Pumpkin_Curry_Soup_%2820161021-AMS-LSC-9001%29.webm.360p.mpeg4.mov"
+
+        // The first one saved is the oldest, so it sits below the others in the Library's "Recently added" picture.
         val DEMO = listOf(
+            Demo(
+                "Pumpkin curry soup",
+                4.0,
+                30,
+                listOf("1 onion, chopped", "1 tbsp curry powder", "2 tbsp olive oil", "800 g pumpkin, cubed", "4 cups vegetable broth", "1 cup coconut milk"),
+                listOf(
+                    "Soften the onion with the curry powder in the oil for 5 minutes.",
+                    "Add the pumpkin and broth, and simmer for 20 minutes.",
+                    "Blend until smooth and stir in the coconut milk.",
+                ),
+                videoUrl = PUMPKIN_SOUP_VIDEO,
+            ),
             Demo(
                 "Lentil soup",
                 4.0,
