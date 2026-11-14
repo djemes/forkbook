@@ -354,7 +354,8 @@ private fun DockSlots(visible: Boolean, slots: List<Pair<DockSpot, Offset>>, aim
     val colors = MaterialTheme.colorScheme
     AnimatedVisibility(visible, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
         Box(Modifier.fillMaxSize()) {
-            slots.forEach { (spot, at) ->
+            // The highlighted slot last, so the faint ones that overlap it on a phone never cross its border.
+            slots.sortedBy { it.first == aim }.forEach { (spot, at) ->
                 val chosen = spot == aim
                 Box(
                     Modifier

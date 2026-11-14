@@ -438,7 +438,8 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
     @Composable
     private fun CookingWithVideo(hint: MoveHint = MoveHint.NEVER) {
         val video = remember {
-            CookingVideo(VideoUi(VideoLinks.parse("https://youtu.be/aBcDeFgHiJk")!!, previews = false), VideoSession(), shown = true, spot = DockSpot.BOTTOM_END, hint = hint) { true }
+            val ui = VideoUi(VideoLinks.parse("https://youtu.be/aBcDeFgHiJk")!!, previews = false)
+            CookingVideo(ui, VideoSession(), shown = true, spot = DockSpot.BOTTOM_END, hint = hint) { true }
         }
         CookingScreen(cooking.copy(page = 1, timers = trayTimers.drop(1)), CookingActions(), null, fixedNow = 0L, video = video)
     }
