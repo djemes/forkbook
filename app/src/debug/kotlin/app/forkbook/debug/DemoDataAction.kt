@@ -56,26 +56,35 @@ class DemoDataAction @Inject constructor(private val recipes: RecipeRepository) 
 
     private companion object {
         /**
-         * A public-domain video file (a U.S. Department of Agriculture work, on Wikimedia Commons), so the README's
-         * cooking-video picture shows Forkbook's own player and no one's channel. Commons serves this 360p MPEG-4 copy over
-         * HTTPS; the emulators' VP9 decoder fails on its WebM copies. Commons answers 429 after many loads in a row.
+         * A public-domain video file (the U.S. Department of Agriculture's "Zucchini Chips", on Wikimedia Commons), so the README's
+         * cooking-video picture shows a cook at work in Forkbook's own player, with no one's channel. Commons serves this
+         * 360p MPEG-4 copy over HTTPS; the emulators' VP9 decoder fails on its WebM copies. Commons answers 429 after
+         * many loads in a row.
          */
-        const val PUMPKIN_SOUP_VIDEO = "https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e9/" +
-            "Pumpkin_Curry_Soup_%2820161021-AMS-LSC-9001%29.webm/Pumpkin_Curry_Soup_%2820161021-AMS-LSC-9001%29.webm.360p.mpeg4.mov"
+        const val ZUCCHINI_CHIPS_VIDEO = "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/ce/" +
+            "Zucchini_Chips_Ages_6-18_English_Rd3_%2852198008611%29.webm/Zucchini_Chips_Ages_6-18_English_Rd3_%2852198008611%29.webm.360p.mpeg4.mov"
 
         // The first one saved is the oldest, so it sits below the others in the Library's "Recently added" picture.
         val DEMO = listOf(
             Demo(
-                "Pumpkin curry soup",
+                "Zucchini chips",
                 4.0,
-                30,
-                listOf("1 onion, chopped", "1 tbsp curry powder", "2 tbsp olive oil", "800 g pumpkin, cubed", "4 cups vegetable broth", "1 cup coconut milk"),
+                35,
                 listOf(
-                    "Soften the onion with the curry powder in the oil for 5 minutes.",
-                    "Add the pumpkin and broth, and simmer for 20 minutes.",
-                    "Blend until smooth and stir in the coconut milk.",
+                    "2 zucchini, cut into rounds",
+                    "½ tsp salt",
+                    "2 eggs, beaten",
+                    "½ cup breadcrumbs",
+                    "¼ cup grated parmesan",
+                    "2 tsp Italian seasoning",
+                    "1 tbsp olive oil",
                 ),
-                videoUrl = PUMPKIN_SOUP_VIDEO,
+                listOf(
+                    "Toss the zucchini with the salt and leave for 10 minutes, then pat dry.",
+                    "Dip each round in the eggs, then in the breadcrumbs mixed with the parmesan and seasoning.",
+                    "Bake on an oiled tray for 20 minutes, turning once.",
+                ),
+                videoUrl = ZUCCHINI_CHIPS_VIDEO,
             ),
             Demo(
                 "Lentil soup",

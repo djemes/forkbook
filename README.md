@@ -73,7 +73,7 @@ One step at a time in large text, with the ingredients that step needs. Tap a ti
 
 <br clear="left">
 
-<img src="assets/readme/screens/cooking-video-light.webp" align="right" width="240" alt="Cooking mode on step 1 of a pumpkin curry soup: the step in large text, its ingredients, the recipe's video in a small window above a 5-minute timer">
+<img src="assets/readme/screens/cooking-video-light.webp" align="right" width="240" alt="Cooking mode on step 1 of zucchini chips: the step in large text, its ingredients, and the recipe's video, a cook coating zucchini, in a small window above a 10-minute timer">
 
 ### Recipe videos
 
@@ -153,6 +153,6 @@ Forkbook is free, with no ads. If it helps you, you can leave a tip at [ko-fi.co
 
 AI is optional, uses your own key, and its output can be wrong: check what it reads or writes before you save it. Forkbook is for adults (18+) and is not medical or dietary advice. Nutrition is an estimate: check allergens and ingredients yourself. See the [Terms of Use and Disclaimer](TERMS.md).
 
-Free and open-source under the [GNU GPL, version 3](LICENSE), with an [additional permission](LICENSE-ADDITIONAL-PERMISSION.md). Food data from [USDA FoodData Central](https://fdc.nal.usda.gov) and [Open Food Facts](https://openfoodfacts.org) (Open Database License). The video in the screenshots is a public-domain clip by the U.S. Department of Agriculture, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Pumpkin_Curry_Soup_(20161021-AMS-LSC-9001).webm). Building it: [CONTRIBUTING.md](CONTRIBUTING.md).
+Free and open-source under the [GNU GPL, version 3](LICENSE), with an [additional permission](LICENSE-ADDITIONAL-PERMISSION.md). Food data from [USDA FoodData Central](https://fdc.nal.usda.gov) and [Open Food Facts](https://openfoodfacts.org) (Open Database License). The video in the screenshots is "Zucchini Chips", a public-domain clip by the U.S. Department of Agriculture, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Zucchini_Chips_Ages_6-18_English_Rd3_(52198008611).webm). Building it: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 Forkbook is not affiliated with or endorsed by Google, Anthropic, OpenAI, the USDA, Open Food Facts, Instagram, TikTok, YouTube, Vimeo, Samsung, Ko-fi or any recipe site. Product names belong to their owners.

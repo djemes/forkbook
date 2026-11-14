@@ -22,10 +22,13 @@ installed there has to be uninstalled first, since the keys differ). Never run i
 app's data, and the emulator Clock app's. The emulator should be unlocked and in English (en-US).
 """
 import argparse
+import io
 import os
 import subprocess
 import sys
 import time
+
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ui  # noqa: E402
@@ -200,15 +203,27 @@ def capture_theme(theme, raw_dir):
     back_to_library()
 
 
-def capture_video(raw_dir):
-    """Cooking mode with the recipe's video (8.16) beside a running timer, paused a second in, in both themes."""
+# Where the README's cooking-video picture pauses the demo clip: the cook's hands coating the zucchini.
+VIDEO_PAUSE_AT_S = 66
+
+
+def video_started(box):
+    """True once the video card shows a picture: the clip opens on a blue title card, the player is black until then."""
+    png = ui.adb("exec-out", "screencap -p", binary=True)
+    card = Image.open(io.BytesIO(png)).convert("L").crop(box)
+    return max(card.getextrema()) > 40
+
+
+def capture_video(raw_dir, themes=("light", "dark")):
+    """Cooking mode with the recipe's video (8.16) beside a running timer, paused on a cook at work, in both themes."""
     size = ui.screen_size()
-    for theme in ("light", "dark"):
+    for theme in themes:
         ui.sh(f"cmd uimode night {'yes' if theme == 'dark' else 'no'}")
-        ui.wait_idle(2.5)
+        ui.sh(f"am force-stop {PACKAGE}")  # so the video starts from the beginning, not where the last theme left it
+        launch()
         back_to_library()
-        ui.scroll_to("Pumpkin curry soup")
-        ui.tap("Pumpkin curry soup")
+        ui.scroll_to("Zucchini chips")
+        ui.tap("Zucchini chips")
         ui.tap("Start cooking")
         ui.sh(f"input swipe {int(size[0] * 0.83)} {size[1] // 2} {size[0] // 10} {size[1] // 2} 200")  # past Before you start
         ui.wait_idle(1.5)
@@ -216,21 +231,22 @@ def capture_video(raw_dir):
         video = ui.find(desc="Recipe video", timeout=10)
         if video is None:
             raise RuntimeError("The cooking video didn't open: is the emulator online?")
-        ui.wait_idle(12)  # it loads and plays; the one-time move tip goes away
-        # Tap for the controls, Back 10 seconds (two sevenths of the card's width left of its middle) until it's at
-        # the start, then pause a second in: the stall with the pumpkins, the same frame in both themes. One shell
-        # call, since the controls hide 3 s after the last tap.
-        left, _, right, _ = video["box"]
-        back_x = video["x"] - (right - left) * 2 // 7
-        ui.sh(f"input tap {video['x']} {video['y']}; sleep 0.6; " + f"input tap {back_x} {video['y']}; sleep 0.3; " * 5 +
-              f"sleep 0.9; input tap {video['x']} {video['y']}")
+        end = time.time() + 30
+        while not video_started(video["box"]):
+            if time.time() > end or ui.find(desc="Open in browser", timeout=0.1) is not None:
+                raise RuntimeError("The demo video didn't play (Wikimedia answers 429 after many loads; wait and retry)")
+            time.sleep(0.3)
+        time.sleep(VIDEO_PAUSE_AT_S)
+        # Tap for the controls, then the middle one, Pause. One shell call, so it lands on the same second each time.
+        ui.sh(f"input tap {video['x']} {video['y']}; sleep 0.5; input tap {video['x']} {video['y']}")
         ui.wait_idle(4.5)  # the controls hide
-        ui.tap("Soften · 5 minutes")
+        ui.tap("Toss · 10 minutes")
         ui.wait_idle(2)
         ui.screenshot(os.path.join(raw_dir, f"cooking-video-{theme}.png"))
-        ui.tap(desc="Cancel Soften", timeout=3, required=False)
+        ui.tap(desc="Cancel Toss", timeout=3, required=False)
         back_to_library()
     ui.sh("cmd uimode night no")
+
 
 def add_demo_ai():
     """Settings › AI services › Add AI › Advanced: OpenAI-compatible, pointed at fake_ai.py."""
