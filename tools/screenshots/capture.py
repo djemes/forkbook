@@ -9,7 +9,8 @@ What it does, on emulator-5554 (or ANDROID_SERIAL=emulator-NNNN; it refuses anyt
      app's own food matching for their nutrition, so this pictures a debug build: the screens it shows are the
      same in the release build. Then two recipes go on the shopping list and a backup password is set.
   2. for light and dark (cmd uimode night): the Library, the Add sheet, a recipe, its nutrition, cooking mode
-     with a timer, the shopping list, and Backup & data
+     with a timer, the shopping list, and Backup & data; then cooking mode with the recipe's video beside a timer
+     (the demo's public-domain clip, so the emulator needs the internet), paused on one frame for both themes
   3. the AI review: adds "Demo AI" (tools/screenshots/fake_ai.py, a stand-in OpenAI-compatible server on this
      computer, reached through adb reverse: fixed answers, no key), pastes a short recipe, and captures its
      review in light and dark
@@ -21,10 +22,13 @@ installed there has to be uninstalled first, since the keys differ). Never run i
 app's data, and the emulator Clock app's. The emulator should be unlocked and in English (en-US).
 """
 import argparse
+import io
 import os
 import subprocess
 import sys
 import time
+
+from PIL import Image
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import ui  # noqa: E402
@@ -69,8 +73,7 @@ def back_to_library():
 def add_to_shopping_list(recipe, untick=()):
     ui.tap(recipe)
     ui.wait_idle(1.5)
-    ui.scroll_to("Add to shopping list")
-    ui.tap("Add to shopping list")
+    ui.tap(desc="Add to shopping list")  # the cart in the Ingredients heading
     ui.wait_idle(1)
     for line in untick:
         ui.tap(line)
@@ -99,6 +102,7 @@ def set_up():
     ui.sh(f"pm grant {PACKAGE} android.permission.POST_NOTIFICATIONS")
     ui.sh("input keyevent KEYCODE_WAKEUP")
     launch()
+    ui.find("I am 18 or older", timeout=30)  # a debug build's first start after pm clear is slow
     ui.tap("I am 18 or older")
     ui.tap("I have read and agree to the Terms of Use and Disclaimer")
     ui.tap("I agree")
@@ -125,10 +129,6 @@ def set_up():
 
     add_to_shopping_list("Lentil soup", untick=["1 tsp salt"])
     add_to_shopping_list("Tomato pasta")
-    ui.tap(desc="Shopping list")
-    onion = ui.find("1 onion, chopped")
-    ui.tap_xy(90, onion["y"])  # its checkbox
-    back_to_library()
 
     ui.tap(desc="Settings")
     ui.scroll_to("Backup & data")
@@ -201,6 +201,51 @@ def capture_theme(theme, raw_dir):
         ui.wait_idle(2)
         shot("backup")
     back_to_library()
+
+
+# Where the README's cooking-video picture pauses the demo clip: the cook's hands coating the zucchini.
+VIDEO_PAUSE_AT_S = 66
+
+
+def video_started(box):
+    """True once the video card shows a picture: the clip opens on a blue title card, the player is black until then."""
+    png = ui.adb("exec-out", "screencap -p", binary=True)
+    card = Image.open(io.BytesIO(png)).convert("L").crop(box)
+    return max(card.getextrema()) > 40
+
+
+def capture_video(raw_dir, themes=("light", "dark")):
+    """Cooking mode with the recipe's video (8.16) beside a running timer, paused on a cook at work, in both themes."""
+    size = ui.screen_size()
+    for theme in themes:
+        ui.sh(f"cmd uimode night {'yes' if theme == 'dark' else 'no'}")
+        ui.sh(f"am force-stop {PACKAGE}")  # so the video starts from the beginning, not where the last theme left it
+        launch()
+        back_to_library()
+        ui.scroll_to("Zucchini chips")
+        ui.tap("Zucchini chips")
+        ui.tap("Start cooking")
+        ui.sh(f"input swipe {int(size[0] * 0.83)} {size[1] // 2} {size[0] // 10} {size[1] // 2} 200")  # past Before you start
+        ui.wait_idle(1.5)
+        ui.tap(desc="Show the video", timeout=3, required=False)  # already shown when the last theme left it open
+        video = ui.find(desc="Recipe video", timeout=10)
+        if video is None:
+            raise RuntimeError("The cooking video didn't open: is the emulator online?")
+        end = time.time() + 30
+        while not video_started(video["box"]):
+            if time.time() > end or ui.find(desc="Open in browser", timeout=0.1) is not None:
+                raise RuntimeError("The demo video didn't play (Wikimedia answers 429 after many loads; wait and retry)")
+            time.sleep(0.3)
+        time.sleep(VIDEO_PAUSE_AT_S)
+        # Tap for the controls, then the middle one, Pause. One shell call, so it lands on the same second each time.
+        ui.sh(f"input tap {video['x']} {video['y']}; sleep 0.5; input tap {video['x']} {video['y']}")
+        ui.wait_idle(4.5)  # the controls hide
+        ui.tap("Toss · 10 minutes")
+        ui.wait_idle(2)
+        ui.screenshot(os.path.join(raw_dir, f"cooking-video-{theme}.png"))
+        ui.tap(desc="Cancel Toss", timeout=3, required=False)
+        back_to_library()
+    ui.sh("cmd uimode night no")
 
 
 def add_demo_ai():
@@ -277,6 +322,7 @@ def main():
     try:
         for theme in ("light", "dark"):
             capture_theme(theme, args.raw)
+        capture_video(args.raw)
         if not args.skip_ai:
             add_demo_ai()
             capture_review(args.raw)

@@ -29,7 +29,15 @@ class DemoDataAction @Inject constructor(private val recipes: RecipeRepository) 
         return R.string.debug_demo_data_done
     }
 
-    private class Demo(val title: String, val servings: Double, val cookMin: Int, val ingredients: List<String>, val steps: List<String>, val favorite: Boolean = false) {
+    private class Demo(
+        val title: String,
+        val servings: Double,
+        val cookMin: Int,
+        val ingredients: List<String>,
+        val steps: List<String>,
+        val favorite: Boolean = false,
+        val videoUrl: String? = null,
+    ) {
         fun toRecipe(): Recipe {
             val id = "demo-" + title.lowercase().replace(' ', '-')
             return Recipe(
@@ -41,12 +49,43 @@ class DemoDataAction @Inject constructor(private val recipes: RecipeRepository) 
                 isFavorite = favorite,
                 ingredients = ingredients.mapIndexed { i, line -> Ingredient("$id-i$i", line) },
                 steps = steps.mapIndexed { i, text -> Step("$id-s$i", text) },
+                videoUrl = videoUrl,
             )
         }
     }
 
     private companion object {
+        /**
+         * A public-domain video file (the U.S. Department of Agriculture's "Zucchini Chips", on Wikimedia Commons), so the README's
+         * cooking-video picture shows a cook at work in Forkbook's own player, with no one's channel. Commons serves this
+         * 360p MPEG-4 copy over HTTPS; the emulators' VP9 decoder fails on its WebM copies. Commons answers 429 after
+         * many loads in a row.
+         */
+        const val ZUCCHINI_CHIPS_VIDEO = "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/ce/" +
+            "Zucchini_Chips_Ages_6-18_English_Rd3_%2852198008611%29.webm/Zucchini_Chips_Ages_6-18_English_Rd3_%2852198008611%29.webm.360p.mpeg4.mov"
+
+        // The first one saved is the oldest, so it sits below the others in the Library's "Recently added" picture.
         val DEMO = listOf(
+            Demo(
+                "Zucchini chips",
+                4.0,
+                35,
+                listOf(
+                    "2 zucchini, cut into rounds",
+                    "½ tsp salt",
+                    "2 eggs, beaten",
+                    "½ cup breadcrumbs",
+                    "¼ cup grated parmesan",
+                    "2 tsp Italian seasoning",
+                    "1 tbsp olive oil",
+                ),
+                listOf(
+                    "Toss the zucchini with the salt and leave for 10 minutes, then pat dry.",
+                    "Dip each round in the eggs, then in the breadcrumbs mixed with the parmesan and seasoning.",
+                    "Bake on an oiled tray for 20 minutes, turning once.",
+                ),
+                videoUrl = ZUCCHINI_CHIPS_VIDEO,
+            ),
             Demo(
                 "Lentil soup",
                 4.0,

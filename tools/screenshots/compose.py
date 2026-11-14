@@ -110,6 +110,7 @@ def privacy_diagram(t):
         ((40, 640), "Your backups", ["Wherever you save them,", "and Android's device", "backup if it's on"], (px, py + ph - 120)),
         ((W - 420, 640), "Recipe websites", ["The links you import,", "read from your phone"], (px + pw, py + ph - 120)),
         ((W // 2 - bw // 2, 760), "GitHub", ["Checking for updates"], (W // 2, py + ph)),
+        ((W // 2 - bw // 2, 26), "Video sites", ["Previews and the videos", "you play: YouTube, Vimeo", "or a video file's site"], (W // 2, py)),
     ]
     for (bx, by), head, lines, target in boxes:
         bh = 70 + 34 * len(lines) if len(lines) > 1 else 110
@@ -122,6 +123,8 @@ def privacy_diagram(t):
             start = (bx + bw, by + bh / 2)
         elif target[0] == px + pw:
             start = (bx, by + bh / 2)
+        elif target[1] == py:
+            start = (W // 2, by + bh)
         else:
             start = (W // 2, by)
         dashed(d, start, target, APRICOT[t])
