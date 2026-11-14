@@ -45,6 +45,8 @@ data class DeviceState(
      * here that backups carry (Phase 8.12): it belongs to recipes, not to the phone.
      */
     val keptHeadings: Set<String> = emptySet(),
+    /** Cooking mode's "Hold and drag to move" was shown on this phone (owner, 2026-11-14): it never shows again. */
+    val videoMoveHintShown: Boolean = false,
 )
 
 /** When a backup was made, its file name, where it went (a folder's name, from Phase 7.3) and its size, if known. */
@@ -79,6 +81,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
             putStringSet(DISMISSED_KEYS, next.dismissedMissingKeys)
             putOrRemove(NOTIFIED_UPDATE, next.notifiedUpdate)
             putStringSet(KEPT_HEADINGS, next.keptHeadings)
+            putBoolean(VIDEO_MOVE_HINT, next.videoMoveHintShown)
         }
         _state.value = next
     }
@@ -115,6 +118,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         dismissedMissingKeys = prefs.getStringSet(DISMISSED_KEYS, null).orEmpty().toSet(),
         notifiedUpdate = prefs.getString(NOTIFIED_UPDATE, null),
         keptHeadings = prefs.getStringSet(KEPT_HEADINGS, null).orEmpty().toSet(),
+        videoMoveHintShown = prefs.getBoolean(VIDEO_MOVE_HINT, false),
     )
 
     companion object {
@@ -136,6 +140,7 @@ class DevicePrefs @Inject constructor(@ApplicationContext context: Context) {
         private const val FAILURES = "backupFailures"
         private const val FIRST_SEEN = "firstSeenAt"
         private const val KEPT_HEADINGS = "keptHeadings"
+        private const val VIDEO_MOVE_HINT = "videoMoveHintShown"
         private const val REMINDER_DISMISSED = "backupReminderDismissedAt"
         private const val DISMISSED_KEYS = "dismissedMissingKeys"
         private const val NOTIFIED_UPDATE = "notifiedUpdate"

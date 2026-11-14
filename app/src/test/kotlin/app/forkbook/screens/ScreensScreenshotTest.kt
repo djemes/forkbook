@@ -31,7 +31,7 @@ import app.forkbook.core.data.settings.NotificationSettings
 import app.forkbook.core.domain.ask.AskParser
 import app.forkbook.core.domain.ask.AskRanking
 import app.forkbook.core.domain.cooking.CookingLines
-import app.forkbook.core.domain.cooking.DockCorner
+import app.forkbook.core.domain.cooking.DockSpot
 import app.forkbook.core.importer.VideoLinks
 import app.forkbook.core.model.AgreementAcceptance
 import app.forkbook.core.model.CuisineGroup
@@ -63,6 +63,7 @@ import app.forkbook.ui.cooking.CookingScreen
 import app.forkbook.ui.cooking.CookingUiState
 import app.forkbook.ui.cooking.CookingVideo
 import app.forkbook.ui.cooking.CookingViewModel
+import app.forkbook.ui.cooking.MoveHint
 import app.forkbook.ui.cooking.RingProblem
 import app.forkbook.ui.detail.ChangeGroupChoices
 import app.forkbook.ui.detail.DetailActions
@@ -428,10 +429,17 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
         capture("${name}_cooking_video_font200", fontScale = 2f) { CookingWithVideo() }
     }
 
+    /** The one-time "Hold and drag to move" beside the card (owner, 2026-11-14); phones only, where the card floats. */
+    @Test fun cookingVideoHint() {
+        if (size != ScreenSize.PHONE) return
+        capture("${name}_cooking_video_hint") { CookingWithVideo(MoveHint({ true }, {})) }
+    }
+
     @Composable
-    private fun CookingWithVideo() {
+    private fun CookingWithVideo(hint: MoveHint = MoveHint.NEVER) {
         val video = remember {
-            CookingVideo(VideoUi(VideoLinks.parse("https://youtu.be/aBcDeFgHiJk")!!, previews = false), VideoSession(), shown = true, corner = DockCorner.BOTTOM_END) { true }
+            val ui = VideoUi(VideoLinks.parse("https://youtu.be/aBcDeFgHiJk")!!, previews = false)
+            CookingVideo(ui, VideoSession(), shown = true, spot = DockSpot.BOTTOM_END, hint = hint) { true }
         }
         CookingScreen(cooking.copy(page = 1, timers = trayTimers.drop(1)), CookingActions(), null, fixedNow = 0L, video = video)
     }

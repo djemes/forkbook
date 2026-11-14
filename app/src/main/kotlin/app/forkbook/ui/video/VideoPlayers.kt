@@ -258,14 +258,17 @@ internal object EmbedPages {
      * YouTube's IFrame Player API, with `host` set to youtube-nocookie.com (privacy-enhanced mode). `fs=0`: the card's
      * Full screen button is used instead, `rel=0`: related videos are from the same channel, `playsinline=1`: it plays
      * in the card. `controls=0` (documented) hides YouTube's controls where the app's own drive the player through the
-     * IFrame API; those are never drawn over the player (YouTube's Required Minimum Functionality).
+     * IFrame API; those are never drawn over the player (YouTube's Required Minimum Functionality). `iv_load_policy=3`:
+     * no annotations. The title, channel and logo YouTube shows while paused stay: no parameter removes them since 2018,
+     * and the player may not be covered or changed (Required Minimum Functionality). `clipboard-write` lets the player's
+     * own Copy link reach the clipboard: a cross-origin frame gets the Clipboard API only when its page delegates it.
      */
     fun youtube(id: String, start: VideoSpot, controls: Boolean = true): String {
         val origin = BASE_URL.trimEnd('/')
         val autoplay = if (start.playing) 1 else 0
         val src = "https://www.youtube-nocookie.com/embed/$id?enablejsapi=1&playsinline=1&rel=0&fs=0&autoplay=$autoplay" +
-            "&start=${start.seconds}&origin=$origin&controls=${if (controls) 1 else 0}"
-        return HEAD + """<iframe id="p" src="$src" allow="autoplay; encrypted-media; picture-in-picture"
+            "&start=${start.seconds}&origin=$origin&controls=${if (controls) 1 else 0}&iv_load_policy=3"
+        return HEAD + """<iframe id="p" src="$src" allow="autoplay; encrypted-media; picture-in-picture; clipboard-write"
 referrerpolicy="strict-origin-when-cross-origin"></iframe><script>
 var player;
 function report(){if(player&&player.getCurrentTime){var s=player.getPlayerState();$BRIDGE.spot(player.getCurrentTime(),s===1||s===3);}}
@@ -278,11 +281,11 @@ function seekBy(d){if(player&&player.seekTo){player.seekTo(Math.max(0,player.get
 </script><script src="https://www.youtube.com/iframe_api"></script></body></html>"""
     }
 
-    /** Vimeo's player with Do Not Track (`dnt=1`), driven by Vimeo's Player SDK. */
+    /** Vimeo's player with Do Not Track (`dnt=1`) and no title, byline or portrait, driven by Vimeo's Player SDK. */
     fun vimeo(link: VideoLink.Vimeo, start: VideoSpot, controls: Boolean = true): String {
         val autoplay = "autoplay=${if (start.playing) 1 else 0}" + if (controls) "" else "&controls=0"
         val src = link.embedUrl(start.seconds).replace("autoplay=1", autoplay)
-        return HEAD + """<iframe id="v" src="$src" allow="autoplay; encrypted-media"></iframe>
+        return HEAD + """<iframe id="v" src="$src" allow="autoplay; encrypted-media; clipboard-write"></iframe>
 <script src="https://player.vimeo.com/api/player.js"></script><script>
 var player=new Vimeo.Player(document.getElementById('v'));var playing=${start.playing};
 player.on('play',function(){playing=true;});player.on('pause',function(){playing=false;});player.on('ended',function(){playing=false;$BRIDGE.ended();});

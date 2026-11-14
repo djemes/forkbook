@@ -31,9 +31,12 @@ sealed interface VideoLink {
         override val url: String get() = "https://vimeo.com/$id" + (hash?.let { "/$it" } ?: "") + (startSeconds?.let { "#t=${it}s" } ?: "")
         override val host: VideoHost get() = VideoHost.VIMEO
 
-        /** Vimeo's player, with Do Not Track on: no cookies or viewing data kept for this view. */
+        /**
+         * Vimeo's player, with Do Not Track on: no cookies or viewing data kept for this view. The title, byline and
+         * portrait are off (Vimeo's documented embed parameters, for every video); the recipe already says what it is.
+         */
         fun embedUrl(start: Int?): String = buildString {
-            append("https://player.vimeo.com/video/").append(id).append("?dnt=1&playsinline=1&autoplay=1")
+            append("https://player.vimeo.com/video/").append(id).append("?dnt=1&playsinline=1&autoplay=1&title=0&byline=0&portrait=0")
             hash?.let { append("&h=").append(it) }
             (start ?: startSeconds)?.takeIf { it > 0 }?.let { append("#t=").append(it).append('s') }
         }
