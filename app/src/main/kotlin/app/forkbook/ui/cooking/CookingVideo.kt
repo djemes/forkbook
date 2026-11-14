@@ -4,9 +4,11 @@ import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -19,13 +21,17 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -48,6 +54,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -61,16 +68,20 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
-import app.forkbook.core.domain.cooking.DockCorner
+import app.forkbook.core.domain.cooking.DockColumn
+import app.forkbook.core.domain.cooking.DockSpot
 import app.forkbook.core.domain.cooking.VideoDock
 import app.forkbook.core.importer.VideoLink
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.LocalHelp
 import app.forkbook.ui.help.showError
+import app.forkbook.ui.theme.Motion
 import app.forkbook.ui.video.BACK_WITHIN_MS
 import app.forkbook.ui.video.PlayState
 import app.forkbook.ui.video.VIDEO_RATIO
@@ -81,6 +92,7 @@ import app.forkbook.ui.video.VideoSession
 import app.forkbook.ui.video.VideoSpot
 import app.forkbook.ui.video.VideoUi
 import app.forkbook.ui.video.openLabel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -89,11 +101,19 @@ import kotlin.math.roundToInt
  * the same second), whether the player is open, where it rests, and the [control] that plays, pauses and seeks it.
  */
 @Stable
-class CookingVideo(ui: VideoUi, val session: VideoSession, shown: Boolean, corner: DockCorner, private val isOnline: () -> Boolean) {
+@Suppress("LongParameterList") // The video, its session, where it is, and the one-time hint.
+class CookingVideo(
+    ui: VideoUi,
+    val session: VideoSession,
+    shown: Boolean,
+    spot: DockSpot,
+    private val hint: MoveHint = MoveHint.NEVER,
+    private val isOnline: () -> Boolean,
+) {
     /** Updated when a preview arrives (it can say the video doesn't play here). */
     var ui by mutableStateOf(ui)
     var shown by mutableStateOf(shown)
-    var corner by mutableStateOf(corner)
+    var spot by mutableStateOf(spot)
 
     /** How many times a ringing timer paused it. */
     var pauses by mutableIntStateOf(0)
@@ -138,6 +158,16 @@ class CookingVideo(ui: VideoUi, val session: VideoSession, shown: Boolean, corne
 
     /** YouTube's and Vimeo's players: nothing of the app's may be drawn over them, so the controls sit beside them. */
     val controlsBeside: Boolean get() = ui.link !is VideoLink.File
+
+    /** Whether "Hold and drag to move" is still to show; once asked and true, it's counted as shown on this phone. */
+    fun takeMoveHint(): Boolean = hint.due().also { if (it) hint.shown() }
+}
+
+/** Cooking mode's one-time "Hold and drag to move" (owner, 2026-11-14): whether it's still due, and that it was shown. */
+class MoveHint(val due: () -> Boolean, val shown: () -> Unit) {
+    companion object {
+        val NEVER = MoveHint({ false }, {})
+    }
 }
 
 /**
@@ -145,7 +175,7 @@ class CookingVideo(ui: VideoUi, val session: VideoSession, shown: Boolean, corne
  * started opens at once, at the same second.
  */
 @Composable
-fun rememberCookingVideo(ui: VideoUi?, session: (String) -> VideoSession, isOnline: () -> Boolean): CookingVideo? {
+fun rememberCookingVideo(ui: VideoUi?, session: (String) -> VideoSession, isOnline: () -> Boolean, hint: MoveHint = MoveHint.NEVER): CookingVideo? {
     if (ui == null) return null
     val kept = remember(ui.link.url) { session(ui.link.url) }
     var shown by rememberSaveable(ui.link.url) {
@@ -153,14 +183,14 @@ fun rememberCookingVideo(ui: VideoUi?, session: (String) -> VideoSession, isOnli
         // The recipe page is still on screen while cooking mode slides in (left is 0), or it just left.
         mutableStateOf(kept.state == PlayState.PLAYING && (left == 0L || SystemClock.elapsedRealtime() - left <= BACK_WITHIN_MS))
     }
-    var corner by rememberSaveable { mutableStateOf(DockCorner.BOTTOM_END) }
-    val video = remember(kept) { CookingVideo(ui, kept, shown, corner, isOnline) }
+    var spot by rememberSaveable { mutableStateOf(DockSpot.BOTTOM_END) }
+    val video = remember(kept) { CookingVideo(ui, kept, shown, spot, hint, isOnline) }
     SideEffect { video.ui = ui }
     // Kept across rotation and process death.
     LaunchedEffect(video) {
-        snapshotFlow { video.shown to video.corner }.collect { (s, c) ->
+        snapshotFlow { video.shown to video.spot }.collect { (s, c) ->
             shown = s
-            corner = c
+            spot = c
         }
     }
     return video
@@ -210,16 +240,19 @@ internal fun videoReserve(video: CookingVideo?, areaWidth: Dp): Pair<Dp, Dp> {
     // With TalkBack the controls beside the video stay, so the steps leave room for them too.
     val bar = if (video.controlsBeside && talkBackOn()) BAR_HEIGHT + BAR_GAP else 0.dp
     val room = VideoDock.reserved(height.value, VIDEO_MARGIN.value).dp + bar
-    return if (video.corner.top) room to 0.dp else 0.dp to room
+    return if (video.spot.top) room to 0.dp else 0.dp to room
 }
 
 /**
- * The floating video over a single-pane cooking mode (Phase 8.16, owner's feedback of 2026-11-13): only the video, no
- * bar. Press and hold, then drag it anywhere; let go and it settles in the nearest corner, in the room the steps leave
- * free ([videoReserve]), so it never covers the step or the timers. A tap shows the controls. TalkBack moves it with an
- * action per corner.
+ * The floating video over a single-pane cooking mode (Phase 8.16, owner's feedback of 2026-11-13 and 2026-11-14): only
+ * the video, no bar. Press and hold, then drag it anywhere: slots show the six places it can rest, the one it would
+ * settle in highlighted, with a light tick at each change; let go and it moves into that slot, in the room the steps leave
+ * free ([videoReserve]), so it never covers the step or the timers. A tap shows the controls. The first time on a phone,
+ * "Hold and drag to move" shows beside it while it leans toward the next place. TalkBack moves it with an action per
+ * place.
  */
 @Composable
+@Suppress("LongMethod") // The card, its slots, its controls and its hint share the card's position.
 internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar: SnackbarHostState) {
     if (!video.shown) return
     val density = LocalDensity.current
@@ -230,38 +263,78 @@ internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar
     val cardW = with(density) { width.toPx() }
     val cardH = with(density) { height.toPx() }
     val margin = with(density) { VIDEO_MARGIN.toPx() }
-    fun target(corner: DockCorner): Offset = VideoDock.position(corner, areaW, areaH, cardW, cardH, margin, rtl).let { Offset(it.first, it.second) }
-    val offset = remember { Animatable(target(video.corner), Offset.VectorConverter) }
+    val spots = VideoDock.spots(areaW, areaH, cardW, cardH, margin, rtl)
+    fun target(spot: DockSpot): Offset = VideoDock.position(spot, areaW, areaH, cardW, cardH, margin, rtl).let { Offset(it.first, it.second) }
+    fun nearest(at: Offset): DockSpot = VideoDock.nearest(at.x + cardW / 2, at.y + cardH / 2, areaW, areaH, cardW, cardH, margin, rtl)
+    val offset = remember { Animatable(target(video.spot), Offset.VectorConverter) }
     var dragging by remember { mutableStateOf(false) }
+    // While dragging: the place the card would settle in if let go now.
+    var aim by remember { mutableStateOf(video.spot) }
     val scope = rememberCoroutineScope()
     val controls = rememberControls()
     val haptics = LocalHapticFeedback.current
-    LaunchedEffect(video.corner, areaW, areaH, cardW, cardH) { if (!dragging) offset.animateTo(target(video.corner)) }
+    val talkBack = talkBackOn()
+    var hint by remember { mutableStateOf(false) }
+    LaunchedEffect(video.spot, areaW, areaH, cardW, cardH) {
+        // A centre left out on a narrower window: the card goes to the nearest place there is.
+        if (video.spot !in spots) video.spot = nearest(target(video.spot)) else if (!dragging) offset.animateTo(target(video.spot))
+    }
+    // The one-time hint, never with TalkBack (its actions move the card). The lean is a Compose animation, instant with
+    // Android's Remove animations, so then only the words show.
+    LaunchedEffect(Unit) {
+        if (talkBack || !video.takeMoveHint()) return@LaunchedEffect
+        hint = true
+        launch {
+            val next = VideoDock.neighbour(video.spot, spots) ?: return@launch
+            val home = target(video.spot)
+            val way = target(next) - home
+            val lean = home + way * (with(density) { HINT_LEAN.toPx() } / way.getDistance()).coerceAtMost(HALF)
+            repeat(2) {
+                if (dragging) return@launch
+                offset.animateTo(lean, tween(Motion.MEDIUM, easing = Motion.Standard))
+                offset.animateTo(home, tween(Motion.MEDIUM, easing = Motion.Standard))
+            }
+        }
+        delay(HINT_MS)
+        hint = false
+    }
     val gestures = Modifier.videoGestures(
-        onTap = controls::tap,
+        onTap = {
+            hint = false
+            controls.tap()
+        },
         onDragStart = {
             // The hold became a drag: said by touch, as a long press is everywhere on Android.
             haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+            hint = false
+            aim = video.spot
             dragging = true
             controls.hide()
         },
-        onDrag = { amount -> scope.launch { offset.snapTo(offset.value + amount) } },
+        onDrag = { amount ->
+            scope.launch { offset.snapTo(offset.value + amount) }
+            val now = nearest(offset.value + amount)
+            if (now != aim) {
+                aim = now
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            }
+        },
         onDragEnd = {
             dragging = false
-            val at = offset.value
-            val corner = VideoDock.nearest(at.x + cardW / 2, at.y + cardH / 2, areaW, areaH, rtl)
-            video.corner = corner
-            scope.launch { offset.animateTo(target(corner)) }
+            video.spot = aim
+            scope.launch { offset.animateTo(target(aim)) }
         },
     )
-    val moves = moveActions(video, rtl)
+    // Under the card, so nothing is drawn over the player.
+    DockSlots(dragging, spots.map { it to target(it) }, aim, width, height)
+    val moves = moveActions(video, spots, rtl)
     val position = Modifier.absoluteOffset { IntOffset(offset.value.x.roundToInt(), offset.value.y.roundToInt()) }
     VideoFrame(video, snackbar, controls, gestures, moves, position.width(width).height(height), floating = true)
+    // Beside the video, never over it: under a card at the top, over one at the bottom.
+    val gap = with(density) { BAR_GAP.toPx() }
     if (video.controlsBeside) {
-        // Beside the video, never over it: under a card at the top, over one at the bottom.
         val barH = with(density) { BAR_HEIGHT.toPx() }
-        val gap = with(density) { BAR_GAP.toPx() }
-        val barY = if (video.corner.top) offset.value.y + cardH + gap else offset.value.y - barH - gap
+        val barY = if (video.spot.top) offset.value.y + cardH + gap else offset.value.y - barH - gap
         AnimatedVisibility(
             controls.visible && !dragging,
             enter = fadeIn(),
@@ -269,6 +342,59 @@ internal fun BoxWithConstraintsScope.FloatingVideo(video: CookingVideo, snackbar
             modifier = Modifier.absoluteOffset { IntOffset(offset.value.x.roundToInt(), barY.roundToInt()) }.width(width),
         ) {
             ControlsBar(video, controls)
+        }
+    }
+    MoveHintPill(hint && !controls.visible && !dragging, offset.value, video.spot.top, cardW, cardH, gap, width)
+}
+
+/** The six places while dragging: faint slots the card's size, the one it would settle in highlighted. */
+@Composable
+private fun DockSlots(visible: Boolean, slots: List<Pair<DockSpot, Offset>>, aim: DockSpot, width: Dp, height: Dp) {
+    val shape = RoundedCornerShape(12.dp)
+    val colors = MaterialTheme.colorScheme
+    AnimatedVisibility(visible, enter = fadeIn(tween(Motion.SHORT)), exit = fadeOut(tween(Motion.SHORT))) {
+        Box(Modifier.fillMaxSize()) {
+            slots.forEach { (spot, at) ->
+                val chosen = spot == aim
+                Box(
+                    Modifier
+                        .absoluteOffset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }
+                        .size(width, height)
+                        .then(if (chosen) Modifier.background(colors.primary.copy(alpha = AIM_FILL), shape) else Modifier)
+                        .border(
+                            if (chosen) 2.dp else 1.dp,
+                            if (chosen) colors.primary else colors.outline.copy(alpha = SLOT_ALPHA),
+                            shape,
+                        ),
+                )
+            }
+        }
+    }
+}
+
+/** "Hold and drag to move", beside the card on the steps' side as the controls bar is, never over the player. */
+@Composable
+@Suppress("LongParameterList") // Where the card is, and how big.
+private fun MoveHintPill(visible: Boolean, card: Offset, top: Boolean, cardW: Float, cardH: Float, gap: Float, maxWidth: Dp) {
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    AnimatedVisibility(
+        visible,
+        enter = fadeIn(),
+        exit = fadeOut(),
+        modifier = Modifier
+            .absoluteOffset {
+                val y = if (top) card.y + cardH + gap else card.y - size.height - gap
+                IntOffset((card.x + (cardW - size.width) / 2).roundToInt(), y.roundToInt())
+            }
+            .onSizeChanged { size = it },
+    ) {
+        Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {
+            Text(
+                stringResource(R.string.cooking_video_move_hint),
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = maxWidth).padding(horizontal = 16.dp, vertical = 10.dp),
+            )
         }
     }
 }
@@ -339,20 +465,21 @@ private fun Modifier.videoGestures(
 }
 
 @Composable
-private fun moveActions(video: CookingVideo, rtl: Boolean): List<CustomAccessibilityAction> = DockCorner.entries
-    .filter { it != video.corner }
-    .map { corner ->
-        val left = corner.start != rtl
+private fun moveActions(video: CookingVideo, spots: List<DockSpot>, rtl: Boolean): List<CustomAccessibilityAction> = spots
+    .filter { it != video.spot }
+    .map { spot ->
+        val left = (spot.column == DockColumn.START) != rtl
         val label = stringResource(
             when {
-                corner.top && left -> R.string.cooking_video_move_top_left
-                corner.top -> R.string.cooking_video_move_top_right
+                spot.column == DockColumn.CENTER -> if (spot.top) R.string.cooking_video_move_top_center else R.string.cooking_video_move_bottom_center
+                spot.top && left -> R.string.cooking_video_move_top_left
+                spot.top -> R.string.cooking_video_move_top_right
                 left -> R.string.cooking_video_move_bottom_left
                 else -> R.string.cooking_video_move_bottom_right
             },
         )
         CustomAccessibilityAction(label) {
-            video.corner = corner
+            video.spot = spot
             true
         }
     }
@@ -431,5 +558,12 @@ private fun VideoFrame(
 }
 
 private val VIDEO_MARGIN = 12.dp
+
+/** How far the card leans toward the next place while the hint shows, and for how long the hint stays. */
+private val HINT_LEAN = 24.dp
+private const val HINT_MS = 4_000L
+private const val HALF = 0.5f
+private const val SLOT_ALPHA = 0.5f
+private const val AIM_FILL = 0.12f
 internal val BAR_HEIGHT = 48.dp
 internal val BAR_GAP = 8.dp

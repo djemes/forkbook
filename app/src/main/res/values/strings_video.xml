@@ -20,6 +20,10 @@
     <string name="video_offline">Video needs an internet connection</string>
     <string name="video_fullscreen">Full screen</string>
     <string name="video_exit_fullscreen">Exit full screen</string>
+    <!-- Full screen, beside the video (owner, 2026-11-14): the video's link to the clipboard, or to Android's share sheet. -->
+    <string name="video_copy_link">Copy link</string>
+    <string name="video_share">Share</string>
+    <string name="video_link_copied">Link copied</string>
 
     <!-- The editor and review: a recipe's video link. -->
     <string name="editor_video">Video link</string>
@@ -45,7 +49,7 @@
     <string name="settings_video_previews_summary">A recipe with a video shows the video’s picture, loaded from YouTube or Vimeo. Off: nothing loads until you tap play.</string>
 
     <string name="help_q_recipe_video">How do recipe videos work?</string>
-    <string name="help_a_recipe_video">A recipe can have a video: the button in the corner of its photo, Video · YouTube, plays it right there, in place of the photo, and Close brings the photo back. In cooking mode, the video button at the top shows the video in a small window. Tap the video for its controls (play or pause, back or forward 10 seconds, full screen and close); they hide again after a few seconds. To move it, press and hold, then drag: it settles in the nearest corner and never covers the step. A timer that goes off pauses it. A recipe with no photo shows the video’s picture. YouTube and Vimeo videos play in their own players; YouTube’s plays in its privacy-enhanced mode and Vimeo’s with Do Not Track. A link to a video file (an .mp4) plays in Forkbook too. Videos on Instagram, TikTok and other sites, and videos whose uploader doesn’t allow playing in other apps, open in their app or your browser. Nothing is downloaded: a video plays from where it is, so it needs an internet connection.\n\nWhen you add a recipe from a page, Forkbook looks for the recipe’s own video there, with no AI, and skips ads and other clips. To add, change or remove a video, edit the recipe and use Video link. For a recipe that came from a page, Find video under it reads that page again and fills in the recipe’s own video.\n\nWith Show video previews on, a recipe with a YouTube or Vimeo video loads the video’s picture and title from there when you open it. Turn it off, and nothing loads until you tap play.</string>
+    <string name="help_a_recipe_video">A recipe can have a video: the button in the corner of its photo, Video · YouTube, plays it right there, in place of the photo, and Close brings the photo back. In cooking mode, the video button at the top shows the video in a small window. Tap the video for its controls (play or pause, back or forward 10 seconds, full screen and close); they hide again after a few seconds. To move it, press and hold, then drag: outlines show the six places it can go (the four corners and the middle of the top and bottom), the nearest one lights up, and it moves there when you let go, never over the step. While a YouTube video is paused, YouTube shows its title over it; that’s part of YouTube’s player and can’t be turned off. In full screen, Copy link and Share sit beside the video. A timer that goes off pauses it. A recipe with no photo shows the video’s picture. YouTube and Vimeo videos play in their own players; YouTube’s plays in its privacy-enhanced mode and Vimeo’s with Do Not Track. A link to a video file (an .mp4) plays in Forkbook too. Videos on Instagram, TikTok and other sites, and videos whose uploader doesn’t allow playing in other apps, open in their app or your browser. Nothing is downloaded: a video plays from where it is, so it needs an internet connection.\n\nWhen you add a recipe from a page, Forkbook looks for the recipe’s own video there, with no AI, and skips ads and other clips. To add, change or remove a video, edit the recipe and use Video link. For a recipe that came from a page, Find video under it reads that page again and fills in the recipe’s own video.\n\nWith Show video previews on, a recipe with a YouTube or Vimeo video loads the video’s picture and title from there when you open it. Turn it off, and nothing loads until you tap play.</string>
     <!-- Cooking mode's video (Phase 8.16). -->
     <string name="cooking_video_show">Show the video</string>
     <string name="cooking_video_hide">Hide the video</string>
@@ -53,6 +57,10 @@
     <string name="cooking_video_move_top_right">Move the video to the top right</string>
     <string name="cooking_video_move_bottom_left">Move the video to the bottom left</string>
     <string name="cooking_video_move_bottom_right">Move the video to the bottom right</string>
+    <string name="cooking_video_move_top_center">Move the video to the top center</string>
+    <string name="cooking_video_move_bottom_center">Move the video to the bottom center</string>
+    <!-- Shown once per phone, beside the cooking video the first time it opens (owner, 2026-11-14). -->
+    <string name="cooking_video_move_hint">Hold and drag to move</string>
     <!-- The cooking video's controls (owner's feedback, 2026-11-13). -->
     <string name="cooking_video_label">Recipe video</string>
     <string name="cooking_video_controls">Show video controls</string>

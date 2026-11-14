@@ -59,7 +59,12 @@ fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The recipe's video (Phase 8.16), the same session as on its page.
     val videoUi = rememberVideoUi(state.recipe?.videoUrl, videoModel)
-    val video = rememberCookingVideo(videoUi, { url -> videoModel.session(url) { videoUi?.let(VideoPlayback::initial) ?: PlayState.READY } }, videoModel::isOnline)
+    val video = rememberCookingVideo(
+        videoUi,
+        { url -> videoModel.session(url) { videoUi?.let(VideoPlayback::initial) ?: PlayState.READY } },
+        videoModel::isOnline,
+        MoveHint(videoModel::moveHintDue, videoModel::moveHintShown),
+    )
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()

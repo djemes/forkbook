@@ -1,5 +1,9 @@
 package app.forkbook.ui.video
 
+import android.app.Application
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -7,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.test.assertHasClickAction
@@ -18,6 +23,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.dp
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.video.VideoPreview
 import app.forkbook.core.importer.VideoLinks
@@ -28,6 +34,7 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.Locale
 
@@ -182,6 +189,35 @@ class RecipeVideoTest {
         assertThat(vm).contains("https://player.vimeo.com/video/76979871?dnt=1")
         assertThat(vm).contains("autoplay=0")
         assertThat(vm).contains("https://player.vimeo.com/api/player.js")
+    }
+
+    @Test fun thePlayersShowAsLittleAsTheyAllow() {
+        val yt = EmbedPages.page(youtube, VideoSpot(0, playing = true), controls = false)
+        assertThat(yt).contains("&rel=0")
+        assertThat(yt).contains("&iv_load_policy=3")
+        assertThat(yt).contains("&controls=0")
+        // The player's own Copy link reaches the clipboard only when the page delegates it to the frame.
+        assertThat(yt).contains("clipboard-write")
+        val vm = EmbedPages.page(vimeo, VideoSpot(0, playing = true))
+        assertThat(vm).contains("title=0&byline=0&portrait=0")
+        assertThat(vm).contains("clipboard-write")
+    }
+
+    @Test fun fullScreenCopiesAndSharesTheLink() {
+        val url = "https://www.youtube.com/watch?v=aBcDeFgHiJk"
+        compose.setContent { ForkbookTheme { LinkButtons(url, column = false, room = 200.dp, modifier = Modifier) } }
+        compose.onNodeWithContentDescription("Copy link").performClick()
+        val clipboard = ApplicationProvider.getApplicationContext<Context>().getSystemService(ClipboardManager::class.java)
+        assertThat(clipboard.primaryClip?.getItemAt(0)?.text.toString()).isEqualTo(url)
+        compose.onNodeWithText("Link copied").assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(2_500)
+        compose.onNodeWithText("Link copied").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Share").performClick()
+        val chooser = shadowOf(ApplicationProvider.getApplicationContext<Application>()).nextStartedActivity
+        assertThat(chooser.action).isEqualTo(Intent.ACTION_CHOOSER)
+        @Suppress("DEPRECATION")
+        val send = chooser.getParcelableExtra<Intent>(Intent.EXTRA_INTENT)!!
+        assertThat(send.getStringExtra(Intent.EXTRA_TEXT)).isEqualTo(url)
     }
 
 }

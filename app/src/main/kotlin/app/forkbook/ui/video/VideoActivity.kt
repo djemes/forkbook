@@ -1,5 +1,7 @@
 package app.forkbook.ui.video
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -8,24 +10,39 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -33,12 +50,13 @@ import app.forkbook.R
 import app.forkbook.core.importer.VideoLinks
 import app.forkbook.ui.common.ProvideLinkOpener
 import app.forkbook.ui.theme.ForkbookTheme
+import kotlinx.coroutines.delay
 
 /**
  * A recipe's video full screen (Phase 8.15). An activity of its own, which turns with the phone without starting
  * again, so the video goes on playing through a rotation. It starts where the card's video was and hands back where
  * it got to. The player is sized to 16:9 inside the screen, and the exit button sits beside it, never over it, as
- * YouTube's rules for embedded players ask. Back exits too.
+ * YouTube's rules for embedded players ask; so do Copy link and Share (owner, 2026-11-14). Back exits too.
  */
 class VideoActivity : ComponentActivity() {
 
@@ -86,6 +104,8 @@ class VideoActivity : ComponentActivity() {
                         ) {
                             Icon(painterResource(R.drawable.ic_fullscreen_exit), contentDescription = stringResource(R.string.video_exit_fullscreen))
                         }
+                        val sideways = maxWidth / maxHeight > VIDEO_RATIO
+                        LinkButtons(link.url, sideways, room = if (sideways) (maxWidth - w) / 2 else maxWidth / 2, Modifier.align(Alignment.TopEnd))
                     }
                 }
             }
@@ -129,6 +149,68 @@ class VideoActivity : ComponentActivity() {
         } else {
             val h = min(height - BUTTON_ROOM * 2, width / VIDEO_RATIO)
             h * VIDEO_RATIO to h
+        }
+    }
+}
+
+/** How long "Link copied" stays. */
+private const val COPIED_MS = 2_000L
+
+/**
+ * Copy link and Share for the video's [url] (owner, 2026-11-14), beside the player: a row above an upright one, a
+ * column in the side [room] of one on its side. "Link copied" shows beside them for a moment and TalkBack reads it;
+ * never a snackbar or a toast, which would cover the player.
+ */
+@Composable
+internal fun LinkButtons(url: String, column: Boolean, room: Dp, modifier: Modifier) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    LaunchedEffect(copied) {
+        if (copied) {
+            delay(COPIED_MS)
+            copied = false
+        }
+    }
+    val white = IconButtonDefaults.iconButtonColors(contentColor = Color.White)
+    val copyLabel = stringResource(R.string.video_copy_link)
+    val buttons: @Composable () -> Unit = {
+        IconButton(
+            onClick = {
+                context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(copyLabel, url))
+                copied = true
+            },
+            colors = white,
+        ) {
+            Icon(painterResource(if (copied) R.drawable.ic_check else R.drawable.ic_content_copy), contentDescription = copyLabel)
+        }
+        IconButton(
+            onClick = {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+                context.startActivity(Intent.createChooser(send, null))
+            },
+            colors = white,
+        ) {
+            Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.video_share))
+        }
+    }
+    val note: @Composable () -> Unit = {
+        Text(
+            if (copied) stringResource(R.string.video_link_copied) else "",
+            color = Color.White,
+            style = MaterialTheme.typography.labelMedium,
+            textAlign = if (column) TextAlign.Center else TextAlign.End,
+            modifier = Modifier.widthIn(max = (room - 8.dp).coerceAtLeast(48.dp)).padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        )
+    }
+    if (column) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+            buttons()
+            note()
+        }
+    } else {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            note()
+            buttons()
         }
     }
 }

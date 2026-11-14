@@ -15,7 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import app.forkbook.core.domain.cooking.DockCorner
+import app.forkbook.core.domain.cooking.DockSpot
 import app.forkbook.core.importer.VideoLinks
 import app.forkbook.core.model.KitchenTimer
 import app.forkbook.core.model.TimerState
@@ -50,8 +50,8 @@ class CookingVideoTest {
         page = 1,
     )
 
-    private fun video(url: String = "https://youtu.be/aBcDeFgHiJk", online: Boolean = true, shown: Boolean = false) =
-        CookingVideo(VideoUi(VideoLinks.parse(url)!!, previews = false), VideoSession(), shown = shown, corner = DockCorner.BOTTOM_END) { online }
+    private fun video(url: String = "https://youtu.be/aBcDeFgHiJk", online: Boolean = true, shown: Boolean = false, hint: MoveHint = MoveHint.NEVER) =
+        CookingVideo(VideoUi(VideoLinks.parse(url)!!, previews = false), VideoSession(), shown = shown, spot = DockSpot.BOTTOM_END, hint = hint) { online }
 
     private fun show(video: CookingVideo, state: CookingUiState = base) =
         compose.setContent { ForkbookTheme { CookingScreen(state, CookingActions(), ringProblem = null, fixedNow = 0L, video = video) } }
@@ -115,8 +115,62 @@ class CookingVideoTest {
             up()
         }
         compose.waitForIdle()
-        assertThat(video.corner).isEqualTo(DockCorner.TOP_START)
+        assertThat(video.spot).isEqualTo(DockSpot.TOP_START)
         compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
+    }
+
+    // At a phone's density, where the card is 240 dp of 411 (at 1 px per dp it's nearly as wide as the window).
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @Test fun itCanRestAtTheTopAndBottomCentreToo() {
+        val video = video(shown = true)
+        show(video)
+        frame().performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            // From the bottom right to the middle of the top.
+            repeat(10) { moveBy(Offset(-22f, -150f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertThat(video.spot).isEqualTo(DockSpot.TOP_CENTER)
+        frame().performTouchInput {
+            down(center)
+            advanceEventTime(viewConfiguration.longPressTimeoutMillis + 100)
+            repeat(10) { moveBy(Offset(0f, 150f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertThat(video.spot).isEqualTo(DockSpot.BOTTOM_CENTER)
+    }
+
+    @Test fun theMoveHintShowsOnceThenNeverAgain() {
+        var due = true
+        val hint = MoveHint({ due }, { due = false })
+        val video = video(hint = hint)
+        show(video)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithContentDescription("Show the video").performClick()
+        compose.mainClock.advanceTimeBy(500)
+        compose.onNodeWithText("Hold and drag to move").assertIsDisplayed()
+        assertThat(due).isFalse()
+        compose.mainClock.advanceTimeBy(4_500)
+        compose.onNodeWithText("Hold and drag to move").assertDoesNotExist()
+        compose.mainClock.autoAdvance = true
+        // Closed and opened again: not again.
+        compose.onNodeWithContentDescription("Hide the video").performClick()
+        compose.onNodeWithContentDescription("Show the video").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Hold and drag to move").assertDoesNotExist()
+    }
+
+    @Test fun touchingTheVideoPutsTheHintAway() {
+        val video = video(shown = true, hint = MoveHint({ true }, {}))
+        show(video)
+        compose.onNodeWithText("Hold and drag to move").assertIsDisplayed()
+        frame().performTouchInput { click(center) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        compose.onNodeWithText("Hold and drag to move").assertDoesNotExist()
     }
 
     @Test fun aQuickSwipeDoesNothing() {
@@ -124,7 +178,7 @@ class CookingVideoTest {
         show(video)
         frame().performTouchInput { swipe(center, center.copy(x = 0f), durationMillis = 100) }
         compose.waitForIdle()
-        assertThat(video.corner).isEqualTo(DockCorner.BOTTOM_END)
+        assertThat(video.spot).isEqualTo(DockSpot.BOTTOM_END)
         compose.onNodeWithContentDescription("Full screen").assertDoesNotExist()
     }
 
@@ -154,6 +208,17 @@ class CookingVideoTest {
         assertThat(video.pauses).isEqualTo(1)
     }
 
+    @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    @Test fun talkBackHasAnActionForTheCentresToo() {
+        val video = video(shown = true)
+        show(video)
+        val actions = frame().fetchSemanticsNode().config[SemanticsActions.CustomActions]
+        assertThat(actions.map { it.label }).containsAtLeast("Move the video to the top center", "Move the video to the bottom center")
+        actions.first { it.label == "Move the video to the bottom center" }.action()
+        compose.waitForIdle()
+        assertThat(video.spot).isEqualTo(DockSpot.BOTTOM_CENTER)
+    }
+
     @Test fun talkBackMovesTheVideoToAnotherCorner() {
         val video = video(shown = true)
         show(video)
@@ -164,7 +229,10 @@ class CookingVideoTest {
         )
         handle.fetchSemanticsNode().config[SemanticsActions.CustomActions].first { it.label == "Move the video to the top left" }.action()
         compose.waitForIdle()
-        assertThat(video.corner).isEqualTo(DockCorner.TOP_START)
+        assertThat(video.spot).isEqualTo(DockSpot.TOP_START)
+        val actions = frame().fetchSemanticsNode().config[SemanticsActions.CustomActions].map { it.label }
+        assertThat(actions).contains("Move the video to the bottom right")
+        assertThat(actions).doesNotContain("Move the video to the top left")
     }
 
     @Test fun aVideoThatPlaysElsewhereOpensThere() {

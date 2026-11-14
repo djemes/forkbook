@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.imports.OnlineCheck
+import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.video.PreviewResult
 import app.forkbook.core.data.video.VideoPreview
@@ -36,6 +37,7 @@ class VideoViewModel @Inject constructor(
     settings: SettingsRepository,
     private val online: OnlineCheck,
     private val sessions: VideoSessions,
+    private val device: DevicePrefs,
 ) : ViewModel() {
 
     /** "Show video previews"; null until the settings are read, so nothing loads before they are. */
@@ -56,6 +58,11 @@ class VideoViewModel @Inject constructor(
 
     /** The video's session for [url], kept while the app runs: a rotation into the two-pane layout keeps the video going. */
     fun session(url: String, initial: () -> PlayState): VideoSession = sessions.session(url, initial)
+
+    /** Cooking mode's one-time "Hold and drag to move" (owner, 2026-11-14): still to show on this phone. */
+    fun moveHintDue(): Boolean = !device.state.value.videoMoveHintShown
+
+    fun moveHintShown() = device.update { it.copy(videoMoveHintShown = true) }
 }
 
 /**
