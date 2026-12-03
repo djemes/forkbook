@@ -6,8 +6,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Phase 4's acceptance: at least 90 % of real pages import a title, ingredients and steps with no AI. The fixtures are
- * saved pages, trimmed to what parsing reads. Nothing here touches the network.
+ * Phase 4's acceptance: at least 90 % of pages import a title, ingredients and steps with no AI. The fixtures keep the
+ * markup of real recipe sites (tags, classes, itemprops, JSON-LD keys and shapes, entities and escapes), trimmed to
+ * what parsing reads, with made-up words and example.com links (`tools/importer-fixtures/scramble_sites.py`).
+ * Nothing here touches the network.
  */
 class FixtureSitesTest {
 

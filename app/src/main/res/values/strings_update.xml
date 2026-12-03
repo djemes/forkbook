@@ -3,6 +3,9 @@
     <!-- Settings › Updates (SET-7, Phase 8): Forkcast's page and words as they were at v1.8.9, while its repository was private -->
     <string name="settings_updates">Updates</string>
     <string name="settings_updates_summary">From GitHub: check now, automatic checks, betas</string>
+    <string name="about_github_title">Source and releases</string>
+    <string name="about_github_body">Forkbook\'s source code and releases are on GitHub. The link opens them in your browser.</string>
+    <string name="about_github_open">Open on GitHub</string>
     <string name="about_releases_open">Open Releases on GitHub</string>
 
     <string name="update_title">Updates</string>

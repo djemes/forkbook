@@ -130,7 +130,7 @@ class GitHubUpdateRepository @Inject constructor(
         val apk = pm.getPackageArchiveInfo(file.path, flags) ?: return refuse(file, ApkProblem.NOT_AN_APK)
         if (apk.packageName != context.packageName) return refuse(file, ApkProblem.OTHER_APP)
         val installed = pm.getPackageInfo(context.packageName, flags)
-        if (signers(apk) != signers(installed) || signers(apk).isEmpty()) return refuse(file, ApkProblem.OTHER_SIGNER)
+        if (!sameSigner(signers(apk), signers(installed))) return refuse(file, ApkProblem.OTHER_SIGNER)
         if (apk.longVersionCode <= installed.longVersionCode) return refuse(file, ApkProblem.NOT_NEWER, apk.longVersionCode)
         return Download.Ready(file)
     }
@@ -148,5 +148,11 @@ class GitHubUpdateRepository @Inject constructor(
         const val DIR = "updates"
         /** Stands for "SHA256SUMS doesn't list this APK": never equal to a real hash. */
         private const val MISSING = "missing"
+
+        /**
+         * An update must be signed by exactly the certificates the installed app is signed by; an APK with no signer
+         * at all is refused too. Android would refuse the install anyway: this says so before asking.
+         */
+        internal fun sameSigner(apk: Set<String>, installed: Set<String>): Boolean = apk.isNotEmpty() && apk == installed
     }
 }

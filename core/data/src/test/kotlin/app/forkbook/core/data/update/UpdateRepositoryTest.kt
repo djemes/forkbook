@@ -113,4 +113,13 @@ class UpdateRepositoryTest {
         assertThat(downloadWith(FakeGitHub(digest = null))).isEqualTo(Download.Refused(ApkProblem.NOT_AN_APK))
         assertThat(downloadWith(FakeGitHub(sums = null, digest = null))).isEqualTo(Download.Refused(ApkProblem.NO_CHECKSUM))
     }
+
+    @Test fun anUpdateSignedByAnotherKeyIsRefused() {
+        val ours = setOf("3082forkbook")
+        assertThat(GitHubUpdateRepository.sameSigner(ours, ours)).isTrue()
+        assertThat(GitHubUpdateRepository.sameSigner(setOf("3082someone-else"), ours)).isFalse()
+        assertThat(GitHubUpdateRepository.sameSigner(ours + "3082someone-else", ours)).isFalse()
+        assertThat(GitHubUpdateRepository.sameSigner(emptySet(), ours)).isFalse()
+        assertThat(GitHubUpdateRepository.sameSigner(emptySet(), emptySet())).isFalse()
+    }
 }

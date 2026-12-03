@@ -50,4 +50,7 @@ desktop.ini
 /tools/cloud/
 /.github/workflows/cloud-setup-check.yml
 /.ai-files-backup/
+# The owner's machine: the build wrapper and local notes.
+/tools/gw.sh
+/docs/LOCAL_DEVELOPMENT.md
 __pycache__/

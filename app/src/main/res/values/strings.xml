@@ -288,6 +288,10 @@
     <string name="not_medical_advice">Forkbook gives estimates, not medical advice.</string>
 
     <!-- Ko-fi (SET-10) -->
+    <!-- Settings › About, as Forkcast: Source and releases (strings_update.xml) and Report a problem -->
+    <string name="about_report_title">Report a problem</string>
+    <string name="about_report_body">Found a bug, or something that doesn\'t make sense? Report it on GitHub. Support is best effort, so an answer can take a while. Don\'t include API keys or personal details: other people can read issues.</string>
+    <string name="about_report_open">Open GitHub Issues</string>
     <string name="about_support_title">Support Forkbook</string>
     <string name="about_support_body">Forkbook is free and open source. If it helps you, you can leave a tip. Tips are voluntary and don\'t unlock anything.</string>
     <string name="support_kofi">Support on Ko-fi</string>

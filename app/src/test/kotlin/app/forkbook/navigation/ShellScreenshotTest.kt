@@ -36,7 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 class ShellScreenshotTest(private val size: ScreenSize, private val night: Boolean) {
 
     enum class ScreenSize(val window: String, val density: String) {
-        // The planned S25-class size, and a narrower phone in case the real one is closer to this.
+        // A large phone, and a narrower one in case the real one is closer to this.
         PHONE("w411dp-h891dp-port", "xxhdpi"),
         NARROW_PHONE("w360dp-h780dp-port", "xxhdpi"),
         TABLET_PORTRAIT("w800dp-h1280dp-port", "xhdpi"),

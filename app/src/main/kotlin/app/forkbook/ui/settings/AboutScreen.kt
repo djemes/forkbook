@@ -40,10 +40,9 @@ fun AboutRoute(onBack: () -> Unit, onOpenUpdates: () -> Unit, onOpenTerms: () ->
 }
 
 /**
- * Settings › About, in Forkcast's order: version and Check for updates (github build), Support Forkbook (github build;
- * always there, even with the Settings card hidden), the legal texts and licenses, the privacy summary and attributions.
- * Source and releases and Report a problem aren't shown while the repository is private, because they'd open a page
- * only the owner can see (planning/DESIGN.md §11). [donationUrl] is null in a build without the donation link.
+ * Settings › About, in Forkcast's order: version and Check for updates (github build), Source and releases, Report a
+ * problem, Support Forkbook (github build; always there, even with the Settings card hidden), the legal texts and
+ * licenses, the privacy summary and attributions. [donationUrl] is null in a build without the donation link.
  */
 @Composable
 fun AboutScreen(
@@ -70,9 +69,21 @@ fun AboutScreen(
                 }
             }
 
+            val uri = LocalUriHandler.current
+            AboutHeading(R.string.about_github_title)
+            Text(stringResource(R.string.about_github_body), style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = { uri.openUri(GuideLinks.GITHUB_URL) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.about_github_open))
+            }
+
+            AboutHeading(R.string.about_report_title)
+            Text(stringResource(R.string.about_report_body), style = MaterialTheme.typography.bodyLarge)
+            TextButton(onClick = { uri.openUri(GuideLinks.GITHUB_ISSUES) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.about_report_open))
+            }
+
             // Voluntary tips: here and the Settings card, never a reminder or pop-up anywhere else (SET-10).
             if (donationUrl != null) {
-                val uri = LocalUriHandler.current
                 AboutHeading(R.string.about_support_title)
                 Text(stringResource(R.string.about_support_body), style = MaterialTheme.typography.bodyLarge)
                 OutlinedButton(onClick = { uri.openUri(donationUrl) }, modifier = Modifier.padding(top = 8.dp).heightIn(min = 48.dp)) {
