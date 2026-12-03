@@ -41,4 +41,5 @@ object GuideLinks {
     const val GITHUB_REPO = "djemes/forkbook"
     const val GITHUB_URL = "https://github.com/$GITHUB_REPO"
     const val GITHUB_RELEASES = "$GITHUB_URL/releases"
+    const val GITHUB_ISSUES = "$GITHUB_URL/issues/new/choose"
 }

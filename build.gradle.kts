@@ -17,7 +17,7 @@ plugins {
     alias(libs.plugins.roborazzi) apply false
 }
 
-// The project folder lives in OneDrive. Build output goes outside it so OneDrive
+// When the project folder is inside OneDrive, build output goes outside it so OneDrive
 // doesn't sync or lock thousands of generated files.
 val externalBuildRoot: String? = providers.environmentVariable("LOCALAPPDATA").orNull
     ?.takeIf { rootDir.absolutePath.contains("OneDrive", ignoreCase = true) }

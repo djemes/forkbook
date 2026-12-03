@@ -19,8 +19,9 @@ Everything lives in the app's private storage, which other apps can't read.
 | Settings | App settings file (DataStore) | Same |
 | API keys you add (AI services, USDA, YouTube) and your backup password | One encrypted file | Encrypted with AES-256-GCM (Tink); the key that encrypts it is held by the Android Keystore and never leaves it |
 | Recipe cover photos | App storage | Same as the database |
-| Cookbook PDFs and page photos you import | App storage | Page photos are re-encoded before saving, which removes all EXIF data including location. A PDF is deleted once its pages are read, page photos once the recipes from them are saved or discarded |
+| Cookbook PDFs and page photos you import | App storage | Page photos are re-encoded before saving, which removes all EXIF data including location. A PDF is deleted once its pages are read (or, when you pick it for its recipes' pictures, once those recipes are saved or discarded), page photos once the recipes from them are saved or discarded |
 | Safety copy taken before a "Replace" restore | App storage, left out of Android's cloud backup | Same as the database; the last three are kept |
+| A copy of the recipes from before the 1.0 recipe format (only on phones updated from a beta) | App storage, left out of Android's cloud backup | Same as the database |
 | Crash report (only after a crash) | App storage, excluded from every backup | Contains app and Android versions, the device model and code locations only; never error messages, your data or keys. Nothing is sent; the Library offers to save it, and it's deleted once saved or dismissed |
 
 ### Keys
@@ -43,7 +44,7 @@ Everything lives in the app's private storage, which other apps can't read.
 
 Backup files are treated as untrusted. Forkbook checks the format and version before changing anything, limits the size of every part as it reads, refuses paths that point outside its own folders, keeps only cover files with the names it writes itself, and takes a safety copy before a Replace. AI services named in a backup are listed in the preview, and services that use a server you didn't add on this phone arrive turned off.
 
-Web pages, posts, PDFs and photos you import are read as text by the app's own rules (and, if you set one up and allow it, your AI service); nothing in them runs as code. Every import goes to review before it's saved.
+Web pages, posts, recipe files, PDFs and photos you import are read as text by the app's own rules (and, if you set one up and allow it, your AI service); nothing in them runs as code. Every import is shown to you first: a recipe file lists its recipes for you to tick, and other imports go to review before they're saved. Pictures in a recipe file are decoded and saved again as JPEG without EXIF.
 
 ## What Forkbook connects to
 
@@ -54,6 +55,8 @@ Only services you use or set up, always over HTTPS:
 | USDA FoodData Central (`api.nal.usda.gov`) | Search online in the food picker, if turned on | The search text, and your USDA key if you added one (USDA's shared demo key otherwise) |
 | Open Food Facts (`world.openfoodfacts.org`, `search.openfoodfacts.org`) | Search online in the food picker, if turned on | The search text |
 | The website of a link you import | Importing a link | A request for the page and its picture |
+| The website a recipe file's picture link points to | Adding recipes from a file or pasted text whose pictures are links, unless downloading pictures is off in Settings › Imports | A request for that picture |
+| YouTube (`www.youtube-nocookie.com`, `www.youtube.com`, `i.ytimg.com`), Vimeo (`player.vimeo.com`, `vimeo.com/api/oembed.json`), or the site of a video file | Opening a recipe with a video loads its picture and title, unless Show video previews is off; tapping play loads the video's player (YouTube in its privacy-enhanced mode, Vimeo with Do Not Track) or streams the file | The video's link. Videos are never downloaded |
 | TikTok and YouTube's preview services (`www.tiktok.com/oembed`, `www.youtube.com/oembed`), YouTube Data API (`www.googleapis.com`) | Importing a TikTok or YouTube link; the Data API only with your YouTube key | The link, and your key for the Data API |
 | Your AI services: Google Gemini (`generativelanguage.googleapis.com`), Anthropic Claude (`api.anthropic.com`), or an OpenAI-compatible server you enter | Only if you set up AI and allow it to receive recipes | The recipe text it's asked to read or change, your request and the meal's targets when you ask for ideas, a written recipe or an adaptation, and your key |
 | GitHub (`api.github.com` and GitHub's download storage) | When you check for updates, and the optional daily check | Nothing about you; the update file is downloaded and its checksum and signing certificate are verified before installing |
@@ -67,5 +70,5 @@ Only services you use or set up, always over HTTPS:
 
 - The release APK is signed with one key, the same for every release. The in-app updater refuses an update signed with a different key, with a lower version, or whose checksum doesn't match.
 - Release builds are minified with R8. Forkbook's own code doesn't write to the Android log or log network requests.
-- Other apps can open Forkbook at a screen (the Library, a cooking step, an import or its review, Settings › AI services, Backup & data, Updates), the way a notification or a launcher shortcut does. That only navigates; it can't change any data. Sharing a link, text, PDF or photos to Forkbook starts an import, which waits for your review before anything is saved.
+- Other apps can open Forkbook at a screen (the Library, a cooking step, an import or its review, Settings › AI services, Backup & data, Updates), the way a notification or a launcher shortcut does. That only navigates; it can't change any data. Sharing a link, text, PDF, photos or a recipe file to Forkbook starts an import, which shows you what it found before anything is saved.
 - Static analysis (Android lint, detekt), the full test suite and a secret scan (gitleaks) run on every push.

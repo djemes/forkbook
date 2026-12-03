@@ -129,6 +129,8 @@ Forkbook is in beta: everything above works, and 1.0 is close. Back up before yo
 2. **Install** it: your phone asks once to allow installs from your browser.
 3. **Set up:** pick metric or US units, then tap **Add** to bring in your first recipe.
 
+The [install guide](INSTALL.md) walks through every step, including updates and backups.
+
 <details>
 <summary><b>Questions</b></summary>
 
@@ -142,7 +144,7 @@ No. Writing recipes, importing from most websites, cookbooks, nutrition, cooking
 Only what a feature you use needs: a food search goes to the food databases, an imported link to its website, a recipe's text or your request to your AI service, a recipe's video to the site it plays from, an update check to GitHub. Your weight, goals and other health data never go to an AI service. See the [Privacy Policy](PRIVACY.md).
 
 **How do updates work?**
-Settings › Updates checks this page's releases, downloads the new version, checks it, and asks Android to install it. Your recipes stay. While this repository is private, the check can't see it: download new versions from this page yourself.
+Settings › Updates checks this page's releases, downloads the new version, checks it, and asks Android to install it. Your recipes stay.
 </details>
 
 ## Support Forkbook
@@ -152,6 +154,8 @@ Forkbook is free, with no ads. If it helps you, you can leave a tip at [ko-fi.co
 ---
 
 AI is optional, uses your own key, and its output can be wrong: check what it reads or writes before you save it. Forkbook is for adults (18+) and is not medical or dietary advice. Nutrition is an estimate: check allergens and ingredients yourself. See the [Terms of Use and Disclaimer](TERMS.md).
+
+Help is best effort, through [GitHub](SUPPORT.md).
 
 Free and open-source under the [GNU GPL, version 3](LICENSE), with an [additional permission](LICENSE-ADDITIONAL-PERMISSION.md). Food data from [USDA FoodData Central](https://fdc.nal.usda.gov) and [Open Food Facts](https://openfoodfacts.org) (Open Database License). The video in the screenshots is "Zucchini Chips", a public-domain clip by the U.S. Department of Agriculture, from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Zucchini_Chips_Ages_6-18_English_Rd3_(52198008611).webm). Building it: [CONTRIBUTING.md](CONTRIBUTING.md).
 
