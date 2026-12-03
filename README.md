@@ -15,7 +15,6 @@
 </p>
 
 <p align="center">
-  <img src="assets/readme/badges/status.svg" alt="Status: beta">
   <img src="assets/readme/badges/android.svg" alt="Android 10 or newer">
   <img src="assets/readme/badges/license.svg" alt="License: GPL-3.0">
   <img src="assets/readme/badges/price.svg" alt="Free, no ads">
@@ -122,8 +121,6 @@ Forkbook follows your phone's light or dark theme, or you pick one in Settings â
 Forkbook has no servers and no accounts, and its developer receives none of your data. The [Privacy Policy](PRIVACY.md) lists exactly what goes where.
 
 ## Get started
-
-Forkbook is in beta: everything above works, and 1.0 is close. Back up before you install a new version.
 
 1. **Download** the APK from the [latest release](https://github.com/djemes/forkbook/releases/latest).
 2. **Install** it: your phone asks once to allow installs from your browser.
