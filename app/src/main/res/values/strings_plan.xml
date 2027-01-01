@@ -1,0 +1,203 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The meal plan (Phase 10.2, PLAN-1 to PLAN-7). A plan says "planned", never "eaten": Forkbook doesn't know what was. -->
+<resources>
+    <string name="nav_plan">Plan</string>
+    <string name="meal_breakfast">Breakfast</string>
+    <string name="meal_lunch">Lunch</string>
+    <string name="meal_dinner">Dinner</string>
+    <string name="meal_snacks">Snacks</string>
+
+    <!-- A day's heading: "Today, Jan 6". -->
+    <string name="plan_today">Today, %1$s</string>
+    <string name="plan_today_short">Today</string>
+    <string name="plan_days_none">Not planned</string>
+    <string name="plan_days_every">Every day</string>
+    <!-- "Monday to Friday" -->
+    <string name="plan_days_range">%1$s to %2$s</string>
+
+    <!-- An estimate: "≈ 700 kcal". -->
+    <string name="plan_about">≈ %1$s</string>
+    <!-- A day's energy against the daily budget: "≈ 1,450 of 2,000 kcal". -->
+    <string name="plan_of">%1$s of %2$s</string>
+    <string name="plan_protein">%1$s protein</string>
+    <!-- "84 of 120 g protein" -->
+    <string name="plan_protein_of">%1$s of %2$s protein</string>
+    <!-- "150 kcal over the daily budget" -->
+    <string name="plan_over">%1$s over the daily budget</string>
+    <!-- The meals a day's total leaves out: "Breakfast and snacks not included". -->
+    <string name="plan_not_counted">%1$s not included</string>
+    <!-- What one meal can come to: "Up to 600 kcal, at least 35 g protein". -->
+    <string name="plan_room_kcal">Up to %1$s</string>
+    <string name="plan_room_protein">At least %1$s protein</string>
+    <string name="plan_room_both">%1$s, at least %2$s protein</string>
+    <!-- Two facts on one line: "Chili · 3 servings". -->
+    <string name="plan_two">%1$s · %2$s</string>
+
+    <!-- The week's page. -->
+    <string name="plan_week_range">%1$s – %2$s</string>
+    <string name="plan_week_previous">Previous week</string>
+    <string name="plan_week_next">Next week</string>
+    <string name="plan_copy_last">Copy last week</string>
+    <string name="plan_clear">Clear the week</string>
+    <string name="plan_earlier">Earlier this week</string>
+    <string name="plan_empty">Nothing planned yet. Tap a meal to choose what to cook.</string>
+    <string name="plan_empty_past">Nothing was planned this week.</string>
+    <string name="plan_nothing">Nothing planned.</string>
+    <string name="plan_choose">Choose a meal</string>
+    <!-- The + on a day, for TalkBack: "Add a meal to Wednesday, Jan 6". -->
+    <string name="plan_add_to">Add a meal to %1$s</string>
+    <string name="plan_batch">Cook ahead</string>
+    <!-- "Makes 4 servings" -->
+    <string name="plan_makes">Makes %1$s</string>
+    <!-- "Leftovers from Sunday, Jan 3" -->
+    <string name="plan_leftovers_from">Leftovers from %1$s</string>
+    <string name="plan_leftovers">Leftovers</string>
+    <string name="plan_cooked">Cooked</string>
+    <string name="plan_skipped">Skipped</string>
+    <string name="plan_not_today">Not on this day</string>
+    <plurals name="plan_left">
+        <item quantity="one">%1$s serving left over</item>
+        <item quantity="other">%1$s servings left over</item>
+    </plurals>
+
+    <!-- A planned meal's sheet. -->
+    <string name="plan_mine">Your servings</string>
+    <string name="plan_to_cook">Servings to cook</string>
+    <!-- The steppers' buttons for TalkBack: "Less: Your servings". -->
+    <string name="plan_less">Less: %1$s</string>
+    <string name="plan_more">More: %1$s</string>
+    <string name="plan_stepper_value">%1$s: %2$s</string>
+    <string name="plan_open_recipe">Open recipe</string>
+    <string name="plan_mark_cooked">Mark as cooked</string>
+    <string name="plan_edit">Edit</string>
+    <string name="plan_fixed_edit">Edit fixed meals</string>
+    <string name="plan_move">Move</string>
+    <string name="plan_skip">Skip this meal</string>
+    <string name="plan_unskip">Put it back on the plan</string>
+    <string name="plan_place">Plan the leftovers</string>
+    <string name="plan_gone">Nothing left over</string>
+    <string name="plan_gone_detail">Shared or thrown away</string>
+    <string name="plan_remove">Remove from plan</string>
+    <string name="plan_remove_title">Remove %1$s?</string>
+    <plurals name="plan_remove_body">
+        <item quantity="one">%1$d other meal uses its leftovers.</item>
+        <item quantity="other">%1$d other meals use its leftovers.</item>
+    </plurals>
+    <plurals name="plan_remove_cook_body">
+        <item quantity="one">%1$d planned meal uses it and will be removed too.</item>
+        <item quantity="other">%1$d planned meals use it and will be removed too.</item>
+    </plurals>
+    <string name="plan_remove_one">Only this meal</string>
+    <string name="plan_remove_all">This meal and its leftovers</string>
+    <string name="plan_move_title">Move %1$s</string>
+    <string name="plan_move_confirm">Move</string>
+    <plurals name="plan_move_off">
+        <item quantity="one">%1$d meal uses its leftovers before that day and will come off the plan.</item>
+        <item quantity="other">%1$d meals use its leftovers before that day and will come off the plan.</item>
+    </plurals>
+
+    <!-- Adding a meal. -->
+    <string name="plan_add_title">Add a meal</string>
+    <string name="plan_add_confirm">Add to plan</string>
+    <string name="plan_choose_recipe">Choose a recipe</string>
+    <string name="plan_out">Eating out</string>
+    <string name="plan_out_name">What to call it</string>
+    <string name="plan_out_kcal">About how much (optional)</string>
+    <string name="plan_pick_search">Search your recipes</string>
+    <string name="plan_pick_none">No recipes found. Try fewer words.</string>
+    <string name="plan_pick_empty">Your Library has no recipes yet. Add one there first.</string>
+    <string name="plan_fits">Fits this meal</string>
+    <string name="plan_fits_none">No recipe here fits that. Any of them can still be planned.</string>
+    <string name="plan_others">Other recipes</string>
+    <string name="plan_add_recipe">Add to plan</string>
+    <string name="plan_add_note">One serving is yours. The others are left over, for you to plan.</string>
+    <!-- "Already planned then: Chili" -->
+    <string name="plan_already">Already planned then: %1$s</string>
+
+    <!-- After a change, with Undo. -->
+    <string name="plan_added">Added %1$s</string>
+    <!-- "Added Chili, with 3 servings left over" -->
+    <string name="plan_added_left">Added %1$s, with %2$s left over</string>
+    <!-- "Added to Dinner, Wednesday, Jan 6" -->
+    <string name="plan_added_to">Added to %1$s, %2$s</string>
+    <string name="plan_moved">Moved %1$s</string>
+    <string name="plan_removed">Removed %1$s</string>
+    <string name="plan_fixed_off">%1$s isn’t on this day</string>
+    <string name="plan_skipped_done">Skipped %1$s</string>
+    <string name="plan_back_on">%1$s is back on the plan</string>
+    <string name="plan_cooked_done">Marked %1$s as cooked</string>
+    <string name="plan_gone_done">No more leftovers of %1$s</string>
+    <string name="plan_copied">Copied last week</string>
+    <string name="plan_copy_nothing">Nothing to copy: these meals are already planned.</string>
+    <string name="plan_cleared">Cleared the week</string>
+
+    <!-- The week on the shopping list. -->
+    <string name="plan_shop_title">Add the week to shopping list</string>
+    <string name="plan_shop_body">Each recipe is added once, for all the servings you cook. Pantry staples are left out.</string>
+    <string name="plan_shop_empty">No recipes left to cook this week.</string>
+    <string name="plan_shop_on_list">Already on the list</string>
+    <plurals name="plan_shop_add">
+        <item quantity="one">Add %1$d recipe</item>
+        <item quantity="other">Add %1$d recipes</item>
+    </plurals>
+    <string name="plan_change_title">Your plan changed</string>
+    <string name="plan_change_add">To add: %1$s</string>
+    <string name="plan_change_servings">New amounts: %1$s</string>
+    <string name="plan_change_remove">To remove: %1$s</string>
+    <string name="plan_change_update">Update list</string>
+    <string name="plan_change_updated">Updated the list</string>
+
+    <!-- Today's card on the Library. -->
+    <string name="plan_today_title">Planned for today</string>
+    <!-- "Dinner: nothing planned yet" -->
+    <string name="plan_today_open">%1$s: nothing planned yet</string>
+    <string name="plan_open">Open plan</string>
+
+    <!-- Settings › Meal planning, and the first-use steps. -->
+    <string name="settings_planning">Meal planning</string>
+    <string name="settings_planning_summary">Meals to plan, fixed meals, daily budget</string>
+    <string name="planning_skip">Skip</string>
+    <string name="planning_setup_meals">Which meals do you want to plan?</string>
+    <string name="planning_setup_meals_body">Pick the days for each meal. The plan keeps a place for them, and you can add any other meal by hand.</string>
+    <string name="planning_setup_fixed">Any meals that stay the same?</string>
+    <string name="planning_setup_budget">Do you have a daily budget?</string>
+    <string name="planning_setup_later">You can change all of this in Settings › Meal planning.</string>
+    <string name="planning_meals">Meals to plan</string>
+    <string name="planning_days_body">Days to plan this meal</string>
+    <string name="planning_days_clear">No days</string>
+    <string name="planning_fixed">Fixed meals</string>
+    <string name="planning_fixed_hint">Meals you don’t cook from Forkbook, like lunch at work. Give a rough amount, and the plan counts them every time.</string>
+    <string name="planning_fixed_add">Add a fixed meal</string>
+    <string name="planning_fixed_edit">Edit fixed meal</string>
+    <string name="planning_fixed_delete">Delete fixed meal</string>
+    <string name="planning_fixed_name">Name</string>
+    <string name="planning_fixed_example">Work lunch</string>
+    <string name="planning_fixed_kcal">About how much energy</string>
+    <string name="planning_fixed_optional">Optional, if you know them:</string>
+    <string name="planning_fixed_missing">Needs a name, a day and about how much energy.</string>
+    <!-- "Lunch · Monday to Friday · ≈ 700 kcal" -->
+    <string name="planning_fixed_row">%1$s · %2$s · %3$s</string>
+    <string name="planning_budget">Daily budget</string>
+    <string name="planning_budget_hint">Both are optional. With them, the plan shows how each day adds up and which recipes fit a meal.</string>
+    <string name="planning_protein">Protein a day</string>
+    <string name="planning_not_set">Not set</string>
+    <string name="planning_amount_blank">Leave it empty for none.</string>
+    <!-- Forkcast's words. %1$s is 1,200 kcal and %2$s 1,500 kcal. -->
+    <string name="planning_low_budget">This budget is below %1$s (female) or %2$s (male). Talk to a doctor or dietitian before going lower.</string>
+    <string name="planning_too_little">On some days, your fixed meals leave little room for the meals you plan. Check the daily budget or the fixed meals.</string>
+    <string name="planning_shares_hint">How much of the day each meal usually takes. The plan uses it to work out the room for a meal.</string>
+    <string name="planning_share">Share</string>
+    <string name="planning_share_body">A larger number gives this meal more of the day, next to the other meals’ numbers.</string>
+
+    <string name="shortcut_plan">Plan</string>
+    <string name="shortcut_plan_long">See your meal plan</string>
+
+    <string name="help_q_plan">How do I plan my meals?</string>
+    <string name="help_a_plan">Tap the calendar at the top of the Library. Each day shows the meals you plan; tap one to choose a recipe, use leftovers or note that you’re eating out. Tap a planned meal to change its servings, move it, skip it or start cooking. Swipe it to remove it. ⋮ copies last week or clears the week. Which meals to plan, and the ones that stay the same, are in Settings › Meal planning.</string>
+    <string name="help_q_plan_budget">How does the plan use my daily budget?</string>
+    <string name="help_a_plan_budget">The daily budget and protein are optional. Each day adds up your servings of its recipes and your fixed meals. ≈ means an estimate is included, and “at least” means a recipe has ingredients that aren’t counted. Meals with no numbers are named, so a total never looks complete when it isn’t. The room shown for a meal is the budget less what’s planned, with some kept for the meals you don’t plan. Forkbook warns about a very low budget but never stops you. It gives estimates, not medical advice.</string>
+    <string name="help_q_plan_leftovers">How do leftovers work?</string>
+    <string name="help_a_plan_leftovers">A recipe is planned at the servings it makes, and one of them is yours. The rest shows as leftovers at the top of the plan: tap it and choose Plan the leftovers to have it another day. Only your own servings count toward your day. Cooking for more people? Raise Servings to cook. If the food was shared or thrown away, tap Nothing left over.</string>
+    <string name="help_q_plan_shopping">How do I shop for the week?</string>
+    <string name="help_a_plan_shopping">On the plan, tap the cart. Each recipe still to cook is added once, for all its servings, so leftovers add nothing. Pantry staples are left out. If you change the plan later, the shopping list shows what’s different and asks before it updates. Items you ticked stay.</string>
+</resources>

@@ -51,6 +51,7 @@ data class SettingsActions(
     val units: () -> Unit = {},
     val cooking: () -> Unit = {},
     val mealTargets: () -> Unit = {},
+    val mealPlanning: () -> Unit = {},
     val notifications: () -> Unit = {},
     /** Null in builds without the updater (the play build). */
     val updates: (() -> Unit)? = null,
@@ -130,6 +131,7 @@ fun SettingsScreen(
         Group(R.string.settings_group_cooking, divider = false)
         Item(R.string.settings_units, R.string.settings_units_summary, actions.units)
         Item(R.string.settings_cooking, R.string.settings_cooking_summary, actions.cooking)
+        Item(R.string.settings_planning, R.string.settings_planning_summary, actions.mealPlanning)
         Item(R.string.settings_meal_targets, R.string.settings_meal_targets_summary, actions.mealTargets)
 
         Group(R.string.settings_group_connections)

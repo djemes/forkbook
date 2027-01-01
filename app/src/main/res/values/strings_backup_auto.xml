@@ -97,6 +97,6 @@
     <string name="onb_extra_choose_folder">Choose a folder</string>
     <string name="onb_restore">Moving from another phone? Restore a backup</string>
     <string name="onb_restore_confirm">Restore</string>
-    <string name="onb_restore_choices">Restore brings back everything from this backup: your recipes and their pictures, the shopping list, settings, AI services and their keys.</string>
+    <string name="onb_restore_choices">Restore brings back everything from this backup: your recipes and their pictures, the meal plan, the shopping list, settings, AI services and their keys.</string>
     <string name="onb_restore_incomplete">That backup didn\'t include your settings, so answer one question to finish.</string>
 </resources>

@@ -1,0 +1,181 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_plan">Plano</string>
+    <string name="meal_breakfast">Café da manhã</string>
+    <string name="meal_lunch">Almoço</string>
+    <string name="meal_dinner">Jantar</string>
+    <string name="meal_snacks">Lanches</string>
+
+    <string name="plan_today">Hoje, %1$s</string>
+    <string name="plan_today_short">Hoje</string>
+    <string name="plan_days_none">Não planejado</string>
+    <string name="plan_days_every">Todos os dias</string>
+    <string name="plan_days_range">De %1$s a %2$s</string>
+
+    <string name="plan_about">≈ %1$s</string>
+    <string name="plan_of">%1$s de %2$s</string>
+    <string name="plan_protein">%1$s de proteína</string>
+    <string name="plan_protein_of">%1$s de %2$s de proteína</string>
+    <string name="plan_over">%1$s acima do orçamento diário</string>
+    <string name="plan_not_counted">Sem contar: %1$s</string>
+    <string name="plan_room_kcal">Até %1$s</string>
+    <string name="plan_room_protein">Pelo menos %1$s de proteína</string>
+    <string name="plan_room_both">%1$s, pelo menos %2$s de proteína</string>
+    <string name="plan_two">%1$s · %2$s</string>
+
+    <string name="plan_week_range">%1$s – %2$s</string>
+    <string name="plan_week_previous">Semana anterior</string>
+    <string name="plan_week_next">Próxima semana</string>
+    <string name="plan_copy_last">Copiar a semana passada</string>
+    <string name="plan_clear">Limpar a semana</string>
+    <string name="plan_earlier">Antes, nesta semana</string>
+    <string name="plan_empty">Nada planejado ainda. Toque em uma refeição para escolher o que cozinhar.</string>
+    <string name="plan_empty_past">Nada foi planejado nesta semana.</string>
+    <string name="plan_nothing">Nada planejado.</string>
+    <string name="plan_choose">Escolher uma refeição</string>
+    <string name="plan_add_to">Adicionar uma refeição: %1$s</string>
+    <string name="plan_batch">Cozinhar antes</string>
+    <string name="plan_makes">Rende %1$s</string>
+    <string name="plan_leftovers_from">Sobras de %1$s</string>
+    <string name="plan_leftovers">Sobras</string>
+    <string name="plan_cooked">Feita</string>
+    <string name="plan_skipped">Pulada</string>
+    <string name="plan_not_today">Não neste dia</string>
+    <plurals name="plan_left">
+        <item quantity="one">Sobra %1$s porção</item>
+        <item quantity="many">Sobram %1$s porções</item>
+        <item quantity="other">Sobram %1$s porções</item>
+    </plurals>
+
+    <string name="plan_mine">Suas porções</string>
+    <string name="plan_to_cook">Porções a cozinhar</string>
+    <string name="plan_less">Menos: %1$s</string>
+    <string name="plan_more">Mais: %1$s</string>
+    <string name="plan_stepper_value">%1$s: %2$s</string>
+    <string name="plan_open_recipe">Abrir receita</string>
+    <string name="plan_mark_cooked">Marcar como feita</string>
+    <string name="plan_edit">Editar</string>
+    <string name="plan_fixed_edit">Editar refeições fixas</string>
+    <string name="plan_move">Mover</string>
+    <string name="plan_skip">Pular esta refeição</string>
+    <string name="plan_unskip">Pôr de volta no plano</string>
+    <string name="plan_place">Planejar as sobras</string>
+    <string name="plan_gone">Não sobrou nada</string>
+    <string name="plan_gone_detail">Compartilhado ou jogado fora</string>
+    <string name="plan_remove">Remover do plano</string>
+    <string name="plan_remove_title">Remover %1$s?</string>
+    <plurals name="plan_remove_body">
+        <item quantity="one">%1$d outra refeição usa as sobras.</item>
+        <item quantity="many">%1$d outras refeições usam as sobras.</item>
+        <item quantity="other">%1$d outras refeições usam as sobras.</item>
+    </plurals>
+    <plurals name="plan_remove_cook_body">
+        <item quantity="one">%1$d refeição planejada usa esta receita e também será removida.</item>
+        <item quantity="many">%1$d refeições planejadas usam esta receita e também serão removidas.</item>
+        <item quantity="other">%1$d refeições planejadas usam esta receita e também serão removidas.</item>
+    </plurals>
+    <string name="plan_remove_one">Só esta refeição</string>
+    <string name="plan_remove_all">Esta refeição e as sobras</string>
+    <string name="plan_move_title">Mover %1$s</string>
+    <string name="plan_move_confirm">Mover</string>
+    <plurals name="plan_move_off">
+        <item quantity="one">%1$d refeição usa as sobras antes desse dia e vai sair do plano.</item>
+        <item quantity="many">%1$d refeições usam as sobras antes desse dia e vão sair do plano.</item>
+        <item quantity="other">%1$d refeições usam as sobras antes desse dia e vão sair do plano.</item>
+    </plurals>
+
+    <string name="plan_add_title">Adicionar uma refeição</string>
+    <string name="plan_add_confirm">Adicionar ao plano</string>
+    <string name="plan_choose_recipe">Escolher uma receita</string>
+    <string name="plan_out">Comer fora</string>
+    <string name="plan_out_name">Como chamar</string>
+    <string name="plan_out_kcal">Mais ou menos quanto (opcional)</string>
+    <string name="plan_pick_search">Buscar nas suas receitas</string>
+    <string name="plan_pick_none">Nenhuma receita encontrada. Tente menos palavras.</string>
+    <string name="plan_pick_empty">Sua Biblioteca ainda não tem receitas. Adicione uma lá primeiro.</string>
+    <string name="plan_fits">Cabe nesta refeição</string>
+    <string name="plan_fits_none">Nenhuma receita daqui cabe nisso. Qualquer uma ainda pode ser planejada.</string>
+    <string name="plan_others">Outras receitas</string>
+    <string name="plan_add_recipe">Adicionar ao plano</string>
+    <string name="plan_add_note">Uma porção é sua. As outras ficam como sobras, para você planejar.</string>
+    <string name="plan_already">Já planejado para esse momento: %1$s</string>
+
+    <string name="plan_added">%1$s no plano</string>
+    <string name="plan_added_left">%1$s no plano, com sobra de %2$s</string>
+    <string name="plan_added_to">Adicionado: %1$s, %2$s</string>
+    <string name="plan_moved">Movido: %1$s</string>
+    <string name="plan_removed">Removido: %1$s</string>
+    <string name="plan_fixed_off">%1$s não está neste dia</string>
+    <string name="plan_skipped_done">Refeição pulada: %1$s</string>
+    <string name="plan_back_on">De volta ao plano: %1$s</string>
+    <string name="plan_cooked_done">Marcada como feita: %1$s</string>
+    <string name="plan_gone_done">Não há mais sobras de %1$s</string>
+    <string name="plan_copied">Semana passada copiada</string>
+    <string name="plan_copy_nothing">Nada para copiar: estas refeições já estão planejadas.</string>
+    <string name="plan_cleared">Semana limpa</string>
+
+    <string name="plan_shop_title">Adicionar a semana à lista de compras</string>
+    <string name="plan_shop_body">Cada receita entra uma vez, com todas as porções que você vai cozinhar. Os itens básicos da despensa ficam de fora.</string>
+    <string name="plan_shop_empty">Nenhuma receita por cozinhar nesta semana.</string>
+    <string name="plan_shop_on_list">Já está na lista</string>
+    <plurals name="plan_shop_add">
+        <item quantity="one">Adicionar %1$d receita</item>
+        <item quantity="many">Adicionar %1$d receitas</item>
+        <item quantity="other">Adicionar %1$d receitas</item>
+    </plurals>
+    <string name="plan_change_title">Seu plano mudou</string>
+    <string name="plan_change_add">Para adicionar: %1$s</string>
+    <string name="plan_change_servings">Novas quantidades: %1$s</string>
+    <string name="plan_change_remove">Para remover: %1$s</string>
+    <string name="plan_change_update">Atualizar lista</string>
+    <string name="plan_change_updated">Lista atualizada</string>
+
+    <string name="plan_today_title">Planejado para hoje</string>
+    <string name="plan_today_open">%1$s: nada planejado ainda</string>
+    <string name="plan_open">Abrir plano</string>
+
+    <string name="settings_planning">Planejamento de refeições</string>
+    <string name="settings_planning_summary">Refeições a planejar, refeições fixas, orçamento diário</string>
+    <string name="planning_skip">Pular</string>
+    <string name="planning_setup_meals">Quais refeições você quer planejar?</string>
+    <string name="planning_setup_meals_body">Escolha os dias de cada refeição. O plano guarda um lugar para elas, e você pode adicionar qualquer outra refeição à mão.</string>
+    <string name="planning_setup_fixed">Alguma refeição é sempre igual?</string>
+    <string name="planning_setup_budget">Você tem um orçamento diário?</string>
+    <string name="planning_setup_later">Você pode mudar tudo isso em Configurações › Planejamento de refeições.</string>
+    <string name="planning_meals">Refeições a planejar</string>
+    <string name="planning_days_body">Dias para planejar esta refeição</string>
+    <string name="planning_days_clear">Nenhum dia</string>
+    <string name="planning_fixed">Refeições fixas</string>
+    <string name="planning_fixed_hint">Refeições que você não cozinha com o Forkbook, como o almoço no trabalho. Dê uma quantidade aproximada, e o plano conta sempre.</string>
+    <string name="planning_fixed_add">Adicionar refeição fixa</string>
+    <string name="planning_fixed_edit">Editar refeição fixa</string>
+    <string name="planning_fixed_delete">Excluir refeição fixa</string>
+    <string name="planning_fixed_name">Nome</string>
+    <string name="planning_fixed_example">Almoço no trabalho</string>
+    <string name="planning_fixed_kcal">Mais ou menos quanta energia</string>
+    <string name="planning_fixed_optional">Opcional, se você souber:</string>
+    <string name="planning_fixed_missing">Precisa de um nome, um dia e mais ou menos quanta energia.</string>
+    <string name="planning_fixed_row">%1$s · %2$s · %3$s</string>
+    <string name="planning_budget">Orçamento diário</string>
+    <string name="planning_budget_hint">Os dois são opcionais. Com eles, o plano mostra quanto cada dia soma e quais receitas cabem em uma refeição.</string>
+    <string name="planning_protein">Proteína por dia</string>
+    <string name="planning_not_set">Não definido</string>
+    <string name="planning_amount_blank">Deixe vazio para não usar.</string>
+    <string name="planning_low_budget">Este orçamento está abaixo de %1$s (feminino) ou %2$s (masculino). Converse com um médico ou nutricionista antes de baixar mais.</string>
+    <string name="planning_too_little">Em alguns dias, suas refeições fixas deixam pouco espaço para as refeições que você planeja. Confira o orçamento diário ou as refeições fixas.</string>
+    <string name="planning_shares_hint">Quanto do dia cada refeição costuma ocupar. O plano usa isso para calcular o espaço de uma refeição.</string>
+    <string name="planning_share">Parte</string>
+    <string name="planning_share_body">Um número maior dá a esta refeição mais do dia, em relação aos números das outras refeições.</string>
+
+    <string name="shortcut_plan">Plano</string>
+    <string name="shortcut_plan_long">Ver seu plano de refeições</string>
+
+    <string name="help_q_plan">Como planejo minhas refeições?</string>
+    <string name="help_a_plan">Toque no calendário no alto da Biblioteca. Cada dia mostra as refeições que você planeja; toque em uma para escolher uma receita, usar sobras ou anotar que vai comer fora. Toque em uma refeição planejada para mudar as porções, mover, pular ou começar a cozinhar. Deslize para remover. ⋮ copia a semana passada ou limpa a semana. Quais refeições planejar, e as que são sempre iguais, ficam em Configurações › Planejamento de refeições.</string>
+    <string name="help_q_plan_budget">Como o plano usa meu orçamento diário?</string>
+    <string name="help_a_plan_budget">O orçamento diário e a proteína são opcionais. Cada dia soma as suas porções das receitas e as suas refeições fixas. ≈ quer dizer que há uma estimativa na soma, e “pelo menos” quer dizer que uma receita tem ingredientes que não foram contados. Refeições sem números são citadas, para que um total nunca pareça completo quando não é. O espaço mostrado para uma refeição é o orçamento menos o que está planejado, com uma parte guardada para as refeições que você não planeja. O Forkbook avisa sobre um orçamento muito baixo, mas nunca impede. Ele faz estimativas, não dá orientação médica.</string>
+    <string name="help_q_plan_leftovers">Como funcionam as sobras?</string>
+    <string name="help_a_plan_leftovers">Uma receita é planejada com as porções que ela rende, e uma delas é sua. O resto aparece como sobras no alto do plano: toque e escolha Planejar as sobras para comer em outro dia. Só as suas porções contam para o seu dia. Vai cozinhar para mais gente? Aumente Porções a cozinhar. Se a comida foi compartilhada ou jogada fora, toque em Não sobrou nada.</string>
+    <string name="help_q_plan_shopping">Como faço as compras da semana?</string>
+    <string name="help_a_plan_shopping">No plano, toque no carrinho. Cada receita por cozinhar entra uma vez, com todas as porções, então as sobras não somam nada. Os itens básicos da despensa ficam de fora. Se você mudar o plano depois, a lista de compras mostra o que está diferente e pergunta antes de atualizar. O que você já marcou fica.</string>
+</resources>

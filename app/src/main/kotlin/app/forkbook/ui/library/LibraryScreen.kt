@@ -95,6 +95,8 @@ data class LibraryActions(
     val onCreate: () -> Unit = {},
     val onImports: () -> Unit = {},
     val onShopping: () -> Unit = {},
+    /** The week's meal plan (PLAN-3). */
+    val onPlan: () -> Unit = {},
     val onSettings: () -> Unit = {},
     val onToggleSelected: (String) -> Unit = {},
     val onClearSelection: () -> Unit = {},
@@ -237,6 +239,9 @@ private fun Header(actions: LibraryActions) {
             color = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
+        IconButton(onClick = actions.onPlan) {
+            Icon(painterResource(R.drawable.ic_today), contentDescription = stringResource(R.string.nav_plan))
+        }
         IconButton(onClick = actions.onShopping) {
             Icon(painterResource(R.drawable.ic_shopping_cart), contentDescription = stringResource(R.string.nav_shopping))
         }

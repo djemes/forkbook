@@ -80,6 +80,8 @@ data class DetailActions(
     /** "Pin to top" / "Unpin" (LIB-13), beside the star. */
     val onTogglePin: () -> Unit = {},
     val onDuplicate: () -> Unit = {},
+    /** "Add to plan": a day and a meal for this recipe (PLAN-4). */
+    val onAddToPlan: () -> Unit = {},
     /** "Change group" saved (LIB-12). */
     val onChangeGroup: (GroupCorrection) -> Unit = {},
     /** Share, in the top bar: a PDF or a Forkbook file (IMP-14, IMP-15). */
@@ -168,6 +170,14 @@ fun RecipeDetailScreen(state: DetailUiState, actions: DetailActions, snackbar: S
                                     onClick = {
                                         menu = false
                                         actions.onEdit()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.plan_add_recipe)) },
+                                    leadingIcon = { Icon(painterResource(R.drawable.ic_today), contentDescription = null) },
+                                    onClick = {
+                                        menu = false
+                                        actions.onAddToPlan()
                                     },
                                 )
                                 DropdownMenuItem(

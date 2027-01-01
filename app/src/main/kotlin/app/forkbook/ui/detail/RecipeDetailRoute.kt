@@ -30,6 +30,8 @@ import app.forkbook.R
 import app.forkbook.core.domain.ingredient.HeadingLines
 import app.forkbook.core.model.AdaptPreset
 import app.forkbook.ui.ai.AiOptionalInSheet
+import app.forkbook.ui.plan.AddToPlanLayer
+import app.forkbook.ui.plan.AddToPlanViewModel
 import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.ask.AdaptActions
@@ -67,6 +69,7 @@ fun RecipeDetailRoute(
     val adapt = hiltViewModel<AdaptViewModel>(key = "adapt-$id")
     val headings = hiltViewModel<HeadingHintViewModel, HeadingHintViewModel.Factory>(key = "headings-$id") { it.create(id) }
     val matching = hiltViewModel<AiMatchViewModel, AiMatchViewModel.Factory>(key = "match-$id") { it.create(id) }
+    val planning = hiltViewModel<AddToPlanViewModel>(key = "plan-$id")
     val aiMatch by matching.state.collectAsStateWithLifecycle()
     val page by viewModel.state.collectAsStateWithLifecycle()
     val hint by headings.hint.collectAsStateWithLifecycle()
@@ -130,6 +133,7 @@ fun RecipeDetailRoute(
             onChangeGroup = { viewModel.setGroupCorrection(it) },
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onAdapt = { state.recipe?.let { adapt.open(it.id, it.title) } },
+            onAddToPlan = { planning.open() },
             onShare = { sharing = true },
             onRate = { viewModel.rate(it) },
             onOpenVersion = nav.version,
@@ -185,6 +189,7 @@ fun RecipeDetailRoute(
         )
     }
     if (sharing) ShareRecipesSheet(listOf(id), onDismiss = { sharing = false })
+    state.recipe?.let { AddToPlanLayer(id, it.title, state.servings, planning, snackbar) }
     AdaptLayer(adapt, nav)
     AiMatchLayer(matching, aiMatch, nav)
 }

@@ -7,7 +7,7 @@
     <string name="backup_ok">OK</string>
     <string name="backup_working">Trabalhando…</string>
     <string name="backup_title">Backups</string>
-    <string name="backup_contents">Todo backup guarda tudo: suas receitas e as fotos delas, as receitas esperando revisão em Importações, a lista de compras, as configurações e os serviços de IA com as chaves. Importações ainda em andamento não entram.</string>
+    <string name="backup_contents">Todo backup guarda tudo: suas receitas e as fotos delas, as receitas esperando revisão em Importações, o plano de refeições, a lista de compras, as configurações e os serviços de IA com as chaves. Importações ainda em andamento não entram.</string>
     <string name="backup_now">Fazer backup agora</string>
     <string name="backup_share">Fazer backup e compartilhar</string>
     <string name="backup_needs_password">Defina primeiro uma senha dos backups. Os backups são sempre criptografados com ela.</string>
@@ -23,7 +23,7 @@
 
     <string name="backup_unencrypted">Fazer backup sem criptografia</string>
     <string name="backup_unencrypted_title">Fazer backup sem criptografia?</string>
-    <string name="backup_unencrypted_body">Este arquivo não é criptografado. Ele inclui suas chaves de API e todos os seus dados de forma legível: receitas e as fotos delas, a lista de compras, configurações e serviços de IA. Qualquer pessoa com o arquivo pode ver e usar tudo isso.</string>
+    <string name="backup_unencrypted_body">Este arquivo não é criptografado. Ele inclui suas chaves de API e todos os seus dados de forma legível: receitas e as fotos delas, o plano de refeições, a lista de compras, configurações e serviços de IA. Qualquer pessoa com o arquivo pode ver e usar tudo isso.</string>
     <string name="backup_unencrypted_continue">Entendi, continuar</string>
     <string name="backup_unencrypted_unlock">Para salvar um backup sem criptografia</string>
     <string name="backup_unencrypted_no_lock">Defina primeiro um bloqueio de tela neste celular. O Forkbook pede o desbloqueio antes de salvar um backup que qualquer pessoa poderia ler.</string>
@@ -44,6 +44,7 @@
     <string name="backup_preview_made">Feito em %1$s pelo Forkbook %2$s</string>
     <string name="backup_preview_recipes">Receitas: %1$d</string>
     <string name="backup_preview_shopping">Itens da lista de compras: %1$d</string>
+    <string name="backup_preview_planned">Refeições planejadas: %1$d</string>
     <string name="backup_preview_ai_services">Serviços de IA: %1$d</string>
     <plurals name="backup_preview_older_recipes">
         <item quantity="one">%1$d receita de uma versão antiga do Forkbook não é restaurada.</item>
