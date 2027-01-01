@@ -18,9 +18,9 @@ object LibrarySql {
         fun toQuery() = SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
-    private const val COLUMNS =
+    internal const val COLUMNS =
         "id, title, coverImagePath, origin, sourcePlatform, isFavorite, personalOnly, totalMin, servings, cuisine, createdAt, lastCookedAt, " +
-            "kcalPerServing, proteinGPerServing, carbsGPerServing, fatGPerServing, nutritionStatus, parentRecipeId, pinOrder"
+            "kcalPerServing, proteinGPerServing, carbsGPerServing, fatGPerServing, nutritionStatus, parentRecipeId, pinOrder, rating"
 
     fun build(query: LibraryQuery): Statement {
         val where = mutableListOf("isDraft = 0")
@@ -47,6 +47,10 @@ object LibrarySql {
             args.addAll(f.origins.map { it.name }.sorted())
         }
         if (f.neverCooked) where += "timesCooked = 0"
+        if (f.ratings.isNotEmpty()) {
+            where += "rating IN (${f.ratings.joinToString { "?" }})"
+            args.addAll(f.ratings.map { it.name }.sorted())
+        }
         nutrition(f.nutrition, where, args)
 
         val order = when (query.sort) {

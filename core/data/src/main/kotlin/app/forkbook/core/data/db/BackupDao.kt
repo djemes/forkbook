@@ -6,6 +6,7 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Upsert
+import app.forkbook.core.model.Rating
 
 /**
  * Whole-table access for backups (Phase 7.2), as Forkcast's `BackupDao`. Only what a backup holds: timers, the AI
@@ -38,6 +39,8 @@ interface BackupDao {
     @Query("SELECT * FROM ai_profile") suspend fun aiProfiles(): List<AiProfileEntity>
 
     @Query("SELECT * FROM usage_record") suspend fun usageRecords(): List<UsageRecordEntity>
+
+    @Query("SELECT * FROM taste_signal") suspend fun tasteSignals(): List<TasteSignalEntity>
 
     /** Recipes waiting for review in Imports (Phase 8.12); a picture download's entry is never one. */
     @Query("SELECT * FROM import_job WHERE status = 'READY_FOR_REVIEW' AND draftJson IS NOT NULL AND kind != 'PICTURES'")
@@ -81,6 +84,10 @@ interface BackupDao {
 
     @Upsert suspend fun upsertUsageRecords(rows: List<UsageRecordEntity>)
 
+    @Upsert suspend fun upsertTasteSignals(rows: List<TasteSignalEntity>)
+
+    @Query("UPDATE recipe SET rating = :rating WHERE id = :id") suspend fun setRating(id: String, rating: Rating?)
+
     @Insert suspend fun insertFts(rows: List<RecipeFtsEntity>)
 
     @Query("DELETE FROM recipe_fts WHERE recipeId IN (:ids)") suspend fun deleteFts(ids: List<String>)
@@ -114,6 +121,8 @@ interface BackupDao {
 
     @Query("DELETE FROM usage_record") suspend fun clearUsageRecords()
 
+    @Query("DELETE FROM taste_signal") suspend fun clearTasteSignals()
+
     /** Everything a backup holds. Lines, steps and tag links go with their recipes (foreign keys cascade). */
     @Transaction
     suspend fun clearAll() {
@@ -127,5 +136,6 @@ interface BackupDao {
         clearShoppingNameRules()
         clearAiProfiles()
         clearUsageRecords()
+        clearTasteSignals()
     }
 }

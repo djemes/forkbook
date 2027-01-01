@@ -73,6 +73,22 @@ fun AiOptionalPage(off: Boolean, onSetUp: () -> Unit, onTurnOn: () -> Unit, onNo
     }
 }
 
+/** Forkcast's AiOptional inside a sheet that needs AI (Ideas, Adapt, matching): what AI would do, and the one way on. */
+@Composable
+fun AiOptionalInSheet(off: Boolean, onSetUp: () -> Unit, onTurnOn: () -> Unit, onNotNow: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
+        AiOptionalBody(off)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
+        Button(onClick = if (off) onTurnOn else onSetUp, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text(stringResource(if (off) R.string.ai_off_turn_on else R.string.ai_optional_set_up))
+        }
+        OutlinedButton(onClick = onNotNow, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.ai_optional_not_now))
+        }
+    }
+}
+
 /** The explainer's words, for the page and for a sheet that needs AI (the Ideas sheet). */
 @Composable
 fun AiOptionalBody(off: Boolean) {

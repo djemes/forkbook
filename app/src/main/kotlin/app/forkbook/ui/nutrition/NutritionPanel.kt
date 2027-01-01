@@ -10,12 +10,17 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,10 +37,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -46,7 +55,12 @@ import app.forkbook.core.model.FoodSource
 import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.NutritionStatus
+import app.forkbook.ui.ai.aiErrorMessage
 import app.forkbook.ui.common.rememberFill
+import app.forkbook.ui.detail.AiMatchUi
+import app.forkbook.ui.help.HelpEntry
+import app.forkbook.ui.help.HelpLink
+import app.forkbook.ui.help.HelpLinks
 import app.forkbook.ui.theme.ForkbookTheme
 
 /**
@@ -61,6 +75,8 @@ fun NutritionPanel(
     onBasis: (NutritionBasis) -> Unit,
     onFix: (String) -> Unit,
     modifier: Modifier = Modifier,
+    aiMatch: AiMatchUi = AiMatchUi(),
+    onAiMatch: () -> Unit = {},
 ) {
     var all by rememberSaveable { mutableStateOf(false) }
     val values = view.values(basis)
@@ -90,7 +106,10 @@ fun NutritionPanel(
                     Text(stringResource(R.string.nutrition_per_100g_needs_weight), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (result.missingLines > 0) Missing(result, view.firstMissing, onFix)
+            if (result.missingLines > 0) {
+                Missing(result, view.firstMissing, onFix)
+                AiMatch(aiMatch, onAiMatch)
+            }
             if (result.status != NutritionStatus.UNAVAILABLE) {
                 TextButton(onClick = { all = !all }) {
                     Text(stringResource(if (all) R.string.nutrition_hide_nutrients else R.string.nutrition_all_nutrients))
@@ -232,6 +251,31 @@ private fun Missing(result: NutritionCalculator.Result, firstMissing: String?, o
             modifier = Modifier.weight(1f),
         )
         firstMissing?.let { id -> TextButton(onClick = { onFix(id) }) { Text(stringResource(R.string.nutrition_fix)) } }
+    }
+}
+
+/** "Let AI match the rest" (NUT-9): while it asks, and when no service answered, in the panel where it was tapped. */
+@Composable
+private fun AiMatch(state: AiMatchUi, onMatch: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
+        if (state.running) {
+            LinearProgressIndicator(Modifier.fillMaxWidth())
+            Text(stringResource(R.string.nutrition_ai_asking), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@Column
+        }
+        state.failure?.let { failure ->
+            Text(
+                LocalResources.current.aiErrorMessage(failure.error, failure.service ?: stringResource(R.string.ai_name_unknown)),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            HelpLink(failure.error?.let(HelpLinks::ai) ?: HelpEntry.AI_ODD_ANSWER)
+        }
+        OutlinedButton(onClick = onMatch, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(painterResource(R.drawable.ic_auto_awesome), contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.nutrition_ai_match), modifier = Modifier.padding(start = 8.dp))
+        }
+        Text(stringResource(R.string.nutrition_ai_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

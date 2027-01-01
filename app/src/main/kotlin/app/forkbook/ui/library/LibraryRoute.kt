@@ -403,7 +403,7 @@ fun LibraryRoute(
                         },
                         onOpen = { selected = it },
                         onStartCooking = { servings -> nav.startCooking(id, servings) },
-                        nav = DetailNav(imports = nav.imports, setUpAi = nav.setUpAi),
+                        nav = DetailNav(imports = nav.imports, setUpAi = nav.setUpAi, version = { selected = it }),
                     )
                 }
             }

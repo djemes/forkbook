@@ -252,6 +252,15 @@ class FolderBackupRepositoryTest {
         assertThat(folder.list(DirFolder.TREE)).hasSize(4)
     }
 
+    /** After an update, the newest backup can still be the previous version's: it restores in full, so it's one to keep. */
+    @Test fun aBackupFromAnEarlierVersionThatRestoresInFullCanBeTheOneKept() = runTest {
+        chosen()
+        folder.put("2026-10-01_0000_forkbook-backup.forkbook", modified = 1)
+        exports.schemaVersion = ForkbookExport.RECIPES_FROM
+        assertThat(repo.backupNow()).isNull()
+        assertThat((repo.cleanupPlan() as CleanupPlan.Ready).keep.name).isEqualTo(NEW)
+    }
+
     @Test fun choosingAnotherFolderReleasesTheOldOne() = runTest {
         chosen()
         assertThat(repo.chooseFolder("content://other/tree/2")).isNull()

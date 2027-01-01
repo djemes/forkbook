@@ -15,6 +15,7 @@ import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.ProviderId
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.SourcePlatform
@@ -64,6 +65,7 @@ class RecipeFilesTest {
         notes = "Less salt next time.",
         isFavorite = true,
         timesCooked = 5,
+        rating = Rating.NOT_AGAIN,
         lastCookedAt = 900,
         preferredServings = 2.0,
         ingredients = lines.mapIndexed { i, text -> Ingredient("$id-i$i", text) },
@@ -103,6 +105,11 @@ class RecipeFilesTest {
         assertThat(r.notes).isNull()
         assertThat(r.isFavorite).isFalse()
         assertThat(r.timesCooked).isEqualTo(0)
+        assertThat(r.rating).isNull()
+        assertThat(export.tasteSignals).isEmpty()
+        // 1.0 opens it: a recipe hasn't changed since schema 3.
+        assertThat(manifest.schemaVersion).isEqualTo(3)
+        assertThat(export.schemaVersion).isEqualTo(3)
         assertThat(r.lastCookedAt).isNull()
         assertThat(r.preferredServings).isNull()
         assertThat(export.timeZone).isEqualTo("UTC")

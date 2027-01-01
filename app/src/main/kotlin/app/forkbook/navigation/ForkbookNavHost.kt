@@ -350,6 +350,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             nav = DetailNav(
                 imports = { navController.navigate(ImportsDestination) { launchSingleTop = true } },
                 setUpAi = { navController.navigate(AiSetupDestination) { launchSingleTop = true } },
+                version = { navController.navigate(RecipeDestination(it)) },
             ),
         )
     }

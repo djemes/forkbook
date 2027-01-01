@@ -17,8 +17,10 @@ import app.forkbook.core.model.MatchStatus
 import app.forkbook.core.model.MeasureUnit
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TasteSignalKind
 import app.forkbook.core.model.TimerState
 
 /**
@@ -27,7 +29,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 14,
+    version = 15,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -46,9 +48,18 @@ import app.forkbook.core.model.TimerState
         ShoppingItemEntity::class,
         AisleMemoryEntity::class,
         ShoppingNameRuleEntity::class,
+        TasteSignalEntity::class,
     ],
 )
-@TypeConverters(EnumConverters::class, NutritionConverters::class, TimerConverters::class, ImportConverters::class, AiConverters::class, ShoppingConverters::class)
+@TypeConverters(
+    EnumConverters::class,
+    NutritionConverters::class,
+    TimerConverters::class,
+    ImportConverters::class,
+    AiConverters::class,
+    ShoppingConverters::class,
+    TasteConverters::class,
+)
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
 
@@ -294,10 +305,23 @@ object ForkbookMigrations {
         }
     }
 
+    /** v15 (Phase 10.1, LIB-9): ratings, and what the user likes as it's learned. Nothing starts rated. */
+    val MIGRATION_14_15 = object : Migration(14, 15) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `recipe` ADD COLUMN `rating` TEXT DEFAULT NULL")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `taste_signal` (`id` TEXT NOT NULL, `recipeId` TEXT, `recipeTitle` TEXT NOT NULL, " +
+                    "`kind` TEXT NOT NULL, `value` TEXT, `reason` TEXT, `at` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_taste_signal_recipeId` ON `taste_signal` (`recipeId`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_taste_signal_at` ON `taste_signal` (`at`)")
+        }
+    }
+
     /** Every migration, oldest first. */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
-        MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14,
+        MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
     )
 }
 
@@ -329,6 +353,17 @@ class NutritionConverters {
     @TypeConverter fun fromNutritionStatus(value: NutritionStatus?): String? = value?.name
 
     @TypeConverter fun toNutritionStatus(value: String?): NutritionStatus? = NutritionStatus.entries.firstOrNull { it.name == value }
+}
+
+/** Ratings and taste signals (v15), stored by name. An unknown rating reads as none, an unknown signal as just cooked. */
+class TasteConverters {
+    @TypeConverter fun fromRating(value: Rating?): String? = value?.name
+
+    @TypeConverter fun toRating(value: String?): Rating? = Rating.entries.firstOrNull { it.name == value }
+
+    @TypeConverter fun fromSignal(value: TasteSignalKind): String = value.name
+
+    @TypeConverter fun toSignal(value: String): TasteSignalKind = TasteSignalKind.entries.firstOrNull { it.name == value } ?: TasteSignalKind.COOKED
 }
 
 /** Timer states (v3), stored by name like the rest. An unknown name reads as finished, which rings nothing. */

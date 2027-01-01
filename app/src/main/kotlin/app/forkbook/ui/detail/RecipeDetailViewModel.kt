@@ -16,7 +16,9 @@ import app.forkbook.core.model.Food
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.nutrition.NutritionBasis
 import app.forkbook.ui.nutrition.NutritionView
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
@@ -62,6 +65,10 @@ data class DetailUiState(
     val headingHint: String? = null,
     /** The recipe's video, under its photo (Phase 8.15). */
     val video: VideoUi? = null,
+    /** The original and what was made from it, without this one (LIB-17). */
+    val versions: List<RecipeSummary> = emptyList(),
+    /** "Let AI match the rest" on the nutrition panel (NUT-9). */
+    val aiMatch: AiMatchUi = AiMatchUi(),
 ) {
     /** How many servings the page shows. */
     val servings: Double get() = chosenServings ?: recipe?.openingServings ?: 1.0
@@ -96,7 +103,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val foods: FoodRepository,
     private val settings: SettingsRepository,
     private val shopping: ShoppingRepository,
-    record: CookingRecord,
+    private val record: CookingRecord,
 ) : ViewModel() {
 
     private val basis = MutableStateFlow(NutritionBasis.SERVING)
@@ -129,7 +136,11 @@ class RecipeDetailViewModel @AssistedInject constructor(
         Scaled(c, servings, view, lines)
     }
 
-    val state: StateFlow<DetailUiState> = combine(scaled, basis, picker) { s, b, p ->
+    /** The recipe's other versions, asked for again only when what it was made from changes. */
+    private val versions = recipes.observeRecipe(recipeId).distinctUntilChangedBy { it?.parentRecipeId }
+        .flatMapLatest { recipe -> recipe?.let(recipes::observeVersions) ?: flowOf(emptyList()) }
+
+    val state: StateFlow<DetailUiState> = combine(scaled, basis, picker, versions) { s, b, p, v ->
         DetailUiState(
             loaded = true,
             recipe = s.content.recipe,
@@ -139,6 +150,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
             picker = p,
             chosenServings = s.servings,
             lines = s.lines,
+            versions = v,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), DetailUiState())
 
@@ -183,10 +195,13 @@ class RecipeDetailViewModel @AssistedInject constructor(
         }
     }
 
-    /** [copyTitle] makes the copy's title from the original's, from a string resource. */
+    /** "Your rating" (LIB-9); null takes it back. */
+    fun rate(rating: Rating?) = viewModelScope.launch { record.setRating(recipeId, rating) }
+
     /** "Change group" (LIB-12): the page doesn't change; the Library places the recipe there. */
     fun setGroupCorrection(correction: GroupCorrection) = viewModelScope.launch { recipes.setGroupCorrection(recipeId, correction) }
 
+    /** [copyTitle] makes the copy's title from the original's, from a string resource. */
     fun duplicate(copyTitle: (String) -> String) = viewModelScope.launch {
         recipes.duplicate(recipeId, copyTitle)?.let { eventChannel.send(DetailEvent.Duplicated(it)) }
     }

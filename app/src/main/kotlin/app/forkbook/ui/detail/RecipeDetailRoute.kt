@@ -1,8 +1,17 @@
 package app.forkbook.ui.detail
 
+import android.content.res.Resources
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,12 +20,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.core.domain.ingredient.HeadingLines
+import app.forkbook.core.model.AdaptPreset
+import app.forkbook.ui.ai.AiOptionalInSheet
 import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.ui.ai.AiConsentSheet
 import app.forkbook.ui.ask.AdaptActions
@@ -32,8 +45,11 @@ import app.forkbook.ui.video.VideoViewModel
 import app.forkbook.ui.video.rememberVideoUi
 import kotlinx.coroutines.launch
 
-/** Where a recipe page can go besides the recipe itself: Adapt's queue and AI setup (DSC-5). */
-data class DetailNav(val imports: () -> Unit = {}, val setUpAi: () -> Unit = {})
+/**
+ * Where a recipe page can go besides the recipe itself: Adapt's queue and AI setup (DSC-5), and another version of the
+ * recipe (LIB-17), from which Back returns here.
+ */
+data class DetailNav(val imports: () -> Unit = {}, val setUpAi: () -> Unit = {}, val version: (String) -> Unit = {})
 
 /** One recipe, as a page on phones and as the detail pane on wide windows. [onBack] is null beside the list. */
 @Composable
@@ -50,11 +66,13 @@ fun RecipeDetailRoute(
     val viewModel = hiltViewModel<RecipeDetailViewModel, RecipeDetailViewModel.Factory>(key = id) { it.create(id) }
     val adapt = hiltViewModel<AdaptViewModel>(key = "adapt-$id")
     val headings = hiltViewModel<HeadingHintViewModel, HeadingHintViewModel.Factory>(key = "headings-$id") { it.create(id) }
+    val matching = hiltViewModel<AiMatchViewModel, AiMatchViewModel.Factory>(key = "match-$id") { it.create(id) }
+    val aiMatch by matching.state.collectAsStateWithLifecycle()
     val page by viewModel.state.collectAsStateWithLifecycle()
     val hint by headings.hint.collectAsStateWithLifecycle()
     val videos = hiltViewModel<VideoViewModel>()
     val video = rememberVideoUi(page.recipe?.videoUrl, videos)
-    val state = page.copy(headingHint = hint?.let { HeadingLines.label(it.originalText) }, video = video)
+    val state = page.copy(headingHint = hint?.let { HeadingLines.label(it.originalText) }, video = video, aiMatch = aiMatch)
     // The slider's number goes with the page, so it survives process death too (PageServings says why it's kept here).
     var savedServings by rememberSaveable(id) { mutableStateOf<Double?>(null) }
     LaunchedEffect(viewModel) { savedServings?.let(viewModel.servings::set) }
@@ -92,6 +110,9 @@ fun RecipeDetailRoute(
             }
         }
     }
+    LaunchedEffect(matching) {
+        matching.event.collect { done -> launch { snackbar.showSnackbar(resources.aiMatchedMessage(done)) } }
+    }
     var addingToShopping by rememberSaveable(id) { mutableStateOf(false) }
     var askAgain by rememberSaveable(id) { mutableStateOf(false) }
     val hidden by viewModel.hiddenStaples.collectAsStateWithLifecycle()
@@ -110,6 +131,10 @@ fun RecipeDetailRoute(
             onDuplicate = { viewModel.duplicate { title -> resources.getString(R.string.recipe_copy_title, title) } },
             onAdapt = { state.recipe?.let { adapt.open(it.id, it.title) } },
             onShare = { sharing = true },
+            onRate = { viewModel.rate(it) },
+            onOpenVersion = nav.version,
+            onLighter = { state.recipe?.let { adapt.open(it.id, it.title, AdaptPreset.LIGHTER) } },
+            onAiMatch = matching::match,
             onDelete = onDelete,
             onBasis = viewModel::setBasis,
             onServings = {
@@ -161,6 +186,35 @@ fun RecipeDetailRoute(
     }
     if (sharing) ShareRecipesSheet(listOf(id), onDismiss = { sharing = false })
     AdaptLayer(adapt, nav)
+    AiMatchLayer(matching, aiMatch, nav)
+}
+
+/** "Matched 2 of 3 ingredients", and what's left to do; nothing matched says so. */
+private fun Resources.aiMatchedMessage(done: AiMatched): String = when {
+    done.counted == 0 -> getString(R.string.nutrition_ai_none)
+    done.counted < done.asked -> getString(R.string.nutrition_ai_some, done.counted, done.asked)
+    else -> getQuantityString(R.plurals.nutrition_ai_all, done.counted, done.counted)
+}
+
+/** Permission, or what AI is, before "Let AI match the rest" sends anything (CLAUDE.md rule 4). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AiMatchLayer(matching: AiMatchViewModel, state: AiMatchUi, nav: DetailNav) {
+    state.askConsent?.let { AiConsentSheet(it.provider, it.baseUrl, onAllow = matching::allow, onNotNow = matching::dismiss) }
+    val off = state.explainOff ?: return
+    ModalBottomSheet(onDismissRequest = matching::dismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
+            AiOptionalInSheet(
+                off,
+                onSetUp = {
+                    matching.dismiss()
+                    nav.setUpAi()
+                },
+                onTurnOn = { matching.turnOn() },
+                onNotNow = matching::dismiss,
+            )
+        }
+    }
 }
 
 /**

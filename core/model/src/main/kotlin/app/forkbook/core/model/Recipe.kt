@@ -57,6 +57,8 @@ data class Recipe(
     val updatedAt: Long = 0,
     val lastCookedAt: Long? = null,
     val timesCooked: Int = 0,
+    /** What the user thought of it (LIB-9). Theirs alone: recipe files and copies never carry it. */
+    val rating: Rating? = null,
     /** "Change group" (LIB-12): only a correction is stored; the groups are worked out by rules. */
     val groupCorrection: GroupCorrection = GroupCorrection(),
     val ingredients: List<Ingredient> = emptyList(),
@@ -71,6 +73,15 @@ data class Recipe(
         const val ESTIMATED_SERVINGS = 4.0
     }
 }
+
+/** "Loved it", "Liked it" or "Not again" (LIB-9), best first. Stored by name. */
+enum class Rating { LOVED, LIKED, NOT_AGAIN }
+
+/**
+ * What a [taste signal][app.forkbook.core.model.TasteSignalKind] says happened (Phase 10). Stored by name. [SWAPPED],
+ * [SKIPPED] and [CHOSEN] come from the meal plan.
+ */
+enum class TasteSignalKind { COOKED, RATED, SWAPPED, SKIPPED, CHOSEN }
 
 /** Where a recipe was taken from. All fields are optional. */
 data class RecipeSource(

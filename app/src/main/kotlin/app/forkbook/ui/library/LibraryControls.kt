@@ -38,6 +38,7 @@ import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.originLabel
+import app.forkbook.ui.recipe.ratingLabel
 
 /**
  * One row of chips that scrolls sideways (8.7, owner): what's in use comes first (Imports when something waits, then the
@@ -108,6 +109,9 @@ private fun ActiveFilterChips(filters: LibraryFilters, tags: List<Tag>, onChange
     val locale = LocalConfiguration.current.locales[0]
     if (filters.favoritesOnly) RemoveChip(stringResource(R.string.filter_favorites)) { onChange(filters.copy(favoritesOnly = false)) }
     if (filters.neverCooked) RemoveChip(stringResource(R.string.filter_never_cooked)) { onChange(filters.copy(neverCooked = false)) }
+    filters.ratings.sorted().forEach { rating ->
+        RemoveChip(stringResource(ratingLabel(rating))) { onChange(filters.copy(ratings = filters.ratings - rating)) }
+    }
     filters.cuisine?.let { RemoveChip(stringResource(cuisineName(it))) { onChange(filters.copy(cuisine = null)) } }
     filters.type?.let { RemoveChip(stringResource(typeName(it))) { onChange(filters.copy(type = null)) } }
     filters.maxTotalMin?.let { minutes ->

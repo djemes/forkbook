@@ -11,13 +11,14 @@ import app.forkbook.core.domain.Pins
 import app.forkbook.core.domain.RecipeRules
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.Recipe
+import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.Tag
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Reads and writes single recipes. Repositories are the only layer that touches Room (Forkcast's pattern). */
 /** A new random recipe, ingredient or step ID. */
@@ -38,6 +39,10 @@ class RecipeRepository @Inject constructor(
         .map { it?.recipe?.toModel(it.ingredients, it.steps, it.tags) }
         .distinctUntilChanged()
 
+    /** The other versions of [recipe] (LIB-17): made from it, or the one it was made from and that one's others. */
+    fun observeVersions(recipe: Recipe): Flow<List<RecipeSummary>> =
+        dao.observeVersions(recipe.id, recipe.parentRecipeId).map { rows -> rows.map { it.toModel() } }.distinctUntilChanged()
+
     suspend fun get(id: String): Recipe? = dao.recipe(id)?.toModel(dao.ingredients(id), dao.steps(id), dao.tags(id))
 
     /**
@@ -50,8 +55,8 @@ class RecipeRepository @Inject constructor(
         require(RecipeRules.problems(normalized).isEmpty()) { "Recipe can't be saved: ${RecipeRules.problems(normalized)}" }
         val previous = get(recipe.id)
         val oldCover = previous?.coverImagePath
-        // A pin is the Library's, not the recipe's text: what's stored wins over a page opened before it changed.
-        val resolved = nutrition.resolve(normalized, previous).recipe.copy(pinOrder = previous?.pinOrder)
+        // A pin and a rating aren't the recipe's text: what's stored wins over a page opened before they changed.
+        val resolved = nutrition.resolve(normalized, previous).recipe.copy(pinOrder = previous?.pinOrder, rating = previous?.rating)
         val saved = db.withTransaction { write(resolved) }
         if (oldCover != null && oldCover != saved.coverImagePath) discardCoverIfUnused(oldCover)
         return saved

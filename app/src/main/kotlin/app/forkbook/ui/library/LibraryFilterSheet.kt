@@ -39,10 +39,12 @@ import app.forkbook.core.model.EnergyUnit
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.NutritionFilters
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Tag
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.LocalEnergyUnit
 import app.forkbook.ui.recipe.originLabel
+import app.forkbook.ui.recipe.ratingLabel
 import kotlin.math.abs
 
 /** Library filters (LIB-5). */
@@ -96,6 +98,17 @@ fun LibraryFilters(filters: LibraryFilters, groups: GroupChoices, tags: List<Tag
                 onClick = { onChange(filters.copy(neverCooked = !filters.neverCooked)) },
                 label = { Text(stringResource(R.string.filter_never_cooked)) },
             )
+        }
+
+        Section(stringResource(R.string.rating_title)) {
+            Rating.entries.forEach { rating ->
+                val selected = rating in filters.ratings
+                FilterChip(
+                    selected = selected,
+                    onClick = { onChange(filters.copy(ratings = if (selected) filters.ratings - rating else filters.ratings + rating)) },
+                    label = { Text(stringResource(ratingLabel(rating))) },
+                )
+            }
         }
 
         Section(stringResource(R.string.filter_section_time)) {

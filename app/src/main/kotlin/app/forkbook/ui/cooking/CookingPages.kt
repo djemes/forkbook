@@ -57,6 +57,7 @@ import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.common.ServingsSlider
 import app.forkbook.ui.detail.GroupTitle
 import app.forkbook.ui.format.Formats
+import app.forkbook.ui.recipe.RatingChips
 import app.forkbook.ui.theme.CookingIngredient
 import app.forkbook.ui.theme.CookingStep
 
@@ -324,6 +325,10 @@ internal fun Finish(state: CookingUiState, actions: CookingActions) {
                 Text(stringResource(R.string.cooking_finished), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             }
             Text(stringResource(R.string.cooking_finished_body), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.rating_ask), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                RatingChips(state.recipe?.rating, actions.onRate)
+            }
             Button(onClick = actions.onBack, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text(stringResource(R.string.cooking_back_to_recipe)) }
         } else {
             Text(stringResource(R.string.cooking_finish_body), style = MaterialTheme.typography.bodyLarge)

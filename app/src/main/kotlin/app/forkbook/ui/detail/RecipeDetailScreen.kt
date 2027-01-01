@@ -53,6 +53,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.model.GroupCorrection
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
 import app.forkbook.ui.common.ScreenEntrance
@@ -65,6 +66,7 @@ import app.forkbook.ui.nutrition.PickerActions
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
 import app.forkbook.ui.recipe.PersonalMarker
+import app.forkbook.ui.recipe.RatingChips
 import app.forkbook.ui.recipe.cookbookSource
 import app.forkbook.ui.video.RecipeHero
 import app.forkbook.ui.video.VideoSession
@@ -85,6 +87,14 @@ data class DetailActions(
     /** "Adapt…": the Adapt sheet (DSC-5). */
     val onAdapt: () -> Unit = {},
     val onDelete: () -> Unit = {},
+    /** "Your rating" (LIB-9); null takes it back. */
+    val onRate: (Rating?) -> Unit = {},
+    /** Another version of the recipe (LIB-17). */
+    val onOpenVersion: (String) -> Unit = {},
+    /** "Make a lighter version": Adapt with Lighter picked. */
+    val onLighter: () -> Unit = {},
+    /** "Let AI match the rest" (NUT-9). */
+    val onAiMatch: () -> Unit = {},
     val onBasis: (NutritionBasis) -> Unit = {},
     /** The servings slider moved (Phase 4.6). */
     val onServings: (Double) -> Unit = {},
@@ -256,7 +266,7 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
                 }
             }
             val panel: @Composable () -> Unit = {
-                nutrition?.let { NutritionPanel(it, state.basis, actions.onBasis, actions.onChooseFood) }
+                nutrition?.let { NutritionPanel(it, state.basis, actions.onBasis, actions.onChooseFood, aiMatch = state.aiMatch, onAiMatch = actions.onAiMatch) }
             }
             if (twoColumns) {
                 Row(horizontalArrangement = Arrangement.spacedBy(32.dp)) {
@@ -275,6 +285,11 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
                 SectionTitle(stringResource(R.string.recipe_notes))
                 Text(notes, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
             }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SectionTitle(stringResource(R.string.rating_title))
+                RatingChips(recipe.rating, actions.onRate)
+            }
+            Versions(recipe, state.versions, actions.onOpenVersion, actions.onLighter)
             Source(recipe)
         }
     }

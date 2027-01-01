@@ -19,8 +19,10 @@ import app.forkbook.core.model.ImportStatus
 import app.forkbook.core.model.MatchStatus
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TasteSignalKind
 import app.forkbook.core.model.TimerState
 import kotlinx.serialization.Serializable
 
@@ -95,6 +97,11 @@ data class RecipeEntity(
     @ColumnInfo(defaultValue = "NULL") val yieldLabel: String? = null,
     /** v14: how the source wrote its amounts, a [UnitSystem][app.forkbook.core.model.UnitSystem] name (US or METRIC), or null. */
     @ColumnInfo(defaultValue = "NULL") val unitSystem: String? = null,
+    /**
+     * v15 (Phase 10.1, LIB-9): "Loved it", "Liked it" or "Not again". Like [isFavorite], changing it doesn't touch
+     * [updatedAt], and recipe files never carry it.
+     */
+    @ColumnInfo(defaultValue = "NULL") val rating: Rating? = null,
 )
 
 @Serializable
@@ -244,7 +251,32 @@ data class RecipeSummaryRow(
     val nutritionStatus: NutritionStatus?,
     val parentRecipeId: String?,
     val pinOrder: Long?,
+    val rating: Rating?,
 )
+
+/**
+ * v15 (Phase 10.1): something that says what the user likes, for meal suggestions: a recipe cooked or rated, and from the
+ * meal plan, swapped, skipped or chosen. It stays on the phone and in backups, and outlives its recipe, so [recipeTitle]
+ * is kept and [recipeId] isn't a foreign key. A recipe has one [RATED][TasteSignalKind.RATED] row, with
+ * [ratedId] as its id and the rating's name in [value]; null there is a rating taken back.
+ */
+@Serializable
+@Entity(tableName = "taste_signal", indices = [Index("recipeId"), Index("at")])
+data class TasteSignalEntity(
+    @PrimaryKey val id: String,
+    val recipeId: String?,
+    val recipeTitle: String,
+    val kind: TasteSignalKind,
+    val value: String?,
+    /** Why a meal was swapped, when the user said. */
+    val reason: String?,
+    val at: Long,
+) {
+    companion object {
+        /** One per recipe, the same on every phone, so the newest rating wins when backups are merged. */
+        fun ratedId(recipeId: String) = "rated:$recipeId"
+    }
+}
 
 /** A recipe's id and one ingredient's parsed name, for "similar to …" (DSC-2). */
 data class IngredientNameRow(val recipeId: String, val name: String)

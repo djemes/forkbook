@@ -160,6 +160,7 @@ fun CookingRoute(onBack: () -> Unit, viewModel: CookingViewModel = hiltViewModel
             onFixRingProblem = {
                 if (problem == RingProblem.NOTIFICATIONS_OFF) openNotificationSettings(context) else openExactAlarmSettings(context)
             },
+            onRate = { viewModel.rate(it) },
             onDone = { note ->
                 val date = LocalDate.now().format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
                 viewModel.done(note.takeIf { it.isNotEmpty() }?.let { resources.getString(R.string.cooking_note_line, date, it) }) { undo ->

@@ -23,17 +23,11 @@ import app.forkbook.core.domain.Pins
 import app.forkbook.core.model.AiStep
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.SourcePlatform
+import app.forkbook.core.model.TasteSignalKind
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import java.io.File
 import java.time.DateTimeException
 import java.time.Instant
@@ -43,6 +37,14 @@ import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 import javax.inject.Named
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 /** The app's version name, provided by the app module. */
 const val APP_VERSION = "appVersion"
@@ -152,6 +154,7 @@ class RoomBackupRepository @Inject constructor(
             shoppingNameRules = dao.shoppingNameRules(),
             aiProfiles = dao.aiProfiles(),
             usageRecords = dao.usageRecords(),
+            tasteSignals = dao.tasteSignals(),
             imports = dao.reviewImports().mapNotNull { it.toReviewImport() },
         )
     }.copy(
@@ -242,6 +245,7 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertShoppingNameRules(export.shoppingNameRules)
             dao.upsertAiProfiles(aiProfiles)
             dao.upsertUsageRecords(export.usageRecords)
+            dao.upsertTasteSignals(export.tasteSignals)
             dao.insertImports(export.imports.map { it.toEntity() })
             reindex(export.recipes.map { it.id })
         }
@@ -270,10 +274,23 @@ class RoomBackupRepository @Inject constructor(
             newer(localProfiles, export.aiProfiles.filter { it.deletedAt == null }, { it.id }, { it.updatedAt }, tally)
             dao.upsertAiProfiles(ImportedAiServers.guard(profiles, localProfiles))
             dao.upsertUsageRecords(newer(dao.usageRecords(), export.usageRecords, { it.id }, { it.updatedAt }, null))
+            mergeTaste(export)
             dao.insertImports(export.imports.map { it.toEntity() }).forEach { rowId -> if (rowId == -1L) tally.unchanged++ else tally.added++ }
         }
         keepHeadings(export)
         return ImportSummary(ImportMode.MERGE, tally.added, tally.updated, tally.unchanged)
+    }
+
+    /**
+     * Cooked and rated recipes join this phone's. A rating isn't an edit, so it goes by when it was given, whichever copy
+     * of the recipe is newer; one taken back later stays taken back.
+     */
+    private suspend fun mergeTaste(export: ForkbookExport) {
+        val signals = newer(dao.tasteSignals(), export.tasteSignals, { it.id }, { it.at }, null)
+        dao.upsertTasteSignals(signals)
+        signals.filter { it.kind == TasteSignalKind.RATED }.forEach { s ->
+            s.recipeId?.let { id -> dao.setRating(id, Rating.entries.firstOrNull { it.name == s.value }) }
+        }
     }
 
     /** The file's Keep answers join this phone's: each names a recipe's line, so one for a recipe not here does nothing. */
@@ -316,7 +333,8 @@ class RoomBackupRepository @Inject constructor(
         val here = local.associateBy { it.id }
         val added = incoming.filter { it.id !in here && it.pinOrder != null }.sortedBy { it.pinOrder }.map { it.id }
         val below = Pins.atBottom(local.mapNotNull { it.pinOrder }.maxOrNull(), added).toMap()
-        return incoming.map { r -> here[r.id]?.let { r.copy(pinOrder = it.pinOrder) } ?: r.copy(pinOrder = below[r.id]) }
+        // A rating isn't an edit either: mergeTaste settles it by when it was given.
+        return incoming.map { r -> here[r.id]?.let { r.copy(pinOrder = it.pinOrder, rating = it.rating) } ?: r.copy(pinOrder = below[r.id]) }
     }
 
     /** The file's tag id → this phone's tag of the same name (any case) and kind, added when there's none. */
