@@ -101,6 +101,7 @@ fun ShoppingRoute(
     onPantry: () -> Unit = {},
     viewModel: ShoppingViewModel = hiltViewModel(),
     exporter: ShoppingExportViewModel = hiltViewModel(),
+    plan: PlanNoticeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
@@ -132,9 +133,24 @@ fun ShoppingRoute(
             }
         }
     }
+    val changes by plan.changes.collectAsStateWithLifecycle()
+    LaunchedEffect(plan) {
+        plan.updated.collect { undo ->
+            snackbar.currentSnackbarData?.dismiss()
+            launch {
+                val result = snackbar.showSnackbar(
+                    resources.getString(R.string.plan_change_updated),
+                    actionLabel = resources.getString(R.string.action_undo),
+                    duration = SnackbarDuration.Long,
+                )
+                if (result == SnackbarResult.ActionPerformed) plan.undo(undo)
+            }
+        }
+    }
     ShoppingScreen(
         state = state,
         snackbar = snackbar,
+        notice = if (changes.isEmpty) null else ({ PlanNotice(changes, onUpdate = plan::update, onNotNow = { plan.dismiss() }) }),
         actions = ShoppingActions(
             onBack = onBack,
             onCheck = { row, on -> viewModel.setChecked(row, on) },
@@ -175,7 +191,13 @@ private sealed interface ItemDialog {
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: SnackbarHostState = remember { SnackbarHostState() }) {
+fun ShoppingScreen(
+    state: ShoppingUiState,
+    actions: ShoppingActions,
+    snackbar: SnackbarHostState = remember { SnackbarHostState() },
+    /** "Your plan changed", above the list; null when they agree. */
+    notice: (@Composable () -> Unit)? = null,
+) {
     var dialog by remember { mutableStateOf<ItemDialog?>(null) }
     var moving by remember { mutableStateOf(false) }
     var confirmClearAll by remember { mutableStateOf(false) }
@@ -221,7 +243,7 @@ fun ShoppingScreen(state: ShoppingUiState, actions: ShoppingActions, snackbar: S
             when {
                 !state.loaded -> Unit
                 state.isEmpty -> Empty()
-                else -> ShoppingList(state, actions, onInfo = { info = it.key }, modifier = Modifier.widthIn(max = MAX_WIDTH))
+                else -> ShoppingList(state, actions, onInfo = { info = it.key }, modifier = Modifier.widthIn(max = MAX_WIDTH), notice = notice)
             }
         }
     }

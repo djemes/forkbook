@@ -60,6 +60,8 @@ data class BackupCounts(
     val aiServices: Int,
     /** Recipes waiting for review in Imports (schema 2). */
     val reviews: Int = 0,
+    /** Meals on the plan (schema 5). */
+    val plannedMeals: Int = 0,
 )
 
 data class BackupPreview(
@@ -155,6 +157,10 @@ class RoomBackupRepository @Inject constructor(
             aiProfiles = dao.aiProfiles(),
             usageRecords = dao.usageRecords(),
             tasteSignals = dao.tasteSignals(),
+            mealSlots = dao.mealSlots(),
+            fixedMeals = dao.fixedMeals(),
+            planCooks = dao.planCooks(),
+            planEntries = dao.planEntries(),
             imports = dao.reviewImports().mapNotNull { it.toReviewImport() },
         )
     }.copy(
@@ -246,6 +252,10 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertAiProfiles(aiProfiles)
             dao.upsertUsageRecords(export.usageRecords)
             dao.upsertTasteSignals(export.tasteSignals)
+            dao.upsertMealSlots(export.mealSlots)
+            dao.upsertFixedMeals(export.fixedMeals)
+            dao.upsertPlanCooks(export.planCooks)
+            dao.upsertPlanEntries(export.planEntries)
             dao.insertImports(export.imports.map { it.toEntity() })
             reindex(export.recipes.map { it.id })
         }
@@ -275,6 +285,7 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertAiProfiles(ImportedAiServers.guard(profiles, localProfiles))
             dao.upsertUsageRecords(newer(dao.usageRecords(), export.usageRecords, { it.id }, { it.updatedAt }, null))
             mergeTaste(export)
+            PlanMerge.merge(dao, export)
             dao.insertImports(export.imports.map { it.toEntity() }).forEach { rowId -> if (rowId == -1L) tally.unchanged++ else tally.added++ }
         }
         keepHeadings(export)
@@ -450,7 +461,8 @@ private fun consistent(export: ForkbookExport): Boolean {
     val tags = export.tags.map { it.id }.toSet()
     return export.ingredients.all { it.recipeId in recipes } &&
         export.steps.all { it.recipeId in recipes } &&
-        export.recipeTags.all { it.recipeId in recipes && it.tagId in tags }
+        export.recipeTags.all { it.recipeId in recipes && it.tagId in tags } &&
+        PlanMerge.consistent(export)
 }
 
 internal fun preview(export: ForkbookExport): BackupPreview = BackupPreview(
@@ -461,6 +473,7 @@ internal fun preview(export: ForkbookExport): BackupPreview = BackupPreview(
         shoppingItems = export.shoppingItems.size,
         aiServices = export.aiProfiles.count { it.deletedAt == null },
         reviews = export.imports.size,
+        plannedMeals = export.planEntries.size,
     ),
     aiServers = ImportedAiServers.names(export.aiProfiles),
 )

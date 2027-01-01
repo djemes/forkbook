@@ -10,6 +10,7 @@ enum class HelpTopic(@StringRes val title: Int) {
     IMPORTS(R.string.help_topic_imports),
     NUTRITION(R.string.help_topic_nutrition),
     COOKING(R.string.help_topic_cooking),
+    PLANNING(R.string.settings_planning),
     AI(R.string.help_topic_ai),
     BACKUP(R.string.help_topic_backup),
     UPDATES(R.string.help_topic_updates),
@@ -74,6 +75,11 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     SHOPPING_MERGE(HelpTopic.COOKING, R.string.help_q_shopping_merge, R.string.help_a_shopping_merge),
     SHOPPING_EXPORT(HelpTopic.COOKING, R.string.help_q_shopping_export, R.string.help_a_shopping_export),
     PANTRY_STAPLES(HelpTopic.COOKING, R.string.help_q_pantry_staples, R.string.help_a_pantry_staples),
+
+    PLAN_HOW(HelpTopic.PLANNING, R.string.help_q_plan, R.string.help_a_plan),
+    PLAN_BUDGET(HelpTopic.PLANNING, R.string.help_q_plan_budget, R.string.help_a_plan_budget),
+    PLAN_LEFTOVERS(HelpTopic.PLANNING, R.string.help_q_plan_leftovers, R.string.help_a_plan_leftovers),
+    PLAN_SHOPPING(HelpTopic.PLANNING, R.string.help_q_plan_shopping, R.string.help_a_plan_shopping),
 
     AI_NOT_SET_UP(HelpTopic.AI, R.string.help_q_ai_not_set_up, R.string.help_a_ai_not_set_up),
     AI_KEY_REJECTED(HelpTopic.AI, R.string.help_q_ai_key, R.string.help_a_ai_key),

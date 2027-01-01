@@ -48,6 +48,10 @@ class FormatsTest {
         assertThat(Formats.parseNumber("1.5 cups", Locale.US)).isNull()
         assertThat(Formats.parseNumber("", Locale.US)).isNull()
         assertThat(Formats.parseNumber("1,000", Locale.US)).isNull()
+        // What a field starts with can be read back, however large.
+        listOf(Locale.US, ptBr).forEach { locale ->
+            assertThat(Formats.parseNumber(Formats.editable(2_092.5, locale), locale)).isEqualTo(2_092.5)
+        }
     }
 
     @Test fun pluralCountRoundsFractionsUp() {

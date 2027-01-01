@@ -2,9 +2,13 @@ package app.forkbook.core.data.backup
 
 import app.forkbook.core.data.db.AiProfileEntity
 import app.forkbook.core.data.db.AisleMemoryEntity
+import app.forkbook.core.data.db.FixedMealEntity
 import app.forkbook.core.data.db.FoodCacheEntity
 import app.forkbook.core.data.db.IngredientEntity
 import app.forkbook.core.data.db.MatchMemoryEntity
+import app.forkbook.core.data.db.MealSlotEntity
+import app.forkbook.core.data.db.PlanCookEntity
+import app.forkbook.core.data.db.PlanEntryEntity
 import app.forkbook.core.data.db.RecipeEntity
 import app.forkbook.core.data.db.RecipeTagEntity
 import app.forkbook.core.data.db.ShoppingItemEntity
@@ -18,7 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
- * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v4.json`).
+ * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v5.json`).
  * Field names mirror the Room entities. What a backup holds (owner, 2026-11-02): recipes with their lines, steps and tags,
  * the foods they use, confirmed ingredient matches, the shopping list, AI services and usage, and settings; since
  * schema 2 (Phase 8.12) also recipes waiting for review in Imports, the app's language and the heading hint's Keep
@@ -55,6 +59,11 @@ data class ForkbookExport(
     val keptHeadings: List<String>? = null,
     /** Recipes cooked and rated, for meal suggestions (schema 4). */
     val tasteSignals: List<TasteSignalEntity> = emptyList(),
+    /** Meal planning (schema 5): which meals are planned, fixed meals, what's cooked when, and the meals themselves. */
+    val mealSlots: List<MealSlotEntity> = emptyList(),
+    val fixedMeals: List<FixedMealEntity> = emptyList(),
+    val planCooks: List<PlanCookEntity> = emptyList(),
+    val planEntries: List<PlanEntryEntity> = emptyList(),
 ) {
     companion object {
         const val APP = "Forkbook"
@@ -63,9 +72,11 @@ data class ForkbookExport(
          * v1 is the first format (Phase 7.2, user database v10); v2 adds [imports], [appLanguage] and [keptHeadings]
          * (Phase 8.12); v3 is recipe format 2 (Phase 8.17, user database v14): an ingredient line's parts, a recipe's
          * yield in parts and unit system, a step's timer, the Household aisle, what each shopping item buys and
-         * [shoppingNameRules]; v4 adds a recipe's rating and [tasteSignals] (Phase 10.1, user database v15).
+         * [shoppingNameRules]; v4 adds a recipe's rating and [tasteSignals] (Phase 10.1, user database v15);
+         * v5 adds the meal plan ([mealSlots], [fixedMeals], [planCooks], [planEntries]) and which planned cook a shopping
+         * item is for (Phase 10.2, user database v16).
          */
-        const val SCHEMA_VERSION = 4
+        const val SCHEMA_VERSION = 5
 
         /** The oldest export this version restores: its own and the ones before it (rule 15). */
         const val OLDEST_IMPORTED = 1

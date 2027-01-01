@@ -65,6 +65,13 @@ object Formats {
     fun number(value: Double, locale: Locale): String =
         NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(value)
 
+    /** "35%", as the language writes it. */
+    fun percent(fraction: Double, locale: Locale): String = NumberFormat.getPercentInstance(locale).format(fraction)
+
+    /** [number] for a text field: no thousands separator, which [parseNumber] doesn't take ("2092", not "2,092"). */
+    fun editable(value: Double, locale: Locale): String =
+        NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(value)
+
     /**
      * A number the user typed. The locale's own form first ("1,5" in pt-BR), then the plain dot form, which
      * phone keyboards often offer whatever the language. Null unless the whole text is a number.

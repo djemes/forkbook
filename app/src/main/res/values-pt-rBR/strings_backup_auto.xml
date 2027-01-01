@@ -97,6 +97,6 @@
     <string name="onb_extra_choose_folder">Escolher uma pasta</string>
     <string name="onb_restore">Vindo de outro celular? Restaure um backup</string>
     <string name="onb_restore_confirm">Restaurar</string>
-    <string name="onb_restore_choices">Restaurar traz de volta tudo deste backup: suas receitas e as fotos delas, a lista de compras, as configurações, os serviços de IA e suas chaves.</string>
+    <string name="onb_restore_choices">Restaurar traz de volta tudo deste backup: suas receitas e as fotos delas, o plano de refeições, a lista de compras, as configurações, os serviços de IA e suas chaves.</string>
     <string name="onb_restore_incomplete">Esse backup não tinha suas configurações, então responda uma pergunta para terminar.</string>
 </resources>

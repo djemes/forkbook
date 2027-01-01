@@ -177,7 +177,7 @@ private fun TargetDialog(word: TargetWord, words: MealTargetWords, onSave: (Doub
             else -> R.string.targets_unit_g
         },
     )
-    var text by rememberSaveable(word) { mutableStateOf(Formats.number(toShown(word.amount(words)).roundToInt().toDouble(), locale)) }
+    var text by rememberSaveable(word) { mutableStateOf(Formats.editable(toShown(word.amount(words)).roundToInt().toDouble(), locale)) }
     val typed = Formats.parseNumber(text, locale)?.let(toBase)
     val valid = typed != null && typed in word.range
     val custom = word.isCustom(words)

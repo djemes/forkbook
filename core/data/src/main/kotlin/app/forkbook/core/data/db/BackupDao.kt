@@ -42,6 +42,14 @@ interface BackupDao {
 
     @Query("SELECT * FROM taste_signal") suspend fun tasteSignals(): List<TasteSignalEntity>
 
+    @Query("SELECT * FROM meal_slot") suspend fun mealSlots(): List<MealSlotEntity>
+
+    @Query("SELECT * FROM fixed_meal") suspend fun fixedMeals(): List<FixedMealEntity>
+
+    @Query("SELECT * FROM plan_cook") suspend fun planCooks(): List<PlanCookEntity>
+
+    @Query("SELECT * FROM plan_entry") suspend fun planEntries(): List<PlanEntryEntity>
+
     /** Recipes waiting for review in Imports (Phase 8.12); a picture download's entry is never one. */
     @Query("SELECT * FROM import_job WHERE status = 'READY_FOR_REVIEW' AND draftJson IS NOT NULL AND kind != 'PICTURES'")
     suspend fun reviewImports(): List<ImportJobEntity>
@@ -86,6 +94,14 @@ interface BackupDao {
 
     @Upsert suspend fun upsertTasteSignals(rows: List<TasteSignalEntity>)
 
+    @Upsert suspend fun upsertMealSlots(rows: List<MealSlotEntity>)
+
+    @Upsert suspend fun upsertFixedMeals(rows: List<FixedMealEntity>)
+
+    @Upsert suspend fun upsertPlanCooks(rows: List<PlanCookEntity>)
+
+    @Upsert suspend fun upsertPlanEntries(rows: List<PlanEntryEntity>)
+
     @Query("UPDATE recipe SET rating = :rating WHERE id = :id") suspend fun setRating(id: String, rating: Rating?)
 
     @Insert suspend fun insertFts(rows: List<RecipeFtsEntity>)
@@ -123,6 +139,14 @@ interface BackupDao {
 
     @Query("DELETE FROM taste_signal") suspend fun clearTasteSignals()
 
+    @Query("DELETE FROM meal_slot") suspend fun clearMealSlots()
+
+    @Query("DELETE FROM fixed_meal") suspend fun clearFixedMeals()
+
+    @Query("DELETE FROM plan_cook") suspend fun clearPlanCooks()
+
+    @Query("DELETE FROM plan_entry") suspend fun clearPlanEntries()
+
     /** Everything a backup holds. Lines, steps and tag links go with their recipes (foreign keys cascade). */
     @Transaction
     suspend fun clearAll() {
@@ -137,5 +161,9 @@ interface BackupDao {
         clearAiProfiles()
         clearUsageRecords()
         clearTasteSignals()
+        clearMealSlots()
+        clearFixedMeals()
+        clearPlanCooks()
+        clearPlanEntries()
     }
 }

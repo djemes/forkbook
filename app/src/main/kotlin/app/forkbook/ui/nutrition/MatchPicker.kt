@@ -140,7 +140,7 @@ fun MatchPicker(state: PickerState, actions: PickerActions) {
 @Composable
 private fun WeightField(state: PickerState, actions: PickerActions) {
     val locale = LocalConfiguration.current.locales[0]
-    var text by remember(state.ingredientId, state.grams) { mutableStateOf(state.grams?.takeIf { state.userGrams }?.let { Formats.number(it, locale) }.orEmpty()) }
+    var text by remember(state.ingredientId, state.grams) { mutableStateOf(state.grams?.takeIf { state.userGrams }?.let { Formats.editable(it, locale) }.orEmpty()) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         OutlinedTextField(
             value = text,

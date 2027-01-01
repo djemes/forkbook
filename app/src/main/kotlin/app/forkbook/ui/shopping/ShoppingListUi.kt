@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -59,18 +61,30 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.shopping.ListRecipe
 import app.forkbook.core.domain.shopping.ShoppingRow
+import app.forkbook.ui.common.ShowFromTop
 import app.forkbook.ui.common.SwipeToDelete
 
 // The shopping list's body (Phase 8.17): the view and recipe chips, the rows by aisle, "Probably have" and "In cart".
 
 @Composable
-internal fun ShoppingList(state: ShoppingUiState, actions: ShoppingActions, onInfo: (ShoppingRow) -> Unit, modifier: Modifier = Modifier) {
+internal fun ShoppingList(
+    state: ShoppingUiState,
+    actions: ShoppingActions,
+    onInfo: (ShoppingRow) -> Unit,
+    modifier: Modifier = Modifier,
+    notice: (@Composable () -> Unit)? = null,
+) {
     var staplesShown by rememberSaveable { mutableStateOf(false) }
     val list = state.list
+    val scroll = rememberLazyListState()
+    val card = notice != null && !state.isSelecting
+    ShowFromTop(card, { scroll.firstVisibleItemIndex == 0 && scroll.firstVisibleItemScrollOffset == 0 }) { scroll.requestScrollToItem(0) }
     LazyColumn(
+        state = scroll,
         contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 4.dp, bottom = FAB_CLEARANCE),
         modifier = modifier.fillMaxSize(),
     ) {
+        if (notice != null && card) item(key = "plan") { Box(Modifier.padding(horizontal = 8.dp, vertical = 4.dp)) { notice() } }
         item(key = "chips") { ListChips(state, actions) }
         list.sections.forEach { section ->
             section.aisle?.let { aisle -> item(key = "aisle-${aisle.name}") { GroupTitle(stringResource(aisleName(aisle)), Modifier.animateItem()) } }

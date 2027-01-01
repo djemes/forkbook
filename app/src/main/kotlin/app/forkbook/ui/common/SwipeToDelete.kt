@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
@@ -42,6 +43,8 @@ fun SwipeToDelete(label: String, enabled: Boolean, onDelete: () -> Unit, modifie
                 contentAlignment = Alignment.CenterEnd,
                 modifier = Modifier
                     .fillMaxSize()
+                    // Only while the row moves: under a row at rest its color showed as hairlines at the rounded corners.
+                    .graphicsLayer { alpha = if (dismiss.dismissDirection == SwipeToDismissBoxValue.Settled) 0f else 1f }
                     .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(12.dp))
                     .padding(end = 16.dp),
             ) {

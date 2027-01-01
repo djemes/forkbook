@@ -8,7 +8,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
-import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.notify.Notifier
 import app.forkbook.core.data.timer.TimerAlarms
 import app.forkbook.core.data.timer.TimerEngine
@@ -56,7 +55,7 @@ class CookingViewModelTest {
     @Before fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
         db = Room.inMemoryDatabaseBuilder(context, ForkbookDatabase::class.java).build()
-        repos = TestRepositories(context, db)
+        repos = TestRepositories(context, db) { now }
         timers = TimerEngine(db, TimerAlarms(context), TimerNotifications(context, Notifier(context), repos.settings)) { now }
     }
 
@@ -66,7 +65,7 @@ class CookingViewModelTest {
     }
 
     private fun viewModel(saved: SavedStateHandle = SavedStateHandle(mapOf(CookingViewModel.ARG_RECIPE_ID to "r"))) =
-        CookingViewModel(repos.recipes, repos.settings, CookingRecord(db) { now }, timers, TimerAlarms(context), saved)
+        CookingViewModel(repos.recipes, repos.settings, repos.cooking, timers, TimerAlarms(context), saved)
 
     private suspend fun ReceiveTurbine<CookingUiState>.loaded(): CookingUiState {
         var state = awaitItem()
@@ -118,7 +117,7 @@ class CookingViewModelTest {
             assertThat(loaded().servings).isEqualTo(4.0)
             cancelAndIgnoreRemainingEvents()
         }
-        CookingRecord(db) { now }.setPreferredServings("r", 6.0)
+        repos.cooking.setPreferredServings("r", 6.0)
         viewModel().state.test {
             assertThat(until { it.recipe?.preferredServings == 6.0 }.servings).isEqualTo(6.0)
             cancelAndIgnoreRemainingEvents()

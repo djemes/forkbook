@@ -407,6 +407,7 @@ private fun PreviewText(preview: BackupPreview, covers: Int, keys: Int, newPhone
         with(preview.counts) {
             Text(stringResource(R.string.backup_preview_recipes, recipes))
             if (shoppingItems > 0) Text(stringResource(R.string.backup_preview_shopping, shoppingItems))
+            if (plannedMeals > 0) Text(stringResource(R.string.backup_preview_planned, plannedMeals))
             if (aiServices > 0) Text(stringResource(R.string.backup_preview_ai_services, aiServices))
             if (reviews > 0) Text(stringResource(R.string.backup_preview_reviews, reviews))
         }

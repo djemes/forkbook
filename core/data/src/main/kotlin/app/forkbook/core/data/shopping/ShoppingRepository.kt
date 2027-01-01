@@ -52,9 +52,9 @@ class ShoppingRepository @Inject constructor(
     /**
      * The lines [picked] from [recipe] at [servings], in the recipe's order (SHOP-1). The stored text stays as written;
      * the scale is applied when shown (CLAUDE.md rule 13). What to buy is stored from the line's parts, so a recipe
-     * edited or deleted later doesn't change the list. Returns how many were added.
+     * edited or deleted later doesn't change the list. [cookId] is the planned cook they're for. Returns how many were added.
      */
-    suspend fun addFromRecipe(recipe: Recipe, picked: Set<String>, servings: Double): Int = db.withTransaction {
+    suspend fun addFromRecipe(recipe: Recipe, picked: Set<String>, servings: Double, cookId: String? = null): Int = db.withTransaction {
         val scale = Shopping.scale(servings, recipe.servings)
         val lines = recipe.ingredients.filter { it.id in picked }
         var position = dao.lastPosition()
@@ -66,6 +66,7 @@ class ShoppingRepository @Inject constructor(
                     grams = line.grams,
                     recipeId = recipe.id,
                     recipeTitle = recipe.title,
+                    cookId = cookId,
                 )
             },
         )
@@ -94,7 +95,8 @@ class ShoppingRepository @Inject constructor(
 
     /**
      * The user's words replace the item's; what they typed is shown as typed, at scale 1, and read again for what it buys.
-     * It stays with its recipe, so the recipe's chip still takes it off. Blank text changes nothing.
+     * It stays with its recipe, so the recipe's chip still takes it off, but no longer follows the plan. Blank text
+     * changes nothing.
      */
     suspend fun edit(id: String, text: String) {
         val clean = text.trim().takeIf { it.isNotEmpty() } ?: return
@@ -168,9 +170,9 @@ class ShoppingRepository @Inject constructor(
 }
 
 private fun ShoppingItemEntity.toModel() = ShoppingItem(
-    id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt, name, quantity, quantityMax, unit, aisle, estimate, forName,
+    id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt, name, quantity, quantityMax, unit, aisle, estimate, forName, cookId,
 )
 
 private fun ShoppingItem.toEntity() = ShoppingItemEntity(
-    id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt, name, quantity, quantityMax, unit, aisle, estimate, forName,
+    id, text, scale, grams, recipeId, recipeTitle, checked, position, createdAt, updatedAt, name, quantity, quantityMax, unit, aisle, estimate, forName, cookId,
 )

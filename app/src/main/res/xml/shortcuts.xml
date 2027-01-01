@@ -40,4 +40,17 @@
             <extra android:name="app.forkbook.OPEN" android:value="imports" />
         </intent>
     </shortcut>
+    <shortcut
+        android:shortcutId="plan"
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_plan"
+        android:shortcutShortLabel="@string/shortcut_plan"
+        android:shortcutLongLabel="@string/shortcut_plan_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="app.forkbook"
+            android:targetClass="app.forkbook.MainActivity">
+            <extra android:name="app.forkbook.OPEN" android:value="plan" />
+        </intent>
+    </shortcut>
 </shortcuts>

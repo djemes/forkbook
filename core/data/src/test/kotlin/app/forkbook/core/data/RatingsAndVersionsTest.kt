@@ -2,7 +2,6 @@ package app.forkbook.core.data
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.db.TasteSignalEntity
-import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.model.LibraryFilters
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.Origin
@@ -22,7 +21,7 @@ import org.junit.runner.RunWith
 class RatingsAndVersionsTest {
     private val t = TestDb()
     private val repo = t.repository
-    private val record = CookingRecord(t.db) { t.now }
+    private val record = t.cooking
 
     @After fun close() = t.close()
 

@@ -55,6 +55,17 @@ data class AppSettings(
     val updates: UpdateSettings = UpdateSettings(),
     /** Settings › Imports (SET-12, Phase 8.10). */
     val imports: ImportSettings = ImportSettings(),
+    /** Settings › Meal planning (PLAN-1, Phase 10.2). Meals and fixed meals are in the database. */
+    val planning: PlanningSettings = PlanningSettings(),
+)
+
+/** What a plan is compared with. Both numbers are optional, and stay on this phone. */
+@Serializable
+data class PlanningSettings(
+    /** The first-use steps were finished or skipped. */
+    val setUp: Boolean = false,
+    val budgetKcal: Double? = null,
+    val proteinG: Double? = null,
 )
 
 /**

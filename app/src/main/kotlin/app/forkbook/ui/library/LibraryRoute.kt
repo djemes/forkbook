@@ -3,7 +3,9 @@ package app.forkbook.ui.library
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -37,12 +39,15 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
 import app.forkbook.ui.recipefile.AddedSnackbar
 import app.forkbook.ui.recipefile.OpenFileNav
 import app.forkbook.ui.recipefile.RecipeFileOpenViewModel
 import app.forkbook.ui.shopping.AlreadyOnListDialog
+import app.forkbook.ui.plan.TodayPlanCard
+import app.forkbook.ui.plan.TodayPlanViewModel
 import app.forkbook.ui.share.ShareRecipesSheet
 import app.forkbook.core.data.notify.OpenExtra
 import app.forkbook.ui.ai.AiConsentSheet
@@ -74,6 +79,8 @@ data class HomeNav(
     /** A recipe's cooking mode, at the servings its page showed. */
     val startCooking: (String, Double) -> Unit = { _, _ -> },
     val shopping: () -> Unit = {},
+    /** The week's meal plan. */
+    val plan: () -> Unit = {},
     val settings: () -> Unit = {},
     /** A recipe to show: the editor just saved it, or the window just got wide. */
     val openRequest: String? = null,
@@ -121,6 +128,7 @@ fun LibraryRoute(
     ideas: IdeasViewModel = hiltViewModel(),
     noticesViewModel: LibraryNoticesViewModel = hiltViewModel(),
     crashViewModel: CrashReportViewModel = hiltViewModel(),
+    todayPlan: TodayPlanViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val keyAndBackupNotices by noticesViewModel.state.collectAsStateWithLifecycle()
@@ -142,7 +150,21 @@ fun LibraryRoute(
             dismissCleared = { noticesViewModel.dismissCleared() },
         )
     }
-    val notices: (@Composable () -> Unit)? = if (noticeState.isEmpty) null else ({ LibraryNoticeCards(noticeState, noticeActions) })
+    val today by todayPlan.state.collectAsStateWithLifecycle()
+    LifecycleResumeEffect(todayPlan) {
+        todayPlan.refresh()
+        onPauseOrDispose { }
+    }
+    val notices: (@Composable () -> Unit)? = if (noticeState.isEmpty && today == null) {
+        null
+    } else {
+        {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (!noticeState.isEmpty) LibraryNoticeCards(noticeState, noticeActions)
+                today?.let { plan -> TodayPlanCard(plan, nav.plan) { cook -> cook.recipeId?.let { nav.startCooking(it, cook.servings) } } }
+            }
+        }
+    }
     // Only for the pane layout: the open recipe is `selected`, and Back is the NavHost's.
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val twoPanes = showsTwoPanes()
@@ -373,6 +395,7 @@ fun LibraryRoute(
         onWrite = nav.write,
         onImports = nav.imports,
         onShopping = nav.shopping,
+        onPlan = nav.plan,
         onSettings = nav.settings,
     )
     if (!twoPanes) {

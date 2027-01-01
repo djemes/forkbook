@@ -1,0 +1,273 @@
+package app.forkbook.core.data.plan
+
+import androidx.room.withTransaction
+import app.forkbook.core.data.Clock
+import app.forkbook.core.data.db.ForkbookDatabase
+import app.forkbook.core.data.db.PlanCookEntity
+import app.forkbook.core.data.db.PlanEntryEntity
+import app.forkbook.core.data.recipe.CookingRecord
+import app.forkbook.core.data.recipe.toModel
+import app.forkbook.core.data.today
+import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.PlanCopy
+import app.forkbook.core.domain.plan.PlanMath
+import app.forkbook.core.domain.plan.ShoppedCook
+import app.forkbook.core.model.CookState
+import app.forkbook.core.model.FixedMeal
+import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.MealNumbers
+import app.forkbook.core.model.MealSlot
+import app.forkbook.core.model.PlanEntryKind
+import app.forkbook.core.model.PlanEntryState
+import app.forkbook.core.model.PlannedCook
+import app.forkbook.core.model.PlannedMeal
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+import java.util.UUID
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/** A plan as it's stored, read in one go: a meal always comes with its cook, and a cook with all its meals. */
+data class PlanData(
+    /** Every meal of the day, in order; one never changed is as it starts. */
+    val slots: List<MealSlot> = MealSlot.defaults(),
+    val fixed: List<FixedMeal> = emptyList(),
+    val cooks: List<PlannedCook> = emptyList(),
+    val meals: List<PlannedMeal> = emptyList(),
+    /** What the shopping list was last told about each cook, by its ID. */
+    val shopped: Map<String, Double> = emptyMap(),
+) {
+    val shoppedCooks: List<ShoppedCook> get() = cooks.map { ShoppedCook(it, shopped[it.id]) }
+
+    /** The days from [start]. */
+    fun days(start: LocalDate, count: Int, today: LocalDate) = PlanMath.days(start, count, today, slots, fixed, meals, cooks)
+}
+
+/** How a plan was before an edit, for its Undo. */
+class PlanUndo internal constructor(
+    internal val cooks: List<PlanCookEntity>,
+    internal val entries: List<PlanEntryEntity>,
+    internal val addedCooks: List<String>,
+    internal val addedEntries: List<String>,
+    internal val cooked: CookingRecord.Before? = null,
+)
+
+/**
+ * The meal plan (PLAN-3 to PLAN-6). Every edit answers with its Undo, or null when it changed nothing. What a day comes
+ * to is never stored: [PlanMath] works it out from the recipes.
+ */
+@Singleton
+@Suppress("TooManyFunctions") // One function per thing the user does to a plan.
+class PlanRepository @Inject constructor(
+    private val db: ForkbookDatabase,
+    private val upkeep: PlanUpkeep,
+    private val cooking: CookingRecord,
+    private val clock: Clock,
+) {
+    private val dao = db.planDao()
+    private val recipeDao = db.recipeDao()
+
+    /** The plan from [from] on, with the cooks it still eats from. Read whole whenever one of its tables changes. */
+    fun observe(from: LocalDate): Flow<PlanData> =
+        db.invalidationTracker.createFlow("meal_slot", "fixed_meal", "plan_cook", "plan_entry", "recipe", "recipe_ingredient")
+            .conflate().map { read(from) }.distinctUntilChanged()
+
+    suspend fun read(from: LocalDate): PlanData = db.withTransaction {
+        val saved = dao.slots().associate { it.kind to it.toModel() }
+        val recipes = dao.recipes().associate { it.id to it.toModel() }
+        val estimated = dao.estimatedRecipes().toSet()
+        val rows = dao.cooksFrom(from.toString())
+        val cooks = rows.associate { it.id to it.toModel(recipes[it.recipeId], it.recipeId in estimated) }
+        PlanData(
+            slots = MealKind.entries.map { saved[it] ?: MealSlot.default(it) },
+            fixed = dao.fixed().map { it.toModel() },
+            cooks = cooks.values.toList(),
+            meals = dao.entriesFrom(from.toString()).map { it.toModel(cooks[it.cookId]) },
+            shopped = rows.mapNotNull { row -> row.shoppedServings?.let { row.id to it } }.toMap(),
+        )
+    }
+
+    /** Cooks [recipeId] for a meal: [servings] made, [mine] of them for this meal and the rest leftovers. */
+    suspend fun addRecipe(recipeId: String, date: LocalDate, meal: MealKind, servings: Double? = null, mine: Double = 1.0): PlanUndo? = edit {
+        val recipe = recipeDao.recipe(recipeId)?.takeIf { !it.isDraft } ?: return@edit
+        val now = clock.now()
+        val made = (servings ?: recipe.preferredServings ?: recipe.servings).coerceIn(Leftovers.SMALLEST, MAX_SERVINGS)
+        val cook = PlannedCook(newId(), recipeId, recipe.title, date, maxOf(made, mine)).toEntity(now)
+        dao.upsertCooks(listOf(cook))
+        dao.upsertEntries(listOf(entry(date, meal, PlanEntryKind.COOK, recipe.title, mine).copy(cookId = cook.id)))
+    }
+
+    /** Plans what's left of [cookId] for a meal: [servings], or what there is. Not before it's cooked. */
+    suspend fun addLeftover(cookId: String, date: LocalDate, meal: MealKind, servings: Double = 1.0): PlanUndo? = edit {
+        val cook = dao.cook(cookId)?.takeIf { it.state != CookState.SKIPPED && it.date <= date.toString() } ?: return@edit
+        val mine = minOf(servings, left(cook))
+        if (mine < Leftovers.SMALLEST) return@edit
+        dao.upsertEntries(listOf(entry(date, meal, PlanEntryKind.COOK, cook.recipeTitle, mine).copy(cookId = cookId)))
+    }
+
+    /** "Eating out", with a number only if the user typed one. */
+    suspend fun addOut(date: LocalDate, meal: MealKind, title: String, kcal: Double?): PlanUndo? = edit {
+        dao.upsertEntries(listOf(entry(date, meal, PlanEntryKind.OUT, title, 1.0).copy(kcal = kcal)))
+    }
+
+    /** Eating out's name and number, changed. */
+    suspend fun changeOut(entryId: String, title: String, kcal: Double?): PlanUndo? = edit {
+        val row = dao.entry(entryId)?.takeIf { it.kind == PlanEntryKind.OUT } ?: return@edit
+        dao.upsertEntries(listOf(row.copy(title = title, kcal = kcal, updatedAt = clock.now())))
+    }
+
+    /** How much is made ([cooked], never less than what's planned and gone) and how much of it this meal takes. */
+    suspend fun setServings(entryId: String, cooked: Double, mine: Double): PlanUndo? = edit {
+        val row = dao.entry(entryId) ?: return@edit
+        val cook = row.cookId?.let { dao.cook(it) } ?: return@edit
+        val now = clock.now()
+        val taken = mine.coerceIn(Leftovers.SMALLEST, MAX_SERVINGS)
+        val others = dao.entriesOf(cook.id).filter { it.id != entryId && it.state == PlanEntryState.PLANNED }.sumOf { it.servings }
+        dao.upsertEntries(listOf(row.copy(servings = taken, updatedAt = now)))
+        dao.upsertCooks(listOf(cook.copy(servings = cooked.coerceIn(Leftovers.SMALLEST, MAX_SERVINGS).coerceAtLeast(taken + others + cook.goneServings), updatedAt = now)))
+    }
+
+    /**
+     * To another day or meal. Moving the meal a cook was planned with moves the cook; the meals that would then come
+     * before it are taken off, which the page asks about first ([Leftovers.before]). Leftovers can't go before their cook.
+     */
+    suspend fun move(entryId: String, date: LocalDate, meal: MealKind): PlanUndo? = edit {
+        val row = dao.entry(entryId)?.takeIf { it.kind != PlanEntryKind.FIXED } ?: return@edit
+        val now = clock.now()
+        val moved = row.copy(date = date.toString(), meal = meal, position = dao.lastPosition() + 1, updatedAt = now)
+        val cook = row.cookId?.let { dao.cook(it) }
+        if (cook != null && cook.state != CookState.COOKED && isFirst(row, cook)) {
+            dao.upsertCooks(listOf(cook.copy(date = date.toString(), updatedAt = now)))
+            dao.deleteEntries(dao.entriesOf(cook.id).filter { it.id != entryId && it.date < date.toString() }.map { it.id })
+        } else if (cook != null && date.toString() < cook.date) {
+            return@edit
+        }
+        dao.upsertEntries(listOf(moved))
+    }
+
+    /**
+     * Takes a meal off. Its cook goes too when nothing else eats from it, or [withRest] with everything that does;
+     * otherwise what it took is left over. A fixed meal is only taken off this day.
+     */
+    suspend fun remove(entryId: String, withRest: Boolean = false): PlanUndo? = edit {
+        val row = dao.entry(entryId) ?: return@edit
+        if (row.kind == PlanEntryKind.FIXED) {
+            dao.upsertEntries(listOf(row.copy(state = PlanEntryState.SKIPPED, updatedAt = clock.now())))
+            return@edit
+        }
+        val cook = row.cookId?.let { dao.cook(it) }
+        val rest = cook?.let { c -> dao.entriesOf(c.id).filter { it.id != entryId } }.orEmpty()
+        dao.deleteEntries(listOf(entryId) + if (withRest) rest.map { it.id } else emptyList())
+        // Something cooked and not eaten is left over, even with no meal on the plan.
+        val unused = rest.isEmpty() && cook?.state != CookState.COOKED
+        if (cook != null && (withRest || unused)) dao.deleteCooks(listOf(cook.id))
+    }
+
+    /** A cook and every meal eaten from it. */
+    suspend fun removeCook(cookId: String): PlanUndo? = edit {
+        dao.deleteEntries(dao.entriesOf(cookId).map { it.id })
+        dao.deleteCooks(listOf(cookId))
+    }
+
+    /** "Skipped", and back. A cook nothing else eats from is skipped with its meal. */
+    suspend fun setSkipped(entryId: String, skipped: Boolean): PlanUndo? = edit {
+        val row = dao.entry(entryId) ?: return@edit
+        val now = clock.now()
+        dao.upsertEntries(listOf(row.copy(state = if (skipped) PlanEntryState.SKIPPED else PlanEntryState.PLANNED, updatedAt = now)))
+        val cook = row.cookId?.let { dao.cook(it) }?.takeIf { it.state != CookState.COOKED } ?: return@edit
+        val wanted = if (dao.entriesOf(cook.id).all { it.state == PlanEntryState.SKIPPED }) CookState.SKIPPED else CookState.PLANNED
+        if (cook.state != wanted) dao.upsertCooks(listOf(cook.copy(state = wanted, updatedAt = now)))
+    }
+
+    /** A fixed meal that isn't on this one day, or is again. */
+    suspend fun setFixedOff(meal: PlannedMeal, off: Boolean): PlanUndo? = edit {
+        val state = if (off) PlanEntryState.SKIPPED else PlanEntryState.PLANNED
+        val now = clock.now()
+        val row = dao.entry(meal.id)?.copy(state = state, updatedAt = now) ?: meal.copy(state = state).toEntity(dao.lastPosition() + 1, now)
+        dao.upsertEntries(listOf(row))
+    }
+
+    /** "Mark as cooked": what Done cooking does, for a cook made without cooking mode. */
+    suspend fun markCooked(cookId: String): PlanUndo? {
+        val recipeId = dao.cook(cookId)?.takeIf { it.state != CookState.COOKED }?.recipeId ?: return null
+        val before = cooking.before(recipeId)
+        val undo = edit {
+            dao.cook(cookId)?.let { dao.upsertCooks(listOf(upkeep.cooked(it))) }
+            cooking.markCooked(recipeId, null, planned = false)
+        } ?: return null
+        return PlanUndo(undo.cooks, undo.entries, undo.addedCooks, undo.addedEntries, before)
+    }
+
+    /** Servings shared or thrown away: no longer left over. */
+    suspend fun markGone(cookId: String, servings: Double): PlanUndo? = edit {
+        val cook = dao.cook(cookId) ?: return@edit
+        val gone = minOf(servings, left(cook))
+        if (gone > 0) dao.upsertCooks(listOf(cook.copy(goneServings = cook.goneServings + gone, updatedAt = clock.now())))
+    }
+
+    /** "Copy last week": [PlanCopy.week] into the week starting [start]. */
+    suspend fun copyLastWeek(start: LocalDate): PlanUndo? = edit {
+        val from = start.minusDays(PlanMath.DAYS_IN_WEEK)
+        val data = read(from)
+        val today = clock.today()
+        val taken = data.days(start, PlanMath.DAYS_IN_WEEK.toInt(), today).flatMap { it.meals }
+        val copy = PlanCopy.week(from, today, data.cooks, data.meals, taken, ::newId)
+        val now = clock.now()
+        var position = dao.lastPosition()
+        dao.upsertCooks(copy.cooks.map { it.toEntity(now) })
+        dao.upsertEntries(copy.meals.map { it.toEntity(++position, now) })
+    }
+
+    /** Takes off what's planned from today to the end of the week starting [start]. What's cooked and fixed meals stay. */
+    suspend fun clearWeek(start: LocalDate): PlanUndo? = edit {
+        val days = maxOf(start, clock.today()).toString()..start.plusDays(PlanMath.DAYS_IN_WEEK - 1).toString()
+        val cooks = dao.cooks().filter { it.date in days && it.state != CookState.COOKED }.map { it.id }.toSet()
+        val gone = dao.entries().filter { it.cookId in cooks || it.date in days && it.kind != PlanEntryKind.FIXED }
+        dao.deleteEntries(gone.map { it.id })
+        dao.deleteCooks(cooks.toList())
+    }
+
+    /** Puts an edit back. */
+    suspend fun undo(undo: PlanUndo) = db.withTransaction {
+        dao.deleteEntries(undo.addedEntries)
+        dao.deleteCooks(undo.addedCooks)
+        dao.upsertCooks(undo.cooks)
+        dao.upsertEntries(undo.entries)
+        undo.cooked?.let { cooking.restore(it) }
+    }
+
+    /** Runs [change] and compares the plan before and after it. */
+    private suspend fun edit(change: suspend () -> Unit): PlanUndo? = db.withTransaction {
+        val cooks = dao.cooks()
+        val entries = dao.entries()
+        change()
+        val cooksAfter = dao.cooks().associateBy { it.id }
+        val entriesAfter = dao.entries().associateBy { it.id }
+        val undo = PlanUndo(
+            cooks = cooks.filter { cooksAfter[it.id] != it },
+            entries = entries.filter { entriesAfter[it.id] != it },
+            addedCooks = (cooksAfter.keys - cooks.map { it.id }.toSet()).toList(),
+            addedEntries = (entriesAfter.keys - entries.map { it.id }.toSet()).toList(),
+        )
+        undo.takeIf { it.cooks.isNotEmpty() || it.entries.isNotEmpty() || it.addedCooks.isNotEmpty() || it.addedEntries.isNotEmpty() }
+    }
+
+    private suspend fun left(cook: PlanCookEntity): Double =
+        cook.servings - cook.goneServings - dao.entriesOf(cook.id).filter { it.state == PlanEntryState.PLANNED }.sumOf { it.servings }
+
+    private suspend fun isFirst(row: PlanEntryEntity, cook: PlanCookEntity): Boolean =
+        row.date == cook.date && dao.entriesOf(cook.id).filter { it.date == cook.date }.minWithOrNull(compareBy({ it.meal.ordinal }, { it.position }, { it.id }))?.id == row.id
+
+    private suspend fun entry(date: LocalDate, meal: MealKind, kind: PlanEntryKind, title: String, servings: Double): PlanEntryEntity =
+        PlannedMeal(newId(), date, meal, kind, title, servings, typed = MealNumbers(null)).toEntity(dao.lastPosition() + 1, clock.now())
+
+    private fun newId() = UUID.randomUUID().toString()
+
+    companion object {
+        /** Servings of one cook: as far as the steppers go. */
+        const val MAX_SERVINGS = 50.0
+    }
+}

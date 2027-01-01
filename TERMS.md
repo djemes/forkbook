@@ -1,6 +1,6 @@
 # Forkbook — Terms of Use and Disclaimer
 
-Effective date: January 1, 2027. Agreement version 10.
+Effective date: January 1, 2027. Agreement version 11.
 
 ## In short
 
@@ -14,12 +14,13 @@ By tapping “I agree” you confirm you are at least 18 years old and accept th
 
 ## 1. What Forkbook is
 
-Forkbook is a free, open-source app for keeping recipes and working out their nutrition from public food databases. When you ask it to, it can look up foods online and bring in recipes from websites, social posts, PDFs and photos of cookbook pages. If you set up an AI service of your own, it can also help read, write and adapt recipes.
+Forkbook is a free, open-source app for keeping recipes, planning meals and working out their nutrition from public food databases. When you ask it to, it can look up foods online and bring in recipes from websites, social posts, PDFs and photos of cookbook pages. If you set up an AI service of your own, it can also help read, write and adapt recipes.
 
 ## 2. What Forkbook is not
 
 - Not medical, nutritional, or dietary advice. Forkbook doesn't diagnose, treat, cure, or prevent any condition, and it isn't a substitute for a doctor, registered dietitian, or other qualified professional.
 - Not suitable for everyone. Don't rely on Forkbook without professional guidance if you have a medical condition, a food allergy, or take medication affected by what you eat.
+- Not a personal diet. The meal plan adds up what you put in it, next to a daily budget you choose. Forkbook doesn't tell you how much to eat.
 - Not exact. Nutrition values come from public databases, your entries, and the amounts in a recipe. All of these can be incomplete or wrong. Check anything important, for example by weighing food or reading the label.
 - Not an emergency service. If you feel unwell, contact a medical professional or emergency services.
 

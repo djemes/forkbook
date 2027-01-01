@@ -8,6 +8,11 @@ import app.forkbook.core.data.fooddb.FoodDbFiles
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.nutrition.FoodRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
+import app.forkbook.core.data.plan.PlanRepository
+import app.forkbook.core.data.plan.PlanSetupRepository
+import app.forkbook.core.data.plan.PlanShoppingRepository
+import app.forkbook.core.data.plan.PlanUpkeep
+import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.SettingsRepository
@@ -26,6 +31,11 @@ class TestRepositories(context: Context, db: ForkbookDatabase, now: () -> Long =
     val nutrition = NutritionRepository(foods)
     val recipes = RecipeRepository(db, CoverImageStore(context), now, nutrition)
     val shopping = ShoppingRepository(db, recipes, now)
+    val planUpkeep = PlanUpkeep(db, recipes, nutrition, now)
+    val cooking = CookingRecord(db, now, planUpkeep)
+    val plan = PlanRepository(db, planUpkeep, cooking, now)
+    val planSetup = PlanSetupRepository(db, planUpkeep, now)
+    val planShopping = PlanShoppingRepository(db, recipes, shopping, now)
 
     companion object {
         private var shared: FoodDatabase? = null

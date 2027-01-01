@@ -76,8 +76,8 @@ import kotlinx.serialization.Serializable
 @Serializable data object OnboardingDestination
 @Serializable data object LibraryDestination
 
-/** One recipe as a page of its own, on phones. From 840 dp wide it opens beside the list instead. */
-@Serializable data class RecipeDestination(val id: String)
+/** One recipe as a page of its own, on phones. From 840 dp wide it opens beside the list instead, unless it's [overPlan]. */
+@Serializable data class RecipeDestination(val id: String, val overPlan: Boolean = false)
 
 /** Edit [recipeId], write a new recipe (both null), or review the import [importJob] (IMP-9). */
 @Serializable data class RecipeEditDestination(val recipeId: String? = null, val importJob: String? = null)
@@ -104,6 +104,10 @@ import kotlinx.serialization.Serializable
  */
 @Serializable data class CookingDestination(val recipeId: String, val step: Int? = null, val servings: String? = null)
 @Serializable data object ShoppingDestination
+
+/** The meal plan (PLAN-3), and Settings › Meal planning. */
+@Serializable data object PlanDestination
+@Serializable data object MealPlanningDestination
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
 @Serializable data object CookingSettingsDestination
@@ -152,12 +156,21 @@ internal sealed interface OpenRequest {
     /** "Forkbook X is available": Settings › Updates, as in Forkcast. */
     data object Updates : OpenRequest
 
+    /** The week's plan, from its launcher shortcut. */
+    data object Plan : OpenRequest
+
     /** Over the Library, which opens the link dialog or the search field. */
     data class Shortcut(val name: String) : OpenRequest
 
     companion object {
         /** Requests that open one page, by their [OpenExtra] value. */
-        private val PAGES = mapOf(OpenExtra.IMPORTS to Imports, OpenExtra.AI_SETTINGS to AiSettings, OpenExtra.BACKUP to Backup, OpenExtra.UPDATES to Updates)
+        private val PAGES = mapOf(
+            OpenExtra.IMPORTS to Imports,
+            OpenExtra.AI_SETTINGS to AiSettings,
+            OpenExtra.BACKUP to Backup,
+            OpenExtra.UPDATES to Updates,
+            OpenExtra.PLAN to Plan,
+        )
 
         fun parse(open: String?): OpenRequest? {
             val parts = open?.split(':') ?: return null
@@ -240,6 +253,7 @@ fun ForkbookNavHost(
             OpenRequest.Imports -> navController.navigate(ImportsDestination) { launchSingleTop = true }
             OpenRequest.AiSettings -> navController.navigate(AiSettingsDestination) { launchSingleTop = true }
             OpenRequest.Backup -> navController.navigate(BackupDestination) { launchSingleTop = true }
+            OpenRequest.Plan -> navController.navigate(PlanDestination) { launchSingleTop = true }
             OpenRequest.Updates -> if (Distribution.current.hasUpdater) navController.navigate(UpdatesDestination) { launchSingleTop = true }
             is OpenRequest.Shortcut -> {
                 navController.popBackStack<LibraryDestination>(inclusive = false)
@@ -283,6 +297,7 @@ fun ForkbookNavHost(
             recipePages(navController, twoPanes, home)
             settingsPages(navController, settings)
             composable<ShoppingDestination> { shopping(back) { navController.navigate(PantryStaplesDestination) } }
+            planPage(navController, back)
         }
     }
 }
@@ -310,6 +325,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
                 editRecipe = { navController.navigate(RecipeEditDestination(it)) },
                 startCooking = { id, servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
                 shopping = { navController.navigate(ShoppingDestination) },
+                plan = { navController.navigate(PlanDestination) { launchSingleTop = true } },
                 settings = { navController.navigate(SettingsDestination) },
                 openRequest = openRequest,
                 onOpenHandled = { entry.savedStateHandle[OPEN_RECIPE] = null },
@@ -328,7 +344,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             ),
         )
     }
-    composable<RecipeDestination> { entry -> RecipePage(navController, entry.toRoute<RecipeDestination>().id, twoPanes, ::deleteRecipe) }
+    composable<RecipeDestination> { entry -> RecipePage(navController, entry.toRoute(), twoPanes, ::deleteRecipe) }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
     askPages(navController)
     importPages(navController, twoPanes)
@@ -491,6 +507,7 @@ private fun NavGraphBuilder.settingsPages(navController: NavHostController, sett
                 units = { navController.navigate(UnitsDestination) },
                 cooking = { navController.navigate(CookingSettingsDestination) },
                 mealTargets = { navController.navigate(MealTargetsDestination) },
+                mealPlanning = { navController.navigate(MealPlanningDestination) },
                 notifications = { navController.navigate(NotificationsDestination) },
                 updates = { navController.navigate(UpdatesDestination) }.takeIf { Distribution.current.hasUpdater },
                 ai = { navController.navigate(AiSettingsDestination) },

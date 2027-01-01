@@ -83,4 +83,5 @@ object OpenExtra {
     const val ADD_LINK = "link"
     const val SEARCH = "search"
     const val IMPORTS = "imports"
+    const val PLAN = "plan"
 }

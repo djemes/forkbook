@@ -10,6 +10,7 @@ import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.nutrition.NutritionUpkeep
+import app.forkbook.core.data.plan.PlanUpkeep
 import app.forkbook.core.data.secrets.MissingKeysRepository
 import app.forkbook.core.data.secrets.SecretStore
 import app.forkbook.core.data.update.UpdateCheckScheduler
@@ -34,6 +35,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
     @Inject lateinit var secrets: Lazy<SecretStore>
 
     @Inject lateinit var nutritionUpkeep: Lazy<NutritionUpkeep>
+
+    @Inject lateinit var planUpkeep: Lazy<PlanUpkeep>
 
     @Inject lateinit var folderBackup: Lazy<FolderBackupScheduler>
 
@@ -68,6 +71,7 @@ class ForkbookApplication : Application(), Configuration.Provider {
         appScope.launch {
             nutritionUpkeep.get().calculateMissing()
             nutritionUpkeep.get().fillCarbsAndFat()
+            planUpkeep.get().settle()
         }
         // As in Forkcast: a shopping list's PDF left over from a preview the app closed under.
         appScope.launch(Dispatchers.IO) { ExportCache.clear(this@ForkbookApplication) }
