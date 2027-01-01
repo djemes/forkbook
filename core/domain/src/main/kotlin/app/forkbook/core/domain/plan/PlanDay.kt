@@ -10,6 +10,7 @@ import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
 import java.time.LocalDate
+import kotlin.math.floor
 
 /** How far a day's total can be trusted: the weakest number in it says. */
 enum class TotalKind {
@@ -49,7 +50,15 @@ data class PlanDay(
 data class DayBudget(val kcal: Double? = null, val proteinG: Double? = null)
 
 /** What one open meal can come to: at most [kcalMax], at least [proteinMinG]. */
-data class MealRoom(val kcalMax: Double?, val proteinMinG: Double?)
+data class MealRoom(val kcalMax: Double?, val proteinMinG: Double?) {
+    /** Down to the nearest 10 kcal and 5 g: a share of a day isn't known to the gram, and 41 g shouldn't miss "42 g". */
+    fun rounded() = MealRoom(kcalMax?.let { floor(it / KCAL_STEP) * KCAL_STEP }, proteinMinG?.let { floor(it / PROTEIN_STEP) * PROTEIN_STEP })
+
+    private companion object {
+        const val KCAL_STEP = 10.0
+        const val PROTEIN_STEP = 5.0
+    }
+}
 
 /** The plan's arithmetic (PLAN-3 to PLAN-5). Nutrition never comes from anywhere but the recipes and the user's own numbers. */
 object PlanMath {
