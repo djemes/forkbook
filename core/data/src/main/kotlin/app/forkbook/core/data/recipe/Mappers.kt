@@ -196,6 +196,7 @@ internal fun RecipeSummaryRow.toModel() = RecipeSummary(
     parentRecipeId = parentRecipeId,
     pinOrder = pinOrder,
     rating = rating,
+    preferredServings = preferredServings,
 )
 
 /** The searchable text of a recipe (LIB-4: title, description, ingredients, tags, cuisine, notes). */

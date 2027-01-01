@@ -65,7 +65,7 @@
     <string name="backup_replace">Substituir</string>
 
     <string name="backup_done_title">Restauração concluída</string>
-    <string name="backup_done_merge">Adicionados %1$d, atualizados %2$d, já em dia %3$d.</string>
+    <string name="backup_done_merge">Receitas: adicionadas %1$d, atualizadas %2$d, já em dia %3$d.</string>
     <plurals name="backup_done_replace">
         <item quantity="one">%1$d registro restaurado. Uma cópia de segurança dos dados anteriores foi salva.</item>
         <item quantity="many">%1$d registros restaurados. Uma cópia de segurança dos dados anteriores foi salva.</item>

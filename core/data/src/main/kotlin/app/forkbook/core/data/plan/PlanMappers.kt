@@ -54,6 +54,7 @@ internal fun PlanEntryEntity.toModel(cook: PlannedCook?) = PlannedMeal(
     // Typed by the user, so always "≈".
     typed = if (kind == PlanEntryKind.COOK) null else MealNumbers(kcal, proteinG, carbsG, fatG, estimated = true),
     position = position,
+    storage = storage,
 )
 
 internal fun PlannedMeal.toEntity(position: Long, now: Long) = PlanEntryEntity(
@@ -70,6 +71,7 @@ internal fun PlannedMeal.toEntity(position: Long, now: Long) = PlanEntryEntity(
     proteinG = typed?.proteinG,
     carbsG = typed?.carbsG,
     fatG = typed?.fatG,
+    storage = storage,
     state = state,
     createdAt = now,
     updatedAt = now,

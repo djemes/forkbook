@@ -12,12 +12,14 @@ import app.forkbook.core.data.plan.PlanShoppingRepository
 import app.forkbook.core.data.plan.PlanUndo
 import app.forkbook.core.data.plan.PlanUpkeep
 import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.data.settings.PlanningSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.today
 import app.forkbook.core.domain.plan.DayBudget
 import app.forkbook.core.domain.plan.FIRST_DAY
 import app.forkbook.core.domain.plan.Leftover
 import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.domain.plan.MealRoom
 import app.forkbook.core.domain.plan.PlanDay
 import app.forkbook.core.domain.plan.PlanFit
@@ -26,11 +28,13 @@ import app.forkbook.core.domain.plan.PlanWeeks
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.PlanEntryKind
 import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
 import app.forkbook.core.model.RecipeSummary
+import app.forkbook.core.model.WeekDays
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import java.util.Locale
@@ -60,6 +64,8 @@ data class PlanUiState(
     val leftovers: List<Leftover> = emptyList(),
     val budget: DayBudget = DayBudget(),
     val data: PlanData = PlanData(),
+    /** The weekdays usually cooked ahead on. */
+    val prepDays: WeekDays = WeekDays.NONE,
 ) {
     val end: LocalDate get() = start.plusDays(PlanMath.DAYS_IN_WEEK - 1)
     val isThisWeek: Boolean get() = today in start..end
@@ -84,6 +90,13 @@ data class PlanUiState(
     fun cook(id: String): PlannedCook? = data.cooks.firstOrNull { it.id == id }
 
     fun left(cook: PlannedCook): Double = Leftovers.of(cook, data.meals)
+
+    /** A prep day with nothing to cook ahead on it yet. */
+    fun prepOpen(day: PlanDay): Boolean =
+        day.date.dayOfWeek in prepDays && day.batches.isEmpty() && MealPrep.toPrepare(day.date, data.cooks, data.meals).isEmpty()
+
+    /** [meal] is planned on [date]'s setting and still empty, in this week or a later one. */
+    fun isOpen(date: LocalDate, meal: MealKind): Boolean = meal in data.days(date, 1, today).single().open
 
     /** The room for a meal with nothing planned yet; none for a second one beside it, which would only get the crumbs. */
     fun room(date: LocalDate, meal: MealKind): MealRoom {
@@ -132,22 +145,23 @@ class PlanViewModel @Inject constructor(
         .flatMapLatest { (now, start) ->
             // The week before too: for Copy last week, and for what was cooked then and is still left.
             combine(plan.observe(start.minusDays(Leftovers.LOOK_BACK_DAYS)), settings.settings) { data, set ->
-                build(data, now, start, DayBudget(set.planning.budgetKcal, set.planning.proteinG), set.planning.setUp)
+                build(data, now, start, set.planning)
             }
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlanUiState())
 
-    private fun build(data: PlanData, now: LocalDate, start: LocalDate, budget: DayBudget, setUp: Boolean): PlanUiState {
+    private fun build(data: PlanData, now: LocalDate, start: LocalDate, planning: PlanningSettings): PlanUiState {
         val end = start.plusDays(PlanMath.DAYS_IN_WEEK - 1)
         val from = start.minusDays(Leftovers.LOOK_BACK_DAYS)
         return PlanUiState(
             loaded = true,
-            setUp = setUp,
+            setUp = planning.setUp,
             today = now,
             start = start,
             days = data.days(start, PlanMath.DAYS_IN_WEEK.toInt(), now),
             leftovers = Leftovers.list(data.cooks.filter { it.date in from..end }, data.meals),
-            budget = budget,
+            budget = DayBudget(planning.budgetKcal, planning.proteinG),
             data = data,
+            prepDays = WeekDays(planning.prepDays),
         )
     }
 
@@ -179,8 +193,6 @@ class PlanViewModel @Inject constructor(
         search.value = text
     }
 
-    fun choices(recipes: List<RecipeSummary>, date: LocalDate, meal: MealKind): PlanFit.Choices = PlanFit.choices(recipes, state.value.room(date, meal))
-
     // ---- Changes
 
     /** Cooked at the servings its page opens with; the rest of them are left over, which the message says. */
@@ -202,6 +214,26 @@ class PlanViewModel @Inject constructor(
 
     fun addLeftover(cook: PlannedCook, date: LocalDate, meal: MealKind) =
         change({ plan.addLeftover(cook.id, date, meal) }) { res, _ -> res.getString(R.string.plan_added, cook.title) }
+
+    /** One serving on each of [days]. */
+    fun addLeftovers(cook: PlannedCook, days: List<LocalDate>, meal: MealKind) = change({
+        // Under one whole serving is left: what there is, on one day.
+        if (state.value.left(cook) < 1) plan.addLeftover(cook.id, days.first(), meal) else plan.addLeftovers(cook.id, days, meal)
+    }) { res, _ -> addedText(res, cook.title, days.size) }
+
+    /** Cooked on the sheet's day, eaten on [days]. */
+    internal fun cookAhead(sheet: PlanSheet.Ahead, servings: Double, days: List<LocalDate>, meal: MealKind) =
+        change({ plan.addAhead(sheet.recipeId, sheet.date, servings, days, meal) }) { res, _ -> addedText(res, sheet.title, days.size) }
+
+    private fun addedText(res: Resources, title: String, days: Int): String =
+        if (days < 2) res.getString(R.string.plan_added, title) else res.getQuantityString(R.plurals.plan_added_days, days, title, days)
+
+    fun setCooked(cook: PlannedCook, servings: Double) = viewModelScope.launch { plan.setCooked(cook.id, servings) }
+
+    fun moveCook(cook: PlannedCook, date: LocalDate) =
+        change({ plan.moveCook(cook.id, date) }) { res, _ -> res.getString(R.string.plan_moved, cook.title) }
+
+    fun setStorage(meal: PlannedMeal, storage: MealStorage) = viewModelScope.launch { plan.setStorage(meal.id, storage) }
 
     fun addOut(date: LocalDate, meal: MealKind, title: String, kcal: Double?) =
         change({ plan.addOut(date, meal, title, kcal) }) { res, _ -> res.getString(R.string.plan_added, title) }

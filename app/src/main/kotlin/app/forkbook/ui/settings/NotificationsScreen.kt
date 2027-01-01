@@ -25,10 +25,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -43,16 +45,18 @@ import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.settings.NotificationSettings
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.timer.TimerEngine
+import app.forkbook.ui.common.TimeChip
+import app.forkbook.ui.common.TimeDialog
 import app.forkbook.ui.common.notificationsAllowed
 import app.forkbook.ui.common.openNotificationSettings
 import app.forkbook.ui.cooking.openChannelSettings
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
 class NotificationsViewModel @Inject constructor(
@@ -127,9 +131,29 @@ fun NotificationsRoute(onBack: () -> Unit, viewModel: NotificationsViewModel = h
         },
         backupReminder = backupReminder,
         onBackupReminder = { viewModel.setBackupReminder(it) },
+        plan = PlanReminderActions(
+            onPrep = { on ->
+                viewModel.update { it.copy(prepEnabled = on) }
+                if (on) enabled()
+            },
+            onPrepTime = { minute -> viewModel.update { it.copy(prepMinute = minute) } },
+            onFreezer = { on ->
+                viewModel.update { it.copy(freezerEnabled = on) }
+                if (on) enabled()
+            },
+            onFreezerTime = { minute -> viewModel.update { it.copy(freezerMinute = minute) } },
+        ),
         onBack = onBack,
     )
 }
+
+/** The meal plan's reminders and their times (PLAN-14). */
+data class PlanReminderActions(
+    val onPrep: (Boolean) -> Unit = {},
+    val onPrepTime: (Int) -> Unit = {},
+    val onFreezer: (Boolean) -> Unit = {},
+    val onFreezerTime: (Int) -> Unit = {},
+)
 
 /** Settings › Notifications (SET-9), Forkcast's page. Timer alarms has no switch (planning/DESIGN.md §1), and kinds join with their phases. */
 @Composable
@@ -144,6 +168,7 @@ fun NotificationsScreen(
     onBackupFailed: (Boolean) -> Unit = {},
     backupReminder: Boolean = true,
     onBackupReminder: (Boolean) -> Unit = {},
+    plan: PlanReminderActions = PlanReminderActions(),
 ) {
     SettingsScaffold(title = stringResource(R.string.settings_notifications), onBack = onBack) {
         if (!allowed && settings.permissionAsked) {
@@ -160,6 +185,9 @@ fun NotificationsScreen(
         )
         NotificationRow(Channel.TIMER_COUNTDOWN, R.string.nset_timer_countdown_body, settings.timerCountdownEnabled, onTimerCountdown)
         HorizontalDivider(Modifier.padding(vertical = 8.dp))
+        ReminderRow(R.string.nset_prep, R.string.nset_prep_body, settings.prepEnabled, settings.prepMinute, plan.onPrepTime, plan.onPrep)
+        ReminderRow(R.string.nset_freezer, R.string.nset_freezer_body, settings.freezerEnabled, settings.freezerMinute, plan.onFreezerTime, plan.onFreezer)
+        HorizontalDivider(Modifier.padding(vertical = 8.dp))
         NotificationRow(Channel.IMPORTS, R.string.nset_imports_body, settings.importsEnabled, onImports)
         NotificationRow(Channel.BACKUP_FAILED, R.string.nset_backup_failed_body, settings.backupFailedEnabled, onBackupFailed)
         // A card on the Library, not a notification: no permission needed.
@@ -172,8 +200,19 @@ fun NotificationsScreen(
 private fun NotificationRow(channel: Channel, @StringRes body: Int, checked: Boolean, onChange: (Boolean) -> Unit) =
     SwitchRow(stringResource(channel.title), stringResource(body), checked, onChange)
 
+/** A reminder with its switch and, while it's on, its time. */
 @Composable
-private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ReminderRow(@StringRes title: Int, @StringRes body: Int, checked: Boolean, minute: Int, onTime: (Int) -> Unit, onChange: (Boolean) -> Unit) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val name = stringResource(title)
+    SwitchRow(name, stringResource(body), checked, onChange) { TimeChip(name, minute) { editing = true } }
+    if (editing) TimeDialog(name, minute, onDismiss = { editing = false }, onPick = onTime)
+}
+
+/** Forkcast's `ToggleRow`: at a large font, [time] moves under the description, still inside the row. */
+@Composable
+private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (Boolean) -> Unit, time: (@Composable () -> Unit)? = null) {
+    val roomy = LocalDensity.current.fontScale <= ROOMY_FONT
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -185,7 +224,11 @@ private fun SwitchRow(title: String, body: String, checked: Boolean, onChange: (
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (checked && !roomy) time?.invoke()
         }
+        if (checked && roomy) time?.invoke()
         Switch(checked = checked, onCheckedChange = null, modifier = Modifier.padding(start = 12.dp))
     }
 }
+
+private const val ROOMY_FONT = 1.3f

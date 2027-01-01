@@ -80,6 +80,8 @@ data class PlanPageActions(
     val onCook: (PlannedCook) -> Unit = {},
     /** A day's +, or an empty meal. */
     val onAdd: (LocalDate, MealKind?) -> Unit = { _, _ -> },
+    /** What to cook ahead on a prep day. */
+    val onPrep: (LocalDate) -> Unit = {},
     /** A swipe: this meal only, with Undo. */
     val onRemove: (PlannedMeal) -> Unit = {},
 )
@@ -128,6 +130,7 @@ fun PlanRoute(nav: PlanNav, viewModel: PlanViewModel = hiltViewModel(), planning
             onMeal = { sheet = PlanSheet.Meal(it.id) },
             onCook = { sheet = PlanSheet.Cook(it.id) },
             onAdd = { date, meal -> sheet = PlanSheet.Add(date, meal) },
+            onPrep = { sheet = PlanSheet.Pick(it, MealKind.DINNER, ahead = true) },
             onRemove = { viewModel.remove(it, withRest = false) },
         ),
         snackbar,

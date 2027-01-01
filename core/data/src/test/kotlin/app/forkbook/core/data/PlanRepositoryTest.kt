@@ -4,14 +4,17 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.plan.CookNutrition
 import app.forkbook.core.data.plan.PlanData
 import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.domain.plan.PlanShopping
 import app.forkbook.core.domain.plan.PlanShoppingChanges
+import app.forkbook.core.domain.plan.Stored
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MealKind.BREAKFAST
 import app.forkbook.core.model.MealKind.DINNER
 import app.forkbook.core.model.MealKind.LUNCH
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.core.model.PlanEntryKind
 import app.forkbook.core.model.PlanEntryState
@@ -69,6 +72,47 @@ class PlanRepositoryTest {
         plan.addLeftover(first.cooks.single().id, TUESDAY, DINNER, servings = 5.0)
         assertThat(read().left()).isEmpty()
         assertThat(plan.addLeftover(first.cooks.single().id, TUESDAY, BREAKFAST)).isNull()
+    }
+
+    /** "Cook ahead" (PLAN-12): one serving a day as far as they go, and the batch's own servings and day. */
+    @Test fun aBatchSpreadsOverDaysAndCanBeChanged() = runTest {
+        add("a")
+        val days = listOf(5L, 1L, 2L, 3L, 4L).map { MONDAY.plusDays(it) }
+        val undo = plan.addAhead("a", MONDAY, 4.0, days, DINNER)!!
+        val cook = read().cooks.single()
+        assertThat(read().meals.map { it.date }).containsExactlyElementsIn((1L..4L).map { MONDAY.plusDays(it) }).inOrder()
+        assertThat(read().days(MONDAY, 1, MONDAY).single().batches).containsExactly(cook)
+        assertThat(MealPrep.stored(cook, read().meals)).isEqualTo(Stored(3.0, 1.0))
+
+        plan.setCooked(cook.id, 6.0)
+        plan.addLeftovers(cook.id, listOf(MONDAY.plusDays(6), MONDAY.plusDays(5), MONDAY.minusDays(1)), LUNCH)
+        assertThat(read().left()).isEmpty()
+        plan.setCooked(cook.id, 2.0)
+        assertThat(read().cooks.single().servings).isEqualTo(6.0)
+
+        val before = stored()
+        val moved = plan.moveCook(cook.id, MONDAY.plusDays(2))!!
+        assertThat(read().meals.first().date).isEqualTo(MONDAY.plusDays(2))
+        plan.undo(moved)
+        assertThat(stored()).isEqualTo(before)
+        plan.undo(undo)
+        assertThat(read().cooks).isEmpty()
+    }
+
+    @Test fun aServingWaitsWhereTheUserSaysUntilItsDayChanges() = runTest {
+        add("a")
+        plan.addAhead("a", MONDAY, 4.0, listOf(TUESDAY), DINNER)
+        val id = read().meals.single().id
+        plan.setStorage(id, MealStorage.FREEZER)
+        assertThat(read().meals.single().storage).isEqualTo(MealStorage.FREEZER)
+        plan.move(id, TUESDAY, LUNCH)
+        assertThat(read().meals.single().storage).isEqualTo(MealStorage.FREEZER)
+        // What the days say anyway isn't kept.
+        plan.setStorage(id, MealStorage.FRIDGE)
+        assertThat(read().meals.single().storage).isNull()
+        plan.setStorage(id, MealStorage.FREEZER)
+        plan.move(id, MONDAY.plusDays(2), LUNCH)
+        assertThat(read().meals.single().storage).isNull()
     }
 
     @Test fun servingsNeverGoUnderWhatsPlanned() = runTest {

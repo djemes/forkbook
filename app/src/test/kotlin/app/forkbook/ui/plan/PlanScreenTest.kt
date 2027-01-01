@@ -26,6 +26,7 @@ import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.WeekDays
@@ -161,6 +162,49 @@ class PlanScreenTest {
         compose.onNodeWithContentDescription("Add the week to shopping list").performClick()
         waitFor("Already on the list")
         compose.onNodeWithText("Add 0 recipes").assertIsNotEnabled()
+    }
+
+    /** PLAN-12 and PLAN-13: a prep day asks for a recipe, its servings get days, and one of them waits elsewhere. */
+    @Test fun aPrepDayIsCookedAheadForTheDaysAfterIt() {
+        finishSetup()
+        runBlocking { repos.settings.update { it.copy(planning = it.planning.copy(prepDays = WeekDays.ALL.bits)) } }
+        show()
+        tap("Choose what to cook ahead")
+        tap("Turkey chili")
+        // Dinner is open every day, so its four servings start on the next four.
+        waitFor("Every serving has a day.")
+        waitFor("Fridge: 3 servings · Freezer: 1 serving")
+        compose.onNodeWithContentDescription("More: Servings to cook").performClick()
+        waitFor("Freezer: 2 servings")
+        compose.onNodeWithText("Add to plan").performScrollTo().performClick()
+        waitFor("Added Turkey chili on 5 days")
+        assertThat(read().cooks.single().servings).isEqualTo(5.0)
+        assertThat(read().meals.map { it.date }).containsExactlyElementsIn((1L..5L).map { PlanSamples.today.plusDays(it) }).inOrder()
+        waitFor("Makes 5 servings")
+
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Leftovers from Wednesday, Jan 6"))
+        compose.onAllNodes(hasText("Leftovers from Wednesday, Jan 6")).onFirst().performClick()
+        waitFor("Keep it in")
+        compose.onNodeWithText("Freezer").performScrollTo().performClick()
+        waitFor("Move it to the fridge the evening before.")
+        until { read().meals.first().storage == MealStorage.FREEZER }
+    }
+
+    @Test fun aBatchMovesAndChangesItsServings() {
+        finishSetup()
+        runBlocking { repos.plan.addAhead("chili", PlanSamples.today, 4.0, listOf(PlanSamples.today.plusDays(1), PlanSamples.today.plusDays(3)), MealKind.DINNER) }
+        show()
+        tap("Makes 4 servings")
+        compose.onNodeWithContentDescription("Less: Servings to cook").performClick()
+        until { read().cooks.single().servings == 3.0 }
+        compose.onNodeWithText("Move").performScrollTo().performClick()
+        until { exists(hasContentDescription("Friday, Jan 8")) }
+        compose.onNodeWithContentDescription("Friday, Jan 8").performClick()
+        waitFor("1 meal")
+        compose.onAllNodes(hasText("Move")).onFirst().performClick()
+        waitFor("Moved Turkey chili")
+        assertThat(read().cooks.single().date).isEqualTo(PlanSamples.today.plusDays(2))
+        assertThat(read().meals.single().date).isEqualTo(PlanSamples.today.plusDays(3))
     }
 
     @Test fun aFixedMealComesOffOneDayAndGoesBack() {

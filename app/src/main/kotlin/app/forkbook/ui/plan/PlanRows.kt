@@ -32,9 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.domain.plan.PlanDay
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.PlanEntryKind
 import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
@@ -85,7 +87,10 @@ private fun mealNote(meal: PlannedMeal, state: PlanUiState): String? {
     if (meal.state == PlanEntryState.SKIPPED) return stringResource(if (meal.kind == PlanEntryKind.FIXED) R.string.plan_not_today else R.string.plan_skipped)
     val cook = meal.cook ?: return null
     return when {
-        !Leftovers.isFirst(meal, state.data.meals) -> leftoversFrom(cook)
+        !Leftovers.isFirst(meal, state.data.meals) -> {
+            val frozen = MealPrep.storage(meal) == MealStorage.FREEZER
+            if (frozen) stringResource(R.string.plan_two, leftoversFrom(cook), stringResource(R.string.plan_from_freezer)) else leftoversFrom(cook)
+        }
         cook.state == CookState.COOKED -> stringResource(R.string.plan_cooked)
         cook.servings > meal.servings -> stringResource(R.string.plan_makes, servingsText(cook.servings))
         else -> null
@@ -127,6 +132,15 @@ internal fun OpenMealRow(kind: MealKind, state: PlanUiState, day: PlanDay, onCli
         Text(stringResource(mealName(kind)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Text(stringResource(R.string.plan_choose), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         roomText(state.room(day.date, kind))?.let { Muted(it) }
+    }
+}
+
+/** A prep day with nothing to cook ahead yet. */
+@Composable
+internal fun PrepRow(onClick: () -> Unit) {
+    PlanRow(picture = null, onClick = onClick) {
+        Text(stringResource(R.string.plan_prep_day), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+        Text(stringResource(R.string.plan_prep_choose), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
     }
 }
 

@@ -19,7 +19,10 @@ import app.forkbook.core.domain.plan.DayBudget
 import app.forkbook.core.domain.plan.PlanFit
 import app.forkbook.core.domain.plan.PlanShoppingChanges
 import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.WeekDays
 import app.forkbook.ui.plan.AddMealContent
+import app.forkbook.ui.plan.CookAheadContent
+import app.forkbook.ui.plan.CookContent
 import app.forkbook.ui.plan.FixedMealContent
 import app.forkbook.ui.plan.MealContent
 import app.forkbook.ui.plan.MealPlanningScreen
@@ -29,6 +32,7 @@ import app.forkbook.ui.plan.PlanPageActions
 import app.forkbook.ui.plan.PlanSamples
 import app.forkbook.ui.plan.PlanScreen
 import app.forkbook.ui.plan.PlanSetupScreen
+import app.forkbook.ui.plan.PlanSheet
 import app.forkbook.ui.plan.PlanningActions
 import app.forkbook.ui.plan.RecipePickerContent
 import app.forkbook.ui.plan.ShopChoice
@@ -46,7 +50,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Phase 10.2: the week, a meal's sheet, choosing what to cook, the first-use steps and Settings › Meal planning. */
+/** Phases 10.2 and 10.3: the week, a meal's sheet, choosing what to cook, the first-use steps and Settings › Meal planning. */
 @RunWith(ParameterizedRobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [36])
@@ -119,6 +123,24 @@ class PlanScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pri
                 }
             }
         }
+    }
+
+    private val chili = PlanSamples.prep.cooks.single()
+    private val prepared = PlanSamples.state(PlanSamples.prep).copy(prepDays = WeekDays.ALL)
+
+    @Composable
+    private fun Ahead() = Sheet {
+        CookAheadContent(PlanSheet.Ahead(PlanSamples.today, MealKind.DINNER, "chili", "Turkey and black bean chili", 6.0), PlanSamples.state(PlanData())) { _, _, _ -> }
+    }
+
+    /** Phase 10.3: cooking ahead, where a serving waits, and the batch's sheet. */
+    @Test fun prep() {
+        capture("${name}_plan_ahead") { Ahead() }
+        if (!phone) return
+        capture("${name}_plan_prep_week") { PlanScreen(prepared, PlanPageActions()) }
+        capture("${name}_plan_freezer") { Sheet { MealContent(prepared.data.meals.last(), prepared, MealSheetActions()) } }
+        capture("${name}_plan_batch") { Sheet { CookContent(chili, prepared, MealSheetActions()) } }
+        capture("${name}_plan_ahead_font200", fontScale = 2f) { Ahead() }
     }
 
     @Test fun largeText() {

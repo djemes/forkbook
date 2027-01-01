@@ -49,6 +49,7 @@ internal fun DaySection(day: PlanDay, state: PlanUiState, actions: PlanPageActio
             .padding(start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
     ) {
         DayHeading(day, state, actions.takeIf { ahead }, narrow)
+        if (ahead && state.prepOpen(day)) PrepRow { actions.onPrep(day.date) }
         day.batches.forEach { cook -> key(cook.id) { BatchRow(cook, state, narrow) { actions.onCook(cook) } } }
         day.meals.forEach { meal ->
             // A fixed meal swiped off stays as "not on this day": the state in the key gives it a new row to swipe.

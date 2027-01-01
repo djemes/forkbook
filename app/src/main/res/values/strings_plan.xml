@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The meal plan (Phase 10.2, PLAN-1 to PLAN-7). A plan says "planned", never "eaten": Forkbook doesn't know what was. -->
+<!-- The meal plan (Phase 10, PLAN-1 to PLAN-14). A plan says "planned", never "eaten": Forkbook doesn't know what was. -->
 <resources>
     <string name="nav_plan">Plan</string>
     <string name="meal_breakfast">Breakfast</string>
@@ -154,9 +154,42 @@
     <string name="plan_today_open">%1$s: nothing planned yet</string>
     <string name="plan_open">Open plan</string>
 
+    <!-- Meal prep (Phase 10.3, PLAN-12 to PLAN-14): cook once, eat on other days. -->
+    <string name="plan_batch_detail">Cook once for several days</string>
+    <string name="plan_prep_day">Prep day</string>
+    <string name="plan_prep_choose">Choose what to cook ahead</string>
+    <string name="plan_ahead_meal">Meal</string>
+    <string name="plan_ahead_days">Days to eat it</string>
+    <string name="plan_ahead_days_body">One serving on each day you pick.</string>
+    <string name="plan_ahead_full">Every serving has a day.</string>
+    <!-- "Added Turkey chili on 4 days" -->
+    <plurals name="plan_added_days">
+        <item quantity="one">Added %1$s on %2$d day</item>
+        <item quantity="other">Added %1$s on %2$d days</item>
+    </plurals>
+    <string name="plan_storage">Keep it in</string>
+    <string name="plan_fridge">Fridge</string>
+    <string name="plan_freezer">Freezer</string>
+    <!-- "Fridge: 3 servings" -->
+    <string name="plan_fridge_servings">Fridge: %1$s</string>
+    <string name="plan_freezer_servings">Freezer: %1$s</string>
+    <!-- After "Leftovers from Sunday, Jan 3 · " -->
+    <string name="plan_from_freezer">From the freezer</string>
+    <string name="plan_storage_guidance">General guidance: cooked food keeps 3 to 4 days in the fridge. Freeze what you’ll eat later.</string>
+    <string name="plan_fridge_long">That’s longer than the 3 to 4 days cooked food usually keeps in the fridge.</string>
+    <string name="plan_freezer_thaw">Move it to the fridge the evening before.</string>
+    <string name="planning_prep">Prep days</string>
+    <string name="planning_prep_hint">Days you cook ahead for the rest of the week. The plan keeps a place for it.</string>
+    <string name="planning_prep_body">Days to cook ahead</string>
+    <string name="nset_prep">Cooking ahead</string>
+    <string name="nset_prep_body">On your prep days, and on any day with something to cook ahead.</string>
+    <string name="nset_freezer">Out of the freezer</string>
+    <string name="nset_freezer_body">The evening before you eat a planned meal from the freezer.</string>
+    <string name="nset_change_time">Change time for %1$s</string>
+
     <!-- Settings › Meal planning, and the first-use steps. -->
     <string name="settings_planning">Meal planning</string>
-    <string name="settings_planning_summary">Meals to plan, fixed meals, daily budget</string>
+    <string name="settings_planning_summary">Meals to plan, prep days, daily budget</string>
     <string name="planning_skip">Skip</string>
     <string name="planning_setup_meals">Which meals do you want to plan?</string>
     <string name="planning_setup_meals_body">Pick the days for each meal. The plan keeps a place for them, and you can add any other meal by hand.</string>
@@ -199,6 +232,12 @@
     <string name="help_a_plan_budget">The daily budget and protein are optional. Each day adds up your servings of its recipes and your fixed meals. ≈ means an estimate is included, and “at least” means a recipe has ingredients that aren’t counted. Meals with no numbers are named, so a total never looks complete when it isn’t. The room shown for a meal is the budget less what’s planned, with some kept for the meals you don’t plan. Forkbook warns about a very low budget but never stops you. It gives estimates, not medical advice.</string>
     <string name="help_q_plan_leftovers">How do leftovers work?</string>
     <string name="help_a_plan_leftovers">A recipe is planned at the servings it makes, and one of them is yours. The rest shows as leftovers at the top of the plan: tap it and choose Plan the leftovers to have it another day. Only your own servings count toward your day. Cooking for more people? Raise Servings to cook. If the food was shared or thrown away, tap Nothing left over.</string>
+    <string name="help_q_plan_prep">How do I cook ahead for the week?</string>
+    <string name="help_a_plan_prep">Tap + on the day you’ll cook and choose Cook ahead. Pick a recipe, how many servings to make and the days to eat it: each day gets one serving, and whatever is left shows as leftovers. If you usually cook on the same days, set them in Settings › Meal planning › Prep days, and the plan keeps a place for it. Tap the recipe on its day to change the servings, move it or start cooking.</string>
+    <string name="help_q_plan_storage">How long does cooked food keep?</string>
+    <string name="help_a_plan_storage">As general guidance, food agencies such as the USDA say to refrigerate leftovers within 2 hours, in shallow containers, and to eat them within 3 to 4 days. Frozen leftovers keep their quality for about 3 to 4 months. Thaw them in the fridge overnight, and reheat them until steaming hot all the way through (165 °F / 74 °C). So the plan puts servings eaten within 3 days in the fridge and later ones in the freezer, and you can change it for any meal. Some foods keep for less time. If you’re not sure about something, throw it out.</string>
+    <string name="help_q_plan_reminders">Can Forkbook remind me to cook ahead or thaw a meal?</string>
+    <string name="help_a_plan_reminders">Yes. Turn on Cooking ahead or Out of the freezer in Settings › Notifications and pick a time for each. They come at about that time, only when the plan has something to say, and a tap opens the plan.</string>
     <string name="help_q_plan_shopping">How do I shop for the week?</string>
     <string name="help_a_plan_shopping">On the plan, tap the cart. Each recipe still to cook is added once, for all its servings, so leftovers add nothing. Pantry staples are left out. If you change the plan later, the shopping list shows what’s different and asks before it updates. Items you ticked stay.</string>
 </resources>

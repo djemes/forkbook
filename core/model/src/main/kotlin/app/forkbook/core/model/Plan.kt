@@ -68,7 +68,7 @@ enum class PlanEntryKind { COOK, FIXED, OUT }
 /** Whether a planned meal is still on. Stored by enum name. */
 enum class PlanEntryState { PLANNED, SKIPPED }
 
-/** Where a planned serving waits (Phase 10.3). Stored by enum name. */
+/** Where a planned serving waits for its day. Stored by enum name. */
 enum class MealStorage { FRIDGE, FREEZER }
 
 /** One serving's numbers, as a plan uses them. A null number isn't known, which is never the same as 0 (NUT-5). */
@@ -120,6 +120,8 @@ data class PlannedMeal(
     /** Typed for eating out, or the fixed meal's. */
     val typed: MealNumbers? = null,
     val position: Long = 0,
+    /** Fridge or freezer, when the user chose; null is worked out from the days (`MealPrep`). */
+    val storage: MealStorage? = null,
 ) {
     /** What it adds to the user's day. */
     val numbers: MealNumbers

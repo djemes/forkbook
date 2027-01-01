@@ -97,7 +97,7 @@ internal fun AddToPlanContent(title: String, servings: Double, days: List<PlanDa
     var date by rememberSaveable { mutableStateOf(first?.date ?: today) }
     var meal by rememberSaveable { mutableStateOf(first?.open?.first() ?: MealKind.DINNER) }
     SheetColumn(stringResource(R.string.plan_add_recipe), stringResource(R.string.plan_two, title, servingsText(servings))) {
-        DayChips(days.map { it.date }, date, today, onPick = { date = it })
+        DayChips(days.map { it.date }, listOf(date), today, onPick = { date = it })
         MealChips(meal, onPick = { meal = it })
         val there = days.firstOrNull { it.date == date }?.meals.orEmpty().filter { it.meal == meal && it.state == PlanEntryState.PLANNED }
         if (there.isNotEmpty()) {

@@ -25,8 +25,12 @@ data class RecipeSummary(
     /** "Pin to top" (LIB-13): null when not pinned; pinned recipes show smallest first. */
     val pinOrder: Long? = null,
     val rating: Rating? = null,
+    val preferredServings: Double? = null,
 ) {
     val isPinned: Boolean get() = pinOrder != null
+
+    /** What it's made at, as [Recipe.openingServings]. */
+    val openingServings: Double get() = preferredServings ?: servings
 }
 
 /** Search text, filters and sort for the Library (LIB-4, LIB-5). */

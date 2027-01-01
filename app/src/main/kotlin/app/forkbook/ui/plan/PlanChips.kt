@@ -45,17 +45,25 @@ internal fun WeekdayChips(days: WeekDays, onChange: (WeekDays) -> Unit, modifier
     }
 }
 
-/** The next days as chips, one at most. */
+/** The next days as chips. What a tap does to [selected] is the caller's. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DayChips(days: List<LocalDate>, selected: LocalDate?, today: LocalDate, onPick: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
+internal fun DayChips(
+    days: List<LocalDate>,
+    selected: Collection<LocalDate>,
+    today: LocalDate,
+    onPick: (LocalDate) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: (LocalDate) -> Boolean = { true },
+) {
     val locale = LocalConfiguration.current.locales[0]
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = modifier) {
         days.forEach { day ->
             val name = dayHeading(day, today)
             FilterChip(
-                selected = day == selected,
+                selected = day in selected,
                 onClick = { onPick(day) },
+                enabled = enabled(day),
                 label = {
                     val text = if (day == today) stringResource(R.string.plan_today_short) else PlanDates.chip(day, locale)
                     Text(text, modifier = Modifier.semantics { contentDescription = name })

@@ -34,6 +34,7 @@ data class PlanningUiState(
     val budget: DayBudget = DayBudget(),
     /** Any Monday: which days fixed meals fall on is all that counts. */
     val monday: LocalDate = FIRST_DAY,
+    val prepDays: WeekDays = WeekDays.NONE,
 ) {
     val lowBudget: Boolean get() = BudgetFloor.warns(budget.kcal)
 
@@ -50,6 +51,7 @@ data class PlanningActions(
     val onDeleteFixed: (FixedMeal) -> Unit = {},
     val onBudget: (Double?) -> Unit = {},
     val onProtein: (Double?) -> Unit = {},
+    val onPrepDays: (WeekDays) -> Unit = {},
 )
 
 /** Settings › Meal planning, and the same choices the first time the plan opens (PLAN-1, PLAN-2). */
@@ -58,7 +60,7 @@ class MealPlanningViewModel @Inject constructor(private val planning: PlanSetupR
     private val monday = clock.today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     val state: StateFlow<PlanningUiState> = combine(planning.setup, settings.settings) { setup: PlanSetup, set ->
-        PlanningUiState(true, setup.slots, setup.fixed, DayBudget(set.planning.budgetKcal, set.planning.proteinG), monday)
+        PlanningUiState(true, setup.slots, setup.fixed, DayBudget(set.planning.budgetKcal, set.planning.proteinG), monday, WeekDays(set.planning.prepDays))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlanningUiState())
 
     val actions = PlanningActions(
@@ -68,6 +70,7 @@ class MealPlanningViewModel @Inject constructor(private val planning: PlanSetupR
         onDeleteFixed = { viewModelScope.launch { planning.deleteFixed(it.id) } },
         onBudget = { kcal -> set { it.copy(budgetKcal = kcal) } },
         onProtein = { grams -> set { it.copy(proteinG = grams) } },
+        onPrepDays = { days -> set { it.copy(prepDays = days.bits) } },
     )
 
     /** The first-use steps were finished or skipped: the plan opens from now on. */

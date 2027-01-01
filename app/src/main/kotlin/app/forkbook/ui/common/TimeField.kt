@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.ui.format.clockFormatter
@@ -38,7 +41,6 @@ fun timeText(minute: Int): String = clockFormatter().formatMinute(minute)
  * Forkcast's `MealTimeField`, used here for automatic backup's time: [label] over a button showing the time; tapping it
  * opens the clock.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TimeField(minute: Int, onChange: (Int) -> Unit, label: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -49,24 +51,40 @@ fun TimeField(minute: Int, onChange: (Int) -> Unit, label: String, modifier: Mod
             Text(timeText(minute), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 8.dp))
         }
     }
-    if (open) {
-        val is24 = DateFormat.is24HourFormat(LocalContext.current)
-        val state = rememberTimePickerState(initialHour = minute / MINUTES_PER_HOUR, initialMinute = minute % MINUTES_PER_HOUR, is24Hour = is24)
-        AlertDialog(
-            onDismissRequest = { open = false },
-            title = { Text(label) },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) { TimePicker(state = state) }
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    onChange(state.hour * MINUTES_PER_HOUR + state.minute)
-                    open = false
-                }) { Text(stringResource(R.string.backup_ok)) }
-            },
-            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
-        )
-    }
+    if (open) TimeDialog(label, minute, onDismiss = { open = false }, onChange)
+}
+
+/** The reminder's or backup's time on a clock. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TimeDialog(title: String, minute: Int, onDismiss: () -> Unit, onPick: (Int) -> Unit) {
+    val is24 = DateFormat.is24HourFormat(LocalContext.current)
+    val state = rememberTimePickerState(initialHour = minute / MINUTES_PER_HOUR, initialMinute = minute % MINUTES_PER_HOUR, is24Hour = is24)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) { TimePicker(state = state) }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onPick(state.hour * MINUTES_PER_HOUR + state.minute)
+                onDismiss()
+            }) { Text(stringResource(R.string.backup_ok)) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** Forkcast's `TimeChip`: a reminder's time beside its switch; tapping it opens the clock. */
+@Composable
+fun TimeChip(what: String, minute: Int, onClick: () -> Unit) {
+    val description = stringResource(R.string.nset_change_time, what)
+    AssistChip(
+        onClick = onClick,
+        label = { Text(timeText(minute)) },
+        modifier = Modifier.heightIn(min = 48.dp).semantics { contentDescription = description },
+    )
 }
 
 private const val MINUTES_PER_HOUR = 60
