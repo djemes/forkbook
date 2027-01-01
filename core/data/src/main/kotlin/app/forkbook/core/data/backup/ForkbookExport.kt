@@ -15,6 +15,7 @@ import app.forkbook.core.data.db.ShoppingItemEntity
 import app.forkbook.core.data.db.ShoppingNameRuleEntity
 import app.forkbook.core.data.db.StepEntity
 import app.forkbook.core.data.db.TagEntity
+import app.forkbook.core.data.db.TasteRuleEntity
 import app.forkbook.core.data.db.TasteSignalEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.settings.AppSettings
@@ -22,7 +23,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
- * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v5.json`).
+ * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v6.json`).
  * Field names mirror the Room entities. What a backup holds (owner, 2026-11-02): recipes with their lines, steps and tags,
  * the foods they use, confirmed ingredient matches, the shopping list, AI services and usage, and settings; since
  * schema 2 (Phase 8.12) also recipes waiting for review in Imports, the app's language and the heading hint's Keep
@@ -64,6 +65,8 @@ data class ForkbookExport(
     val fixedMeals: List<FixedMealEntity> = emptyList(),
     val planCooks: List<PlanCookEntity> = emptyList(),
     val planEntries: List<PlanEntryEntity> = emptyList(),
+    /** What the user likes, doesn't like and never uses (schema 6). */
+    val tasteRules: List<TasteRuleEntity> = emptyList(),
 ) {
     companion object {
         const val APP = "Forkbook"
@@ -74,9 +77,9 @@ data class ForkbookExport(
          * yield in parts and unit system, a step's timer, the Household aisle, what each shopping item buys and
          * [shoppingNameRules]; v4 adds a recipe's rating and [tasteSignals] (Phase 10.1, user database v15);
          * v5 adds the meal plan ([mealSlots], [fixedMeals], [planCooks], [planEntries]) and which planned cook a shopping
-         * item is for (Phase 10.2, user database v16).
+         * item is for (Phase 10.2, user database v16); v6 adds [tasteRules] (Phase 10.4, user database v17).
          */
-        const val SCHEMA_VERSION = 5
+        const val SCHEMA_VERSION = 6
 
         /** The oldest export this version restores: its own and the ones before it (rule 15). */
         const val OLDEST_IMPORTED = 1

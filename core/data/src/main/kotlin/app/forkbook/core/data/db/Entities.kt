@@ -22,7 +22,12 @@ import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Rating
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TasteKind
+import app.forkbook.core.model.TasteOrigin
+import app.forkbook.core.model.TasteRule
 import app.forkbook.core.model.TasteSignalKind
+import app.forkbook.core.model.TasteState
+import app.forkbook.core.model.TasteSubject
 import app.forkbook.core.model.TimerState
 import kotlinx.serialization.Serializable
 
@@ -278,6 +283,28 @@ data class TasteSignalEntity(
         fun ratedId(recipeId: String) = "rated:$recipeId"
     }
 }
+
+/**
+ * v17 (Phase 10.4): one thing known about the user's taste (PLAN-16, PLAN-19): a food, cuisine or type they like, don't
+ * like or never use. [id] is [TasteRule.id], made from what it's about, so two phones hold the same one. It never says
+ * that a food is an allergy.
+ */
+@Serializable
+@Entity(tableName = "taste_rule")
+data class TasteRuleEntity(
+    @PrimaryKey val id: String,
+    val kind: TasteKind,
+    val subject: TasteSubject,
+    val value: String,
+    val origin: TasteOrigin,
+    val state: TasteState,
+    /** How many swaps it was learned from. */
+    val evidence: Int?,
+    val updatedAt: Long,
+)
+
+/** One ingredient line's words, for what a recipe is made of (PLAN-15). */
+data class IngredientTextRow(val recipeId: String, val name: String, val originalText: String, val isOptional: Boolean)
 
 /** A recipe's id and one ingredient's parsed name, for "similar to …" (DSC-2). */
 data class IngredientNameRow(val recipeId: String, val name: String)

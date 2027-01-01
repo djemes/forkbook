@@ -42,6 +42,8 @@ interface BackupDao {
 
     @Query("SELECT * FROM taste_signal") suspend fun tasteSignals(): List<TasteSignalEntity>
 
+    @Query("SELECT * FROM taste_rule") suspend fun tasteRules(): List<TasteRuleEntity>
+
     @Query("SELECT * FROM meal_slot") suspend fun mealSlots(): List<MealSlotEntity>
 
     @Query("SELECT * FROM fixed_meal") suspend fun fixedMeals(): List<FixedMealEntity>
@@ -94,6 +96,8 @@ interface BackupDao {
 
     @Upsert suspend fun upsertTasteSignals(rows: List<TasteSignalEntity>)
 
+    @Upsert suspend fun upsertTasteRules(rows: List<TasteRuleEntity>)
+
     @Upsert suspend fun upsertMealSlots(rows: List<MealSlotEntity>)
 
     @Upsert suspend fun upsertFixedMeals(rows: List<FixedMealEntity>)
@@ -139,6 +143,8 @@ interface BackupDao {
 
     @Query("DELETE FROM taste_signal") suspend fun clearTasteSignals()
 
+    @Query("DELETE FROM taste_rule") suspend fun clearTasteRules()
+
     @Query("DELETE FROM meal_slot") suspend fun clearMealSlots()
 
     @Query("DELETE FROM fixed_meal") suspend fun clearFixedMeals()
@@ -161,6 +167,7 @@ interface BackupDao {
         clearAiProfiles()
         clearUsageRecords()
         clearTasteSignals()
+        clearTasteRules()
         clearMealSlots()
         clearFixedMeals()
         clearPlanCooks()

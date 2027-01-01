@@ -157,6 +157,7 @@ class RoomBackupRepository @Inject constructor(
             aiProfiles = dao.aiProfiles(),
             usageRecords = dao.usageRecords(),
             tasteSignals = dao.tasteSignals(),
+            tasteRules = dao.tasteRules(),
             mealSlots = dao.mealSlots(),
             fixedMeals = dao.fixedMeals(),
             planCooks = dao.planCooks(),
@@ -252,6 +253,7 @@ class RoomBackupRepository @Inject constructor(
             dao.upsertAiProfiles(aiProfiles)
             dao.upsertUsageRecords(export.usageRecords)
             dao.upsertTasteSignals(export.tasteSignals)
+            dao.upsertTasteRules(export.tasteRules)
             dao.upsertMealSlots(export.mealSlots)
             dao.upsertFixedMeals(export.fixedMeals)
             dao.upsertPlanCooks(export.planCooks)
@@ -299,6 +301,8 @@ class RoomBackupRepository @Inject constructor(
     private suspend fun mergeTaste(export: ForkbookExport) {
         val signals = newer(dao.tasteSignals(), export.tasteSignals, { it.id }, { it.at }, null)
         dao.upsertTasteSignals(signals)
+        // A rule is the same one on both phones when it's about the same thing: the later word on it wins.
+        dao.upsertTasteRules(newer(dao.tasteRules(), export.tasteRules, { it.id }, { it.updatedAt }, null))
         signals.filter { it.kind == TasteSignalKind.RATED }.forEach { s ->
             s.recipeId?.let { id -> dao.setRating(id, Rating.entries.firstOrNull { it.name == s.value }) }
         }

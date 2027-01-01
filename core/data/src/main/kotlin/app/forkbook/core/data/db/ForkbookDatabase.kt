@@ -20,7 +20,11 @@ import app.forkbook.core.model.Origin
 import app.forkbook.core.model.Rating
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TasteKind
+import app.forkbook.core.model.TasteOrigin
 import app.forkbook.core.model.TasteSignalKind
+import app.forkbook.core.model.TasteState
+import app.forkbook.core.model.TasteSubject
 import app.forkbook.core.model.TimerState
 
 /**
@@ -29,7 +33,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 16,
+    version = 17,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -53,6 +57,7 @@ import app.forkbook.core.model.TimerState
         FixedMealEntity::class,
         PlanCookEntity::class,
         PlanEntryEntity::class,
+        TasteRuleEntity::class,
     ],
 )
 @TypeConverters(
@@ -63,6 +68,7 @@ import app.forkbook.core.model.TimerState
     AiConverters::class,
     ShoppingConverters::class,
     TasteConverters::class,
+    TasteRuleConverters::class,
     PlanConverters::class,
 )
 abstract class ForkbookDatabase : RoomDatabase() {
@@ -79,6 +85,8 @@ abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun shoppingDao(): ShoppingDao
 
     abstract fun planDao(): PlanDao
+
+    abstract fun tasteDao(): TasteDao
 
     abstract fun backupDao(): BackupDao
 
@@ -360,10 +368,21 @@ object ForkbookMigrations {
         }
     }
 
+    /** v17 (Phase 10.4): what's known about the user's taste. */
+    val MIGRATION_16_17 = object : Migration(16, 17) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `taste_rule` (`id` TEXT NOT NULL, `kind` TEXT NOT NULL, `subject` TEXT NOT NULL, `value` TEXT NOT NULL, " +
+                    "`origin` TEXT NOT NULL, `state` TEXT NOT NULL, `evidence` INTEGER, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+        }
+    }
+
     /** Every migration, oldest first. */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
         MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
+        MIGRATION_16_17,
     )
 }
 
@@ -406,6 +425,25 @@ class TasteConverters {
     @TypeConverter fun fromSignal(value: TasteSignalKind): String = value.name
 
     @TypeConverter fun toSignal(value: String): TasteSignalKind = TasteSignalKind.entries.firstOrNull { it.name == value } ?: TasteSignalKind.COOKED
+}
+
+/** What's known about taste (v17), stored by name. An unknown kind or state counts for nothing, as an answered No does. */
+class TasteRuleConverters {
+    @TypeConverter fun fromKind(value: TasteKind): String = value.name
+
+    @TypeConverter fun toKind(value: String): TasteKind = TasteKind.entries.firstOrNull { it.name == value } ?: TasteKind.DISLIKE
+
+    @TypeConverter fun fromSubject(value: TasteSubject): String = value.name
+
+    @TypeConverter fun toSubject(value: String): TasteSubject = TasteSubject.entries.firstOrNull { it.name == value } ?: TasteSubject.FOOD
+
+    @TypeConverter fun fromTasteOrigin(value: TasteOrigin): String = value.name
+
+    @TypeConverter fun toTasteOrigin(value: String): TasteOrigin = TasteOrigin.entries.firstOrNull { it.name == value } ?: TasteOrigin.USER
+
+    @TypeConverter fun fromTasteState(value: TasteState): String = value.name
+
+    @TypeConverter fun toTasteState(value: String): TasteState = TasteState.entries.firstOrNull { it.name == value } ?: TasteState.DISMISSED
 }
 
 /** Timer states (v3), stored by name like the rest. An unknown name reads as finished, which rings nothing. */

@@ -39,6 +39,13 @@ interface RecipeDao {
     @Query("SELECT recipeId, name FROM recipe_ingredient WHERE recipeId IN (:ids)")
     suspend fun ingredientNamesOf(ids: List<String>): List<IngredientNameRow>
 
+    @Query("SELECT recipeId, name, originalText, isOptional FROM recipe_ingredient WHERE recipeId IN (:ids) ORDER BY position")
+    suspend fun ingredientTextsOf(ids: List<String>): List<IngredientTextRow>
+
+    /** Recipes with an amount an AI estimated: their numbers carry "≈". */
+    @Query("SELECT DISTINCT recipeId FROM recipe_ingredient WHERE gramsSource = 'AI_ESTIMATE'")
+    suspend fun estimatedRecipes(): List<String>
+
     @Query("SELECT recipeId, text FROM recipe_step WHERE recipeId IN (:ids) ORDER BY position")
     suspend fun stepTextsOf(ids: List<String>): List<RecipeTextRow>
 
