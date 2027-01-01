@@ -150,6 +150,7 @@
     <string name="ai_err_bad_response">%1$s mandou uma resposta que o Forkbook não conseguiu ler. Tente de novo.</string>
     <string name="ai_err_request">%1$s recusou a requisição: %2$s</string>
     <string name="ai_err_network_test">Sem conexão. Conecte-se à internet e teste de novo.</string>
+    <string name="ai_err_network_now">Sem conexão. Tente de novo quando estiver on-line.</string>
     <string name="ai_err_network">Sem conexão. Vai rodar quando você voltar a ficar on-line.</string>
     <string name="ai_err_timeout">%1$s demorou demais para responder. Tente de novo.</string>
     <string name="ai_err_server">%1$s teve um problema (erro %2$d). Tente de novo mais tarde.</string>

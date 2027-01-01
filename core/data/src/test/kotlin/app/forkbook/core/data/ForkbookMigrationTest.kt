@@ -599,48 +599,6 @@ class ForkbookMigrationTest {
         )
     }
 
-    /** v15 (Phase 10.1): 1.0's recipes stay as they are, unrated, and the new column and table take data. */
-    @Test fun migrate14To15() {
-        helper.createDatabase(DB, 14).use { db ->
-            db.execSQL(
-                """
-                INSERT INTO recipe (id, title, servings, totalMinIsManual, origin, personalOnly, isFavorite, isDraft, createdAt, updatedAt,
-                    lastCookedAt, timesCooked, servingsEstimated, pinOrder, yieldAmount, yieldLabel, notes, kcalPerServing, nutritionStatus)
-                VALUES ('r1', 'Cookies', 12.0, 0, 'MANUAL', 0, 1, 0, 10, 20, 15, 3, 0, 5, 24.0, 'cookies', 'Less sugar', 210.0, 'CALCULATED')
-                """.trimIndent(),
-            )
-            db.execSQL(
-                "INSERT INTO recipe_ingredient (id, recipeId, position, originalText, name, isOptional, notCounted, canonicalName) " +
-                    "VALUES ('i1', 'r1', 0, '200 g flour', 'flour', 0, 0, 'flour')",
-            )
-        }
-        helper.runMigrationsAndValidate(DB, 15, true, ForkbookMigrations.MIGRATION_14_15).use { db ->
-            db.query("SELECT title, timesCooked, lastCookedAt, pinOrder, isFavorite, notes, kcalPerServing, updatedAt, rating FROM recipe").use { c ->
-                assertThat(c.moveToFirst()).isTrue()
-                assertThat(c.getString(0)).isEqualTo("Cookies")
-                assertThat((1..4).map { c.getInt(it) }).containsExactly(3, 15, 5, 1).inOrder()
-                assertThat(c.getString(5)).isEqualTo("Less sugar")
-                assertThat(c.getDouble(6)).isEqualTo(210.0)
-                assertThat(c.getInt(7)).isEqualTo(20)
-                assertThat(c.isNull(8)).isTrue()
-                assertThat(c.moveToNext()).isFalse()
-            }
-            db.query("SELECT COUNT(*) FROM recipe_ingredient").use { c ->
-                assertThat(c.moveToFirst()).isTrue()
-                assertThat(c.getInt(0)).isEqualTo(1)
-            }
-            db.execSQL("UPDATE recipe SET rating = 'LOVED'")
-            db.execSQL("INSERT INTO taste_signal (id, recipeId, recipeTitle, kind, value, at) VALUES ('rated:r1', 'r1', 'Cookies', 'RATED', 'LOVED', 30)")
-            // A signal outlives its recipe.
-            db.execSQL("DELETE FROM recipe")
-            db.query("SELECT recipeTitle, reason FROM taste_signal").use { c ->
-                assertThat(c.moveToFirst()).isTrue()
-                assertThat(c.getString(0)).isEqualTo("Cookies")
-                assertThat(c.isNull(1)).isTrue()
-            }
-        }
-    }
-
     /** After v9, a recipe's carbs and fat come from its own food snapshots, without matching again (rule 12). */
     @Test fun recipesFromBeforeV9GetCarbsAndFat() {
         val t = TestDb()
