@@ -7,6 +7,9 @@ import java.time.temporal.TemporalAdjusters
 import java.time.temporal.WeekFields
 import java.util.Locale
 
+/** Before any plan: what `LocalDate.EPOCH` says, which Android has only since 14 (API 34). */
+val FIRST_DAY: LocalDate = LocalDate.ofEpochDay(0)
+
 /** Weeks as the user's region counts them: from Sunday in the US and Brazil, from Monday in most of Europe. */
 object PlanWeeks {
     fun firstDay(locale: Locale): DayOfWeek = WeekFields.of(locale).firstDayOfWeek

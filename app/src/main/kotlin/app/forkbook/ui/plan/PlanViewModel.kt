@@ -15,6 +15,7 @@ import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.today
 import app.forkbook.core.domain.plan.DayBudget
+import app.forkbook.core.domain.plan.FIRST_DAY
 import app.forkbook.core.domain.plan.Leftover
 import app.forkbook.core.domain.plan.Leftovers
 import app.forkbook.core.domain.plan.MealRoom
@@ -31,6 +32,9 @@ import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
 import app.forkbook.core.model.RecipeSummary
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -44,17 +48,14 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.util.Locale
-import javax.inject.Inject
 
 data class PlanUiState(
     val loaded: Boolean = false,
     /** The first-use steps are done or skipped. */
     val setUp: Boolean = true,
-    val today: LocalDate = LocalDate.EPOCH,
+    val today: LocalDate = FIRST_DAY,
     /** The first day of the week on screen. */
-    val start: LocalDate = LocalDate.EPOCH,
+    val start: LocalDate = FIRST_DAY,
     val days: List<PlanDay> = emptyList(),
     val leftovers: List<Leftover> = emptyList(),
     val budget: DayBudget = DayBudget(),

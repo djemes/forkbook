@@ -14,11 +14,15 @@ import app.forkbook.core.data.plan.PlanShoppingRepository
 import app.forkbook.core.data.plan.ShoppingUndo
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.today
+import app.forkbook.core.domain.plan.FIRST_DAY
 import app.forkbook.core.domain.plan.PlanShopping
 import app.forkbook.core.domain.plan.PlanShoppingChanges
 import app.forkbook.core.domain.plan.PlanWeeks
 import app.forkbook.ui.library.NoticeCard
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
+import java.util.Locale
+import javax.inject.Inject
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,9 +32,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.LocalDate
-import java.util.Locale
-import javax.inject.Inject
 
 /** "Your plan changed" on the shopping list (PLAN-7): the list never follows the plan without asking. */
 @HiltViewModel
@@ -41,7 +42,7 @@ class PlanNoticeViewModel @Inject constructor(
     private val clock: Clock,
 ) : ViewModel() {
     /** Every cook, however old: one left out would look as if it had been taken off the plan. */
-    val changes: StateFlow<PlanShoppingChanges> = combine(plan.observe(LocalDate.EPOCH), shopping.onList) { data, onList ->
+    val changes: StateFlow<PlanShoppingChanges> = combine(plan.observe(FIRST_DAY), shopping.onList) { data, onList ->
         PlanShopping.changes(data.shoppedCooks, onList, clock.today()) { PlanWeeks.start(it, Locale.getDefault()) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlanShoppingChanges())
 

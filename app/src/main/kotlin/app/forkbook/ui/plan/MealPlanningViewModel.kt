@@ -10,21 +10,22 @@ import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.today
 import app.forkbook.core.domain.plan.BudgetFloor
 import app.forkbook.core.domain.plan.DayBudget
+import app.forkbook.core.domain.plan.FIRST_DAY
 import app.forkbook.core.domain.plan.PlanMath
 import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.MealKind
 import app.forkbook.core.model.MealSlot
 import app.forkbook.core.model.WeekDays
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import java.time.DayOfWeek
-import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
-import javax.inject.Inject
 
 data class PlanningUiState(
     val loaded: Boolean = false,
@@ -32,7 +33,7 @@ data class PlanningUiState(
     val fixed: List<FixedMeal> = emptyList(),
     val budget: DayBudget = DayBudget(),
     /** Any Monday: which days fixed meals fall on is all that counts. */
-    val monday: LocalDate = LocalDate.EPOCH,
+    val monday: LocalDate = FIRST_DAY,
 ) {
     val lowBudget: Boolean get() = BudgetFloor.warns(budget.kcal)
 
