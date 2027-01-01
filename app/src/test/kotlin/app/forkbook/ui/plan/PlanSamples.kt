@@ -78,5 +78,11 @@ object PlanSamples {
         data = data,
     )
 
-    val planning = PlanningUiState(loaded = true, fixed = listOf(lunch), budget = DayBudget(2_000.0, 120.0), monday = sunday.plusDays(1), prepDays = WeekDays.NONE.with(DayOfWeek.SUNDAY, true))
+    val planning = PlanningUiState(
+        loaded = true,
+        fixed = listOf(lunch),
+        budget = DayBudget(2_000.0, 120.0),
+        monday = sunday.plusDays(1),
+        prepDays = WeekDays.NONE.with(DayOfWeek.SUNDAY, true),
+    )
 }
