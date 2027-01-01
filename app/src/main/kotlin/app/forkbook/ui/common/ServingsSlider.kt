@@ -270,7 +270,7 @@ private fun AtFractions(fractions: List<Float>, inset: Dp, modifier: Modifier = 
 
 @Composable
 private fun CustomServingsDialog(servings: Double, locale: Locale, onDismiss: () -> Unit, onPick: (Double) -> Unit) {
-    var text by rememberSaveable { mutableStateOf(Formats.number(servings, locale)) }
+    var text by rememberSaveable { mutableStateOf(Formats.editable(servings, locale)) }
     val value = Formats.parseNumber(text, locale)?.takeIf { it in ServingScale.MIN..ServingScale.MAX }
     val label = stringResource(R.string.servings_slider_label)
     AlertDialog(

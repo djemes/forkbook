@@ -170,7 +170,7 @@ private fun Extra(preset: AdaptPreset, state: AdaptUiState, actions: AdaptAction
 private fun CalorieField(state: AdaptUiState, onKcal: (Double?) -> Unit, modifier: Modifier) {
     val locale = LocalConfiguration.current.locales[0]
     val kj = LocalEnergyUnit.current == EnergyUnit.KJ
-    var text by rememberSaveable { mutableStateOf(state.kcal?.let { Formats.number(if (kj) UnitConversions.kcalToKj(it) else it, locale) }.orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(state.kcal?.let { Formats.editable(if (kj) UnitConversions.kcalToKj(it) else it, locale) }.orEmpty()) }
     val typed = Formats.parseNumber(text, locale)
     val kcal = typed?.let { if (kj) UnitConversions.kjToKcal(it) else it }
     val valid = kcal != null && kcal in AdaptUiState.MIN_KCAL..AdaptUiState.MAX_KCAL

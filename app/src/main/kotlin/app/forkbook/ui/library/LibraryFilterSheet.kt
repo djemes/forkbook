@@ -208,12 +208,12 @@ private fun NutritionSection(filters: NutritionFilters, onChange: (NutritionFilt
 @Composable
 private fun LimitField(label: String, value: Double?, modifier: Modifier, onValue: (Double?) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    var text by rememberSaveable { mutableStateOf(value?.let { Formats.number(it, locale) }.orEmpty()) }
+    var text by rememberSaveable { mutableStateOf(value?.let { Formats.editable(it, locale) }.orEmpty()) }
     LaunchedEffect(value) {
         val typed = Formats.parseNumber(text, locale)
         // A kJ limit comes back from kcal a hair off what was typed.
         val same = if (typed == null || value == null) typed == value else abs(typed - value) < ROUND_TRIP
-        if (!same) text = value?.let { Formats.number(it, locale) }.orEmpty()
+        if (!same) text = value?.let { Formats.editable(it, locale) }.orEmpty()
     }
     OutlinedTextField(
         value = text,
