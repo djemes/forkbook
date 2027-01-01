@@ -188,7 +188,11 @@ class PlanViewModel @Inject constructor(
             ?.let { Leftovers.of(it, data.meals) } ?: 0.0
         events.send(
             PlanEvent(undo) { res, loc ->
-                if (left < Leftovers.SMALLEST) res.getString(R.string.plan_added, recipe.title) else res.getString(R.string.plan_added_left, recipe.title, servingsText(res, left, loc))
+                if (left < Leftovers.SMALLEST) {
+                    res.getString(R.string.plan_added, recipe.title)
+                } else {
+                    res.getString(R.string.plan_added_left, recipe.title, servingsText(res, left, loc))
+                }
             },
         )
     }

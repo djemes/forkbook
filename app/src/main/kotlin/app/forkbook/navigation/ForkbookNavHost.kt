@@ -54,9 +54,6 @@ import app.forkbook.ui.photos.CookbookPhotosRoute
 import app.forkbook.ui.recipefile.RecipeFileNav
 import app.forkbook.core.data.imports.AddedRecipes
 import app.forkbook.ui.recipefile.RecipeFileRoute
-import app.forkbook.ui.plan.MealPlanningRoute
-import app.forkbook.ui.plan.PlanNav
-import app.forkbook.ui.plan.PlanRoute
 import app.forkbook.ui.settings.AboutRoute
 import app.forkbook.ui.settings.AppearanceRoute
 import app.forkbook.ui.settings.CookingSettingsRoute
@@ -303,21 +300,6 @@ fun ForkbookNavHost(
             planPage(navController, back)
         }
     }
-}
-
-/** The meal plan; a recipe opened from it is a page over it, on tablets too, so Back returns to the week. */
-private fun NavGraphBuilder.planPage(navController: NavHostController, back: () -> Unit) {
-    composable<PlanDestination> {
-        PlanRoute(
-            PlanNav(
-                back = back,
-                openRecipe = { navController.navigate(RecipeDestination(it, overPlan = true)) },
-                startCooking = { id, servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
-                settings = { navController.navigate(MealPlanningDestination) { launchSingleTop = true } },
-            ),
-        )
-    }
-    composable<MealPlanningDestination> { MealPlanningRoute(onBack = back) }
 }
 
 /** The Library, a recipe's page and the editor. */

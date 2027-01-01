@@ -89,7 +89,9 @@ class PlanScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pri
 
     @Test fun picker() = capture("${name}_plan_picker") { Picker() }
 
-    @Test fun settings() = capture("${name}_planning_settings") { MealPlanningScreen(PlanSamples.planning.copy(budget = DayBudget(1_400.0, 120.0)), PlanningActions(), onBack = {}) }
+    @Test fun settings() = capture("${name}_planning_settings") {
+        MealPlanningScreen(PlanSamples.planning.copy(budget = DayBudget(1_400.0, 120.0)), PlanningActions(), onBack = {})
+    }
 
     @Test fun setup() = capture("${name}_plan_setup") { PlanSetupScreen(PlanSamples.planning, PlanningActions(), onFinish = {}, onClose = {}) }
 
