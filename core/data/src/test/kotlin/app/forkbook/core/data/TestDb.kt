@@ -10,6 +10,11 @@ import app.forkbook.core.data.fooddb.FoodDbFiles
 import app.forkbook.core.data.image.CoverImageStore
 import app.forkbook.core.data.nutrition.FoodRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
+import app.forkbook.core.data.plan.PlanRepository
+import app.forkbook.core.data.plan.PlanSetupRepository
+import app.forkbook.core.data.plan.PlanShoppingRepository
+import app.forkbook.core.data.plan.PlanUpkeep
+import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.recipe.RecipeRepository
@@ -44,6 +49,11 @@ class TestDb(online: MockEngine? = null) {
     val repository = RecipeRepository(db, covers, { now }, nutrition)
     val library = LibraryRepository(db, RecipeGroupsRepository(db))
     val shopping = app.forkbook.core.data.shopping.ShoppingRepository(db, repository) { now }
+    val planUpkeep = PlanUpkeep(db, repository, nutrition) { now }
+    val cooking = CookingRecord(db, { now }, planUpkeep)
+    val plan = PlanRepository(db, planUpkeep, cooking) { now }
+    val planSetup = PlanSetupRepository(db, planUpkeep) { now }
+    val planShopping = PlanShoppingRepository(db, repository, shopping) { now }
     val books = app.forkbook.core.data.imports.CookbookFiles(context)
 
     fun close() = db.close()

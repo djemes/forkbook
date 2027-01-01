@@ -1,6 +1,7 @@
 package app.forkbook.core.domain.plan
 
 import app.forkbook.core.model.CookState
+import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
 import java.time.LocalDate
@@ -13,9 +14,9 @@ object Leftovers {
     /** A cook older than this many days before the week no longer offers its leftovers. */
     const val LOOK_BACK_DAYS = 7L
 
-    /** What [cook] has left: servings made, less the ones planned for meals and the ones marked gone. Never below 0. */
+    /** What [cook] has left: servings made, less the ones planned for meals and the ones marked gone. Never below 0. A skipped meal leaves its servings. */
     fun of(cook: PlannedCook, meals: List<PlannedMeal>): Double =
-        (cook.servings - cook.goneServings - meals.filter { it.cook?.id == cook.id }.sumOf { it.servings }).coerceAtLeast(0.0)
+        (cook.servings - cook.goneServings - meals.filter { it.cook?.id == cook.id && it.state == PlanEntryState.PLANNED }.sumOf { it.servings }).coerceAtLeast(0.0)
 
     /** Every cook with servings left, first cooked first. */
     fun list(cooks: List<PlannedCook>, meals: List<PlannedMeal>): List<Leftover> = cooks

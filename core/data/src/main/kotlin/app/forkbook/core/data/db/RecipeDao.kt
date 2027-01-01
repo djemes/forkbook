@@ -66,6 +66,16 @@ interface RecipeDao {
     @Query("UPDATE recipe SET lastCookedAt = :at, timesCooked = :times, notes = :notes WHERE id = :id")
     suspend fun setCooked(id: String, at: Long, times: Int, notes: String?)
 
+    /** Undo of "Mark as cooked" on the plan. */
+    @Query("UPDATE recipe SET lastCookedAt = :at, timesCooked = :times WHERE id = :id")
+    suspend fun restoreCooked(id: String, at: Long?, times: Int)
+
+    @Query("SELECT id FROM taste_signal WHERE recipeId = :recipeId AND kind = 'COOKED'")
+    suspend fun signalIds(recipeId: String): List<String>
+
+    @Query("DELETE FROM taste_signal WHERE id IN (:ids)")
+    suspend fun deleteSignals(ids: List<String>)
+
     @Query("SELECT * FROM recipe_ingredient WHERE recipeId = :id ORDER BY position")
     suspend fun ingredients(id: String): List<IngredientEntity>
 

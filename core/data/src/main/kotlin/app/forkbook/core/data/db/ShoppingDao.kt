@@ -40,6 +40,8 @@ data class ShoppingItemEntity(
     @ColumnInfo(defaultValue = "NULL") val aisle: Aisle? = null,
     @ColumnInfo(defaultValue = "0") val estimate: Boolean = false,
     @ColumnInfo(defaultValue = "NULL") val forName: String? = null,
+    /** v16 (Phase 10.2): the planned cook it was added for, so the list can follow the plan. Null for anything else. */
+    @ColumnInfo(defaultValue = "NULL") val cookId: String? = null,
 )
 
 /**
@@ -74,6 +76,9 @@ interface ShoppingDao {
 
     @Query("SELECT * FROM shopping_item WHERE id IN (:ids)")
     suspend fun items(ids: List<String>): List<ShoppingItemEntity>
+
+    @Query("SELECT * FROM shopping_item WHERE cookId IN (:cookIds)")
+    suspend fun forCooks(cookIds: List<String>): List<ShoppingItemEntity>
 
     @Query("SELECT COALESCE(MAX(position), 0) FROM shopping_item")
     suspend fun lastPosition(): Long

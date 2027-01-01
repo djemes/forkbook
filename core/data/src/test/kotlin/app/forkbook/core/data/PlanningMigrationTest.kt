@@ -64,6 +64,40 @@ class PlanningMigrationTest {
         }
     }
 
+    /** v16 (Phase 10.2): the shopping list stays as it is, and the plan's tables take data. */
+    @Test fun migrate15To16() {
+        helper.createDatabase(DB, 15).use { db ->
+            db.execSQL(
+                "INSERT INTO shopping_item (id, text, scale, recipeId, recipeTitle, checked, position, createdAt, updatedAt, name, estimate) " +
+                    "VALUES ('s1', '200 g flour', 2.0, 'r1', 'Cookies', 1, 3, 10, 20, 'flour', 0)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 16, true, ForkbookMigrations.MIGRATION_15_16).use { db ->
+            db.query("SELECT text, scale, recipeTitle, checked, position, cookId FROM shopping_item").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("200 g flour")
+                assertThat(c.getDouble(1)).isEqualTo(2.0)
+                assertThat(c.getString(2)).isEqualTo("Cookies")
+                assertThat(listOf(c.getInt(3), c.getInt(4))).containsExactly(1, 3).inOrder()
+                assertThat(c.isNull(5)).isTrue()
+            }
+            db.execSQL("INSERT INTO meal_slot (kind, plannedDays, weight, updatedAt) VALUES ('DINNER', 127, 35, 1)")
+            db.execSQL("INSERT INTO fixed_meal (id, name, meal, days, kcal, createdAt, updatedAt) VALUES ('f', 'Work lunch', 'LUNCH', 31, 700.0, 1, 1)")
+            db.execSQL(
+                "INSERT INTO plan_cook (id, recipeId, recipeTitle, date, servings, goneServings, state, createdAt, updatedAt) " +
+                    "VALUES ('c', 'gone', 'Chili', '2027-01-06', 6.0, 0.0, 'PLANNED', 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO plan_entry (id, date, meal, position, kind, cookId, title, servings, state, createdAt, updatedAt) " +
+                    "VALUES ('e', '2027-01-06', 'DINNER', 1, 'COOK', 'c', 'Chili', 1.0, 'PLANNED', 1, 1)",
+            )
+            db.query("SELECT storage, kcal FROM plan_entry").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.isNull(0) && c.isNull(1)).isTrue()
+            }
+        }
+    }
+
     private companion object {
         const val DB = "planning-migration-test.db"
     }

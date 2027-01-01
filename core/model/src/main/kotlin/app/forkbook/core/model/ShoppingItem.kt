@@ -32,6 +32,8 @@ data class ShoppingItem(
     /** The amount was worked out, not stated ("3 tbsp lemon juice" is about 1½ lemons). */
     val estimate: Boolean = false,
     val forName: String? = null,
+    /** The planned cook it was added for (PLAN-7). */
+    val cookId: String? = null,
 ) {
     val fromRecipe: Boolean get() = recipeTitle != null
 }

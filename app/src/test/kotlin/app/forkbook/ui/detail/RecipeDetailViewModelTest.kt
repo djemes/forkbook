@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.cash.turbine.ReceiveTurbine
 import app.cash.turbine.test
 import app.forkbook.core.data.db.ForkbookDatabase
-import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.model.GramsSource
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.NutrientKey
@@ -57,7 +56,7 @@ class RecipeDetailViewModelTest {
 
     private fun viewModel() = RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, repos.shopping, record)
 
-    private val record by lazy { CookingRecord(db) { 0L } }
+    private val record by lazy { repos.cooking }
 
     private suspend fun ReceiveTurbine<DetailUiState>.await(predicate: (DetailUiState) -> Boolean): DetailUiState {
         while (true) {

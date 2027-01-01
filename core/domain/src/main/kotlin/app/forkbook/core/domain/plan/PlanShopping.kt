@@ -33,9 +33,10 @@ object PlanShopping {
         val listed = onList.map { it.cookId }.toSet()
         val shoppedWeeks = cooks.filter { it.cook.id in listed }.map { weekStart(it.cook.date) }.toSet()
         val stillPlanned = cooks.filter { it.cook.state != CookState.SKIPPED }.map { it.cook.id }.toSet()
+        val ahead = cooks.filter { it.cook.isAhead(today) && it.cook.recipe != null }
         return PlanShoppingChanges(
-            add = cooks.filter { it.shoppedServings == null && it.cook.isAhead(today) && it.cook.recipe != null && weekStart(it.cook.date) in shoppedWeeks }.map { it.cook },
-            resize = cooks.filter { it.cook.id in listed && it.cook.isAhead(today) && it.cook.recipe != null && it.shoppedServings != null && it.shoppedServings != it.cook.servings }.map { it.cook },
+            add = ahead.filter { it.shoppedServings == null && weekStart(it.cook.date) in shoppedWeeks }.map { it.cook },
+            resize = ahead.filter { it.cook.id in listed && it.shoppedServings != null && it.shoppedServings != it.cook.servings }.map { it.cook },
             remove = onList.filter { it.cookId !in stillPlanned && it.anyUnticked },
         )
     }

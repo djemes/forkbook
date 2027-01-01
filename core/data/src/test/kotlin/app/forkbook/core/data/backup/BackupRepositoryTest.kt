@@ -13,16 +13,19 @@ import app.forkbook.core.data.db.ShoppingNameRuleEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.imports.decodeDraft
 import app.forkbook.core.data.imports.encode
-import app.forkbook.core.data.recipe.CookingRecord
+import app.forkbook.core.data.plan.PlanData
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.DevicePrefs
 import app.forkbook.core.data.settings.LibraryView
 import app.forkbook.core.data.settings.PantrySettings
+import app.forkbook.core.data.settings.PlanningSettings
 import app.forkbook.core.model.Aisle
+import app.forkbook.core.model.CookState
 import app.forkbook.core.model.CuisineGroup
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
+import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.ImportKind
 import app.forkbook.core.model.ImportStatus
@@ -31,14 +34,19 @@ import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibraryLayout
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.LibrarySort
+import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.MealSlot
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.PdfPictureRef
+import app.forkbook.core.model.PlanEntryKind
+import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.ProviderId
 import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.RecipeSource
-import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
@@ -48,8 +56,13 @@ import app.forkbook.core.model.TasteSignalKind
 import app.forkbook.core.model.TierLabel
 import app.forkbook.core.model.TypeGroup
 import app.forkbook.core.model.UnitSystem
+import app.forkbook.core.model.WeekDays
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
@@ -61,9 +74,6 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
-import java.time.ZoneOffset
-import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class BackupRepositoryTest {
@@ -113,11 +123,14 @@ class BackupRepositoryTest {
             recipe("r2", "Lentil soup", listOf("200 g red lentils", "1 onion"), tags = listOf("Dinner"))
                 .copy(groupCorrection = GroupCorrection(cuisine = CuisineGroup.MIDDLE_EASTERN)),
         )
-        CookingRecord(a.db) { a.now }.run {
+        a.cooking.run {
             markCooked("r1", null)
             setRating("r1", Rating.LOVED)
         }
         a.shopping.addText("Olive oil")
+        a.planSetup.saveSlot(MealSlot(MealKind.LUNCH, WeekDays.WORKDAYS, 30))
+        a.planSetup.saveFixed(FixedMeal("work", "Work lunch", MealKind.LUNCH, WeekDays.WORKDAYS, 700.0))
+        a.plan.addRecipe("r1", DAY, MealKind.DINNER)
         a.db.nutritionDao().remember(MatchMemoryEntity("red lentil", "USDA_BUNDLED:172420", 1_000))
         a.db.backupDao().upsertAisleMemory(listOf(AisleMemoryEntity("olive oil", Aisle.PANTRY, 1_000)))
         a.db.backupDao().upsertShoppingNameRules(listOf(ShoppingNameRuleEntity("scallion", "green onion", false, 1_000)))
@@ -125,7 +138,14 @@ class BackupRepositoryTest {
         a.db.backupDao().upsertUsageRecords(
             listOf(UsageRecordEntity("2026-11-01|p1|m", "2026-11-01", "p1", ProviderId.GEMINI, "m", 3, 2, 0, 1, 100, 50, 1_000, 1_000)),
         )
-        settingsA.updateData { it.copy(units = UnitSystem.US, shoppingView = ShoppingView.A_TO_Z, pantry = PantrySettings(PantryMode.COLLAPSE, listOf("salt"))) }
+        settingsA.updateData {
+            it.copy(
+                units = UnitSystem.US,
+                shoppingView = ShoppingView.A_TO_Z,
+                pantry = PantrySettings(PantryMode.COLLAPSE, listOf("salt")),
+                planning = PlanningSettings(setUp = true, budgetKcal = 2_000.0, proteinG = 120.0),
+            )
+        }
     }
 
     private fun profile(id: String, baseUrl: String?, provider: ProviderId = ProviderId.OPENAI_COMPAT, updatedAt: Long = 1_000) =
@@ -148,7 +168,7 @@ class BackupRepositoryTest {
     /** The rows as sets: tables are read without an order. */
     private fun ForkbookExport.rows() = listOf(
         recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, shoppingNameRules, aiProfiles, usageRecords,
-        tasteSignals,
+        tasteSignals, mealSlots, fixedMeals, planCooks, planEntries,
     ).map { it.toSet() }
 
     @Test fun backUpThenReplaceReproducesEverything() = runTest {
@@ -244,11 +264,54 @@ class BackupRepositoryTest {
         assertThat(b.db.backupDao().tasteSignals()).isEmpty()
     }
 
+    /** 1.1.0-beta.1's backup (schema 4) restores in full, with an empty plan. */
+    @Test fun aVersionFourBackupRestoresInFull() = runTest {
+        seedA()
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        val items = JsonArray(json.getValue("shoppingItems").jsonArray.map { JsonObject(it.jsonObject - "cookId") })
+        val settings = JsonObject(json.getValue("settings").jsonObject - "planning")
+        val plan = setOf("mealSlots", "fixedMeals", "planCooks", "planEntries")
+        val v4 = JsonObject(json - plan + mapOf("shoppingItems" to items, "settings" to settings, "schemaVersion" to JsonPrimitive(4))).toString()
+        repoB.import(ok(v4).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r1")!!.rating).isEqualTo(Rating.LOVED)
+        assertThat(b.shopping.items.first()).hasSize(1)
+        assertThat(b.plan.read(DAY)).isEqualTo(PlanData())
+        assertThat(settingsB.data.first().planning).isEqualTo(PlanningSettings())
+    }
+
+    /** The plan (PLAN-3): Merge fills the meals this phone has nothing for and never touches one it has. */
+    @Test fun mergeKeepsThisPhonesMeals() = runTest {
+        seedA()
+        a.plan.addRecipe("r2", DAY.plusDays(1), MealKind.DINNER, servings = 2.0)
+        val batch = a.plan.read(DAY).cooks.last()
+        a.plan.addLeftover(batch.id, DAY.plusDays(2), MealKind.DINNER)
+        b.repository.save(recipe("only-b", "Pancakes", listOf("2 eggs")))
+        b.plan.addRecipe("only-b", DAY, MealKind.DINNER)
+        val file = ok(repoA.exportJson()).export
+        repeat(2) { repoB.import(file, ImportMode.MERGE) }
+        val merged = b.plan.read(DAY)
+        assertThat(merged.meals.map { it.title }).containsExactly("Pancakes", "Lentil soup", "Lentil soup").inOrder()
+        // r1's cook was for the meal this phone already had.
+        assertThat(merged.cooks.map { it.title }).containsExactly("Pancakes", "Lentil soup")
+        assertThat(merged.fixed.map { it.name }).containsExactly("Work lunch")
+        assertThat(merged.slots.first { it.kind == MealKind.LUNCH }.plannedDays).isEqualTo(WeekDays.WORKDAYS)
+    }
+
+    @Test fun aPlanWithADayOrCookThatIsntOneIsRefused() = runTest {
+        seedA()
+        val export = repoA.export()
+        fun refused(changed: ForkbookExport) =
+            assertThat(repoB.parse(BackupJson.encodeToString(ForkbookExport.serializer(), changed))).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
+        refused(export.copy(planCooks = emptyList()))
+        refused(export.copy(planEntries = export.planEntries.map { it.copy(date = "soon") }))
+        assertThat(ok(repoA.exportJson()).preview.counts.plannedMeals).isEqualTo(1)
+    }
+
     /** Ratings (LIB-9): on Merge the one given last wins, whichever copy of the recipe is newer, and so does taking one back. */
     @Test fun theLatestRatingWinsOnMerge() = runTest {
         seedA()
-        val recordA = CookingRecord(a.db) { a.now }
-        val recordB = CookingRecord(b.db) { b.now }
+        val recordA = a.cooking
+        val recordB = b.cooking
         repoB.import(ok(repoA.exportJson()).export, ImportMode.REPLACE)
         assertThat(b.repository.get("r1")!!.rating).isEqualTo(Rating.LOVED)
 
@@ -353,7 +416,7 @@ class BackupRepositoryTest {
     @Test fun previewCountsWhatsInTheFile() = runTest {
         seedA()
         val preview = ok(repoA.exportJson()).preview
-        assertThat(preview.counts).isEqualTo(BackupCounts(recipes = 2, shoppingItems = 1, aiServices = 1))
+        assertThat(preview.counts).isEqualTo(BackupCounts(recipes = 2, shoppingItems = 1, aiServices = 1, plannedMeals = 1))
         assertThat(preview.appVersion).isEqualTo("1.0.0")
         assertThat(preview.exportedAt).isNotNull()
     }
@@ -362,8 +425,8 @@ class BackupRepositoryTest {
         seedA()
         val good = repoA.exportJson()
         assertThat(repoB.parse("""{"app":"Forkcast","schemaVersion":9}""")).isEqualTo(ParsedBackup.Rejected(RejectReason.NOT_FORKBOOK))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 4", "\"schemaVersion\": 5"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 4", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
+        assertThat(repoB.parse(good.replace(SCHEMA, "\"schemaVersion\": ${ForkbookExport.SCHEMA_VERSION + 1}"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
+        assertThat(repoB.parse(good.replace(SCHEMA, "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
         assertThat(repoB.parse("not json at all")).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         assertThat(repoB.parse(good.replace("\"servings\": 4.0", "\"servings\": \"many\""))).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         // A line pointing at a recipe that isn't in the file.
@@ -536,7 +599,7 @@ class BackupRepositoryTest {
         seedA()
         a.db.importDao().upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette")))
         val export = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
-        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v4.json").readText()).jsonObject
+        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v5.json").readText()).jsonObject
         val defs = schema.getValue("\$defs").jsonObject
 
         assertThat(schema.getValue("properties").jsonObject.keys).containsExactlyElementsIn(export.keys)
@@ -544,6 +607,7 @@ class BackupRepositoryTest {
             "recipes" to "recipe", "ingredients" to "ingredient", "steps" to "step", "tags" to "tag", "recipeTags" to "recipeTag",
             "foods" to "food", "matchMemory" to "matchMemory", "shoppingItems" to "shoppingItem", "aisleMemory" to "aisleMemory",
             "aiProfiles" to "aiProfile", "usageRecords" to "usageRecord", "imports" to "reviewImport", "tasteSignals" to "tasteSignal",
+            "mealSlots" to "mealSlot", "fixedMeals" to "fixedMeal", "planCooks" to "planCook", "planEntries" to "planEntry",
         )
         tables.forEach { (table, def) ->
             val row = export.getValue(table).jsonArray.first().jsonObject
@@ -564,6 +628,11 @@ class BackupRepositoryTest {
         assertThat(enumOf("recipe", "properties", "origin")).containsExactlyElementsIn(Origin.entries.map { it.name })
         assertThat(enumOf("tag", "properties", "kind")).containsExactlyElementsIn(TagKind.entries.map { it.name })
         assertThat(enumOf("tasteSignal", "properties", "kind")).containsExactlyElementsIn(TasteSignalKind.entries.map { it.name })
+        assertThat(enumOf("planEntry", "properties", "meal")).containsExactlyElementsIn(MealKind.entries.map { it.name })
+        assertThat(enumOf("planEntry", "properties", "kind")).containsExactlyElementsIn(PlanEntryKind.entries.map { it.name })
+        assertThat(enumOf("planEntry", "properties", "state")).containsExactlyElementsIn(PlanEntryState.entries.map { it.name })
+        assertThat(enumOf("planEntry", "properties", "storage") - "null").containsExactlyElementsIn(MealStorage.entries.map { it.name })
+        assertThat(enumOf("planCook", "properties", "state")).containsExactlyElementsIn(CookState.entries.map { it.name })
         assertThat(enumOf("recipe", "properties", "rating") - "null").containsExactlyElementsIn(Rating.entries.map { it.name })
         assertThat(enumOf("aisleMemory", "properties", "aisle")).containsExactlyElementsIn(Aisle.entries.map { it.name })
         assertThat(enumOf("aiProfile", "properties", "provider")).containsExactlyElementsIn(ProviderId.entries.map { it.name })
@@ -581,4 +650,10 @@ class BackupRepositoryTest {
         generateSequence(File("").absoluteFile) { it.parentFile }
             .flatMap { sequenceOf(File(it, "schemas/export/$name"), File(it, "core/data/schemas/export/$name")) }
             .first { it.exists() }
+
+    private companion object {
+        /** A Monday. Tests run in 1970, so it's ahead. */
+        val DAY: LocalDate = LocalDate.parse("1970-01-05")
+        const val SCHEMA = "\"schemaVersion\": ${ForkbookExport.SCHEMA_VERSION}"
+    }
 }

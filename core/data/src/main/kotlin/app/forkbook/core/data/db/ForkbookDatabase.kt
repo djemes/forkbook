@@ -29,7 +29,7 @@ import app.forkbook.core.model.TimerState
  * destructive fallback.
  */
 @Database(
-    version = 15,
+    version = 16,
     exportSchema = true,
     entities = [
         RecipeEntity::class,
@@ -49,6 +49,10 @@ import app.forkbook.core.model.TimerState
         AisleMemoryEntity::class,
         ShoppingNameRuleEntity::class,
         TasteSignalEntity::class,
+        MealSlotEntity::class,
+        FixedMealEntity::class,
+        PlanCookEntity::class,
+        PlanEntryEntity::class,
     ],
 )
 @TypeConverters(
@@ -59,6 +63,7 @@ import app.forkbook.core.model.TimerState
     AiConverters::class,
     ShoppingConverters::class,
     TasteConverters::class,
+    PlanConverters::class,
 )
 abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun recipeDao(): RecipeDao
@@ -72,6 +77,8 @@ abstract class ForkbookDatabase : RoomDatabase() {
     abstract fun aiDao(): AiDao
 
     abstract fun shoppingDao(): ShoppingDao
+
+    abstract fun planDao(): PlanDao
 
     abstract fun backupDao(): BackupDao
 
@@ -318,10 +325,45 @@ object ForkbookMigrations {
         }
     }
 
+    /**
+     * v16 (Phase 10.2, meal planning): the meals of the day, fixed meals, cooks and planned meals, and which cook a
+     * shopping item is for. Nothing that's there changes.
+     */
+    val MIGRATION_15_16 = object : Migration(15, 16) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE `shopping_item` ADD COLUMN `cookId` TEXT DEFAULT NULL")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `meal_slot` (`kind` TEXT NOT NULL, `plannedDays` INTEGER NOT NULL, `weight` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`kind`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `fixed_meal` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `meal` TEXT NOT NULL, `days` INTEGER NOT NULL, " +
+                    "`kcal` REAL NOT NULL, `proteinG` REAL, `carbsG` REAL, `fatG` REAL, `createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `plan_cook` (`id` TEXT NOT NULL, `recipeId` TEXT NOT NULL, `recipeTitle` TEXT NOT NULL, " +
+                    "`date` TEXT NOT NULL, `servings` REAL NOT NULL, `goneServings` REAL NOT NULL, `state` TEXT NOT NULL, `cookedAt` INTEGER, " +
+                    "`nutritionJson` TEXT, `nutritionStatus` TEXT, `shoppedServings` REAL, `createdAt` INTEGER NOT NULL, " +
+                    "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_plan_cook_date` ON `plan_cook` (`date`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_plan_cook_recipeId` ON `plan_cook` (`recipeId`)")
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `plan_entry` (`id` TEXT NOT NULL, `date` TEXT NOT NULL, `meal` TEXT NOT NULL, `position` INTEGER NOT NULL, " +
+                    "`kind` TEXT NOT NULL, `cookId` TEXT, `fixedMealId` TEXT, `title` TEXT NOT NULL, `servings` REAL NOT NULL, `kcal` REAL, " +
+                    "`proteinG` REAL, `carbsG` REAL, `fatG` REAL, `storage` TEXT DEFAULT NULL, `state` TEXT NOT NULL, " +
+                    "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+            )
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_plan_entry_date` ON `plan_entry` (`date`)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_plan_entry_cookId` ON `plan_entry` (`cookId`)")
+        }
+    }
+
     /** Every migration, oldest first. */
     val ALL: Array<Migration> = arrayOf(
         MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10,
-        MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15,
+        MIGRATION_10_11, MIGRATION_11_12, MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16,
     )
 }
 

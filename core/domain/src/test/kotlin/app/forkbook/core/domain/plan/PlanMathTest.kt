@@ -23,7 +23,14 @@ private val MONDAY: LocalDate = LocalDate.parse("2027-01-04")
 
 private fun recipe(id: String) = RecipeSummary(id, id, null, Origin.MANUAL, null, false, false, 30, 4.0, null, 0, null)
 
-private fun cook(id: String, date: LocalDate = MONDAY, servings: Double = 1.0, kcal: Double? = 500.0, status: NutritionStatus = NutritionStatus.CALCULATED, estimated: Boolean = false) =
+private fun cook(
+    id: String,
+    date: LocalDate = MONDAY,
+    servings: Double = 1.0,
+    kcal: Double? = 500.0,
+    status: NutritionStatus = NutritionStatus.CALCULATED,
+    estimated: Boolean = false,
+) =
     PlannedCook(id, "r-$id", "Cook $id", date, servings, numbers = MealNumbers(kcal, 30.0, status = status, estimated = estimated), recipe = recipe("r-$id"))
 
 private fun meal(cook: PlannedCook, date: LocalDate = cook.date, kind: MealKind = MealKind.DINNER, servings: Double = 1.0, id: String = "m-${cook.id}-$date-$kind") =
@@ -35,7 +42,13 @@ class PlanMathTest {
 
     private val slots = MealSlot.defaults()
 
-    private fun day(date: LocalDate, meals: List<PlannedMeal> = emptyList(), cooks: List<PlannedCook> = emptyList(), fixed: List<FixedMeal> = listOf(WORK_LUNCH), today: LocalDate = MONDAY) =
+    private fun day(
+        date: LocalDate,
+        meals: List<PlannedMeal> = emptyList(),
+        cooks: List<PlannedCook> = emptyList(),
+        fixed: List<FixedMeal> = listOf(WORK_LUNCH),
+        today: LocalDate = MONDAY,
+    ) =
         PlanMath.days(date, 1, today, slots, fixed, meals, cooks).single()
 
     private fun room(date: LocalDate, budget: DayBudget, meals: List<PlannedMeal> = emptyList(), slots: List<MealSlot> = this.slots): MealRoom {
