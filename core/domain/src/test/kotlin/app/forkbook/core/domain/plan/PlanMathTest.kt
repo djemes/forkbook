@@ -115,6 +115,8 @@ class PlanMathTest {
         val withLunch = day(MONDAY, listOf(meal(cook("a"))))
         assertThat(withLunch.total.kcal).isEqualTo(1200.0)
         assertThat(withLunch.total.kind).isEqualTo(TotalKind.ESTIMATE)
+        // The work lunch has no protein number, so the day's protein is only what the dinner brings.
+        assertThat(withLunch.total.proteinKind).isEqualTo(TotalKind.AT_LEAST)
 
         val partial = day(MONDAY, listOf(meal(cook("a", status = NutritionStatus.PARTIAL))))
         assertThat(partial.total.kind).isEqualTo(TotalKind.AT_LEAST)

@@ -43,22 +43,27 @@ private fun withTrust(key: NutrientKey, amount: Double, numbers: MealNumbers): S
 internal fun dayEnergyText(total: DayTotal, budgetKcal: Double?): String? {
     val kcal = total.kcal ?: return null
     val amount = if (budgetKcal == null) amountText(NutrientKey.ENERGY_KCAL, kcal) else energyNumber(kcal)
-    val trusted = when (total.kind) {
-        TotalKind.EXACT -> amount
-        TotalKind.ESTIMATE -> stringResource(R.string.plan_about, amount)
-        TotalKind.AT_LEAST -> stringResource(R.string.nutrition_at_least, amount)
-    }
+    val trusted = withKind(amount, total.kind)
     return if (budgetKcal == null) trusted else stringResource(R.string.plan_of, trusted, amountText(NutrientKey.ENERGY_KCAL, budgetKcal))
 }
 
+@Composable
+private fun withKind(amount: String, kind: TotalKind): String = when (kind) {
+    TotalKind.EXACT -> amount
+    TotalKind.ESTIMATE -> stringResource(R.string.plan_about, amount)
+    TotalKind.AT_LEAST -> stringResource(R.string.nutrition_at_least, amount)
+}
+
+/** A day's protein, marked as its energy is: "at least 13 of 120 g protein" when a meal's protein isn't known. */
 @Composable
 internal fun dayProteinText(total: DayTotal, proteinG: Double?): String? {
     val protein = total.proteinG ?: return null
     val locale = LocalConfiguration.current.locales[0]
     return if (proteinG == null) {
-        stringResource(R.string.plan_protein, amountText(NutrientKey.PROTEIN_G, protein))
+        stringResource(R.string.plan_protein, withKind(amountText(NutrientKey.PROTEIN_G, protein), total.proteinKind))
     } else {
-        stringResource(R.string.plan_protein_of, NutrientText.number(protein, NutrientUnit.G, locale), amountText(NutrientKey.PROTEIN_G, proteinG))
+        val planned = withKind(NutrientText.number(protein, NutrientUnit.G, locale), total.proteinKind)
+        stringResource(R.string.plan_protein_of, planned, amountText(NutrientKey.PROTEIN_G, proteinG))
     }
 }
 

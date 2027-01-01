@@ -52,6 +52,7 @@ import app.forkbook.core.model.RecipeSummary
 import app.forkbook.ui.ask.AskAiButtons
 import app.forkbook.ui.ask.AskAiCard
 import app.forkbook.ui.ask.AskAiOffer
+import app.forkbook.ui.common.ShowFromTop
 import app.forkbook.ui.common.SwipeToDelete
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.recipe.CoverImage
@@ -75,6 +76,7 @@ internal fun RecipeList(
     val state = rememberLazyListState()
     val reorder = rememberReorderableLazyListState(state) { from, to -> actions.onMovePin(from.key as String, to.key as String) }
     KeepAtTop(recipes, groups?.map { it.key }, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    ShowFromTop(notices != null, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     // The card is added above results already on screen: bring it into view, as Forkcast's search does.
     val few = aiOffer != null && fewMatches(recipes, ask)
     LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
@@ -272,6 +274,7 @@ internal fun RecipeGrid(
 ) {
     val state = rememberLazyGridState()
     KeepAtTop(recipes, groups?.map { it.key }, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
+    ShowFromTop(notices != null, { state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0 }) { state.requestScrollToItem(0) }
     val few = aiOffer != null && fewMatches(recipes, ask)
     LaunchedEffect(few) { if (few) state.animateScrollToItem(0) }
     val sections = groups?.map { it.recipes } ?: askSections(recipes, ask)

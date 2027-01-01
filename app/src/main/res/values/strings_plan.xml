@@ -136,6 +136,7 @@
     <string name="plan_shop_body">Each recipe is added once, for all the servings you cook. Pantry staples are left out.</string>
     <string name="plan_shop_empty">No recipes left to cook this week.</string>
     <string name="plan_shop_on_list">Already on the list</string>
+    <string name="plan_shop_recipe_on_list">This recipe is on the list already, added another way</string>
     <plurals name="plan_shop_add">
         <item quantity="one">Add %1$d recipe</item>
         <item quantity="other">Add %1$d recipes</item>

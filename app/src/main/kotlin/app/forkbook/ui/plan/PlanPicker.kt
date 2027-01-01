@@ -164,7 +164,10 @@ internal fun ShopWeekContent(choices: List<ShopChoice>, today: LocalDate, onAdd:
                 Column(Modifier.weight(1f)) {
                     Text(cook.title, style = MaterialTheme.typography.bodyLarge)
                     Muted(stringResource(R.string.plan_two, dayHeading(cook.date, today), servingsText(cook.servings)))
-                    if (choice.onList) Muted(stringResource(R.string.plan_shop_on_list))
+                    when {
+                        choice.onList -> Muted(stringResource(R.string.plan_shop_on_list))
+                        choice.recipeOnList -> Muted(stringResource(R.string.plan_shop_recipe_on_list))
+                    }
                 }
             }
         }

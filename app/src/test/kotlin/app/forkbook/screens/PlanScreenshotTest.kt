@@ -103,7 +103,12 @@ class PlanScreenshotTest(private val size: ScreensScreenshotTest.ScreenSize, pri
         capture("${name}_plan_fixed") { Sheet { FixedMealContent(PlanSamples.lunch) } }
         capture("${name}_plan_shop") {
             val cooks = state.data.cooks.drop(1)
-            Sheet { ShopWeekContent(listOf(ShopChoice(cooks[0], onList = true, ticked = false), ShopChoice(cooks[1], onList = false, ticked = true)), PlanSamples.today) {} }
+            val choices = listOf(
+                ShopChoice(cooks[0], onList = true, ticked = false),
+                ShopChoice(cooks[1], onList = false, ticked = true),
+                ShopChoice(cooks[1].copy(id = "again"), onList = false, ticked = false, recipeOnList = true),
+            )
+            Sheet { ShopWeekContent(choices, PlanSamples.today) {} }
         }
         capture("${name}_plan_cards") {
             Surface(color = MaterialTheme.colorScheme.background) {

@@ -99,6 +99,8 @@ data class ShopChoice(
     val onList: Boolean,
     /** It starts ticked: not on the list, its recipe neither, and not left out before. */
     val ticked: Boolean,
+    /** Its recipe is on the list from elsewhere, which is why it isn't ticked. */
+    val recipeOnList: Boolean = false,
 )
 
 /** What a plan says after a change, with its Undo. */
@@ -259,7 +261,8 @@ class PlanViewModel @Inject constructor(
         val recipesOnList = shopping.alreadyOnList(ahead.mapNotNull { it.recipeId })
         shop.value = ahead.map { cook ->
             val onList = cook.id in cooksOnList
-            ShopChoice(cook, onList, ticked = !onList && cook.id !in s.data.shopped && cook.recipeId !in recipesOnList)
+            val recipeOnList = cook.recipeId in recipesOnList
+            ShopChoice(cook, onList, ticked = !onList && !recipeOnList && cook.id !in s.data.shopped, recipeOnList = recipeOnList)
         }
     }
 

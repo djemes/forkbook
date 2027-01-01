@@ -1,6 +1,7 @@
 package app.forkbook.ui.shopping
 
 import android.content.Context
+import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -66,6 +67,16 @@ class ShoppingScreenTest {
         text("Garlic · 15").performClick()
         assertThat(checked.single().first.items).hasSize(5)
         assertThat(checked.single().second).isTrue()
+    }
+
+    @Test fun aCardThatArrivesLaterComesIntoView() {
+        var notice by mutableStateOf(false)
+        compose.setContent {
+            ForkbookTheme { ShoppingScreen(ShoppingSamples.state(), ShoppingActions(), notice = if (notice) ({ Text("Your plan changed") }) else null) }
+        }
+        text("Garlic · 15 cloves").assertIsDisplayed()
+        notice = true
+        text("Your plan changed").assertIsDisplayed()
     }
 
     @Test fun theInfoButtonShowsWhichRecipesItsFor() {

@@ -30,6 +30,8 @@ data class DayTotal(
     val carbsG: Double?,
     val fatG: Double?,
     val kind: TotalKind,
+    /** The same for [proteinG]: also a lower bound when a meal with calories has no protein number. */
+    val proteinKind: TotalKind,
     /** Meals the total leaves out: not planned, or planned with no number. Named on the day, so it isn't read as a full one. */
     val notCounted: List<MealKind>,
 )
@@ -109,13 +111,16 @@ object PlanMath {
             proteinG = counted.sum { it.proteinG },
             carbsG = counted.sum { it.carbsG },
             fatG = counted.sum { it.fatG },
-            kind = when {
-                counted.any { it.status == NutritionStatus.PARTIAL } -> TotalKind.AT_LEAST
-                counted.any { it.estimated } -> TotalKind.ESTIMATE
-                else -> TotalKind.EXACT
-            },
+            kind = kindOf(counted),
+            proteinKind = if (counted.any { it.proteinG == null }) TotalKind.AT_LEAST else kindOf(counted),
             notCounted = MealKind.entries.filter { kind -> kind !in withNumbers || eaten.any { it.meal == kind && it.numbers.kcal == null } },
         )
+    }
+
+    private fun kindOf(counted: List<MealNumbers>) = when {
+        counted.any { it.status == NutritionStatus.PARTIAL } -> TotalKind.AT_LEAST
+        counted.any { it.estimated } -> TotalKind.ESTIMATE
+        else -> TotalKind.EXACT
     }
 
     /**

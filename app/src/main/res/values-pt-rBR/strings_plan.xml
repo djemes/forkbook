@@ -118,6 +118,7 @@
     <string name="plan_shop_body">Cada receita entra uma vez, com todas as porções que você vai cozinhar. Os itens básicos da despensa ficam de fora.</string>
     <string name="plan_shop_empty">Nenhuma receita por cozinhar nesta semana.</string>
     <string name="plan_shop_on_list">Já está na lista</string>
+    <string name="plan_shop_recipe_on_list">Esta receita já está na lista, adicionada de outro jeito</string>
     <plurals name="plan_shop_add">
         <item quantity="one">Adicionar %1$d receita</item>
         <item quantity="many">Adicionar %1$d receitas</item>
