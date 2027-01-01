@@ -44,4 +44,11 @@
     <string name="channel_updates">Atualizações</string>
     <string name="notif_update_title">Forkbook %1$s está disponível</string>
     <string name="notif_update_body">Toque para ver as novidades e instalar. Seus dados continuam.</string>
+    <!-- The meal plan's reminders (SET-9, Phase 10.3) -->
+    <string name="channel_planning">Plano de refeições</string>
+    <string name="notif_prep_title">Hoje é dia de adiantar</string>
+    <string name="notif_prep">Para fazer hoje: %1$s.</string>
+    <string name="notif_prep_open">É um dia de preparo, e nada está planejado para adiantar. Toque para escolher.</string>
+    <string name="notif_freezer_title">Tirar do freezer</string>
+    <string name="notif_freezer">Para amanhã: %1$s. Deixe descongelar na geladeira.</string>
 </resources>

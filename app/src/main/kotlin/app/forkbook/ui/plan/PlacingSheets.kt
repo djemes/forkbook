@@ -20,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.plan.Leftover
 import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.MealKind
 import app.forkbook.core.model.NutrientKey
@@ -36,26 +37,34 @@ internal fun MoveContent(meal: PlannedMeal, state: PlanUiState, onMove: (LocalDa
     var date by rememberSaveable(meal.id) { mutableStateOf(meal.date) }
     var to by rememberSaveable(meal.id) { mutableStateOf(meal.meal) }
     SheetColumn(stringResource(R.string.plan_move_title, meal.title)) {
-        DayChips(days, date, state.today, onPick = { date = it })
+        DayChips(days, listOf(date), state.today, onPick = { date = it })
         MealChips(to, onPick = { to = it })
-        val off = if (movesCook) Leftovers.before(date, cook, state.data.meals, meal.id) else emptyList()
-        if (off.isNotEmpty()) {
-            Text(pluralStringResource(R.plurals.plan_move_off, off.size, off.size), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-        }
+        if (movesCook) TakenOff(Leftovers.before(date, cook, state.data.meals, meal.id).size)
         PlanButton(stringResource(R.string.plan_move_confirm), enabled = date >= state.today && (date != meal.date || to != meal.meal)) { onMove(date, to) }
     }
 }
 
-/** A day and a meal for what's left of a cook. */
+/** How many planned meals would come before their food is cooked, and so be taken off. */
 @Composable
-internal fun PlaceContent(cook: PlannedCook, state: PlanUiState, onPlace: (LocalDate, MealKind) -> Unit) {
+internal fun TakenOff(meals: Int) {
+    if (meals == 0) return
+    Text(pluralStringResource(R.plurals.plan_move_off, meals, meals), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+}
+
+/** A meal and the days for what's left of a cook, one serving each. Starts on the next day with that meal still open. */
+@Composable
+internal fun PlaceContent(cook: PlannedCook, state: PlanUiState, onPlace: (List<LocalDate>, MealKind) -> Unit) {
     val days = daysAhead(maxOf(state.today, cook.date))
-    var date by rememberSaveable(cook.id) { mutableStateOf(days.first().let { if (it == cook.date) it.plusDays(1) else it }) }
     var meal by rememberSaveable(cook.id) { mutableStateOf(MealKind.DINNER) }
+    var picked by rememberSaveable(cook.id) { mutableStateOf<ArrayList<LocalDate>?>(null) }
+    val chosen = picked ?: MealPrep.suggest(cook.date, days, 1) { state.isOpen(it, meal) }.ifEmpty { listOf(days.first { it > cook.date }) }
+    // Under one whole serving, what there is goes to one day.
+    val most = MealPrep.daysFor(state.left(cook)).coerceAtLeast(1)
     SheetColumn(stringResource(R.string.plan_place), stringResource(R.string.plan_two, cook.title, leftText(state.left(cook)))) {
-        DayChips(days, date, state.today, onPick = { date = it })
+        PartTitle(stringResource(R.string.plan_ahead_meal))
         MealChips(meal, onPick = { meal = it })
-        PlanButton(stringResource(R.string.plan_add_confirm)) { onPlace(date, meal) }
+        EatingDays(days, chosen, most, cook.date, state.today) { picked = ArrayList(it) }
+        PlanButton(stringResource(R.string.plan_add_confirm), enabled = chosen.isNotEmpty()) { onPlace(chosen, meal) }
     }
 }
 
@@ -68,6 +77,7 @@ internal fun AddMealContent(
     onRecipe: (MealKind) -> Unit,
     onLeftover: (PlannedCook, MealKind) -> Unit,
     onOut: (MealKind) -> Unit,
+    onAhead: (MealKind) -> Unit = {},
 ) {
     var meal by rememberSaveable { mutableStateOf(asked ?: state.day(date)?.open?.firstOrNull() ?: MealKind.DINNER) }
     SheetColumn(stringResource(R.string.plan_add_title), dayHeading(date, state.today)) {
@@ -78,6 +88,7 @@ internal fun AddMealContent(
             SheetRow(R.drawable.ic_history, left.cook.title, stringResource(R.string.plan_two, leftoversFrom(left.cook), leftText(left.servings))) { onLeftover(left.cook, meal) }
         }
         SheetRow(R.drawable.ic_restaurant, stringResource(R.string.plan_out)) { onOut(meal) }
+        SheetRow(R.drawable.ic_call_split, stringResource(R.string.plan_batch), stringResource(R.string.plan_batch_detail)) { onAhead(meal) }
     }
 }
 

@@ -252,6 +252,7 @@ data class RecipeSummaryRow(
     val parentRecipeId: String?,
     val pinOrder: Long?,
     val rating: Rating?,
+    val preferredServings: Double?,
 )
 
 /**

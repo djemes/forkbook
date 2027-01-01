@@ -9,6 +9,7 @@ import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.toModel
 import app.forkbook.core.data.today
 import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.domain.plan.PlanCopy
 import app.forkbook.core.domain.plan.PlanMath
 import app.forkbook.core.domain.plan.ShoppedCook
@@ -17,6 +18,7 @@ import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.MealKind
 import app.forkbook.core.model.MealNumbers
 import app.forkbook.core.model.MealSlot
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.PlanEntryKind
 import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
@@ -108,6 +110,34 @@ class PlanRepository @Inject constructor(
         dao.upsertEntries(listOf(entry(date, meal, PlanEntryKind.COOK, cook.recipeTitle, mine).copy(cookId = cookId)))
     }
 
+    /** One serving of what's left of [cookId] on each of [dates], as far as it goes; the first days first. */
+    suspend fun addLeftovers(cookId: String, dates: Collection<LocalDate>, meal: MealKind): PlanUndo? = edit {
+        val cook = dao.cook(cookId)?.takeIf { it.state != CookState.SKIPPED } ?: return@edit
+        addServings(cook, dates.filter { it.toString() >= cook.date }.sorted().take(MealPrep.daysFor(left(cook))), meal)
+    }
+
+    /**
+     * "Cook ahead": [servings] of [recipeId] made on [date], and one of them for [meal] on each of [days]. With none, the
+     * whole cook is left over until the user plans it.
+     */
+    suspend fun addAhead(recipeId: String, date: LocalDate, servings: Double, days: Collection<LocalDate>, meal: MealKind): PlanUndo? = edit {
+        val recipe = recipeDao.recipe(recipeId)?.takeIf { !it.isDraft } ?: return@edit
+        val cook = PlannedCook(newId(), recipeId, recipe.title, date, servings.coerceIn(1.0, MAX_SERVINGS)).toEntity(clock.now())
+        dao.upsertCooks(listOf(cook))
+        addServings(cook, days.filter { it >= date }.sorted().take(MealPrep.daysFor(cook.servings)), meal)
+    }
+
+    private suspend fun addServings(cook: PlanCookEntity, dates: List<LocalDate>, meal: MealKind) =
+        dates.forEach { dao.upsertEntries(listOf(entry(it, meal, PlanEntryKind.COOK, cook.recipeTitle, 1.0).copy(cookId = cook.id))) }
+
+    /** "Keep it in": the fridge or the freezer. What the days say anyway isn't stored, so it follows them. */
+    suspend fun setStorage(entryId: String, storage: MealStorage): PlanUndo? = edit {
+        val row = dao.entry(entryId) ?: return@edit
+        val cook = row.cookId?.let { dao.cook(it) } ?: return@edit
+        val chosen = storage.takeIf { it != MealPrep.automatic(LocalDate.parse(cook.date), LocalDate.parse(row.date)) }
+        if (chosen != row.storage) dao.upsertEntries(listOf(row.copy(storage = chosen, updatedAt = clock.now())))
+    }
+
     /** "Eating out", with a number only if the user typed one. */
     suspend fun addOut(date: LocalDate, meal: MealKind, title: String, kcal: Double?): PlanUndo? = edit {
         dao.upsertEntries(listOf(entry(date, meal, PlanEntryKind.OUT, title, 1.0).copy(kcal = kcal)))
@@ -137,7 +167,9 @@ class PlanRepository @Inject constructor(
     suspend fun move(entryId: String, date: LocalDate, meal: MealKind): PlanUndo? = edit {
         val row = dao.entry(entryId)?.takeIf { it.kind != PlanEntryKind.FIXED } ?: return@edit
         val now = clock.now()
-        val moved = row.copy(date = date.toString(), meal = meal, position = dao.lastPosition() + 1, updatedAt = now)
+        // On another day, where it waits is worked out again.
+        val storage = row.storage.takeIf { row.date == date.toString() }
+        val moved = row.copy(date = date.toString(), meal = meal, position = dao.lastPosition() + 1, storage = storage, updatedAt = now)
         val cook = row.cookId?.let { dao.cook(it) }
         if (cook != null && cook.state != CookState.COOKED && isFirst(row, cook)) {
             dao.upsertCooks(listOf(cook.copy(date = date.toString(), updatedAt = now)))
@@ -164,6 +196,20 @@ class PlanRepository @Inject constructor(
         // Something cooked and not eaten is left over, even with no meal on the plan.
         val unused = rest.isEmpty() && cook?.state != CookState.COOKED
         if (cook != null && (withRest || unused)) dao.deleteCooks(listOf(cook.id))
+    }
+
+    /** How much of a cook made ahead is made: never less than what's planned and gone. */
+    suspend fun setCooked(cookId: String, servings: Double): PlanUndo? = edit {
+        val cook = dao.cook(cookId)?.takeIf { it.state != CookState.COOKED } ?: return@edit
+        val needed = maxOf(1.0, cook.servings - left(cook))
+        dao.upsertCooks(listOf(cook.copy(servings = servings.coerceIn(needed, maxOf(needed, MAX_SERVINGS)), updatedAt = clock.now())))
+    }
+
+    /** A cook made ahead, to another day. Meals that would then come before it are taken off, as in [move]. */
+    suspend fun moveCook(cookId: String, date: LocalDate): PlanUndo? = edit {
+        val cook = dao.cook(cookId)?.takeIf { it.state != CookState.COOKED } ?: return@edit
+        dao.upsertCooks(listOf(cook.copy(date = date.toString(), updatedAt = clock.now())))
+        dao.deleteEntries(dao.entriesOf(cookId).filter { it.date < date.toString() }.map { it.id })
     }
 
     /** A cook and every meal eaten from it. */

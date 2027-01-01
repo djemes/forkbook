@@ -67,9 +67,9 @@
     <string name="privacy_permissions_heading" translatable="false">Android permissions</string>
     <string name="privacy_permission_internet" translatable="false">• Internet and network status: the online food searches and imports you ask for, recipe videos, the AI services you set up, and update checks; waiting for a connection before sending.</string>
     <string name="privacy_permission_biometric" translatable="false">• Biometric: confirming it\'s you before showing or copying a saved API key or your backup password, and before saving a backup without encryption or deleting old backups.</string>
-    <string name="privacy_permission_notifications" translatable="false">• Notifications: a timer\'s countdown, its alarm when it ends, word when an import is ready or needs a hand, when an automatic backup didn\'t run, and when a new version of Forkbook is out.</string>
+    <string name="privacy_permission_notifications" translatable="false">• Notifications: a timer\'s countdown, its alarm when it ends, word when an import is ready or needs a hand, when an automatic backup didn\'t run, the meal plan reminders you turn on, and when a new version of Forkbook is out.</string>
     <string name="privacy_permission_alarms" translatable="false">• Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.</string>
-    <string name="privacy_permission_background" translatable="false">• Background work: reading what you import while the app is closed, automatic backups, and the daily update check.</string>
+    <string name="privacy_permission_background" translatable="false">• Background work: reading what you import while the app is closed, automatic backups, the meal plan reminders you turn on, and the daily update check.</string>
     <string name="privacy_permission_clock" translatable="false">• Set an alarm: handing a timer to your phone\'s Clock app, if you choose that.</string>
     <string name="privacy_permission_camera" translatable="false">• Camera: photographing cookbook pages, when you take a photo in Forkbook.</string>
     <string name="privacy_permission_install" translatable="false">• Install apps (asked for when updating): installing Forkbook updates downloaded from GitHub.</string>

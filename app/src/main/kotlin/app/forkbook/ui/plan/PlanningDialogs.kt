@@ -1,5 +1,6 @@
 package app.forkbook.ui.plan
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,14 +59,14 @@ internal fun Warning(text: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-internal fun DaysDialog(title: String, days: WeekDays, onDismiss: () -> Unit, onSave: (WeekDays) -> Unit) {
+internal fun DaysDialog(title: String, days: WeekDays, onDismiss: () -> Unit, @StringRes body: Int = R.string.planning_days_body, onSave: (WeekDays) -> Unit) {
     var bits by rememberSaveable { mutableIntStateOf(days.bits) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                Muted(stringResource(R.string.planning_days_body))
+                Muted(stringResource(body))
                 WeekdayChips(WeekDays(bits), onChange = { bits = it.bits }, modifier = Modifier.padding(top = 8.dp))
                 Row {
                     TextButton(onClick = { bits = WeekDays.ALL.bits }) { Text(stringResource(R.string.plan_days_every)) }

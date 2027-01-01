@@ -452,7 +452,7 @@ class ScreensScreenshotTest(private val size: ScreenSize, private val night: Boo
 
     @Composable
     private fun Notifications() = NotificationsScreen(
-        NotificationSettings(permissionAsked = true),
+        NotificationSettings(permissionAsked = true, freezerEnabled = true),
         allowed = false,
         onOpenSystem = {},
         onChannel = {},

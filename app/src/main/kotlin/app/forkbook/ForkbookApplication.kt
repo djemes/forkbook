@@ -9,6 +9,7 @@ import app.forkbook.core.data.backup.folder.FolderBackupScheduler
 import app.forkbook.core.data.imports.ImportDiscards
 import app.forkbook.core.data.imports.ImportRepository
 import app.forkbook.core.data.notify.Channel
+import app.forkbook.core.data.notify.ReminderScheduler
 import app.forkbook.core.data.nutrition.NutritionUpkeep
 import app.forkbook.core.data.plan.PlanUpkeep
 import app.forkbook.core.data.secrets.MissingKeysRepository
@@ -44,6 +45,8 @@ class ForkbookApplication : Application(), Configuration.Provider {
 
     @Inject lateinit var updateCheck: Lazy<UpdateCheckScheduler>
 
+    @Inject lateinit var reminders: Lazy<ReminderScheduler>
+
     /** Lives as long as the process. Lazy injection keeps the database work off the main thread. */
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -65,6 +68,7 @@ class ForkbookApplication : Application(), Configuration.Provider {
             // As in Forkcast: the automatic backup follows its settings, and saved keys are noted for a restored phone.
             folderBackup.get().start(appScope)
             missingKeys.get().start(appScope)
+            reminders.get().start(appScope)
             // The daily update check exists only where the updater does.
             if (Distribution.current.hasUpdater) updateCheck.get().start(appScope) else UpdateCheckScheduler.stop(this@ForkbookApplication)
         }

@@ -17,7 +17,7 @@
     <string name="plan_protein">%1$s de proteína</string>
     <string name="plan_protein_of">%1$s de %2$s de proteína</string>
     <string name="plan_over">%1$s acima do orçamento diário</string>
-    <string name="plan_not_counted">Sem contar: %1$s</string>
+    <string name="plan_not_counted">%1$s de fora</string>
     <string name="plan_room_kcal">Até %1$s</string>
     <string name="plan_room_protein">Pelo menos %1$s de proteína</string>
     <string name="plan_room_both">%1$s, pelo menos %2$s de proteína</string>
@@ -135,8 +135,39 @@
     <string name="plan_today_open">%1$s: nada planejado ainda</string>
     <string name="plan_open">Abrir plano</string>
 
+    <!-- Meal prep (Phase 10.3) -->
+    <string name="plan_batch_detail">Cozinhar uma vez para vários dias</string>
+    <string name="plan_prep_day">Dia de preparo</string>
+    <string name="plan_prep_choose">Escolher o que cozinhar antes</string>
+    <string name="plan_ahead_meal">Refeição</string>
+    <string name="plan_ahead_days">Dias para comer</string>
+    <string name="plan_ahead_days_body">Uma porção em cada dia escolhido.</string>
+    <string name="plan_ahead_full">Todas as porções já têm um dia.</string>
+    <plurals name="plan_added_days">
+        <item quantity="one">%1$s no plano em %2$d dia</item>
+        <item quantity="many">%1$s no plano em %2$d dias</item>
+        <item quantity="other">%1$s no plano em %2$d dias</item>
+    </plurals>
+    <string name="plan_storage">Guardar em</string>
+    <string name="plan_fridge">Geladeira</string>
+    <string name="plan_freezer">Freezer</string>
+    <string name="plan_fridge_servings">Geladeira: %1$s</string>
+    <string name="plan_freezer_servings">Freezer: %1$s</string>
+    <string name="plan_from_freezer">Do freezer</string>
+    <string name="plan_storage_guidance">Orientação geral: comida pronta dura de 3 a 4 dias na geladeira. Congele o que for comer depois.</string>
+    <string name="plan_fridge_long">É mais do que os 3 a 4 dias que comida pronta costuma durar na geladeira.</string>
+    <string name="plan_freezer_thaw">Passe para a geladeira na noite anterior.</string>
+    <string name="planning_prep">Dias de preparo</string>
+    <string name="planning_prep_hint">Dias em que você cozinha para o resto da semana. O plano guarda um lugar para isso.</string>
+    <string name="planning_prep_body">Dias para cozinhar antes</string>
+    <string name="nset_prep">Cozinhar antes</string>
+    <string name="nset_prep_body">Nos seus dias de preparo e em qualquer dia com algo para cozinhar antes.</string>
+    <string name="nset_freezer">Tirar do freezer</string>
+    <string name="nset_freezer_body">Na noite anterior a uma refeição planejada que está no freezer.</string>
+    <string name="nset_change_time">Mudar o horário de %1$s</string>
+
     <string name="settings_planning">Planejamento de refeições</string>
-    <string name="settings_planning_summary">Refeições a planejar, refeições fixas, orçamento diário</string>
+    <string name="settings_planning_summary">Refeições a planejar, dias de preparo, orçamento diário</string>
     <string name="planning_skip">Pular</string>
     <string name="planning_setup_meals">Quais refeições você quer planejar?</string>
     <string name="planning_setup_meals_body">Escolha os dias de cada refeição. O plano guarda um lugar para elas, e você pode adicionar qualquer outra refeição à mão.</string>
@@ -177,6 +208,12 @@
     <string name="help_a_plan_budget">O orçamento diário e a proteína são opcionais. Cada dia soma as suas porções das receitas e as suas refeições fixas. ≈ quer dizer que há uma estimativa na soma, e “pelo menos” quer dizer que uma receita tem ingredientes que não foram contados. Refeições sem números são citadas, para que um total nunca pareça completo quando não é. O espaço mostrado para uma refeição é o orçamento menos o que está planejado, com uma parte guardada para as refeições que você não planeja. O Forkbook avisa sobre um orçamento muito baixo, mas nunca impede. Ele faz estimativas, não dá orientação médica.</string>
     <string name="help_q_plan_leftovers">Como funcionam as sobras?</string>
     <string name="help_a_plan_leftovers">Uma receita é planejada com as porções que ela rende, e uma delas é sua. O resto aparece como sobras no alto do plano: toque e escolha Planejar as sobras para comer em outro dia. Só as suas porções contam para o seu dia. Vai cozinhar para mais gente? Aumente Porções a cozinhar. Se a comida foi compartilhada ou jogada fora, toque em Não sobrou nada.</string>
+    <string name="help_q_plan_prep">Como cozinho antes para a semana?</string>
+    <string name="help_a_plan_prep">Toque em + no dia em que vai cozinhar e escolha Cozinhar antes. Escolha uma receita, quantas porções fazer e os dias para comer: cada dia recebe uma porção, e o que sobrar aparece como sobras. Se você costuma cozinhar sempre nos mesmos dias, defina em Configurações › Planejamento de refeições › Dias de preparo, e o plano guarda um lugar para isso. Toque na receita no dia dela para mudar as porções, mover ou começar a cozinhar.</string>
+    <string name="help_q_plan_storage">Quanto tempo dura a comida pronta?</string>
+    <string name="help_a_plan_storage">Como orientação geral, agências de alimentos como o USDA dizem para refrigerar as sobras em até 2 horas, em recipientes rasos, e comer em 3 a 4 dias. Congeladas, elas mantêm a qualidade por cerca de 3 a 4 meses. Descongele na geladeira de um dia para o outro e reaqueça até ficar bem quente por inteiro (74 °C). Por isso o plano põe na geladeira as porções para os próximos 3 dias e no freezer as de depois, e você pode mudar isso em qualquer refeição. Alguns alimentos duram menos. Se não tiver certeza, jogue fora.</string>
+    <string name="help_q_plan_reminders">O Forkbook pode me lembrar de cozinhar antes ou de descongelar uma refeição?</string>
+    <string name="help_a_plan_reminders">Sim. Ative Cozinhar antes ou Tirar do freezer em Configurações › Notificações e escolha um horário para cada um. Eles chegam perto desse horário, só quando o plano tem algo a dizer, e um toque abre o plano.</string>
     <string name="help_q_plan_shopping">Como faço as compras da semana?</string>
     <string name="help_a_plan_shopping">No plano, toque no carrinho. Cada receita por cozinhar entra uma vez, com todas as porções, então as sobras não somam nada. Os itens básicos da despensa ficam de fora. Se você mudar o plano depois, a lista de compras mostra o que está diferente e pergunta antes de atualizar. O que você já marcou fica.</string>
 </resources>

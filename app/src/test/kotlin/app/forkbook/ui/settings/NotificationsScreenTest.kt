@@ -4,8 +4,10 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.notify.Channel
 import app.forkbook.core.data.settings.NotificationSettings
@@ -28,6 +30,9 @@ class NotificationsScreenTest {
     private var backupFailed: Boolean? = null
     private var reminder: Boolean? = null
     private var system = 0
+    private var prep: Boolean? = null
+    private var freezer: Boolean? = null
+    private var freezerTime: Int? = null
 
     private fun page(settings: NotificationSettings = NotificationSettings(), allowed: Boolean = true) = compose.setContent {
         ForkbookTheme {
@@ -42,6 +47,7 @@ class NotificationsScreenTest {
                 onBackupFailed = { backupFailed = it },
                 backupReminder = true,
                 onBackupReminder = { reminder = it },
+                plan = PlanReminderActions(onPrep = { prep = it }, onFreezer = { freezer = it }, onFreezerTime = { freezerTime = it }),
             )
         }
     }
@@ -79,10 +85,23 @@ class NotificationsScreenTest {
         compose.onNodeWithText("Quiet hours").assertDoesNotExist()
     }
 
+    /** Off until turned on; the time shows only then, and the clock changes it. */
+    @Test fun theMealPlansRemindersHaveATime() {
+        page(NotificationSettings(freezerEnabled = true))
+        compose.onNodeWithContentDescription("Change time for Cooking ahead").assertDoesNotExist()
+        compose.onNodeWithText("Cooking ahead").performScrollTo().assertIsOff().performClick()
+        assertThat(prep).isTrue()
+        compose.onNodeWithText("8:00", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Change time for Out of the freezer").performScrollTo().performClick()
+        compose.onNodeWithText("OK").performClick()
+        assertThat(freezerTime).isEqualTo(20 * 60)
+        assertThat(freezer).isNull()
+    }
+
     @Test fun backupProblemsAndTheReminderSitWithTheOthers() {
         page(NotificationSettings(backupFailedEnabled = true))
-        compose.onNodeWithText("Backup problems").assertIsOn().performClick()
-        compose.onNodeWithText("Remind me to back up").assertIsOn().performClick()
+        compose.onNodeWithText("Backup problems").performScrollTo().assertIsOn().performClick()
+        compose.onNodeWithText("Remind me to back up").performScrollTo().assertIsOn().performClick()
         assertThat(backupFailed).isFalse()
         assertThat(reminder).isFalse()
     }

@@ -1,47 +1,30 @@
 package app.forkbook.ui.plan
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -55,7 +38,6 @@ import app.forkbook.core.model.NutrientKey
 import app.forkbook.ui.common.AdvancedSection
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.nutrition.amountText
-import app.forkbook.ui.settings.MAX_FORM_WIDTH
 import app.forkbook.ui.settings.SettingsScaffold
 import kotlinx.coroutines.launch
 
@@ -94,63 +76,12 @@ fun MealPlanningScreen(state: PlanningUiState, actions: PlanningActions, onBack:
         MealDays(state, actions)
         Section(R.string.planning_fixed)
         FixedMeals(state, actions)
+        Section(R.string.planning_prep)
+        PrepDays(state, actions)
         Section(R.string.planning_budget)
         Budget(state, actions)
         AdvancedSection(Modifier.padding(top = 8.dp)) { Shares(state, actions) }
         Muted(stringResource(R.string.not_medical_advice), Modifier.padding(16.dp))
-    }
-}
-
-/** The plan's first use: the same three choices, one at a time in the first run's layout. Skip leaves the rest as it is. */
-@Composable
-fun PlanSetupScreen(state: PlanningUiState, actions: PlanningActions, onFinish: () -> Unit, onClose: () -> Unit) {
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    BackHandler(enabled = step > 0) { step-- }
-    Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.fillMaxSize()) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.statusBarsPadding().navigationBarsPadding()) {
-            Column(Modifier.widthIn(max = MAX_FORM_WIDTH).fillMaxWidth().weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)) {
-                    IconButton(onClick = { if (step > 0) step-- else onClose() }) { Icon(painterResource(R.drawable.ic_arrow_back), stringResource(R.string.action_back)) }
-                    val progress = stringResource(R.string.onboarding_step_of, step + 1, SETUP_STEPS)
-                    LinearProgressIndicator(
-                        progress = { (step + 1f) / SETUP_STEPS },
-                        modifier = Modifier.weight(1f).semantics { contentDescription = progress },
-                    )
-                    TextButton(onClick = onFinish) { Text(stringResource(R.string.planning_skip)) }
-                }
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    when (step) {
-                        0 -> {
-                            SetupTitle(R.string.planning_setup_meals, R.string.planning_setup_meals_body)
-                            MealDays(state, actions, hint = false)
-                        }
-                        1 -> {
-                            SetupTitle(R.string.planning_setup_fixed, R.string.planning_fixed_hint)
-                            FixedMeals(state, actions, hint = false)
-                        }
-                        else -> {
-                            SetupTitle(R.string.planning_setup_budget, R.string.planning_budget_hint)
-                            Budget(state, actions, hint = false)
-                            Muted(stringResource(R.string.planning_setup_later), Modifier.padding(horizontal = 16.dp))
-                            Muted(stringResource(R.string.not_medical_advice), Modifier.padding(horizontal = 16.dp))
-                        }
-                    }
-                    Spacer(Modifier.heightIn(min = 8.dp))
-                }
-                Button(
-                    onClick = { if (step < SETUP_STEPS - 1) step++ else onFinish() },
-                    modifier = Modifier.fillMaxWidth().padding(16.dp).heightIn(min = 56.dp),
-                ) { Text(stringResource(R.string.action_continue)) }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SetupTitle(title: Int, body: Int) {
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(stringResource(title), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
-        Text(stringResource(body), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -166,7 +97,7 @@ private fun Section(title: Int) {
 
 /** Each meal and the days it's planned; a tap picks the days. */
 @Composable
-private fun MealDays(state: PlanningUiState, actions: PlanningActions, hint: Boolean = true) {
+internal fun MealDays(state: PlanningUiState, actions: PlanningActions, hint: Boolean = true) {
     var editing by rememberSaveable { mutableStateOf<MealKind?>(null) }
     if (hint) Muted(stringResource(R.string.planning_setup_meals_body), Modifier.padding(horizontal = 16.dp))
     state.slots.forEach { slot -> ChoiceRow(stringResource(mealName(slot.kind)), daysText(slot.plannedDays)) { editing = slot.kind } }
@@ -178,9 +109,23 @@ private fun MealDays(state: PlanningUiState, actions: PlanningActions, hint: Boo
     }
 }
 
+/** The days usually cooked ahead on (PLAN-12). */
+@Composable
+private fun PrepDays(state: PlanningUiState, actions: PlanningActions) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    Muted(stringResource(R.string.planning_prep_hint), Modifier.padding(horizontal = 16.dp))
+    ChoiceRow(stringResource(R.string.planning_prep_body), if (state.prepDays.isEmpty) stringResource(R.string.planning_not_set) else daysText(state.prepDays)) { editing = true }
+    if (editing) {
+        DaysDialog(stringResource(R.string.planning_prep), state.prepDays, onDismiss = { editing = false }, body = R.string.planning_prep_body) {
+            editing = false
+            actions.onPrepDays(it)
+        }
+    }
+}
+
 /** Meals Forkbook counts without planning them, like lunch at work. */
 @Composable
-private fun FixedMeals(state: PlanningUiState, actions: PlanningActions, hint: Boolean = true) {
+internal fun FixedMeals(state: PlanningUiState, actions: PlanningActions, hint: Boolean = true) {
     // An empty ID is a new one.
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     if (hint) Muted(stringResource(R.string.planning_fixed_hint), Modifier.padding(horizontal = 16.dp))
@@ -212,7 +157,7 @@ private fun fixedText(meal: FixedMeal): String = stringResource(
 )
 
 @Composable
-private fun Budget(state: PlanningUiState, actions: PlanningActions, hint: Boolean = true) {
+internal fun Budget(state: PlanningUiState, actions: PlanningActions, hint: Boolean = true) {
     var editing by rememberSaveable { mutableStateOf<NutrientKey?>(null) }
     val budget = state.budget
     val none = stringResource(R.string.planning_not_set)
@@ -271,5 +216,3 @@ private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
         Muted(value)
     }
 }
-
-private const val SETUP_STEPS = 3

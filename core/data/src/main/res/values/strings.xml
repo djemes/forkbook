@@ -40,4 +40,12 @@
     <string name="channel_updates">Updates</string>
     <string name="notif_update_title">Forkbook %1$s is available</string>
     <string name="notif_update_body">Tap to see what\'s new and install it. Your data stays.</string>
+    <!-- The meal plan's reminders (SET-9, Phase 10.3) -->
+    <string name="channel_planning">Meal plan</string>
+    <string name="notif_prep_title">Cook ahead today</string>
+    <!-- %1$s: one or more recipes -->
+    <string name="notif_prep">To make today: %1$s.</string>
+    <string name="notif_prep_open">It\'s a prep day, and nothing is planned to cook ahead yet. Tap to choose.</string>
+    <string name="notif_freezer_title">Take out of the freezer</string>
+    <string name="notif_freezer">For tomorrow: %1$s. Let it thaw in the fridge.</string>
 </resources>

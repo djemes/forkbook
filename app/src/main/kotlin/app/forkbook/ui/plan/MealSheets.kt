@@ -15,6 +15,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import app.forkbook.R
 import app.forkbook.core.domain.plan.Leftovers
+import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.domain.plan.ServingSteps
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.PlanEntryKind
@@ -43,8 +44,12 @@ internal fun MealContent(meal: PlannedMeal, state: PlanUiState, actions: MealShe
             }
             if (planned) Servings(steps, change)
             val left = if (planned) steps.left else state.left(cook)
-            if (!first) Muted(leftoversFrom(cook))
+            if (!first) {
+                Muted(leftoversFrom(cook))
+                if (planned) StorageChoice(meal, actions.onStorage)
+            }
             if (left >= Leftovers.SMALLEST) Muted(leftText(left))
+            if (first) PutAway(MealPrep.stored(cook, state.data.meals))
             CookRows(cook, state, left, meal.date, actions)
         }
         if (meal.kind == PlanEntryKind.OUT) SheetRow(R.drawable.ic_edit, stringResource(R.string.plan_edit), onClick = actions.onEditOut)
@@ -121,9 +126,14 @@ internal fun CookContent(cook: PlannedCook, state: PlanUiState, actions: MealShe
     val meals = state.data.meals.count { it.cook?.id == cook.id }
     var removing by rememberSaveable(cook.id) { mutableStateOf(false) }
     SheetColumn(cook.title, dayHeading(cook.date, state.today)) {
-        Muted(stringResource(R.string.plan_makes, servingsText(cook.servings)))
+        if (cook.state == CookState.PLANNED) CookServings(cook, left, actions.onCookServings) else Muted(stringResource(R.string.plan_makes, servingsText(cook.servings)))
         if (left >= Leftovers.SMALLEST) Muted(leftText(left))
+        PutAway(MealPrep.stored(cook, state.data.meals))
         CookRows(cook, state, left, cook.date, actions)
+        // With a meal on its own day, moving that meal moves it.
+        if (cook.state == CookState.PLANNED && state.data.meals.none { it.cook?.id == cook.id && it.date == cook.date }) {
+            SheetRow(R.drawable.ic_today, stringResource(R.string.plan_move), onClick = actions.onMove)
+        }
         SheetRow(R.drawable.ic_delete, stringResource(R.string.plan_remove), error = true) { if (meals == 0) actions.onRemove(true) else removing = true }
     }
     if (removing) {
@@ -135,6 +145,25 @@ internal fun CookContent(cook: PlannedCook, state: PlanUiState, actions: MealShe
             dismissButton = { TextButton(onClick = { removing = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
+}
+
+/** How much to make, never under what's planned for a day. */
+@Composable
+private fun CookServings(cook: PlannedCook, left: Double, onServings: (Double) -> Unit) {
+    // The sheet's own copy, so quick taps don't wait for the database.
+    var steps by remember(cook.id) { mutableStateOf(ServingSteps(cook.servings, 0.0, cook.servings - left)) }
+    val change = { to: ServingSteps ->
+        steps = to
+        onServings(to.cooked)
+    }
+    Stepper(
+        stringResource(R.string.plan_to_cook),
+        Formats.number(steps.cooked, LocalConfiguration.current.locales[0]),
+        steps.canCookedLess,
+        steps.canCookedMore,
+        onLess = { change(steps.cookedLess()) },
+        onMore = { change(steps.cookedMore()) },
+    )
 }
 
 /** Removing the meal a cook was planned with, when other days eat its leftovers. */

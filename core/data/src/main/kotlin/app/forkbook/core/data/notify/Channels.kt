@@ -27,6 +27,9 @@ enum class Channel(val id: String, @StringRes val title: Int, val importance: In
 
     /** A newer version is out (SET-7, github build): quiet, once per version, as Forkcast's. */
     UPDATES("updates", R.string.channel_updates, NotificationManager.IMPORTANCE_LOW),
+
+    /** The meal plan's reminders (SET-9, Phase 10.3): at a time the user picked, so they may sound. */
+    PLANNING("planning", R.string.channel_planning, NotificationManager.IMPORTANCE_DEFAULT),
     ;
 
     companion object {

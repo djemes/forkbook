@@ -17,6 +17,7 @@ import app.forkbook.core.model.PlannedMeal
 import app.forkbook.core.model.Rating
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.core.model.WeekDays
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 /** A week of someone who buys lunch at work and plans dinners: Wednesday, January 6, 2027, in the US. */
@@ -62,6 +63,11 @@ object PlanSamples {
         ),
     )
 
+    /** Six servings made today, one a day from tomorrow: three in the fridge and two in the freezer. */
+    val prep = cook(chili, today, 6.0).let { batch ->
+        PlanData(fixed = listOf(lunch), cooks = listOf(batch), meals = (1L..5L).map { meal(batch, today.plusDays(it)) })
+    }
+
     fun state(data: PlanData = this.data, budget: DayBudget = DayBudget(2_000.0, 120.0), now: LocalDate = today) = PlanUiState(
         loaded = true,
         today = now,
@@ -72,5 +78,5 @@ object PlanSamples {
         data = data,
     )
 
-    val planning = PlanningUiState(loaded = true, fixed = listOf(lunch), budget = DayBudget(2_000.0, 120.0), monday = sunday.plusDays(1))
+    val planning = PlanningUiState(loaded = true, fixed = listOf(lunch), budget = DayBudget(2_000.0, 120.0), monday = sunday.plusDays(1), prepDays = WeekDays.NONE.with(DayOfWeek.SUNDAY, true))
 }

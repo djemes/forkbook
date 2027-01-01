@@ -34,9 +34,9 @@ Your recipes, their cover photos, how you rated them and when you cooked them, t
 
 - Internet and network status: the online food searches and imports you ask for, recipe videos, the AI services you set up, and update checks; waiting for a connection before sending.
 - Biometric: confirming it's you before showing or copying a saved API key or your backup password, and before saving a backup without encryption or deleting old backups.
-- Notifications: a timer's countdown, its alarm when it ends, word when an import is ready or needs a hand, when an automatic backup didn't run, and when a new version of Forkbook is out.
+- Notifications: a timer's countdown, its alarm when it ends, word when an import is ready or needs a hand, when an automatic backup didn't run, the meal plan reminders you turn on, and when a new version of Forkbook is out.
 - Exact alarms and running at startup: ringing a timer on time, and setting it again after your phone restarts.
-- Background work: reading what you import while the app is closed, automatic backups, and the daily update check.
+- Background work: reading what you import while the app is closed, automatic backups, the meal plan reminders you turn on, and the daily update check.
 - Set an alarm: handing a timer to your phone's Clock app, if you choose that.
 - Camera: photographing cookbook pages, when you take a photo in Forkbook.
 - Install apps (asked for when updating): installing Forkbook updates downloaded from GitHub.

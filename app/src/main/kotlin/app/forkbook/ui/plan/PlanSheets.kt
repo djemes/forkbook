@@ -14,8 +14,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.forkbook.R
+import app.forkbook.core.domain.plan.MealRoom
+import app.forkbook.core.domain.plan.PlanFit
 import app.forkbook.core.domain.plan.ServingSteps
 import app.forkbook.core.model.MealKind
+import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
 import java.io.Serializable
@@ -34,7 +37,13 @@ internal sealed interface PlanSheet : Serializable {
 
     data class Add(val date: LocalDate, val meal: MealKind?) : PlanSheet
 
-    data class Pick(val date: LocalDate, val meal: MealKind) : PlanSheet
+    /** The recipe picker; [ahead] chooses what to cook ahead, for [CookAheadContent] to spread. */
+    data class Pick(val date: LocalDate, val meal: MealKind, val ahead: Boolean = false) : PlanSheet
+
+    /** Cooking a recipe on [date] for other days. */
+    data class Ahead(val date: LocalDate, val meal: MealKind, val recipeId: String, val title: String, val servings: Double) : PlanSheet
+
+    data class MoveCook(val id: String) : PlanSheet
 
     /** Eating out on a day, or the planned one being changed. */
     data class Out(val date: LocalDate, val meal: MealKind, val id: String? = null) : PlanSheet
@@ -58,9 +67,9 @@ internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanVi
         is PlanSheet.Cook -> OrGone(state.cook(sheet.id), close) { cook -> PlanSheetFrame(close) { CookContent(cook, state, mealActions(cook, viewModel, nav, onSheet)) } }
         is PlanSheet.Place -> OrGone(state.cook(sheet.cookId), close) { cook ->
             PlanSheetFrame(close) {
-                PlaceContent(cook, state) { date, meal ->
+                PlaceContent(cook, state) { days, meal ->
                     close()
-                    viewModel.addLeftover(cook, date, meal)
+                    viewModel.addLeftovers(cook, days, meal)
                 }
             }
         }
@@ -75,25 +84,22 @@ internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanVi
                     viewModel.addLeftover(cook, sheet.date, meal)
                 },
                 onOut = { onSheet(PlanSheet.Out(sheet.date, it)) },
+                onAhead = { onSheet(PlanSheet.Pick(sheet.date, it, ahead = true)) },
             )
         }
-        is PlanSheet.Pick -> {
-            val recipes by viewModel.recipes.collectAsStateWithLifecycle()
-            val text by viewModel.searchText.collectAsStateWithLifecycle()
-            // The search starts empty each time the picker opens.
-            LaunchedEffect(Unit) { viewModel.setSearch("") }
+        is PlanSheet.Pick -> PickSheet(sheet, state, viewModel, onSheet)
+        is PlanSheet.Ahead -> PlanSheetFrame(close) {
+            CookAheadContent(sheet, state) { servings, days, meal ->
+                close()
+                viewModel.cookAhead(sheet, servings, days, meal)
+            }
+        }
+        is PlanSheet.MoveCook -> OrGone(state.cook(sheet.id), close) { cook ->
             PlanSheetFrame(close) {
-                RecipePickerContent(
-                    subtitle = mealAndDay(sheet.meal, sheet.date, state.today),
-                    room = state.room(sheet.date, sheet.meal),
-                    choices = recipes?.let { viewModel.choices(it, sheet.date, sheet.meal) },
-                    searching = text.isNotBlank(),
-                    onSearch = viewModel::setSearch,
-                    onPick = {
-                        close()
-                        viewModel.addRecipe(it, sheet.date, sheet.meal)
-                    },
-                )
+                MoveCookContent(cook, state) { date ->
+                    close()
+                    viewModel.moveCook(cook, date)
+                }
             }
         }
         is PlanSheet.Out -> {
@@ -107,6 +113,33 @@ internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanVi
     }
 }
 
+@Composable
+private fun PickSheet(sheet: PlanSheet.Pick, state: PlanUiState, viewModel: PlanViewModel, onSheet: (PlanSheet?) -> Unit) {
+    val recipes by viewModel.recipes.collectAsStateWithLifecycle()
+    val text by viewModel.searchText.collectAsStateWithLifecycle()
+    // The search starts empty each time the picker opens.
+    LaunchedEffect(Unit) { viewModel.setSearch("") }
+    // What's cooked ahead is eaten on other days, so one day's room says nothing about it.
+    val room = if (sheet.ahead) MealRoom(null, null) else state.room(sheet.date, sheet.meal)
+    PlanSheetFrame({ onSheet(null) }) {
+        RecipePickerContent(
+            subtitle = if (sheet.ahead) aheadOn(sheet.date, state.today) else mealAndDay(sheet.meal, sheet.date, state.today),
+            room = room,
+            choices = recipes?.let { PlanFit.choices(it, room) },
+            searching = text.isNotBlank(),
+            onSearch = viewModel::setSearch,
+            onPick = {
+                if (sheet.ahead) {
+                    onSheet(PlanSheet.Ahead(sheet.date, sheet.meal, it.id, it.title, it.openingServings))
+                } else {
+                    onSheet(null)
+                    viewModel.addRecipe(it, sheet.date, sheet.meal)
+                }
+            },
+        )
+    }
+}
+
 /** A sheet about something that's gone, as after an Undo, closes. */
 @Composable
 private fun <T : Any> OrGone(thing: T?, onGone: () -> Unit, content: @Composable (T) -> Unit) {
@@ -116,6 +149,10 @@ private fun <T : Any> OrGone(thing: T?, onGone: () -> Unit, content: @Composable
 /** What a meal's or a cook's sheet can do. */
 internal data class MealSheetActions(
     val onServings: (ServingSteps) -> Unit = {},
+    /** The fridge or the freezer, for a leftover. */
+    val onStorage: (MealStorage) -> Unit = {},
+    /** How much of a cook made ahead is made. */
+    val onCookServings: (Double) -> Unit = {},
     val onStartCooking: () -> Unit = {},
     val onOpenRecipe: () -> Unit = {},
     val onCooked: () -> Unit = {},
@@ -133,6 +170,7 @@ private fun mealActions(meal: PlannedMeal, viewModel: PlanViewModel, nav: PlanNa
     val shared = meal.cook?.let { mealActions(it, viewModel, nav, onSheet) } ?: MealSheetActions()
     return shared.copy(
         onServings = { viewModel.setServings(meal.id, it.cooked, it.mine) },
+        onStorage = { viewModel.setStorage(meal, it) },
         onMove = { onSheet(PlanSheet.Move(meal.id)) },
         onSkip = {
             onSheet(null)
@@ -163,6 +201,8 @@ private fun mealActions(cook: PlannedCook, viewModel: PlanViewModel, nav: PlanNa
         onSheet(null)
         viewModel.markCooked(cook)
     },
+    onCookServings = { viewModel.setCooked(cook, it) },
+    onMove = { onSheet(PlanSheet.MoveCook(cook.id)) },
     onPlace = { onSheet(PlanSheet.Place(cook.id)) },
     onGone = {
         onSheet(null)
@@ -176,6 +216,9 @@ private fun mealActions(cook: PlannedCook, viewModel: PlanViewModel, nav: PlanNa
 
 @Composable
 internal fun mealAndDay(meal: MealKind, date: LocalDate, today: LocalDate): String = stringResource(R.string.plan_two, stringResource(mealName(meal)), dayHeading(date, today))
+
+@Composable
+private fun aheadOn(date: LocalDate, today: LocalDate): String = stringResource(R.string.plan_two, stringResource(R.string.plan_batch), dayHeading(date, today))
 
 @Composable
 internal fun PlanButton(text: String, enabled: Boolean = true, onClick: () -> Unit) {

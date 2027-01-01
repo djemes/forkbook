@@ -66,6 +66,8 @@ data class PlanningSettings(
     val setUp: Boolean = false,
     val budgetKcal: Double? = null,
     val proteinG: Double? = null,
+    /** The weekdays usually cooked ahead on, as [app.forkbook.core.model.WeekDays] bits (PLAN-12). */
+    val prepDays: Int = 0,
 )
 
 /**
@@ -175,7 +177,18 @@ data class NotificationSettings(
     val importsEnabled: Boolean = true,
     /** "Backup problems": a lost folder or a missing password at once, a failed write on the second in a row (Phase 7.3). */
     val backupFailedEnabled: Boolean = true,
-)
+    /** The meal plan's reminders (Phase 10.3), off until turned on. Times are minutes after midnight. */
+    val prepEnabled: Boolean = false,
+    val prepMinute: Int = DEFAULT_PREP_MINUTE,
+    /** The evening before a meal that's in the freezer. */
+    val freezerEnabled: Boolean = false,
+    val freezerMinute: Int = DEFAULT_FREEZER_MINUTE,
+) {
+    private companion object {
+        const val DEFAULT_PREP_MINUTE = 10 * 60
+        const val DEFAULT_FREEZER_MINUTE = 20 * 60
+    }
+}
 
 /**
  * Settings › Food databases (SET-4). The keys themselves are secrets and live in SecretStore; only

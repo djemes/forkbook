@@ -64,7 +64,7 @@
     <string name="backup_replace">Replace</string>
 
     <string name="backup_done_title">Restore finished</string>
-    <string name="backup_done_merge">Added %1$d, updated %2$d, already up to date %3$d.</string>
+    <string name="backup_done_merge">Recipes: added %1$d, updated %2$d, already up to date %3$d.</string>
     <plurals name="backup_done_replace">
         <item quantity="one">Restored %1$d record. A safety copy of your previous data was saved.</item>
         <item quantity="other">Restored %1$d records. A safety copy of your previous data was saved.</item>
