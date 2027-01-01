@@ -12,9 +12,10 @@ object PlanFit {
         val isEmpty: Boolean get() = fits.isEmpty() && others.isEmpty()
     }
 
-    fun choices(recipes: List<RecipeSummary>, room: MealRoom): Choices {
-        val (fits, others) = recipes.partition { fits(it, room) }
-        return Choices(fits.sortedBy(::rank), others.sortedWith(compareBy({ !fits(it, room.copy(proteinMinG = null)) }, ::rank)))
+    /** [last] are recipes the user's diet style or "Never use" foods speak against: still there to pick, after everything else. */
+    fun choices(recipes: List<RecipeSummary>, room: MealRoom, last: Set<String> = emptySet()): Choices {
+        val (fits, others) = recipes.partition { it.id !in last && fits(it, room) }
+        return Choices(fits.sortedBy(::rank), others.sortedWith(compareBy({ it.id in last }, { !fits(it, room.copy(proteinMinG = null)) }, ::rank)))
     }
 
     /**

@@ -127,6 +127,9 @@ object AskRanking {
     fun ingredientWords(names: List<String>): Set<String> =
         names.flatMap { IngredientNames.searchWords(it) }.mapTo(HashSet()) { AskWords.fold(it) }
 
+    /** [ingredientWords] without the everyday ones: what two recipes sharing one saves at the shop. */
+    fun shoppingWords(names: List<String>): Set<String> = ingredientWords(names) - PANTRY
+
     /** Below this, a recipe isn't shown as similar. */
     const val SIMILAR_ENOUGH = 0.2
     private const val CUISINE_BONUS = 0.15
