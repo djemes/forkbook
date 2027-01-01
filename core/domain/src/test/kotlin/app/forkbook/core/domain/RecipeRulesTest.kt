@@ -2,6 +2,7 @@ package app.forkbook.core.domain
 
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.Origin
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeSource
 import app.forkbook.core.model.SourcePlatform
@@ -61,6 +62,7 @@ class RecipeRulesTest {
             origin = Origin.IMPORTED_WEB,
             isFavorite = true,
             timesCooked = 4,
+            rating = Rating.LOVED,
             lastCookedAt = 50,
             createdAt = 10,
             ingredients = listOf(Ingredient("i1", "pasta")),
@@ -74,6 +76,7 @@ class RecipeRulesTest {
         assertThat(copy.parentRecipeId).isEqualTo("orig")
         assertThat(copy.isFavorite).isFalse()
         assertThat(copy.timesCooked).isEqualTo(0)
+        assertThat(copy.rating).isNull()
         assertThat(copy.lastCookedAt).isNull()
         assertThat(copy.createdAt).isEqualTo(99)
         assertThat(copy.ingredients.single().id).isEqualTo("id1")
@@ -95,6 +98,7 @@ class RecipeRulesTest {
         preferredServings = 2.0,
         lastCookedAt = 500,
         timesCooked = 3,
+        rating = Rating.LOVED,
         createdAt = 100,
         updatedAt = 200,
         ingredients = listOf(Ingredient("i1", "1 onion")),
@@ -109,6 +113,7 @@ class RecipeRulesTest {
         assertThat(shared.preferredServings).isNull()
         assertThat(shared.lastCookedAt).isNull()
         assertThat(shared.timesCooked).isEqualTo(0)
+        assertThat(shared.rating).isNull()
         assertThat(shared.parentRecipeId).isNull()
         assertThat(shared.ingredients).isEqualTo(mine.ingredients)
         assertThat(RecipeRules.forSharing(mine, includeNotes = true).notes).isEqualTo("Less salt next time")

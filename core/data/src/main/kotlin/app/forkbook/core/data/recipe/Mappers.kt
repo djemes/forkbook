@@ -69,6 +69,7 @@ internal fun Recipe.toEntity(summary: NutritionSummary? = null) = RecipeEntity(
     yieldAmount = yieldAmount,
     yieldLabel = yieldLabel,
     unitSystem = unitSystem?.name,
+    rating = rating,
 )
 
 internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: List<StepEntity>, tags: List<TagEntity>) = Recipe(
@@ -102,6 +103,7 @@ internal fun RecipeEntity.toModel(ingredients: List<IngredientEntity>, steps: Li
     updatedAt = updatedAt,
     lastCookedAt = lastCookedAt,
     timesCooked = timesCooked,
+    rating = rating,
     groupCorrection = GroupCorrection(CuisineGroup.fromId(groupCuisine), TypeGroup.fromId(groupType)),
     pinOrder = pinOrder,
     videoUrl = videoUrl,
@@ -193,6 +195,7 @@ internal fun RecipeSummaryRow.toModel() = RecipeSummary(
     nutritionStatus = nutritionStatus,
     parentRecipeId = parentRecipeId,
     pinOrder = pinOrder,
+    rating = rating,
 )
 
 /** The searchable text of a recipe (LIB-4: title, description, ingredients, tags, cuisine, notes). */

@@ -339,14 +339,14 @@ class DefaultFolderBackupRepository @Inject constructor(
         }
     }
 
-    /** Null when [f] is a backup this version restores as it is; else why not. Keeps nothing staged. */
+    /** Null when [f] is a backup this version restores in full, recipes included; else why not. Keeps nothing staged. */
     private suspend fun restorable(f: FolderFile): NotRestorable? {
         val password = secrets.get(SecretName.BACKUP_PASSWORD)?.toCharArray()
         return try {
             when (val opened = folder.openInput(f.uri).use { file.open(it, password) }) {
                 OpenedBackupFile.NeedsPassword, OpenedBackupFile.WrongPassword -> NotRestorable.PASSWORD
                 is OpenedBackupFile.Ok -> when (val parsed = backups.parse(opened.json)) {
-                    is ParsedBackup.Ok -> if (parsed.export.schemaVersion == ForkbookExport.SCHEMA_VERSION) null else NotRestorable.OLD_FORMAT
+                    is ParsedBackup.Ok -> if (parsed.export.schemaVersion >= ForkbookExport.RECIPES_FROM) null else NotRestorable.OLD_FORMAT
                     is ParsedBackup.Rejected -> if (parsed.reason == RejectReason.OLD_VERSION) NotRestorable.OLD_FORMAT else NotRestorable.UNREADABLE
                 }
             }

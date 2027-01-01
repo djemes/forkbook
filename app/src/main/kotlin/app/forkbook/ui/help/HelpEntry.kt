@@ -34,6 +34,8 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
     RECIPE_DELETED(HelpTopic.RECIPES, R.string.help_q_recipe_deleted, R.string.help_a_recipe_deleted),
     RECIPE_SELECT(HelpTopic.RECIPES, R.string.help_q_recipe_select, R.string.help_a_recipe_select),
     RECIPE_PIN(HelpTopic.RECIPES, R.string.help_q_recipe_pin, R.string.help_a_recipe_pin),
+    RECIPE_RATING(HelpTopic.RECIPES, R.string.help_q_recipe_rating, R.string.help_a_recipe_rating),
+    RECIPE_VERSIONS(HelpTopic.RECIPES, R.string.help_q_recipe_versions, R.string.help_a_recipe_versions),
     RECIPE_PHOTO(HelpTopic.RECIPES, R.string.help_q_recipe_photo, R.string.help_a_recipe_photo),
     RECIPE_VIDEO(HelpTopic.RECIPES, R.string.help_q_recipe_video, R.string.help_a_recipe_video),
     RECIPE_SHARE(HelpTopic.RECIPES, R.string.help_q_recipe_share, R.string.help_a_recipe_share),

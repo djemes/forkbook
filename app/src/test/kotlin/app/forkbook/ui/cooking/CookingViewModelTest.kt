@@ -15,6 +15,7 @@ import app.forkbook.core.data.timer.TimerEngine
 import app.forkbook.core.data.timer.TimerNotifications
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MeasureUnit
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.UnitSystem
@@ -230,6 +231,16 @@ class CookingViewModelTest {
         assertThat(stored.notes).isEqualTo("Good with bread.\nOct 31: used less salt")
         // The rest of the recipe is as it was (CLAUDE.md rule 12).
         assertThat(stored.ingredients.map { it.originalText }).isEqualTo(recipe.ingredients.map { it.originalText })
+    }
+
+    @Test fun `a rating after Done cooking is kept, and the same one again takes it back`() = runTest {
+        repos.recipes.save(recipe)
+        val vm = viewModel()
+        vm.done(null).join()
+        vm.rate(Rating.LOVED).join()
+        assertThat(repos.recipes.get("r")!!.rating).isEqualTo(Rating.LOVED)
+        vm.rate(null).join()
+        assertThat(repos.recipes.get("r")!!.rating).isNull()
     }
 
     @Test fun `Done cooking with no note keeps the notes`() = runTest {

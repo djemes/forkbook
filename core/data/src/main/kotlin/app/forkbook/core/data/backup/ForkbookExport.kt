@@ -11,13 +11,14 @@ import app.forkbook.core.data.db.ShoppingItemEntity
 import app.forkbook.core.data.db.ShoppingNameRuleEntity
 import app.forkbook.core.data.db.StepEntity
 import app.forkbook.core.data.db.TagEntity
+import app.forkbook.core.data.db.TasteSignalEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.settings.AppSettings
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /**
- * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v2.json`).
+ * `forkbook.json` inside a backup, as Forkcast's export (JSON Schema in `core/data/schemas/export/forkbook-export-v4.json`).
  * Field names mirror the Room entities. What a backup holds (owner, 2026-11-02): recipes with their lines, steps and tags,
  * the foods they use, confirmed ingredient matches, the shopping list, AI services and usage, and settings; since
  * schema 2 (Phase 8.12) also recipes waiting for review in Imports, the app's language and the heading hint's Keep
@@ -52,6 +53,8 @@ data class ForkbookExport(
     val appLanguage: LanguageChoice? = null,
     /** Ingredient lines kept as lines on the heading hint, "recipeId/ingredientId" (schema 2); null when the file doesn't say. */
     val keptHeadings: List<String>? = null,
+    /** Recipes cooked and rated, for meal suggestions (schema 4). */
+    val tasteSignals: List<TasteSignalEntity> = emptyList(),
 ) {
     companion object {
         const val APP = "Forkbook"
@@ -60,9 +63,9 @@ data class ForkbookExport(
          * v1 is the first format (Phase 7.2, user database v10); v2 adds [imports], [appLanguage] and [keptHeadings]
          * (Phase 8.12); v3 is recipe format 2 (Phase 8.17, user database v14): an ingredient line's parts, a recipe's
          * yield in parts and unit system, a step's timer, the Household aisle, what each shopping item buys and
-         * [shoppingNameRules].
+         * [shoppingNameRules]; v4 adds a recipe's rating and [tasteSignals] (Phase 10.1, user database v15).
          */
-        const val SCHEMA_VERSION = 3
+        const val SCHEMA_VERSION = 4
 
         /** The oldest export this version restores: its own and the ones before it (rule 15). */
         const val OLDEST_IMPORTED = 1
@@ -72,6 +75,12 @@ data class ForkbookExport(
          * with what hangs on them (the clean break, owner 2026-11-10); the rest of such a file restores as before.
          */
         const val RECIPES_FROM = 3
+
+        /**
+         * What a recipe file says it is. A recipe itself hasn't changed since schema 3, and a file shared from this version
+         * must still open in 1.0, which refuses a number newer than its own.
+         */
+        const val RECIPE_FILE_SCHEMA = 3
     }
 }
 

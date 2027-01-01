@@ -24,6 +24,7 @@ data class RecipeSummary(
     val parentRecipeId: String? = null,
     /** "Pin to top" (LIB-13): null when not pinned; pinned recipes show smallest first. */
     val pinOrder: Long? = null,
+    val rating: Rating? = null,
 ) {
     val isPinned: Boolean get() = pinOrder != null
 }
@@ -52,6 +53,8 @@ data class LibraryFilters(
     val maxTotalMin: Int? = null,
     val origins: Set<Origin> = emptySet(),
     val neverCooked: Boolean = false,
+    /** Any of these ratings (LIB-9); empty is every recipe, rated or not. */
+    val ratings: Set<Rating> = emptySet(),
     /** Per-serving calories and protein, and "has complete nutrition" (Phase 2). */
     val nutrition: NutritionFilters = NutritionFilters(),
 ) {
@@ -64,6 +67,7 @@ data class LibraryFilters(
             maxTotalMin != null,
             origins.isNotEmpty(),
             neverCooked,
+            ratings.isNotEmpty(),
         ).count { it } + nutrition.activeCount
 }
 

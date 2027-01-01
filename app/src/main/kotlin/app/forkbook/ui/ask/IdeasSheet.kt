@@ -19,7 +19,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -36,7 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.network.ai.RecipeIdea
-import app.forkbook.ui.ai.AiOptionalBody
+import app.forkbook.ui.ai.AiOptionalInSheet
 import app.forkbook.ui.ai.aiErrorMessage
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.help.HelpEntry
@@ -76,7 +75,7 @@ fun IdeasContent(state: IdeasUiState, actions: IdeasActions) {
     ) {
         val phase = state.phase
         if (phase is IdeasPhase.NotReady) {
-            NotReady(phase.off, actions)
+            AiOptionalInSheet(phase.off, actions.onSetUpAi, actions.onTurnOnAi, actions.onDismiss)
             return@Column
         }
         Text(stringResource(R.string.ideas_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
@@ -168,21 +167,5 @@ private fun Failed(phase: IdeasPhase.Failed, onRetry: () -> Unit) {
         )
         Button(onClick = onRetry, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.imports_retry)) }
         HelpLink(phase.error?.let(HelpLinks::ai) ?: HelpEntry.AI_ODD_ANSWER, color = colors.onErrorContainer)
-    }
-}
-
-/** Forkcast's AiOptional, in the sheet: what AI would do here, and the one way on. "Not now" closes. */
-@Composable
-private fun NotReady(off: Boolean, actions: IdeasActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
-        AiOptionalBody(off)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
-        Button(onClick = if (off) actions.onTurnOnAi else actions.onSetUpAi, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(if (off) R.string.ai_off_turn_on else R.string.ai_optional_set_up))
-        }
-        OutlinedButton(onClick = actions.onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.ai_optional_not_now))
-        }
     }
 }

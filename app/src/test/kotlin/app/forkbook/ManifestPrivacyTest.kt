@@ -50,4 +50,15 @@ class ManifestPrivacyTest {
     @Test fun nothingWritesToHealthConnect() {
         assertThat(requested().filter { it.startsWith("android.permission.health.WRITE_") }).isEmpty()
     }
+
+    /**
+     * Android has to allow plain http for a user's own AI server to be reached at all; the clients refuse it everywhere
+     * else (`HttpsOnlyTest`). Without this file the service's page offered an address that could never work (1.0).
+     */
+    @Test fun aUsersOwnServerMayUseHttp() {
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        val config = java.io.File("src/main/res/xml/network_security_config.xml").readText()
+        assertThat(manifest).contains("android:networkSecurityConfig=\"@xml/network_security_config\"")
+        assertThat(config).contains("cleartextTrafficPermitted=\"true\"")
+    }
 }

@@ -16,6 +16,7 @@ import app.forkbook.core.domain.cooking.StepParts
 import app.forkbook.core.domain.units.Scaler
 import app.forkbook.core.domain.units.ServingScale
 import app.forkbook.core.model.KitchenTimer
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.UnitSystem
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -178,6 +179,8 @@ class CookingViewModel @Inject constructor(
         val was = recipes.unpin(listOf(recipeId))
         if (was.isNotEmpty()) onUnpinned { recipes.restorePins(was) }
     }
+
+    fun rate(rating: Rating?) = viewModelScope.launch { record.setRating(recipeId, rating) }
 
     companion object {
         /** Route arguments of `CookingDestination`. */

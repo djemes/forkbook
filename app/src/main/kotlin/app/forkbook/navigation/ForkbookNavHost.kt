@@ -35,8 +35,6 @@ import app.forkbook.ui.ai.AiSetupRoute
 import app.forkbook.ui.ask.WriteRecipeRoute
 import app.forkbook.ui.backup.BackupRoute
 import app.forkbook.ui.cooking.CookingRoute
-import app.forkbook.ui.detail.DetailNav
-import app.forkbook.ui.detail.RecipeDetailRoute
 import app.forkbook.ui.editor.PdfCoverNav
 import app.forkbook.ui.editor.RecipeEditorRoute
 import app.forkbook.ui.pdfpicture.PdfPictureRoute
@@ -177,7 +175,7 @@ internal sealed interface OpenRequest {
 }
 
 /** Key on the Library's back-stack entry: a recipe to open (the editor just saved it, or the window just got wide). */
-private const val OPEN_RECIPE = "open_recipe"
+internal const val OPEN_RECIPE = "open_recipe"
 
 /** Key on the Library's back-stack entry: a recipe to delete, with Undo there. */
 private const val DELETE_RECIPE = "delete_recipe"
@@ -330,29 +328,7 @@ private fun NavGraphBuilder.recipePages(navController: NavHostController, twoPan
             ),
         )
     }
-    composable<RecipeDestination> { entry ->
-        val id = entry.toRoute<RecipeDestination>().id
-        // The window got wide (a tablet turned, a phone unfolded): the Library shows this recipe beside the list.
-        if (twoPanes) {
-            LaunchedEffect(Unit) {
-                navController.previousBackStackEntry?.savedStateHandle?.set(OPEN_RECIPE, id)
-                navController.popBackStack()
-            }
-        }
-        RecipeDetailRoute(
-            id = id,
-            onBack = { navController.popBackStack() },
-            onEdit = { navController.navigate(RecipeEditDestination(id)) },
-            onDelete = { deleteRecipe(id) },
-            onOpen = { navController.navigate(RecipeDestination(it)) { popUpTo<RecipeDestination> { inclusive = true } } },
-            onStartCooking = { servings -> navController.navigate(CookingDestination(id, servings = servings.toString())) },
-            // Adapt queued: to Imports, where it's adapted; Back from there comes back to this recipe.
-            nav = DetailNav(
-                imports = { navController.navigate(ImportsDestination) { launchSingleTop = true } },
-                setUpAi = { navController.navigate(AiSetupDestination) { launchSingleTop = true } },
-            ),
-        )
-    }
+    composable<RecipeDestination> { entry -> RecipePage(navController, entry.toRoute<RecipeDestination>().id, twoPanes, ::deleteRecipe) }
     composable<CookingDestination> { CookingRoute(onBack = { navController.popBackStack() }) }
     askPages(navController)
     importPages(navController, twoPanes)

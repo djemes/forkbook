@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Avaliações (LIB-9), versões de uma receita (LIB-17) e "Deixar a IA identificar o resto" (NUT-9), fase 10.1. -->
+<resources>
+    <string name="rating_title">Sua avaliação</string>
+    <string name="rating_ask">Como ficou?</string>
+    <string name="rating_loved">Adorei</string>
+    <string name="rating_liked">Gostei</string>
+    <string name="rating_not_again">Não repetiria</string>
+
+    <string name="recipe_versions">Versões</string>
+    <string name="recipe_version_original">Original</string>
+    <string name="recipe_lighter_version">Fazer uma versão mais leve</string>
+
+    <string name="nutrition_ai_match">Deixar a IA identificar o resto</string>
+    <string name="nutrition_ai_note">A IA dá nome aos alimentos e estima as quantidades que faltam, marcadas com ≈. Os números continuam vindo de bancos de alimentos.</string>
+    <string name="nutrition_ai_asking">Perguntando à IA sobre estes ingredientes…</string>
+    <plurals name="nutrition_ai_all">
+        <item quantity="one">%1$d ingrediente identificado</item>
+        <item quantity="many">%1$d ingredientes identificados</item>
+        <item quantity="other">%1$d ingredientes identificados</item>
+    </plurals>
+    <string name="nutrition_ai_some">%1$d de %2$d ingredientes identificados. Toque nos outros para corrigir.</string>
+    <string name="nutrition_ai_none">A IA não conseguiu identificar estes ingredientes. Toque em um para escolher o alimento ou o peso.</string>
+
+    <string name="help_q_recipe_rating">Para que servem as avaliações?</string>
+    <string name="help_a_recipe_rating">Adorei, Gostei ou Não repetiria é a sua própria anotação sobre uma receita. Avalie depois de tocar em Terminei de cozinhar, ou na página da receita, em Sua avaliação; toque na mesma opção de novo para tirar. Os Filtros da Biblioteca mostram as receitas que você avaliou. As avaliações ficam no seu celular e nos seus backups, e uma receita que você compartilha nunca leva a sua.</string>
+    <string name="help_q_recipe_versions">Como vejo a versão mais leve de uma receita?</string>
+    <string name="help_a_recipe_versions">Versões, perto do fim da página da receita, lista a original e cada receita feita a partir dela com Adaptar ou Duplicar, com calorias e proteína por porção, para você comparar. Toque em uma para abrir. Fazer uma versão mais leve abre o Adaptar com Mais leve escolhido: precisa de um serviço de IA, e você revisa a nova receita antes de salvar. A original fica como está.</string>
+</resources>

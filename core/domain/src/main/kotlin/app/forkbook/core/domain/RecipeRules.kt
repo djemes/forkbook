@@ -45,7 +45,7 @@ object RecipeRules {
     /**
      * A copy of [original] with new IDs (LIB-2). The origin is kept: a duplicate of an imported recipe stays
      * imported (LIB-3). It links to the original, except an AI adaptation, which keeps the recipe it was
-     * adapted from so its badge stays right. Favorite, pin and cooking history start fresh.
+     * adapted from so its badge stays right. Favorite, pin, rating and cooking history start fresh.
      */
     fun duplicate(original: Recipe, newId: () -> String, copyTitle: (String) -> String, now: Long): Recipe = original.copy(
         id = newId(),
@@ -58,13 +58,14 @@ object RecipeRules {
         updatedAt = now,
         lastCookedAt = null,
         timesCooked = 0,
+        rating = null,
         ingredients = original.ingredients.map { it.copy(id = newId()) },
         steps = original.steps.map { it.copy(id = newId()) },
     )
 
     /**
      * [recipe] as it goes into a recipe file (IMP-14): the recipe itself, and nothing about how it's used on this phone.
-     * Favorite, pin, cooking history and saved servings stay here, the link to an original that isn't in the file goes, and
+     * Favorite, pin, rating, cooking history and saved servings stay here, the link to an original that isn't in the file goes, and
      * the notes go along only when the user asks.
      */
     fun forSharing(recipe: Recipe, includeNotes: Boolean): Recipe = recipe.copy(
@@ -76,6 +77,7 @@ object RecipeRules {
         preferredServings = null,
         lastCookedAt = null,
         timesCooked = 0,
+        rating = null,
     )
 
     /**
@@ -97,6 +99,7 @@ object RecipeRules {
             updatedAt = now,
             lastCookedAt = null,
             timesCooked = 0,
+            rating = null,
             preferredServings = null,
             ingredients = recipe.ingredients.map { it.copy(id = newId()) },
             steps = recipe.steps.map { it.copy(id = newId()) },

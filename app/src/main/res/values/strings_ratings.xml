@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ratings (LIB-9), versions of a recipe (LIB-17) and "Let AI match the rest" (NUT-9), Phase 10.1. -->
+<resources>
+    <string name="rating_title">Your rating</string>
+    <!-- After Done cooking. -->
+    <string name="rating_ask">How was it?</string>
+    <string name="rating_loved">Loved it</string>
+    <string name="rating_liked">Liked it</string>
+    <string name="rating_not_again">Not again</string>
+
+    <string name="recipe_versions">Versions</string>
+    <!-- On a row: the recipe this one was made from. -->
+    <string name="recipe_version_original">Original</string>
+    <string name="recipe_lighter_version">Make a lighter version</string>
+
+    <string name="nutrition_ai_match">Let AI match the rest</string>
+    <string name="nutrition_ai_note">AI names the foods and estimates missing amounts, marked ≈. The numbers still come from food databases.</string>
+    <string name="nutrition_ai_asking">Asking the AI about these ingredients…</string>
+    <plurals name="nutrition_ai_all">
+        <item quantity="one">%1$d ingredient matched</item>
+        <item quantity="other">%1$d ingredients matched</item>
+    </plurals>
+    <!-- %1$d of %2$d ingredients. -->
+    <string name="nutrition_ai_some">Matched %1$d of %2$d ingredients. Tap the others to fix them.</string>
+    <string name="nutrition_ai_none">The AI couldn’t match these ingredients. Tap one to choose its food or weight.</string>
+
+    <string name="help_q_recipe_rating">What are ratings for?</string>
+    <string name="help_a_recipe_rating">Loved it, Liked it or Not again is your own note on a recipe. Rate it after Done cooking, or on the recipe’s page under Your rating; tap the same one again to take it back. Filters in the Library shows the recipes you rated. Ratings stay on your phone and in your backups, and a recipe you share never carries one.</string>
+    <string name="help_q_recipe_versions">How do I see the lighter version of a recipe?</string>
+    <string name="help_a_recipe_versions">Versions, near the end of a recipe’s page, lists the original and every recipe made from it with Adapt or Duplicate, with calories and protein per serving, so you can compare them. Tap one to open it. Make a lighter version opens Adapt with Lighter picked: it needs an AI service, and you review the new recipe before it’s saved. The original stays as it is.</string>
+</resources>

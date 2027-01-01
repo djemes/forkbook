@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.model.KitchenTimer
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
@@ -69,6 +70,21 @@ class CookingScreenTest {
         compose.onNodeWithText("Add a note (optional)").performTextInput("Used less salt")
         compose.onNodeWithText("Done cooking").performClick()
         assertThat(note).isEqualTo("Used less salt")
+    }
+
+    /** "How was it?" comes after Done cooking, and a tap on the picked rating takes it back (LIB-9). */
+    @Test fun ratingAfterCooking() {
+        var state by mutableStateOf(base.copy(page = 5, finished = true))
+        compose.setContent {
+            ForkbookTheme {
+                CookingScreen(state, CookingActions(onRate = { state = state.copy(recipe = curry.copy(rating = it)) }), ringProblem = null)
+            }
+        }
+        compose.onNodeWithText("How was it?").assertIsDisplayed()
+        compose.onNodeWithText("Liked it").performClick()
+        assertThat(state.recipe!!.rating).isEqualTo(Rating.LIKED)
+        compose.onNodeWithText("Liked it").performClick()
+        assertThat(state.recipe!!.rating).isNull()
     }
 
     /** Phase 8.17: a source's timer adds a chip only where the step's words name no time, and "You'll need" counts it. */

@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -41,7 +40,7 @@ import app.forkbook.R
 import app.forkbook.core.domain.UnitConversions
 import app.forkbook.core.model.AdaptPreset
 import app.forkbook.core.model.EnergyUnit
-import app.forkbook.ui.ai.AiOptionalBody
+import app.forkbook.ui.ai.AiOptionalInSheet
 import app.forkbook.ui.format.Formats
 import app.forkbook.ui.help.HelpEntry
 import app.forkbook.ui.help.HelpLink
@@ -92,7 +91,7 @@ fun AdaptContent(state: AdaptUiState, actions: AdaptActions) {
             .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
     ) {
         if (!state.aiReady) {
-            NotReady(!state.aiEnabled, actions)
+            AiOptionalInSheet(!state.aiEnabled, actions.onSetUpAi, actions.onTurnOnAi, actions.onDismiss)
             return@Column
         }
         Text(stringResource(R.string.adapt_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
@@ -192,22 +191,6 @@ private fun CalorieField(state: AdaptUiState, onKcal: (Double?) -> Unit, modifie
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
         modifier = modifier,
     )
-}
-
-/** Forkcast's AiOptional, in the sheet, as on the Ideas sheet. "Not now" closes. */
-@Composable
-private fun NotReady(off: Boolean, actions: AdaptActions) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.padding(horizontal = 8.dp)) {
-        AiOptionalBody(off)
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 16.dp)) {
-        Button(onClick = if (off) actions.onTurnOnAi else actions.onSetUpAi, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-            Text(stringResource(if (off) R.string.ai_off_turn_on else R.string.ai_optional_set_up))
-        }
-        OutlinedButton(onClick = actions.onDismiss, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Text(stringResource(R.string.ai_optional_not_now))
-        }
-    }
 }
 
 /** Each goal's name, on the sheet and as "You asked for" in review. */

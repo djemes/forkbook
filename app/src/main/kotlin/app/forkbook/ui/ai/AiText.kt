@@ -31,9 +31,12 @@ fun ProviderId.shortName(res: Resources): String = res.getString(
 fun Resources.aiErrorMessage(error: Throwable?, provider: ProviderId?): String =
     aiErrorMessage(error, provider?.shortName(this) ?: getString(R.string.ai_name_unknown))
 
-/** The same message, naming the service as [who]: an import names the service the user set up ("Gemini 3.5 Flash-Lite"). */
+/**
+ * The same message, naming the service as [who]: an import names the service the user set up ("Gemini 3.5 Flash-Lite").
+ * [queued]: the request waits for a connection, as only an import does; anything else says to try again.
+ */
 @Suppress("CyclomaticComplexMethod") // One message per error type, nothing else (as in Forkcast).
-fun Resources.aiErrorMessage(error: Throwable?, who: String): String {
+fun Resources.aiErrorMessage(error: Throwable?, who: String, queued: Boolean = false): String {
     val reply = (error as? AiError)?.reply
     return when (error) {
         is AiError.InvalidKey -> when {
@@ -51,7 +54,7 @@ fun Resources.aiErrorMessage(error: Throwable?, who: String): String {
         is AiError.InvalidRequest ->
             if (reply != null) getString(R.string.ai_err_request_status, who, reply.summary)
             else getString(R.string.ai_err_request, who, error.message.orEmpty().substringAfter(": ", ""))
-        is AiError.Network -> getString(R.string.ai_err_network)
+        is AiError.Network -> getString(if (queued) R.string.ai_err_network else R.string.ai_err_network_now)
         is AiError.Timeout -> getString(R.string.ai_err_timeout, who)
         is AiError.Server -> getString(R.string.ai_err_server, who, error.code)
         is AiError.NoConsent -> getString(R.string.ai_err_no_consent, who)

@@ -102,8 +102,8 @@ sealed interface OpenedRecipeFile {
 /**
  * Recipe files (IMP-14, planning/ARCHITECTURE.md §10): one or more recipes to give someone, as a `.forkbook-recipes`
  * file. It's a backup's zip without encryption and with only recipes: `manifest.json` ([RecipeFileManifest]),
- * `forkbook.json` (a [ForkbookExport], schema 1, with recipes, their lines, steps and tags, and the food snapshots they
- * use) and `images/` for covers. Never in it: favorites, cooking history, saved servings, the shopping list,
+ * `forkbook.json` (a [ForkbookExport], [ForkbookExport.RECIPE_FILE_SCHEMA], with recipes, their lines, steps and tags, and the food snapshots they
+ * use) and `images/` for covers. Never in it: favorites, ratings, cooking history, saved servings, the shopping list,
  * settings, AI services or keys, and notes only when the user asks.
  *
  * A file from someone else is untrusted: the backup reader's limits and checks apply, nothing but recipes is taken from
@@ -130,6 +130,7 @@ class RecipeFiles @Inject constructor(
         val tags = chosen.flatMap { it.tags }.distinctBy { it.id }
         val now = Instant.ofEpochMilli(clock.now()).truncatedTo(ChronoUnit.SECONDS).toString()
         val export = ForkbookExport(
+            schemaVersion = ForkbookExport.RECIPE_FILE_SCHEMA,
             appVersion = appVersion,
             exportedAt = now,
             // The sender's time zone stays with them.
@@ -144,7 +145,7 @@ class RecipeFiles @Inject constructor(
         val coverPaths = chosen.mapNotNull { it.coverImagePath }.distinct()
         val manifest = RecipeFileManifest(
             appVersion = appVersion,
-            schemaVersion = ForkbookExport.SCHEMA_VERSION,
+            schemaVersion = ForkbookExport.RECIPE_FILE_SCHEMA,
             createdAt = now,
             recipes = chosen.size,
             covers = coverPaths.size,

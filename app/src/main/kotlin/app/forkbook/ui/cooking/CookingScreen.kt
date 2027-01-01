@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.TimerState
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.ui.common.ScreenEntrance
@@ -71,6 +72,8 @@ data class CookingActions(
     val timers: TimerActions = TimerActions(),
     val onFixRingProblem: () -> Unit = {},
     val onDone: (String) -> Unit = {},
+    /** "How was it?" after Done cooking (LIB-9); null takes the rating back. */
+    val onRate: (Rating?) -> Unit = {},
 )
 
 /**

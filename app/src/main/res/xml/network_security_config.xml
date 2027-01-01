@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android allows plain http here only so a user can point an OpenAI-compatible AI service at their own server (on their
+     network or a VPN), whose address Android can't know in advance. Everything else is https only, enforced in code by
+     the `httpsOnly` client plugin, and the service's page warns before an http address is used. Forkcast's file. -->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration" />
+</network-security-config>

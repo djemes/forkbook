@@ -128,7 +128,7 @@ private fun problemWords(problem: ImportProblem, job: ImportJob, res: Resources)
             stringResource(R.string.imports_permission_body, job.aiErrorService ?: stringResource(R.string.ai_name_unknown))
         ImportProblem.AI_FAILED -> stringResource(R.string.imports_ai_failed) to when (job.aiError) {
             AiErrorCodes.NO_SERVICE -> stringResource(R.string.imports_ai_no_service)
-            else -> res.aiErrorMessage(aiErrorFromCode(job.aiError, job.aiErrorDetail), job.aiErrorService ?: stringResource(R.string.ai_name_unknown))
+            else -> res.aiErrorMessage(aiErrorFromCode(job.aiError, job.aiErrorDetail), job.aiErrorService ?: stringResource(R.string.ai_name_unknown), queued = true)
         }
     }
     return CardWords(if (problem == ImportProblem.AI_FAILED || problem == ImportProblem.STOPPED) R.drawable.ic_error else R.drawable.ic_notifications, headline, body)

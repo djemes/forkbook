@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilterChip
@@ -47,6 +48,7 @@ import app.forkbook.core.model.NutrientKey
 import app.forkbook.core.model.NutrientValue
 import app.forkbook.core.model.NutritionStatus
 import app.forkbook.ui.common.rememberFill
+import app.forkbook.ui.detail.AiMatchUi
 import app.forkbook.ui.theme.ForkbookTheme
 
 /**
@@ -61,6 +63,8 @@ fun NutritionPanel(
     onBasis: (NutritionBasis) -> Unit,
     onFix: (String) -> Unit,
     modifier: Modifier = Modifier,
+    aiMatch: AiMatchUi = AiMatchUi(),
+    onAiMatch: () -> Unit = {},
 ) {
     var all by rememberSaveable { mutableStateOf(false) }
     val values = view.values(basis)
@@ -90,7 +94,10 @@ fun NutritionPanel(
                     Text(stringResource(R.string.nutrition_per_100g_needs_weight), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            if (result.missingLines > 0) Missing(result, view.firstMissing, onFix)
+            if (result.missingLines > 0) {
+                Missing(result, view.firstMissing, onFix)
+                AiMatch(aiMatch, onAiMatch)
+            }
             if (result.status != NutritionStatus.UNAVAILABLE) {
                 TextButton(onClick = { all = !all }) {
                     Text(stringResource(if (all) R.string.nutrition_hide_nutrients else R.string.nutrition_all_nutrients))

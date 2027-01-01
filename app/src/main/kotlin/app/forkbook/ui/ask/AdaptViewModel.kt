@@ -105,8 +105,9 @@ class AdaptViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
-    fun open(recipeId: String, title: String) {
-        form.value = AdaptUiState(recipeId, title)
+    /** [preset]: the goal already picked, for "Make a lighter version" (LIB-17). */
+    fun open(recipeId: String, title: String, preset: AdaptPreset? = null) {
+        form.value = AdaptUiState(recipeId, title, preset)
     }
 
     fun close() {

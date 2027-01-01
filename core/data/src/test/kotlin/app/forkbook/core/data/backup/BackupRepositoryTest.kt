@@ -13,6 +13,7 @@ import app.forkbook.core.data.db.ShoppingNameRuleEntity
 import app.forkbook.core.data.db.UsageRecordEntity
 import app.forkbook.core.data.imports.decodeDraft
 import app.forkbook.core.data.imports.encode
+import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.settings.AppSettings
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.DevicePrefs
@@ -33,6 +34,7 @@ import app.forkbook.core.model.LibrarySort
 import app.forkbook.core.model.Origin
 import app.forkbook.core.model.PdfPictureRef
 import app.forkbook.core.model.ProviderId
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.RecipeDraft
 import app.forkbook.core.model.RecipeSource
@@ -42,6 +44,7 @@ import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TasteSignalKind
 import app.forkbook.core.model.TierLabel
 import app.forkbook.core.model.TypeGroup
 import app.forkbook.core.model.UnitSystem
@@ -110,6 +113,10 @@ class BackupRepositoryTest {
             recipe("r2", "Lentil soup", listOf("200 g red lentils", "1 onion"), tags = listOf("Dinner"))
                 .copy(groupCorrection = GroupCorrection(cuisine = CuisineGroup.MIDDLE_EASTERN)),
         )
+        CookingRecord(a.db) { a.now }.run {
+            markCooked("r1", null)
+            setRating("r1", Rating.LOVED)
+        }
         a.shopping.addText("Olive oil")
         a.db.nutritionDao().remember(MatchMemoryEntity("red lentil", "USDA_BUNDLED:172420", 1_000))
         a.db.backupDao().upsertAisleMemory(listOf(AisleMemoryEntity("olive oil", Aisle.PANTRY, 1_000)))
@@ -141,6 +148,7 @@ class BackupRepositoryTest {
     /** The rows as sets: tables are read without an order. */
     private fun ForkbookExport.rows() = listOf(
         recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, shoppingNameRules, aiProfiles, usageRecords,
+        tasteSignals,
     ).map { it.toSet() }
 
     @Test fun backUpThenReplaceReproducesEverything() = runTest {
@@ -219,6 +227,51 @@ class BackupRepositoryTest {
         // r1 came from the file but this phone had it unpinned: a pin isn't an edit, so it stays unpinned.
         assertThat(pinned).containsExactly("only-c", "r2").inOrder()
         c.close()
+    }
+
+    /** 1.0's backup (schema 3) restores in full: its recipes come in unrated. */
+    @Test fun aVersionThreeBackupRestoresInFull() = runTest {
+        seedA()
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        val recipes = JsonArray(json.getValue("recipes").jsonArray.map { JsonObject(it.jsonObject - "rating") })
+        val v3 = JsonObject(json - "tasteSignals" + ("recipes" to recipes) + ("schemaVersion" to JsonPrimitive(3))).toString()
+        val parsed = ok(v3)
+        assertThat(parsed.preview.olderRecipes).isEqualTo(0)
+        repoB.import(parsed.export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r1")!!.timesCooked).isEqualTo(1)
+        assertThat(b.repository.get("r1")!!.rating).isNull()
+        assertThat(b.repository.get("r2")!!.ingredients).isEqualTo(a.repository.get("r2")!!.ingredients)
+        assertThat(b.db.backupDao().tasteSignals()).isEmpty()
+    }
+
+    /** Ratings (LIB-9): on Merge the one given last wins, whichever copy of the recipe is newer, and so does taking one back. */
+    @Test fun theLatestRatingWinsOnMerge() = runTest {
+        seedA()
+        val recordA = CookingRecord(a.db) { a.now }
+        val recordB = CookingRecord(b.db) { b.now }
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.REPLACE)
+        assertThat(b.repository.get("r1")!!.rating).isEqualTo(Rating.LOVED)
+
+        // This phone rated r1 later; the file's copy of the recipe was edited after that.
+        b.now = 2_000
+        recordB.setRating("r1", Rating.NOT_AGAIN)
+        a.now = 3_000
+        a.repository.save(a.repository.get("r1")!!.copy(title = "Better focaccia"))
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.MERGE)
+        assertThat(b.repository.get("r1")!!.title).isEqualTo("Better focaccia")
+        assertThat(b.repository.get("r1")!!.rating).isEqualTo(Rating.NOT_AGAIN)
+
+        // The file's rating is the later one now, on a recipe that isn't newer; then it's taken back.
+        a.now = 4_000
+        recordA.setRating("r1", Rating.LIKED)
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.MERGE)
+        assertThat(b.repository.get("r1")!!.rating).isEqualTo(Rating.LIKED)
+        a.now = 5_000
+        recordA.setRating("r1", null)
+        repoB.import(ok(repoA.exportJson()).export, ImportMode.MERGE)
+        assertThat(b.repository.get("r1")!!.rating).isNull()
+        // One cooking and one rating, however often the file came in.
+        assertThat(b.db.backupDao().tasteSignals().map { it.kind }).containsExactly(TasteSignalKind.COOKED, TasteSignalKind.RATED)
     }
 
     /** A recipe's video link (Phase 8.15) travels in backups; a file from before videos reads as none. */
@@ -309,8 +362,8 @@ class BackupRepositoryTest {
         seedA()
         val good = repoA.exportJson()
         assertThat(repoB.parse("""{"app":"Forkcast","schemaVersion":9}""")).isEqualTo(ParsedBackup.Rejected(RejectReason.NOT_FORKBOOK))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 3", "\"schemaVersion\": 4"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
-        assertThat(repoB.parse(good.replace("\"schemaVersion\": 3", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
+        assertThat(repoB.parse(good.replace("\"schemaVersion\": 4", "\"schemaVersion\": 5"))).isEqualTo(ParsedBackup.Rejected(RejectReason.NEWER_VERSION))
+        assertThat(repoB.parse(good.replace("\"schemaVersion\": 4", "\"schemaVersion\": 0"))).isEqualTo(ParsedBackup.Rejected(RejectReason.OLD_VERSION))
         assertThat(repoB.parse("not json at all")).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         assertThat(repoB.parse(good.replace("\"servings\": 4.0", "\"servings\": \"many\""))).isEqualTo(ParsedBackup.Rejected(RejectReason.UNREADABLE))
         // A line pointing at a recipe that isn't in the file.
@@ -483,14 +536,14 @@ class BackupRepositoryTest {
         seedA()
         a.db.importDao().upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette")))
         val export = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
-        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v3.json").readText()).jsonObject
+        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v4.json").readText()).jsonObject
         val defs = schema.getValue("\$defs").jsonObject
 
         assertThat(schema.getValue("properties").jsonObject.keys).containsExactlyElementsIn(export.keys)
         val tables = mapOf(
             "recipes" to "recipe", "ingredients" to "ingredient", "steps" to "step", "tags" to "tag", "recipeTags" to "recipeTag",
             "foods" to "food", "matchMemory" to "matchMemory", "shoppingItems" to "shoppingItem", "aisleMemory" to "aisleMemory",
-            "aiProfiles" to "aiProfile", "usageRecords" to "usageRecord", "imports" to "reviewImport",
+            "aiProfiles" to "aiProfile", "usageRecords" to "usageRecord", "imports" to "reviewImport", "tasteSignals" to "tasteSignal",
         )
         tables.forEach { (table, def) ->
             val row = export.getValue(table).jsonArray.first().jsonObject
@@ -510,6 +563,8 @@ class BackupRepositoryTest {
         }
         assertThat(enumOf("recipe", "properties", "origin")).containsExactlyElementsIn(Origin.entries.map { it.name })
         assertThat(enumOf("tag", "properties", "kind")).containsExactlyElementsIn(TagKind.entries.map { it.name })
+        assertThat(enumOf("tasteSignal", "properties", "kind")).containsExactlyElementsIn(TasteSignalKind.entries.map { it.name })
+        assertThat(enumOf("recipe", "properties", "rating") - "null").containsExactlyElementsIn(Rating.entries.map { it.name })
         assertThat(enumOf("aisleMemory", "properties", "aisle")).containsExactlyElementsIn(Aisle.entries.map { it.name })
         assertThat(enumOf("aiProfile", "properties", "provider")).containsExactlyElementsIn(ProviderId.entries.map { it.name })
         fun examplesOf(vararg path: String): List<String> {

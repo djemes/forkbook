@@ -7,6 +7,7 @@ import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Upsert
 import androidx.sqlite.db.SupportSQLiteQuery
+import app.forkbook.core.model.Rating
 import app.forkbook.core.model.TagKind
 import kotlinx.coroutines.flow.Flow
 
@@ -134,6 +135,24 @@ interface RecipeDao {
 
     @Query("UPDATE recipe SET preferredServings = :servings WHERE id = :id")
     suspend fun setPreferredServings(id: String, servings: Double?)
+
+    /** "Loved it" and the rest (LIB-9): null takes it back. Like a favorite, it doesn't count as an edit. */
+    @Query("UPDATE recipe SET rating = :rating WHERE id = :id")
+    suspend fun setRating(id: String, rating: Rating?)
+
+    @Upsert
+    suspend fun upsertSignal(signal: TasteSignalEntity)
+
+    /**
+     * The recipes adapted or copied from [id], and when it's one itself ([parent]), the original and its other versions.
+     * The original first, then oldest first.
+     */
+    @Query(
+        "SELECT ${LibrarySql.COLUMNS} FROM recipe WHERE isDraft = 0 AND id != :id " +
+            "AND (parentRecipeId = :id OR id = :parent OR parentRecipeId = :parent) " +
+            "ORDER BY CASE WHEN id = :parent THEN 0 ELSE 1 END, createdAt, id",
+    )
+    fun observeVersions(id: String, parent: String?): Flow<List<RecipeSummaryRow>>
 
     @Insert
     suspend fun insertFts(row: RecipeFtsEntity)
