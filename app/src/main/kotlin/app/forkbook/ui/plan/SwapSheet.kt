@@ -60,11 +60,20 @@ internal fun SwapContent(meal: PlannedMeal, ui: SwapUi, state: PlanUiState, acti
             options.isEmpty() -> Muted(stringResource(R.string.swap_none))
             else -> options.take(SHOWN).forEach { option ->
                 val unread = option.check.unread.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.check_unsure, listText(it)) }
-                RecipeRow(option.recipe, option.servings, unread) { actions.onPick(option) }
+                RecipeRow(option.recipe, optionNumbers(option), unread) { actions.onPick(option) }
             }
         }
         SheetRow(R.drawable.ic_menu_book, stringResource(R.string.swap_all), onClick = actions.onAll)
     }
+}
+
+/** What the plan would show: "0.75 servings · 508 kcal · 33 g protein". */
+@Composable
+private fun optionNumbers(option: RankedRecipe): String? {
+    val numbers = numbersText(option.of.numbers * option.servings)
+    if (option.servings == 1.0) return numbers
+    val servings = servingsText(option.servings)
+    return numbers?.let { stringResource(R.string.plan_two, servings, it) } ?: servings
 }
 
 /** Enough to choose from; the whole Library is a tap away. */

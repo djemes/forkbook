@@ -170,6 +170,7 @@ class WeekFillerTest {
         assertThat(week.meals.filter { it.cook?.id == "old" }.map { it.date }).containsExactly(monday, monday.plusDays(1))
         assertThat(week.cooks.map { it.id }).doesNotContain("old")
         assertThat(fill(cooks = listOf(cook.copy(date = monday.minusDays(5)))).meals.filter { it.cook?.id == "old" }).isEmpty()
+        assertThat(fill(cooks = listOf(cook), avoid = setOf("chicken curry")).meals.none { it.cook?.id == "old" }).isTrue()
     }
 
     @Test fun `suggest again leaves out what was suggested, until nothing else is left`() {

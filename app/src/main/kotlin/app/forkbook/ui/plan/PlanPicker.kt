@@ -99,9 +99,9 @@ private fun LazyListScope.recipes(recipes: List<RecipeSummary>, checks: Map<Stri
     items(recipes, key = { it.id }) { recipe -> RecipeRow(recipe, check = checks[recipe.id]) { onPick(recipe) } }
 }
 
-/** A recipe to choose: its numbers for one serving, its rating, and what speaks against it. [servings] is how many are suggested, when it isn't one. */
+/** A recipe to choose: its [numbers], for one serving unless they say otherwise, its rating, and what speaks against it. */
 @Composable
-internal fun RecipeRow(recipe: RecipeSummary, servings: Double = 1.0, note: String? = null, check: RecipeCheck? = null, onPick: () -> Unit) {
+internal fun RecipeRow(recipe: RecipeSummary, numbers: String? = rowNutrition(recipe), note: String? = null, check: RecipeCheck? = null, onPick: () -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -115,8 +115,7 @@ internal fun RecipeRow(recipe: RecipeSummary, servings: Double = 1.0, note: Stri
         CoverImage(recipe.coverImagePath, Modifier.size(48.dp), corner = 10.dp, iconSize = 20.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            rowNutrition(recipe)?.let { Muted(it) }
-            if (servings != 1.0) Muted(servingsText(servings))
+            numbers?.let { Muted(it) }
             CheckWarning(check)
             note?.let { Muted(it) }
             recipe.rating?.let { Text(stringResource(ratingLabel(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

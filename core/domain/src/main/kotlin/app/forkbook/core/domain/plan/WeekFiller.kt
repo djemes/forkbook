@@ -94,7 +94,8 @@ class WeekFiller(private val request: FillRequest, private val newId: () -> Stri
     private fun placeLeftovers() {
         Leftovers.list(request.plan.cooks, request.plan.meals).forEach { left ->
             val cook = left.cook
-            val candidate = cook.recipeId?.let(byId::get) ?: return@forEach
+            // Turned down while suggesting: it doesn't come back by itself.
+            val candidate = cook.recipeId?.takeIf { it !in request.avoid }?.let(byId::get) ?: return@forEach
             repeat(MealPrep.daysFor(left.servings).coerceAtMost(MOST_LEFTOVERS)) {
                 val spot = open.firstOrNull { it.date > cook.date && it.date <= cook.date.plusDays(MealPrep.FRIDGE_DAYS) && fits(candidate, it) } ?: return@forEach
                 place(cook, spot, 1.0)
