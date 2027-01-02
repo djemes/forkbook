@@ -4,7 +4,10 @@ import androidx.datastore.core.CorruptionException
 import androidx.datastore.core.DataStore
 import androidx.datastore.core.Serializer
 import app.forkbook.core.model.BackupSettings
+import app.forkbook.core.model.DietFocus
+import app.forkbook.core.model.DietRule
 import app.forkbook.core.model.EnergyUnit
+import app.forkbook.core.model.Equipment
 import app.forkbook.core.model.LibraryGrouping
 import app.forkbook.core.model.LibraryLayout
 import app.forkbook.core.model.LibrarySort
@@ -12,14 +15,14 @@ import app.forkbook.core.model.MealTargetWords
 import app.forkbook.core.model.PantryMode
 import app.forkbook.core.model.ShoppingView
 import app.forkbook.core.model.UnitSystem
-import kotlinx.coroutines.flow.Flow
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import java.io.InputStream
 import java.io.OutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
 
 /**
  * Settings, stored as JSON in DataStore like Forkcast's `AppSettings` (planning/ARCHITECTURE.md §3.3).
@@ -68,6 +71,16 @@ data class PlanningSettings(
     val proteinG: Double? = null,
     /** The weekdays usually cooked ahead on, as [app.forkbook.core.model.WeekDays] bits (PLAN-12). */
     val prepDays: Int = 0,
+    /** A diet style that filters, and one that only ranks (PLAN-15). */
+    val dietRule: DietRule? = null,
+    val dietFocus: DietFocus? = null,
+    /** What the kitchen doesn't have: recipes that need it aren't suggested. */
+    val missingEquipment: Set<Equipment> = emptySet(),
+    /** The longest cooking time to suggest, in minutes. */
+    val weekdayMinutes: Int? = null,
+    val weekendMinutes: Int? = null,
+    /** "Cook once, eat twice" on Fill my week, as it was last left. */
+    val cookTwice: Boolean = true,
 )
 
 /**

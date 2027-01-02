@@ -23,8 +23,11 @@ import app.forkbook.core.data.settings.PlanningSettings
 import app.forkbook.core.model.Aisle
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.CuisineGroup
+import app.forkbook.core.model.DietFocus
+import app.forkbook.core.model.DietRule
 import app.forkbook.core.model.DraftIngredient
 import app.forkbook.core.model.DraftStep
+import app.forkbook.core.model.Equipment
 import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.GroupCorrection
 import app.forkbook.core.model.ImportKind
@@ -52,17 +55,17 @@ import app.forkbook.core.model.SourcePlatform
 import app.forkbook.core.model.Step
 import app.forkbook.core.model.Tag
 import app.forkbook.core.model.TagKind
+import app.forkbook.core.model.TasteKind
+import app.forkbook.core.model.TasteRule
 import app.forkbook.core.model.TasteSignalKind
+import app.forkbook.core.model.TasteState
+import app.forkbook.core.model.TasteSubject
 import app.forkbook.core.model.TierLabel
 import app.forkbook.core.model.TypeGroup
 import app.forkbook.core.model.UnitSystem
 import app.forkbook.core.model.WeekDays
 import com.google.common.truth.Truth.assertThat
 import com.google.common.truth.Truth.assertWithMessage
-import java.io.File
-import java.time.LocalDate
-import java.time.ZoneOffset
-import java.util.UUID
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
@@ -74,6 +77,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.After
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.UUID
 
 @RunWith(AndroidJUnit4::class)
 class BackupRepositoryTest {
@@ -131,6 +138,7 @@ class BackupRepositoryTest {
         a.planSetup.saveSlot(MealSlot(MealKind.LUNCH, WeekDays.WORKDAYS, 30))
         a.planSetup.saveFixed(FixedMeal("work", "Work lunch", MealKind.LUNCH, WeekDays.WORKDAYS, 700.0))
         a.plan.addRecipe("r1", DAY, MealKind.DINNER)
+        a.taste.set(TasteRule(TasteKind.NEVER, TasteSubject.FOOD, "peanuts"))
         a.db.nutritionDao().remember(MatchMemoryEntity("red lentil", "USDA_BUNDLED:172420", 1_000))
         a.db.backupDao().upsertAisleMemory(listOf(AisleMemoryEntity("olive oil", Aisle.PANTRY, 1_000)))
         a.db.backupDao().upsertShoppingNameRules(listOf(ShoppingNameRuleEntity("scallion", "green onion", false, 1_000)))
@@ -143,7 +151,7 @@ class BackupRepositoryTest {
                 units = UnitSystem.US,
                 shoppingView = ShoppingView.A_TO_Z,
                 pantry = PantrySettings(PantryMode.COLLAPSE, listOf("salt")),
-                planning = PlanningSettings(setUp = true, budgetKcal = 2_000.0, proteinG = 120.0),
+                planning = PlanningSettings(setUp = true, budgetKcal = 2_000.0, proteinG = 120.0, dietRule = DietRule.VEGETARIAN, missingEquipment = setOf(Equipment.GRILL)),
             )
         }
     }
@@ -168,7 +176,7 @@ class BackupRepositoryTest {
     /** The rows as sets: tables are read without an order. */
     private fun ForkbookExport.rows() = listOf(
         recipes, ingredients, steps, tags, recipeTags, foods, matchMemory, shoppingItems, aisleMemory, shoppingNameRules, aiProfiles, usageRecords,
-        tasteSignals, mealSlots, fixedMeals, planCooks, planEntries,
+        tasteSignals, mealSlots, fixedMeals, planCooks, planEntries, tasteRules,
     ).map { it.toSet() }
 
     @Test fun backUpThenReplaceReproducesEverything() = runTest {
@@ -254,7 +262,7 @@ class BackupRepositoryTest {
         seedA()
         val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
         val recipes = JsonArray(json.getValue("recipes").jsonArray.map { JsonObject(it.jsonObject - "rating") })
-        val v3 = JsonObject(json - "tasteSignals" + ("recipes" to recipes) + ("schemaVersion" to JsonPrimitive(3))).toString()
+        val v3 = JsonObject(json - "tasteSignals" - "tasteRules" + ("recipes" to recipes) + ("schemaVersion" to JsonPrimitive(3))).toString()
         val parsed = ok(v3)
         assertThat(parsed.preview.olderRecipes).isEqualTo(0)
         repoB.import(parsed.export, ImportMode.REPLACE)
@@ -270,13 +278,37 @@ class BackupRepositoryTest {
         val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
         val items = JsonArray(json.getValue("shoppingItems").jsonArray.map { JsonObject(it.jsonObject - "cookId") })
         val settings = JsonObject(json.getValue("settings").jsonObject - "planning")
-        val plan = setOf("mealSlots", "fixedMeals", "planCooks", "planEntries")
+        val plan = setOf("mealSlots", "fixedMeals", "planCooks", "planEntries", "tasteRules")
         val v4 = JsonObject(json - plan + mapOf("shoppingItems" to items, "settings" to settings, "schemaVersion" to JsonPrimitive(4))).toString()
         repoB.import(ok(v4).export, ImportMode.REPLACE)
         assertThat(b.repository.get("r1")!!.rating).isEqualTo(Rating.LOVED)
         assertThat(b.shopping.items.first()).hasSize(1)
         assertThat(b.plan.read(DAY)).isEqualTo(PlanData())
         assertThat(settingsB.data.first().planning).isEqualTo(PlanningSettings())
+    }
+
+    /** 1.1.0-beta.3's backup (schema 5) restores in full, with nothing known about taste and no diet style. */
+    @Test fun aVersionFiveBackupRestoresInFull() = runTest {
+        seedA()
+        val json = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
+        val settings = json.getValue("settings").jsonObject
+        val added = setOf("dietRule", "dietFocus", "missingEquipment", "weekdayMinutes", "weekendMinutes", "cookTwice")
+        val planning = JsonObject(settings.getValue("planning").jsonObject - added)
+        val v5 = JsonObject(json - "tasteRules" + mapOf("settings" to JsonObject(settings + ("planning" to planning)), "schemaVersion" to JsonPrimitive(5))).toString()
+        repoB.import(ok(v5).export, ImportMode.REPLACE)
+        assertThat(b.plan.read(DAY)).isEqualTo(a.plan.read(DAY))
+        assertThat(b.taste.rules.first()).isEmpty()
+        assertThat(settingsB.data.first().planning).isEqualTo(settingsA.data.first().planning.copy(dietRule = null, missingEquipment = emptySet()))
+    }
+
+    /** What's known about taste (PLAN-16): on Merge the later word on a food wins. */
+    @Test fun tastesTravelAndTheLatestWins() = runTest {
+        seedA()
+        b.now = 500
+        b.taste.set(TasteRule(TasteKind.LIKE, TasteSubject.FOOD, "#PEANUTS"))
+        b.taste.set(TasteRule(TasteKind.LIKE, TasteSubject.CUISINE, "ITALIAN"))
+        repeat(2) { repoB.import(ok(repoA.exportJson()).export, ImportMode.MERGE) }
+        assertThat(b.taste.rules.first().map { it.value to it.kind }).containsExactly("#PEANUTS" to TasteKind.NEVER, "ITALIAN" to TasteKind.LIKE)
     }
 
     /** The plan (PLAN-3): Merge fills the meals this phone has nothing for and never touches one it has. */
@@ -599,7 +631,7 @@ class BackupRepositoryTest {
         seedA()
         a.db.importDao().upsert(job("review", ImportStatus.READY_FOR_REVIEW, draft("Omelette")))
         val export = BackupJson.parseToJsonElement(repoA.exportJson()).jsonObject
-        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v5.json").readText()).jsonObject
+        val schema = BackupJson.parseToJsonElement(exportSchema("forkbook-export-v6.json").readText()).jsonObject
         val defs = schema.getValue("\$defs").jsonObject
 
         assertThat(schema.getValue("properties").jsonObject.keys).containsExactlyElementsIn(export.keys)
@@ -607,7 +639,7 @@ class BackupRepositoryTest {
             "recipes" to "recipe", "ingredients" to "ingredient", "steps" to "step", "tags" to "tag", "recipeTags" to "recipeTag",
             "foods" to "food", "matchMemory" to "matchMemory", "shoppingItems" to "shoppingItem", "aisleMemory" to "aisleMemory",
             "aiProfiles" to "aiProfile", "usageRecords" to "usageRecord", "imports" to "reviewImport", "tasteSignals" to "tasteSignal",
-            "mealSlots" to "mealSlot", "fixedMeals" to "fixedMeal", "planCooks" to "planCook", "planEntries" to "planEntry",
+            "mealSlots" to "mealSlot", "fixedMeals" to "fixedMeal", "planCooks" to "planCook", "planEntries" to "planEntry", "tasteRules" to "tasteRule",
         )
         tables.forEach { (table, def) ->
             val row = export.getValue(table).jsonArray.first().jsonObject
@@ -628,6 +660,14 @@ class BackupRepositoryTest {
         assertThat(enumOf("recipe", "properties", "origin")).containsExactlyElementsIn(Origin.entries.map { it.name })
         assertThat(enumOf("tag", "properties", "kind")).containsExactlyElementsIn(TagKind.entries.map { it.name })
         assertThat(enumOf("tasteSignal", "properties", "kind")).containsExactlyElementsIn(TasteSignalKind.entries.map { it.name })
+        assertThat(enumOf("tasteRule", "properties", "kind")).containsExactlyElementsIn(TasteKind.entries.map { it.name })
+        assertThat(enumOf("tasteRule", "properties", "subject")).containsExactlyElementsIn(TasteSubject.entries.map { it.name })
+        assertThat(enumOf("tasteRule", "properties", "state")).containsExactlyElementsIn(TasteState.entries.map { it.name })
+        val planningDef = settingsDef.getValue("planning").jsonObject.getValue("properties").jsonObject
+        assertThat(planningDef.keys).containsExactlyElementsIn(export.getValue("settings").jsonObject.getValue("planning").jsonObject.keys)
+        assertThat(enumOf("settings", "properties", "planning", "properties", "dietRule") - "null").containsExactlyElementsIn(DietRule.entries.map { it.name })
+        assertThat(enumOf("settings", "properties", "planning", "properties", "dietFocus") - "null").containsExactlyElementsIn(DietFocus.entries.map { it.name })
+        assertThat(enumOf("settings", "properties", "planning", "properties", "missingEquipment", "items")).containsExactlyElementsIn(Equipment.entries.map { it.name })
         assertThat(enumOf("planEntry", "properties", "meal")).containsExactlyElementsIn(MealKind.entries.map { it.name })
         assertThat(enumOf("planEntry", "properties", "kind")).containsExactlyElementsIn(PlanEntryKind.entries.map { it.name })
         assertThat(enumOf("planEntry", "properties", "state")).containsExactlyElementsIn(PlanEntryState.entries.map { it.name })

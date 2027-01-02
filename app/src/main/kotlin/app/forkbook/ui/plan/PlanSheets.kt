@@ -37,8 +37,15 @@ internal sealed interface PlanSheet : Serializable {
 
     data class Add(val date: LocalDate, val meal: MealKind?) : PlanSheet
 
-    /** The recipe picker; [ahead] chooses what to cook ahead, for [CookAheadContent] to spread. */
-    data class Pick(val date: LocalDate, val meal: MealKind, val ahead: Boolean = false) : PlanSheet
+    /** The recipe picker; [ahead] chooses what to cook ahead, for [CookAheadContent] to spread, and [swap] is a planned meal to replace. */
+    data class Pick(val date: LocalDate, val meal: MealKind, val ahead: Boolean = false, val swap: String? = null) : PlanSheet
+
+    data class Swap(val id: String) : PlanSheet
+
+    /** "Fill my week", for the week on screen. */
+    data object Fill : PlanSheet {
+        private fun readResolve(): Any = Fill
+    }
 
     /** Cooking a recipe on [date] for other days. */
     data class Ahead(val date: LocalDate, val meal: MealKind, val recipeId: String, val title: String, val servings: Double) : PlanSheet
@@ -50,7 +57,7 @@ internal sealed interface PlanSheet : Serializable {
 }
 
 @Composable
-internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanViewModel, nav: PlanNav, onSheet: (PlanSheet?) -> Unit) {
+internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanViewModel, suggest: SuggestViewModel, nav: PlanNav, onSheet: (PlanSheet?) -> Unit) {
     val close = { onSheet(null) }
     val shop by viewModel.shopChoices.collectAsStateWithLifecycle()
     shop?.let { choices -> PlanSheetFrame(viewModel::closeShopping) { ShopWeekContent(choices, state.today) { viewModel.addToShopping(it) } } }
@@ -87,7 +94,9 @@ internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanVi
                 onAhead = { onSheet(PlanSheet.Pick(sheet.date, it, ahead = true)) },
             )
         }
-        is PlanSheet.Pick -> PickSheet(sheet, state, viewModel, onSheet)
+        is PlanSheet.Pick -> PickSheet(sheet, state, viewModel, suggest, onSheet)
+        is PlanSheet.Swap -> OrGone(state.meal(sheet.id), close) { meal -> SwapSheet(meal, state, suggest, onSheet) }
+        is PlanSheet.Fill -> FillSheet(state, suggest, nav, close)
         is PlanSheet.Ahead -> PlanSheetFrame(close) {
             CookAheadContent(sheet, state) { servings, days, meal ->
                 close()
@@ -114,28 +123,88 @@ internal fun PlanSheets(sheet: PlanSheet?, state: PlanUiState, viewModel: PlanVi
 }
 
 @Composable
-private fun PickSheet(sheet: PlanSheet.Pick, state: PlanUiState, viewModel: PlanViewModel, onSheet: (PlanSheet?) -> Unit) {
+private fun PickSheet(sheet: PlanSheet.Pick, state: PlanUiState, viewModel: PlanViewModel, suggest: SuggestViewModel, onSheet: (PlanSheet?) -> Unit) {
     val recipes by viewModel.recipes.collectAsStateWithLifecycle()
     val text by viewModel.searchText.collectAsStateWithLifecycle()
     // The search starts empty each time the picker opens.
     LaunchedEffect(Unit) { viewModel.setSearch("") }
     // What's cooked ahead is eaten on other days, so one day's room says nothing about it.
-    val room = if (sheet.ahead) MealRoom(null, null) else state.room(sheet.date, sheet.meal)
-    PlanSheetFrame({ onSheet(null) }) {
+    val room = if (sheet.ahead) MealRoom(null, null) else state.room(sheet.date, sheet.meal, without = sheet.swap)
+    val against = state.checks.filterValues { it.isOut }.keys
+    PlanSheetFrame({
+        suggest.closeSwap()
+        onSheet(null)
+    }) {
         RecipePickerContent(
             subtitle = if (sheet.ahead) aheadOn(sheet.date, state.today) else mealAndDay(sheet.meal, sheet.date, state.today),
             room = room,
-            choices = recipes?.let { PlanFit.choices(it, room) },
+            choices = recipes?.let { PlanFit.choices(it, room, last = against) },
             searching = text.isNotBlank(),
             onSearch = viewModel::setSearch,
+            checks = state.checks,
             onPick = {
                 if (sheet.ahead) {
                     onSheet(PlanSheet.Ahead(sheet.date, sheet.meal, it.id, it.title, it.openingServings))
                 } else {
                     onSheet(null)
-                    viewModel.addRecipe(it, sheet.date, sheet.meal)
+                    val old = sheet.swap?.let(state::meal)
+                    if (old == null) viewModel.addRecipe(it, sheet.date, sheet.meal) else suggest.swap(old, it)
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun SwapSheet(meal: PlannedMeal, state: PlanUiState, suggest: SuggestViewModel, onSheet: (PlanSheet?) -> Unit) {
+    val ui by suggest.swap.collectAsStateWithLifecycle()
+    LaunchedEffect(meal.id) { suggest.openSwap(meal) }
+    PlanSheetFrame({
+        suggest.closeSwap()
+        onSheet(null)
+    }) {
+        SwapContent(
+            meal,
+            ui?.takeIf { it.mealId == meal.id } ?: SwapUi(meal.id),
+            state,
+            SwapActions(
+                onReason = { suggest.setReason(meal, it) },
+                onDisliked = { suggest.setDisliked(meal, it) },
+                onPick = {
+                    onSheet(null)
+                    suggest.swap(meal, it.recipe, it.servings)
+                },
+                onAll = { onSheet(PlanSheet.Pick(meal.date, meal.meal, swap = meal.id)) },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun FillSheet(state: PlanUiState, suggest: SuggestViewModel, nav: PlanNav, close: () -> Unit) {
+    val ui by suggest.fill.collectAsStateWithLifecycle()
+    val leave = {
+        suggest.closeFill()
+        close()
+    }
+    LaunchedEffect(state.start) { suggest.openFill(state.start) }
+    PlanSheetFrame(leave) {
+        FillContent(
+            ui,
+            state,
+            FillActions(
+                onTwice = { suggest.setTwice(state.start, it) },
+                onAnother = { suggest.another(state.start, it) },
+                onAgain = { suggest.suggestAgain(state.start) },
+                onUse = {
+                    leave()
+                    suggest.use(it)
+                },
+                onSettings = {
+                    leave()
+                    nav.settings()
+                },
+            ),
         )
     }
 }
@@ -158,6 +227,8 @@ internal data class MealSheetActions(
     val onCooked: () -> Unit = {},
     val onMove: () -> Unit = {},
     val onPlace: () -> Unit = {},
+    /** Another recipe for this meal. */
+    val onSwap: () -> Unit = {},
     val onSkip: (Boolean) -> Unit = {},
     val onGone: () -> Unit = {},
     val onEditOut: () -> Unit = {},
@@ -172,6 +243,7 @@ private fun mealActions(meal: PlannedMeal, viewModel: PlanViewModel, nav: PlanNa
         onServings = { viewModel.setServings(meal.id, it.cooked, it.mine) },
         onStorage = { viewModel.setStorage(meal, it) },
         onMove = { onSheet(PlanSheet.Move(meal.id)) },
+        onSwap = { onSheet(PlanSheet.Swap(meal.id)) },
         onSkip = {
             onSheet(null)
             viewModel.setSkipped(meal, it)

@@ -98,6 +98,28 @@ class PlanningMigrationTest {
         }
     }
 
+    /** v17 (Phase 10.4): what was cooked and planned stays, and the taste table takes data. */
+    @Test fun migrate16To17() {
+        helper.createDatabase(DB, 16).use { db ->
+            db.execSQL("INSERT INTO taste_signal (id, recipeId, recipeTitle, kind, value, reason, at) VALUES ('rated:r1', 'r1', 'Chili', 'RATED', 'LOVED', NULL, 5)")
+            db.execSQL("INSERT INTO meal_slot (kind, plannedDays, weight, updatedAt) VALUES ('DINNER', 31, 35, 1)")
+        }
+        helper.runMigrationsAndValidate(DB, 17, true, ForkbookMigrations.MIGRATION_16_17).use { db ->
+            db.query("SELECT (SELECT value FROM taste_signal), (SELECT plannedDays FROM meal_slot)").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.getString(0)).isEqualTo("LOVED")
+                assertThat(c.getInt(1)).isEqualTo(31)
+            }
+            db.execSQL(
+                "INSERT INTO taste_rule (id, kind, subject, value, origin, state, updatedAt) VALUES ('FOOD:#peanuts', 'NEVER', 'FOOD', '#PEANUTS', 'USER', 'ACTIVE', 1)",
+            )
+            db.query("SELECT evidence FROM taste_rule").use { c ->
+                assertThat(c.moveToFirst()).isTrue()
+                assertThat(c.isNull(0)).isTrue()
+            }
+        }
+    }
+
     private companion object {
         const val DB = "planning-migration-test.db"
     }

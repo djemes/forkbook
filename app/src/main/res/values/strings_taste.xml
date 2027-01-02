@@ -1,0 +1,146 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Taste, Swap and Fill my week (Phase 10.4, PLAN-15 to PLAN-19). What was found is named; nothing ever says a recipe is free of something. -->
+<resources>
+    <!-- Kinds of food, on chips. Inside a sentence they're in lower case. -->
+    <string name="food_milk">Milk</string>
+    <string name="food_eggs">Eggs</string>
+    <string name="food_fish">Fish</string>
+    <string name="food_shellfish">Shellfish</string>
+    <string name="food_tree_nuts">Tree nuts</string>
+    <string name="food_peanuts">Peanuts</string>
+    <string name="food_wheat">Wheat</string>
+    <string name="food_soy">Soy</string>
+    <string name="food_sesame">Sesame</string>
+    <string name="food_poultry">Poultry</string>
+    <string name="food_beef">Beef</string>
+    <string name="food_pork">Pork</string>
+    <string name="food_lamb">Lamb</string>
+    <string name="food_other_meat">Other meat</string>
+    <string name="food_gelatin">Gelatin</string>
+    <string name="food_honey">Honey</string>
+    <string name="food_beans">Beans</string>
+
+    <!-- A recipe against the diet style and the "Never use" foods. -->
+    <string name="check_title">What you leave out</string>
+    <!-- "Has peanuts" -->
+    <string name="check_has">Has %1$s</string>
+    <!-- "Has peanuts: satay sauce" -->
+    <string name="check_has_in">Has %1$s: %2$s</string>
+    <!-- "Not vegetarian: chicken and bacon" -->
+    <string name="check_not_vegetarian">Not vegetarian: %1$s</string>
+    <string name="check_not_vegan">Not vegan: %1$s</string>
+    <string name="check_not_pescatarian">Not pescatarian: %1$s</string>
+    <!-- "Vegetarian: nothing against it found in the ingredients Forkbook can read." -->
+    <string name="check_diet_clear">%1$s: nothing against it found in the ingredients Forkbook can read.</string>
+    <!-- "Not found in the ingredients Forkbook can read: milk and peanuts." -->
+    <string name="check_none_found">Not found in the ingredients Forkbook can read: %1$s.</string>
+    <string name="check_unsure">Not sure about: %1$s</string>
+    <string name="check_labels">Forkbook can miss things. Check every label.</string>
+    <string name="check_labels_allergen">Forkbook can’t check that a recipe is free of an allergen. Check every ingredient and label.</string>
+
+    <!-- Settings › Meal planning › Suggestions. -->
+    <string name="planning_suggest">Suggestions</string>
+    <string name="planning_suggest_hint">What Fill my week and Swap go by. They choose from your Library, on this phone.</string>
+    <string name="diet_title">Diet style</string>
+    <string name="diet_body">Recipes that don’t fit it are never suggested, and their page says why.</string>
+    <string name="diet_vegetarian">Vegetarian</string>
+    <string name="diet_vegan">Vegan</string>
+    <string name="diet_pescatarian">Pescatarian</string>
+    <string name="focus_title">Focus</string>
+    <string name="focus_body">Suggested first. Nothing is left out for it.</string>
+    <string name="focus_protein">High-protein</string>
+    <string name="focus_mediterranean">Mediterranean</string>
+    <string name="focus_carb">Lower-carb</string>
+    <string name="focus_fiber">High-fiber</string>
+    <string name="time_weekdays">Cooking time on weekdays</string>
+    <string name="time_weekend">Cooking time on weekends</string>
+    <string name="time_body">Longer recipes aren’t suggested. Prep days can take longer.</string>
+    <string name="time_any">Any</string>
+    <!-- "Up to 45 min" -->
+    <string name="time_up_to">Up to %1$s</string>
+    <string name="kitchen_title">Your kitchen</string>
+    <string name="kitchen_body">Turn off what you don’t have. Recipes that need it aren’t suggested.</string>
+    <string name="kitchen_all">Has everything</string>
+    <!-- "Without: oven and grill" -->
+    <string name="kitchen_without">Without: %1$s</string>
+    <string name="kitchen_oven">Oven</string>
+    <string name="kitchen_air_fryer">Air fryer</string>
+    <string name="kitchen_slow_cooker">Slow cooker</string>
+    <string name="kitchen_pressure_cooker">Pressure cooker</string>
+    <string name="kitchen_microwave">Microwave</string>
+    <string name="kitchen_grill">Grill</string>
+    <string name="kitchen_blender">Blender</string>
+
+    <!-- Your taste. -->
+    <string name="taste_title">Your taste</string>
+    <string name="taste_summary">Foods you never use, likes and dislikes</string>
+    <string name="taste_never">Never use</string>
+    <string name="taste_never_body">Recipes with these are never suggested, and their page says what was found.</string>
+    <string name="taste_dislike">Don’t like</string>
+    <string name="taste_dislike_body">Fill my week leaves these out, and Swap shows them last.</string>
+    <string name="taste_like">Like</string>
+    <string name="taste_like_body">Suggested a little more often.</string>
+    <string name="taste_noticed">What Forkbook noticed</string>
+    <string name="taste_noticed_body">When you swap a meal over the same ingredient 3 times, Forkbook asks whether to suggest it less. Your swaps and skipped meals stay on this phone and in your backups.</string>
+    <string name="taste_forget">Forget what Forkbook noticed</string>
+    <string name="taste_forgotten">Swaps and skipped meals forgotten</string>
+    <string name="taste_add">Add</string>
+    <!-- The Add button under each list, for TalkBack: "Add to Never use". -->
+    <string name="taste_add_to">Add to %1$s</string>
+    <string name="taste_add_body">A food, by name. Each change is saved right away.</string>
+    <string name="taste_food">Food</string>
+    <string name="taste_cuisines">Cuisines</string>
+    <string name="taste_types">Types of recipe</string>
+    <!-- A chip that takes it off, for TalkBack: "Remove Peanuts". -->
+    <string name="taste_remove">Remove %1$s</string>
+    <string name="taste_removed">Removed</string>
+    <!-- "You swapped out fish 3 times. Suggest it less?" -->
+    <plurals name="taste_question">
+        <item quantity="one">You swapped out %1$s %2$d time. Suggest it less?</item>
+        <item quantity="other">You swapped out %1$s %2$d times. Suggest it less?</item>
+    </plurals>
+    <string name="taste_yes">Yes</string>
+    <string name="taste_no">No</string>
+    <string name="taste_yes_done">Added to what you don’t like</string>
+    <string name="taste_no_done">Forkbook won’t ask about it again</string>
+
+    <!-- Swap. -->
+    <string name="plan_swap">Swap</string>
+    <string name="plan_swap_title">Swap %1$s</string>
+    <string name="plan_swapped">Swapped for %1$s</string>
+    <string name="swap_why">Why? (optional)</string>
+    <string name="swap_mood">Not in the mood</string>
+    <string name="swap_long">Takes too long</string>
+    <string name="swap_ingredient">Don’t like an ingredient</string>
+    <string name="swap_recent">Had it recently</string>
+    <string name="swap_which">Which one?</string>
+    <string name="swap_options">Instead</string>
+    <string name="swap_none">Nothing else in your Library fits this meal and what you set.</string>
+    <string name="swap_all">Choose from all recipes</string>
+
+    <!-- Fill my week. -->
+    <string name="plan_fill">Fill my week</string>
+    <string name="plan_fill_body">Chosen from your Library, on this phone. Nothing changes until you use it.</string>
+    <string name="plan_fill_twice">Cook once, eat twice</string>
+    <string name="plan_fill_twice_body">Leftovers fill a second meal.</string>
+    <string name="plan_fill_use">Use this plan</string>
+    <string name="plan_fill_again">Suggest again</string>
+    <!-- The button beside a suggested meal, for TalkBack: "Another recipe for Dinner · Friday, Jan 8". -->
+    <string name="plan_fill_another">Another recipe for %1$s</string>
+    <string name="plan_filled">Week added to the plan</string>
+    <string name="plan_fill_nothing">Nothing to fill. Every meal you plan this week has something already. Settings › Meal planning chooses which meals you plan.</string>
+    <!-- "Nothing in your Library fits Friday (dinner), Saturday (lunch and dinner)." -->
+    <string name="plan_fill_unfilled">Nothing else in your Library fits: %1$s. You can choose for yourself, add recipes, or change what you set.</string>
+    <string name="plan_fill_day">%1$s (%2$s)</string>
+    <string name="plan_fill_unread">Some ingredients couldn’t be checked in: %1$s. Each recipe’s page says which.</string>
+    <string name="plan_fill_off">Forkbook doesn’t choose meals for a daily budget under %1$s. You can still plan each meal yourself. Talk to a doctor or dietitian before eating this little.</string>
+
+    <string name="help_q_plan_fill">How does Fill my week choose?</string>
+    <string name="help_a_plan_fill">In the plan, tap ⋮ › Fill my week. Forkbook looks for a recipe from your Library for each empty meal you plan: one that fits the meal’s room in your daily budget, your diet style, cooking times and kitchen. Ratings and likes move a recipe up; one you had lately, or a third chicken dinner in a row, moves down. Leftovers are used first. You see the whole week before anything changes: swap a meal, tap Suggest again, or use it as it is, with Undo. It happens on your phone, with no AI. With few recipes some meals stay empty, and Forkbook says which.</string>
+    <string name="help_q_plan_swap">How do I swap a planned meal?</string>
+    <string name="help_a_plan_swap">Tap the meal and choose Swap. The recipes that fit it best come first, and Choose from all recipes opens your whole Library. Saying why is optional and changes the order. Only “Don’t like an ingredient” says something about your taste: after 3 swaps over the same one, Forkbook asks whether to suggest it less.</string>
+    <string name="help_q_leave_out">Can Forkbook leave out foods I don’t eat?</string>
+    <string name="help_a_leave_out">Yes, in Settings › Meal planning. Choose a diet style, and in Your taste the foods you never use. Recipes with them are never suggested, and the recipe’s page and the plan say what was found. Forkbook reads the words of each ingredient, in English and Portuguese. It can miss something, a recipe can leave something out, and a packaged food can contain what its name doesn’t say; what Forkbook can’t read is listed as “Not sure about”. So it can’t tell you that a recipe is free of an allergen. If you have an allergy, check every ingredient and label yourself.</string>
+    <string name="help_q_taste">What does Forkbook know about my taste?</string>
+    <string name="help_a_taste">What you set, your ratings, and which meals you swapped or skipped. All of it stays on your phone and in your backups. Settings › Meal planning › Your taste shows it, and takes off anything you don’t want. Forkbook never decides by itself that you dislike something: it asks first.</string>
+</resources>

@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.plan.MealRoom
 import app.forkbook.core.domain.plan.PlanFit
+import app.forkbook.core.domain.taste.RecipeCheck
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.RecipeSummary
 import app.forkbook.ui.library.rowNutrition
@@ -58,6 +59,7 @@ internal fun RecipePickerContent(
     choices: PlanFit.Choices?,
     searching: Boolean,
     onSearch: (String) -> Unit,
+    checks: Map<String, RecipeCheck> = emptyMap(),
     onPick: (RecipeSummary) -> Unit,
 ) {
     // Typed here first: the list's answer comes a moment later, as in the Library's search.
@@ -86,31 +88,37 @@ internal fun RecipePickerContent(
                     }
                 }
             }
-            recipes(choices.fits, onPick)
+            recipes(choices.fits, checks, onPick)
             if (limits != null && choices.others.isNotEmpty()) item(key = "others") { PartTitle(othersTitle, Modifier.padding(top = 16.dp, bottom = 4.dp)) }
-            recipes(choices.others, onPick)
+            recipes(choices.others, checks, onPick)
         }
     }
 }
 
-private fun LazyListScope.recipes(recipes: List<RecipeSummary>, onPick: (RecipeSummary) -> Unit) {
-    items(recipes, key = { it.id }) { recipe ->
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button) { onPick(recipe) }
-                .padding(vertical = 8.dp),
-        ) {
-            CoverImage(recipe.coverImagePath, Modifier.size(48.dp), corner = 10.dp, iconSize = 20.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                rowNutrition(recipe)?.let { Muted(it) }
-                recipe.rating?.let { Text(stringResource(ratingLabel(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            }
+private fun LazyListScope.recipes(recipes: List<RecipeSummary>, checks: Map<String, RecipeCheck>, onPick: (RecipeSummary) -> Unit) {
+    items(recipes, key = { it.id }) { recipe -> RecipeRow(recipe, check = checks[recipe.id]) { onPick(recipe) } }
+}
+
+/** A recipe to choose: its [numbers], for one serving unless they say otherwise, its rating, and what speaks against it. */
+@Composable
+internal fun RecipeRow(recipe: RecipeSummary, numbers: String? = rowNutrition(recipe), note: String? = null, check: RecipeCheck? = null, onPick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onPick)
+            .padding(vertical = 8.dp),
+    ) {
+        CoverImage(recipe.coverImagePath, Modifier.size(48.dp), corner = 10.dp, iconSize = 20.dp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(recipe.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            numbers?.let { Muted(it) }
+            CheckWarning(check)
+            note?.let { Muted(it) }
+            recipe.rating?.let { Text(stringResource(ratingLabel(it)), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

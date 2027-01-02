@@ -21,9 +21,11 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -35,6 +37,7 @@ import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.ui.common.SwipeToDelete
 import app.forkbook.ui.nutrition.amountText
+import java.time.LocalDate
 
 // The days of the plan's week (PLAN-3): each a section in Forkcast's look, its total in words and as a thin bar.
 
@@ -72,12 +75,7 @@ private fun DayHeading(day: PlanDay, state: PlanUiState, actions: PlanPageAction
     val limit = budget.kcal
     Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth().padding(start = 8.dp)) {
         Column(Modifier.weight(1f).padding(top = 8.dp, bottom = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                dayHeading(day.date, state.today),
-                style = if (narrow) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
+            DayName(day.date, state.today, narrow)
             dayEnergyText(day.total, limit)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface) }
             if (kcal != null && limit != null) {
                 BudgetBar(kcal, limit)
@@ -98,6 +96,22 @@ private fun DayHeading(day: PlanDay, state: PlanUiState, actions: PlanPageAction
             IconButton(onClick = { actions.onAdd(day.date, null) }) { Icon(painterResource(R.drawable.ic_add), label) }
         }
     }
+}
+
+/** The short weekday in a narrow column, where "Segunda-feira" would break inside the word. It's read out in full. */
+@Composable
+private fun DayName(date: LocalDate, today: LocalDate, narrow: Boolean) {
+    val name = dayHeading(date, today)
+    val short = narrow && date != today
+    Text(
+        if (short) PlanDates.headingShort(date, LocalConfiguration.current.locales[0]) else name,
+        style = if (narrow) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.semantics {
+            heading()
+            if (short) contentDescription = name
+        },
+    )
 }
 
 @Composable

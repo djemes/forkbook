@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -55,6 +56,8 @@ import app.forkbook.R
 import app.forkbook.core.model.MealKind
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
+import app.forkbook.core.model.TasteRule
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
@@ -74,6 +77,9 @@ data class PlanPageActions(
     val onNext: () -> Unit = {},
     val onCopyLastWeek: () -> Unit = {},
     val onClearWeek: () -> Unit = {},
+    val onFill: () -> Unit = {},
+    /** The answer to what Forkbook asks about taste. */
+    val onAnswer: (TasteRule, Boolean) -> Unit = { _, _ -> },
     val onShopping: () -> Unit = {},
     val onSettings: () -> Unit = {},
     val onMeal: (PlannedMeal) -> Unit = {},
@@ -87,8 +93,16 @@ data class PlanPageActions(
 )
 
 @Composable
-fun PlanRoute(nav: PlanNav, viewModel: PlanViewModel = hiltViewModel(), planning: MealPlanningViewModel = hiltViewModel()) {
-    val state by viewModel.state.collectAsStateWithLifecycle()
+fun PlanRoute(
+    nav: PlanNav,
+    viewModel: PlanViewModel = hiltViewModel(),
+    planning: MealPlanningViewModel = hiltViewModel(),
+    suggest: SuggestViewModel = hiltViewModel(),
+) {
+    val week by viewModel.state.collectAsStateWithLifecycle()
+    val checks by suggest.checks.collectAsStateWithLifecycle()
+    val question by suggest.question.collectAsStateWithLifecycle()
+    val state = remember(week, checks, question) { week.copy(checks = checks, question = question) }
     val setup by planning.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -97,17 +111,18 @@ fun PlanRoute(nav: PlanNav, viewModel: PlanViewModel = hiltViewModel(), planning
         viewModel.refresh()
         onPauseOrDispose { }
     }
-    LaunchedEffect(viewModel) {
-        viewModel.event.collect { event ->
+    LaunchedEffect(viewModel, suggest) {
+        merge(viewModel.event, suggest.event).collect { event ->
             snackbar.currentSnackbarData?.dismiss()
             launch {
                 val message = event.message(resources, resources.configuration.locales[0])
-                val undo = event.undo
-                if (undo == null) {
+                if (event.undo == null && event.takeBack == null) {
                     snackbar.showSnackbar(message)
                 } else {
                     val result = snackbar.showSnackbar(message, actionLabel = resources.getString(R.string.action_undo), duration = SnackbarDuration.Long)
-                    if (result == SnackbarResult.ActionPerformed) viewModel.undo(undo)
+                    if (result != SnackbarResult.ActionPerformed) return@launch
+                    event.undo?.let { viewModel.undo(it) }
+                    event.takeBack?.invoke()
                 }
             }
         }
@@ -125,6 +140,8 @@ fun PlanRoute(nav: PlanNav, viewModel: PlanViewModel = hiltViewModel(), planning
             onNext = viewModel::nextWeek,
             onCopyLastWeek = { viewModel.copyLastWeek() },
             onClearWeek = { viewModel.clearWeek() },
+            onFill = { sheet = PlanSheet.Fill },
+            onAnswer = { rule, yes -> suggest.answer(rule, yes) },
             onShopping = { viewModel.openShopping() },
             onSettings = nav.settings,
             onMeal = { sheet = PlanSheet.Meal(it.id) },
@@ -135,7 +152,7 @@ fun PlanRoute(nav: PlanNav, viewModel: PlanViewModel = hiltViewModel(), planning
         ),
         snackbar,
     )
-    PlanSheets(sheet, state, viewModel, nav, onSheet = { sheet = it })
+    PlanSheets(sheet, state, viewModel, suggest, nav, onSheet = { sheet = it })
 }
 
 /** One week of the plan (PLAN-3): a section per day, today first; on a wide window in landscape, seven columns. */
@@ -176,6 +193,8 @@ private fun WeekMenu(state: PlanUiState, actions: PlanPageActions) {
             val item: @Composable (String, Boolean, () -> Unit) -> Unit = { text, enabled, onClick ->
                 DropdownMenuItem(text = { Text(text) }, enabled = enabled, onClick = { open = false; onClick() })
             }
+            // Also with every meal planned: the sheet says there's nothing to fill.
+            item(stringResource(R.string.plan_fill), state.end >= state.today, actions.onFill)
             item(stringResource(R.string.plan_copy_last), state.canCopy, actions.onCopyLastWeek)
             item(stringResource(R.string.plan_clear), state.canClear, actions.onClearWeek)
             item(stringResource(R.string.settings_planning), true, actions.onSettings)
@@ -192,7 +211,8 @@ private fun WeekList(state: PlanUiState, actions: PlanPageActions) {
         modifier = Modifier.widthIn(max = MAX_WIDTH).fillMaxSize(),
     ) {
         item(key = "range") { WeekRange(state, actions) }
-        if (!state.anyPlanned) item(key = "hint") { Hint(state) }
+        state.question?.let { rule -> item(key = "question") { TasteQuestion(rule, onAnswer = { actions.onAnswer(rule, it) }) } }
+        if (!state.anyPlanned) item(key = "hint") { Hint(state, actions.onFill) }
         if (state.leftovers.isNotEmpty()) item(key = "leftovers") { LeftoverStrip(state, actions.onCook) }
         if (state.earlier.isNotEmpty()) {
             item(key = "earlier") { FoldRow(stringResource(R.string.plan_earlier), earlierShown) { earlierShown = !earlierShown } }
@@ -206,7 +226,8 @@ private fun WeekList(state: PlanUiState, actions: PlanPageActions) {
 private fun WeekColumns(state: PlanUiState, actions: PlanPageActions) {
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         WeekRange(state, actions)
-        if (!state.anyPlanned) Hint(state)
+        state.question?.let { rule -> TasteQuestion(rule, onAnswer = { actions.onAnswer(rule, it) }) }
+        if (!state.anyPlanned) Hint(state, actions.onFill)
         if (state.leftovers.isNotEmpty()) LeftoverStrip(state, actions.onCook)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().weight(1f)) {
             state.days.forEach { day ->
@@ -235,8 +256,11 @@ private fun WeekRange(state: PlanUiState, actions: PlanPageActions) {
 }
 
 @Composable
-private fun Hint(state: PlanUiState) {
-    Muted(stringResource(if (state.end < state.today) R.string.plan_empty_past else R.string.plan_empty), Modifier.heightIn(min = 24.dp))
+private fun Hint(state: PlanUiState, onFill: () -> Unit) {
+    Column {
+        Muted(stringResource(if (state.end < state.today) R.string.plan_empty_past else R.string.plan_empty), Modifier.heightIn(min = 24.dp))
+        if (state.canFill) TextButton(onClick = onFill, modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.plan_fill)) }
+    }
 }
 
 private val MAX_WIDTH = 720.dp

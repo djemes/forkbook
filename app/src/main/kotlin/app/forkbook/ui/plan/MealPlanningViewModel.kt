@@ -35,6 +35,8 @@ data class PlanningUiState(
     /** Any Monday: which days fixed meals fall on is all that counts. */
     val monday: LocalDate = FIRST_DAY,
     val prepDays: WeekDays = WeekDays.NONE,
+    /** What Swap and Fill my week go by: diet style, kitchen and cooking times (PLAN-15, PLAN-18). */
+    val choices: PlanningSettings = PlanningSettings(),
 ) {
     val lowBudget: Boolean get() = BudgetFloor.warns(budget.kcal)
 
@@ -52,6 +54,10 @@ data class PlanningActions(
     val onBudget: (Double?) -> Unit = {},
     val onProtein: (Double?) -> Unit = {},
     val onPrepDays: (WeekDays) -> Unit = {},
+    /** A change to [PlanningUiState.choices]. */
+    val onChoices: ((PlanningSettings) -> PlanningSettings) -> Unit = {},
+    /** Opens "Your taste". */
+    val onTaste: () -> Unit = {},
 )
 
 /** Settings › Meal planning, and the same choices the first time the plan opens (PLAN-1, PLAN-2). */
@@ -60,7 +66,8 @@ class MealPlanningViewModel @Inject constructor(private val planning: PlanSetupR
     private val monday = clock.today().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     val state: StateFlow<PlanningUiState> = combine(planning.setup, settings.settings) { setup: PlanSetup, set ->
-        PlanningUiState(true, setup.slots, setup.fixed, DayBudget(set.planning.budgetKcal, set.planning.proteinG), monday, WeekDays(set.planning.prepDays))
+        val p = set.planning
+        PlanningUiState(true, setup.slots, setup.fixed, DayBudget(p.budgetKcal, p.proteinG), monday, WeekDays(p.prepDays), p)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), PlanningUiState())
 
     val actions = PlanningActions(
@@ -71,6 +78,7 @@ class MealPlanningViewModel @Inject constructor(private val planning: PlanSetupR
         onBudget = { kcal -> set { it.copy(budgetKcal = kcal) } },
         onProtein = { grams -> set { it.copy(proteinG = grams) } },
         onPrepDays = { days -> set { it.copy(prepDays = days.bits) } },
+        onChoices = { change -> set(change) },
     )
 
     /** The first-use steps were finished or skipped: the plan opens from now on. */

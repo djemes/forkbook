@@ -5,14 +5,18 @@ import app.forkbook.core.data.Clock
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.db.PlanCookEntity
 import app.forkbook.core.data.db.PlanEntryEntity
+import app.forkbook.core.data.db.TasteSignalEntity
 import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.toModel
+import app.forkbook.core.data.taste.TasteRepository
 import app.forkbook.core.data.today
 import app.forkbook.core.domain.plan.Leftovers
 import app.forkbook.core.domain.plan.MealPrep
 import app.forkbook.core.domain.plan.PlanCopy
 import app.forkbook.core.domain.plan.PlanMath
 import app.forkbook.core.domain.plan.ShoppedCook
+import app.forkbook.core.domain.plan.SwapWhy
+import app.forkbook.core.domain.plan.WeekFill
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.MealKind
@@ -55,6 +59,9 @@ class PlanUndo internal constructor(
     internal val addedCooks: List<String>,
     internal val addedEntries: List<String>,
     internal val cooked: CookingRecord.Before? = null,
+    /** What the plan said about taste before, and what the edit added to it. */
+    internal val signals: List<TasteSignalEntity> = emptyList(),
+    internal val addedSignals: List<String> = emptyList(),
 )
 
 /**
@@ -67,9 +74,11 @@ class PlanRepository @Inject constructor(
     private val db: ForkbookDatabase,
     private val upkeep: PlanUpkeep,
     private val cooking: CookingRecord,
+    private val taste: TasteRepository,
     private val clock: Clock,
 ) {
     private val dao = db.planDao()
+    private val tasteDao = db.tasteDao()
     private val recipeDao = db.recipeDao()
 
     /** The plan from [from] on, with the cooks it still eats from. Read whole whenever one of its tables changes. */
@@ -223,6 +232,7 @@ class PlanRepository @Inject constructor(
         val row = dao.entry(entryId) ?: return@edit
         val now = clock.now()
         dao.upsertEntries(listOf(row.copy(state = if (skipped) PlanEntryState.SKIPPED else PlanEntryState.PLANNED, updatedAt = now)))
+        row.cookId?.let { dao.cook(it) }?.let { taste.skipped(entryId, it.recipeId, it.recipeTitle, skipped) }
         val cook = row.cookId?.let { dao.cook(it) }?.takeIf { it.state != CookState.COOKED } ?: return@edit
         val wanted = if (dao.entriesOf(cook.id).all { it.state == PlanEntryState.SKIPPED }) CookState.SKIPPED else CookState.PLANNED
         if (cook.state != wanted) dao.upsertCooks(listOf(cook.copy(state = wanted, updatedAt = now)))
@@ -244,7 +254,7 @@ class PlanRepository @Inject constructor(
             dao.cook(cookId)?.let { dao.upsertCooks(listOf(upkeep.cooked(it))) }
             cooking.markCooked(recipeId, null, planned = false)
         } ?: return null
-        return PlanUndo(undo.cooks, undo.entries, undo.addedCooks, undo.addedEntries, before)
+        return PlanUndo(undo.cooks, undo.entries, undo.addedCooks, undo.addedEntries, before, undo.signals, undo.addedSignals)
     }
 
     /** Servings shared or thrown away: no longer left over. */
@@ -267,6 +277,41 @@ class PlanRepository @Inject constructor(
         dao.upsertEntries(copy.meals.map { it.toEntity(++position, now) })
     }
 
+    /**
+     * "Swap": another recipe for a planned meal, [mine] servings of it. Swapping the meal a cook was planned with swaps the
+     * cook, and the meals that eat its leftovers eat the new one's; a leftover on its own gets a cook of its own. The new
+     * cook is another one to the shopping list, which offers to follow. What was swapped and [why] is remembered.
+     */
+    suspend fun swap(entryId: String, recipeId: String, mine: Double = 1.0, why: SwapWhy = SwapWhy()): PlanUndo? = edit {
+        val row = dao.entry(entryId)?.takeIf { it.kind == PlanEntryKind.COOK } ?: return@edit
+        val old = row.cookId?.let { dao.cook(it) } ?: return@edit
+        val recipe = recipeDao.recipe(recipeId)?.takeIf { !it.isDraft && it.id != old.recipeId } ?: return@edit
+        val now = clock.now()
+        val whole = old.state != CookState.COOKED && isFirst(row, old)
+        val rest = if (whole) dao.entriesOf(old.id).filter { it.id != entryId } else emptyList()
+        val needed = mine + rest.filter { it.state == PlanEntryState.PLANNED }.sumOf { it.servings }
+        val made = maxOf(recipe.preferredServings ?: recipe.servings, needed).coerceIn(Leftovers.SMALLEST, MAX_SERVINGS)
+        val cook = PlannedCook(newId(), recipeId, recipe.title, LocalDate.parse(row.date), made).toEntity(now)
+        dao.upsertCooks(listOf(cook))
+        val swapped = row.copy(servings = mine, state = PlanEntryState.PLANNED, storage = null)
+        dao.upsertEntries((rest + swapped).map { it.copy(cookId = cook.id, title = recipe.title, updatedAt = now) })
+        if (old.state != CookState.COOKED && dao.entriesOf(old.id).isEmpty()) dao.deleteCooks(listOf(old.id))
+        taste.swapped(old.recipeId, old.recipeTitle, why)
+        taste.chosen(recipeId, recipe.title)
+    }
+
+    /** "Use this plan": a suggested week, on the meals that are still open and with the recipes that are still there. */
+    suspend fun use(fill: WeekFill): PlanUndo? = edit {
+        val now = clock.now()
+        val taken = dao.entries().map { it.date to it.meal }.toSet()
+        val known = (dao.cooks().map { it.id } + fill.cooks.filter { recipeDao.recipe(checkNotNull(it.recipeId)) != null }.map { it.id }).toSet()
+        val meals = fill.meals.filter { (it.date.toString() to it.meal) !in taken && it.cook?.id in known }
+        val eaten = meals.mapNotNull { it.cook?.id }.toSet()
+        var position = dao.lastPosition()
+        dao.upsertCooks(fill.cooks.filter { it.id in eaten }.map { it.toEntity(now) })
+        dao.upsertEntries(meals.map { it.toEntity(++position, now) })
+    }
+
     /** Takes off what's planned from today to the end of the week starting [start]. What's cooked and fixed meals stay. */
     suspend fun clearWeek(start: LocalDate): PlanUndo? = edit {
         val days = maxOf(start, clock.today()).toString()..start.plusDays(PlanMath.DAYS_IN_WEEK - 1).toString()
@@ -283,20 +328,29 @@ class PlanRepository @Inject constructor(
         dao.upsertCooks(undo.cooks)
         dao.upsertEntries(undo.entries)
         undo.cooked?.let { cooking.restore(it) }
+        if (undo.addedSignals.isNotEmpty() || undo.signals.isNotEmpty()) {
+            tasteDao.deleteSignals(undo.addedSignals)
+            tasteDao.upsertSignals(undo.signals)
+            taste.learn()
+        }
     }
 
     /** Runs [change] and compares the plan before and after it. */
     private suspend fun edit(change: suspend () -> Unit): PlanUndo? = db.withTransaction {
         val cooks = dao.cooks()
         val entries = dao.entries()
+        val signals = tasteDao.planSignals()
         change()
         val cooksAfter = dao.cooks().associateBy { it.id }
         val entriesAfter = dao.entries().associateBy { it.id }
+        val signalsAfter = tasteDao.planSignals().associateBy { it.id }
         val undo = PlanUndo(
             cooks = cooks.filter { cooksAfter[it.id] != it },
             entries = entries.filter { entriesAfter[it.id] != it },
             addedCooks = (cooksAfter.keys - cooks.map { it.id }.toSet()).toList(),
             addedEntries = (entriesAfter.keys - entries.map { it.id }.toSet()).toList(),
+            signals = signals.filter { signalsAfter[it.id] != it },
+            addedSignals = (signalsAfter.keys - signals.map { it.id }.toSet()).toList(),
         )
         undo.takeIf { it.cooks.isNotEmpty() || it.entries.isNotEmpty() || it.addedCooks.isNotEmpty() || it.addedEntries.isNotEmpty() }
     }

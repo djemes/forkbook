@@ -11,12 +11,17 @@ import app.forkbook.core.data.nutrition.NutritionRepository
 import app.forkbook.core.data.plan.PlanRepository
 import app.forkbook.core.data.plan.PlanSetupRepository
 import app.forkbook.core.data.plan.PlanShoppingRepository
+import app.forkbook.core.data.plan.PlanSuggester
 import app.forkbook.core.data.plan.PlanUpkeep
 import app.forkbook.core.data.recipe.CookingRecord
+import app.forkbook.core.data.recipe.LibraryRepository
+import app.forkbook.core.data.recipe.RecipeGroupsRepository
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.AppSettingsSerializer
 import app.forkbook.core.data.settings.SettingsRepository
 import app.forkbook.core.data.shopping.ShoppingRepository
+import app.forkbook.core.data.taste.RecipeTraitsRepository
+import app.forkbook.core.data.taste.TasteRepository
 import app.forkbook.core.network.HttpClientFactory
 import app.forkbook.core.network.OffClient
 import app.forkbook.core.network.UsdaClient
@@ -31,9 +36,14 @@ class TestRepositories(context: Context, db: ForkbookDatabase, now: () -> Long =
     val nutrition = NutritionRepository(foods)
     val recipes = RecipeRepository(db, CoverImageStore(context), now, nutrition)
     val shopping = ShoppingRepository(db, recipes, now)
+    val taste = TasteRepository(db, settings, now)
+    private val groups = RecipeGroupsRepository(db)
+    val library = LibraryRepository(db, groups)
+    val traits = RecipeTraitsRepository(db, groups)
     val planUpkeep = PlanUpkeep(db, recipes, nutrition, now)
     val cooking = CookingRecord(db, now, planUpkeep)
-    val plan = PlanRepository(db, planUpkeep, cooking, now)
+    val plan = PlanRepository(db, planUpkeep, cooking, taste, now)
+    val suggester = PlanSuggester(db, library, traits, taste, plan, settings, now)
     val planSetup = PlanSetupRepository(db, planUpkeep, now)
     val planShopping = PlanShoppingRepository(db, recipes, shopping, now)
 

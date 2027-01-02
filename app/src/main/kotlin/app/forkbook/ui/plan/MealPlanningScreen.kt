@@ -42,7 +42,7 @@ import app.forkbook.ui.settings.SettingsScaffold
 import kotlinx.coroutines.launch
 
 @Composable
-fun MealPlanningRoute(onBack: () -> Unit, viewModel: MealPlanningViewModel = hiltViewModel()) {
+fun MealPlanningRoute(onBack: () -> Unit, onTaste: () -> Unit, viewModel: MealPlanningViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
@@ -51,6 +51,7 @@ fun MealPlanningRoute(onBack: () -> Unit, viewModel: MealPlanningViewModel = hil
     MealPlanningScreen(
         state,
         viewModel.actions.copy(
+            onTaste = onTaste,
             onDeleteFixed = { meal ->
                 viewModel.actions.onDeleteFixed(meal)
                 scope.launch {
@@ -80,6 +81,8 @@ fun MealPlanningScreen(state: PlanningUiState, actions: PlanningActions, onBack:
         PrepDays(state, actions)
         Section(R.string.planning_budget)
         Budget(state, actions)
+        Section(R.string.planning_suggest)
+        SuggestChoices(state.choices, actions)
         AdvancedSection(Modifier.padding(top = 8.dp)) { Shares(state, actions) }
         Muted(stringResource(R.string.not_medical_advice), Modifier.padding(16.dp))
     }
@@ -203,7 +206,7 @@ private fun Shares(state: PlanningUiState, actions: PlanningActions) {
 }
 
 @Composable
-private fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
+internal fun ChoiceRow(title: String, value: String, onClick: () -> Unit) {
     Column(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier

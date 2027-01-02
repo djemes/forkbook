@@ -38,6 +38,12 @@ object PlanDates {
     /** "Wednesday, Jan 6", with a capital in languages that write weekdays without one. */
     fun heading(date: LocalDate, locale: Locale): String = format(date, "EEEEMMMd", locale).capitalized(locale)
 
+    /** "Wed, Jan 6", for a column too narrow for "Segunda-feira". */
+    fun headingShort(date: LocalDate, locale: Locale): String = format(date, "EEEMMMd", locale).capitalized(locale)
+
+    /** [heading] inside a sentence: "Leftovers from Wednesday, Jan 6", "Sobras de quarta-feira, 6 de jan". */
+    fun inSentence(date: LocalDate, locale: Locale): String = format(date, "EEEEMMMd", locale)
+
     /** "Wed 6". */
     fun chip(date: LocalDate, locale: Locale): String = format(date, "EEEd", locale).capitalized(locale)
 

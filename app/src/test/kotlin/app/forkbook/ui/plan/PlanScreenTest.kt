@@ -3,6 +3,7 @@ package app.forkbook.ui.plan
 import android.content.Context
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
@@ -23,12 +24,18 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.forkbook.core.data.db.ForkbookDatabase
 import app.forkbook.core.data.recipe.LibraryRepository
 import app.forkbook.core.data.recipe.RecipeGroupsRepository
+import app.forkbook.core.domain.plan.SwapWhy
 import app.forkbook.core.model.FixedMeal
 import app.forkbook.core.model.Ingredient
 import app.forkbook.core.model.MealKind
 import app.forkbook.core.model.MealStorage
 import app.forkbook.core.model.Recipe
 import app.forkbook.core.model.Step
+import app.forkbook.core.model.SwapReason
+import app.forkbook.core.model.TasteKind
+import app.forkbook.core.model.TasteRule
+import app.forkbook.core.model.TasteState
+import app.forkbook.core.model.TasteSubject
 import app.forkbook.core.model.WeekDays
 import app.forkbook.testing.TestRepositories
 import app.forkbook.ui.theme.ForkbookTheme
@@ -55,6 +62,7 @@ class PlanScreenTest {
     private lateinit var repos: TestRepositories
     private lateinit var plan: PlanViewModel
     private lateinit var planning: MealPlanningViewModel
+    private lateinit var suggest: SuggestViewModel
     private val now = PlanSamples.today.atTime(9, 0).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
 
     private val chili = Recipe(
@@ -70,14 +78,15 @@ class PlanScreenTest {
             repos.plan, repos.planUpkeep, repos.planShopping, repos.settings, LibraryRepository(db, RecipeGroupsRepository(db)), { now }, SavedStateHandle(),
         )
         planning = MealPlanningViewModel(repos.planSetup, repos.settings) { now }
+        suggest = SuggestViewModel(repos.suggester, repos.taste, repos.plan, repos.settings)
     }
 
     @After fun tearDown() {
-        listOf(plan, planning).forEach { it.viewModelScope.cancel() }
+        listOf(plan, planning, suggest).forEach { it.viewModelScope.cancel() }
         db.close()
     }
 
-    private fun show() = compose.setContent { ForkbookTheme { PlanRoute(PlanNav(), plan, planning) } }
+    private fun show() = compose.setContent { ForkbookTheme { PlanRoute(PlanNav(), plan, planning, suggest) } }
 
     private fun until(check: () -> Boolean) = compose.waitUntil(TIMEOUT_MS) { check() }
 
@@ -217,6 +226,77 @@ class PlanScreenTest {
         until { read().meals.singleOrNull()?.date == PlanSamples.today }
         compose.onNodeWithText("Undo").performClick()
         until { read().meals.isEmpty() }
+    }
+
+    private suspend fun add(id: String, title: String, vararg lines: String) =
+        repos.recipes.save(Recipe(id, title, servings = 1.0, ingredients = lines.mapIndexed { i, l -> Ingredient("$id-$i", l) }, steps = listOf(Step("$id-s", "Cook."))))
+
+    /** PLAN-18: a week is shown first, and only Use this plan puts it on the plan. */
+    @Test fun fillMyWeekShowsAWeekAndAddsItOnlyWhenUsed() {
+        finishSetup()
+        runBlocking { add("salmon", "Salmon with rice", "500 g salmon", "200 g rice") }
+        show()
+        tap("Fill my week")
+        waitFor("Use this plan")
+        waitFor("Cook once, eat twice")
+        // Chili twice and salmon once, for the four dinners left: the fourth is named.
+        waitFor("Nothing else in your Library fits")
+        assertThat(read().meals).isEmpty()
+        tap("Use this plan")
+        waitFor("Week added to the plan")
+        assertThat(read().cooks.map { it.title }.toSet()).containsExactly("Turkey chili", "Salmon with rice")
+        compose.onNodeWithText("Undo").performClick()
+        until { read().meals.isEmpty() }
+    }
+
+    @Test fun aVeryLowBudgetIsPlannedByHand() {
+        finishSetup()
+        runBlocking { repos.settings.update { it.copy(planning = it.planning.copy(budgetKcal = 1_100.0)) } }
+        show()
+        tap("Fill my week")
+        waitFor("Talk to a doctor or dietitian")
+        assertThat(exists(hasText("Use this plan"))).isFalse()
+    }
+
+    /** PLAN-17 and PLAN-19: a swap with its reason, and the question the third one brings up. */
+    @Test fun aSwapSaysWhyAndTheThirdAsksAboutTheFood() {
+        finishSetup()
+        runBlocking {
+            add("salmon", "Salmon with rice", "500 g salmon", "200 g rice")
+            add("curry", "Chicken curry", "500 g chicken thighs")
+            val why = SwapWhy(SwapReason.INGREDIENT, "salmon")
+            repeat(2) { day ->
+                repos.plan.addRecipe("salmon", PlanSamples.today.plusDays(day + 2L), MealKind.DINNER)
+                repos.plan.swap(repos.plan.read(PlanSamples.today).meals.last().id, "curry", why = why)
+            }
+            repos.plan.addRecipe("salmon", PlanSamples.today, MealKind.DINNER)
+        }
+        show()
+        tap("Salmon with rice")
+        tap("Swap")
+        tap("Don’t like an ingredient")
+        tap("salmon")
+        // Only the sheet has the chili: the other days have curry.
+        waitFor("Turkey chili")
+        compose.onNode(hasText("Turkey chili") and hasClickAction()).performScrollTo().performClick()
+        waitFor("Swapped for Turkey chili")
+        waitFor("You swapped out fish 3 times. Suggest it less?")
+        tap("Yes")
+        waitFor("Added to what you don’t like")
+        assertThat(runBlocking { repos.taste.rules.first() }.single().state).isEqualTo(TasteState.ACTIVE)
+    }
+
+    /** PLAN-16: what's never used is named on the plan and in the picker, and still the user's to choose. */
+    @Test fun aNeverUseFoodIsNamedAndNeverBlocks() {
+        finishSetup()
+        runBlocking { repos.taste.set(TasteRule(TasteKind.NEVER, TasteSubject.FOOD, "beans")) }
+        show()
+        tap("Choose a meal")
+        tap("Choose a recipe")
+        waitFor("Has beans: black beans")
+        tap("Turkey chili")
+        waitFor("Added Turkey chili")
+        waitFor("Has beans: black beans")
     }
 
     @Test fun aTotalSaysWhatItIsMadeOf() {

@@ -1,6 +1,6 @@
 # Forkbook — Terms of Use and Disclaimer
 
-Effective date: January 1, 2027. Agreement version 11.
+Effective date: January 1, 2027. Agreement version 12.
 
 ## In short
 
@@ -20,13 +20,13 @@ Forkbook is a free, open-source app for keeping recipes, planning meals and work
 
 - Not medical, nutritional, or dietary advice. Forkbook doesn't diagnose, treat, cure, or prevent any condition, and it isn't a substitute for a doctor, registered dietitian, or other qualified professional.
 - Not suitable for everyone. Don't rely on Forkbook without professional guidance if you have a medical condition, a food allergy, or take medication affected by what you eat.
-- Not a personal diet. The meal plan adds up what you put in it, next to a daily budget you choose. Forkbook doesn't tell you how much to eat.
+- Not a personal diet. The meal plan adds up what you put in it, next to a daily budget you choose, and when you ask, it suggests recipes from your own library by the choices you set. Forkbook doesn't tell you how much to eat.
 - Not exact. Nutrition values come from public databases, your entries, and the amounts in a recipe. All of these can be incomplete or wrong. Check anything important, for example by weighing food or reading the label.
 - Not an emergency service. If you feel unwell, contact a medical professional or emergency services.
 
 ## 3. Recipes, allergens, and food safety
 
-- Check allergens and ingredients yourself, every time. Forkbook doesn't know what you can eat, and a recipe or a food database can leave an ingredient out or describe it wrongly.
+- Check allergens and ingredients yourself, every time. Forkbook can't check that a recipe is free of an allergen. It looks for the foods you never use, and for what your diet style leaves out, only in the words of a recipe's ingredients. It can miss them, and a recipe or a food database can leave an ingredient out or describe it wrongly.
 - Follow safe cooking temperatures and food handling. A recipe in Forkbook may not state them, and you are responsible for cooking and storing food safely. This matters most for any recipe written or adapted by AI, which can be wrong or unsafe, so read it with care before you cook it.
 - Recipes you add are yours to look after. Recipes you bring in from elsewhere may belong to someone else: they are for your personal use, and you are responsible for what you add and for any sharing you do.
 
