@@ -27,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.forkbook.R
 import app.forkbook.core.domain.plan.BudgetFloor
-import app.forkbook.core.domain.plan.Leftovers
 import app.forkbook.core.domain.plan.OpenMeal
 import app.forkbook.core.domain.plan.PlanDay
 import app.forkbook.core.domain.plan.PlanMath
@@ -91,6 +90,8 @@ private fun FillOff(onSettings: () -> Unit) {
 private fun SuggestedWeek(week: WeekFill, state: PlanUiState, onAnother: (PlannedMeal) -> Unit) {
     val mealIds = week.meals.map { it.id }.toSet()
     val cookIds = week.cooks.map { it.id }.toSet()
+    // A new recipe's other meals go with its first: one answer for all. Food cooked before answers for each meal.
+    val firsts = week.meals.distinctBy { it.cook?.id }.map { it.id }.toSet()
     state.days.forEach { day ->
         val meals = day.meals.filter { it.id in mealIds }
         val batches = day.batches.filter { it.id in cookIds }
@@ -98,7 +99,7 @@ private fun SuggestedWeek(week: WeekFill, state: PlanUiState, onAnother: (Planne
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SuggestedDay(day, state)
             batches.forEach { cook -> BatchRow(cook, state, narrow = false, onClick = null) }
-            meals.forEach { SuggestedMeal(it, state, onAnother) }
+            meals.forEach { meal -> SuggestedMeal(meal, state, onAnother.takeIf { meal.cook?.id !in cookIds || meal.id in firsts }) }
         }
     }
     if (week.unfilled.isNotEmpty()) Warning(stringResource(R.string.plan_fill_unfilled, unfilledText(week.unfilled)))
@@ -115,7 +116,7 @@ private fun SuggestedDay(day: PlanDay, state: PlanUiState) {
 }
 
 @Composable
-private fun SuggestedMeal(meal: PlannedMeal, state: PlanUiState, onAnother: (PlannedMeal) -> Unit) {
+private fun SuggestedMeal(meal: PlannedMeal, state: PlanUiState, onAnother: ((PlannedMeal) -> Unit)?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
         CoverImage(meal.cook?.recipe?.coverImagePath, Modifier.size(48.dp), corner = 10.dp, iconSize = 20.dp)
         Column(Modifier.weight(1f).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -124,9 +125,7 @@ private fun SuggestedMeal(meal: PlannedMeal, state: PlanUiState, onAnother: (Pla
             mealNumbers(meal)?.let { Muted(it) }
             mealNote(meal, state)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        // A recipe's second meal goes with its first: one answer for both.
-        val cookedBefore = meal.cook?.let { cook -> cook.date < state.today } == true
-        if (cookedBefore || Leftovers.isFirst(meal, state.data.meals)) {
+        if (onAnother != null) {
             val label = stringResource(R.string.plan_fill_another, mealAndDay(meal.meal, meal.date, state.today))
             IconButton(onClick = { onAnother(meal) }) { Icon(painterResource(R.drawable.ic_swap), label) }
         }

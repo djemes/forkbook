@@ -100,7 +100,7 @@ internal fun mealNote(meal: PlannedMeal, state: PlanUiState): String? {
 
 @Composable
 internal fun leftoversFrom(cook: PlannedCook): String =
-    stringResource(R.string.plan_leftovers_from, PlanDates.heading(cook.date, LocalConfiguration.current.locales[0]))
+    stringResource(R.string.plan_leftovers_from, PlanDates.inSentence(cook.date, LocalConfiguration.current.locales[0]))
 
 /** A cook with no meal on its own day: made ahead for others. */
 @Composable

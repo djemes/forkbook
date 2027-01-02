@@ -193,7 +193,8 @@ private fun WeekMenu(state: PlanUiState, actions: PlanPageActions) {
             val item: @Composable (String, Boolean, () -> Unit) -> Unit = { text, enabled, onClick ->
                 DropdownMenuItem(text = { Text(text) }, enabled = enabled, onClick = { open = false; onClick() })
             }
-            item(stringResource(R.string.plan_fill), state.canFill, actions.onFill)
+            // Also with every meal planned: the sheet says there's nothing to fill.
+            item(stringResource(R.string.plan_fill), state.end >= state.today, actions.onFill)
             item(stringResource(R.string.plan_copy_last), state.canCopy, actions.onCopyLastWeek)
             item(stringResource(R.string.plan_clear), state.canClear, actions.onClearWeek)
             item(stringResource(R.string.settings_planning), true, actions.onSettings)
