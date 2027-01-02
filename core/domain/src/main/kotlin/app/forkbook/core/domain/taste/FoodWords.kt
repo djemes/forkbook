@@ -163,7 +163,8 @@ internal object FoodWords {
             "buckwheat", "buckwheat flour", "potato flour", "cassava flour", "glass noodle", "cellophane noodle", "shirataki noodle", "rice paper",
             "sweet rice flour", "masa harina", "masa", "rice pasta", "zucchini noodle", "spaghetti squash", "lasanha de berinjela",
             "farinha de mandioca", "farinha de milho", "farinha de arroz", "farinha de aveia", "farinha de coco", "farinha de linhaca", "farinha de tapioca",
-            "macarrao de arroz", "massa de arroz", "massa de tapioca", "espaguete de abobrinha", "trigo sarraceno", "cuscuz", "massa de tomate", "pasta de tomate", "pasta de alho", "pasta de pimenta", "plastic wrap",
+            "macarrao de arroz", "massa de arroz", "massa de tapioca", "espaguete de abobrinha", "trigo sarraceno", "cuscuz", "massa de tomate",
+            "pasta de tomate", "pasta de alho", "pasta de pimenta", "plastic wrap",
         ),
         food(BEANS, "chickpea flour", "gram flour", "besan", "farinha de grao de bico", "chickpea pasta", "lentil pasta"),
     )
@@ -178,7 +179,8 @@ internal object FoodWords {
     )
 
     private val SEEDS = listOf(
-        minor(setOf(SESAME), "sesame", "sesame seed", "sesame oil", "tahini", "tahina", "tahine", "gergelim", "pasta de gergelim", "oleo de gergelim", "za atar", "zaatar", "benne", "gomasio"),
+        minor(setOf(SESAME), "sesame", "sesame seed", "sesame oil", "tahini", "tahina", "tahine",
+            "gergelim", "pasta de gergelim", "oleo de gergelim", "za atar", "zaatar", "benne", "gomasio"),
         food(setOf(SESAME, BEANS), "hummus", "homus"),
         food(SESAME, "halva"),
         mixed(setOf(SESAME), "everything bagel seasoning"),

@@ -14,7 +14,8 @@ internal object FocusWords {
         "batata doce", "abacate", "linhaca", "amendoa", "framboesa", "amora", "pera", "maca", "quiabo",
     )
     private val MEDITERRANEAN = book(
-        "olive oil", "olive", "tomato", "garlic", "lemon", "eggplant", "zucchini", "bell pepper", "spinach", "feta", "oregano", "basil", "parsley", "whole wheat", "bulgur", "farro",
+        "olive oil", "olive", "tomato", "garlic", "lemon", "eggplant", "zucchini", "bell pepper", "spinach", "feta", "oregano",
+        "basil", "parsley", "whole wheat", "bulgur", "farro",
         "couscous", "walnut", "almond", "artichoke", "cucumber", "yogurt", "red onion", "fennel", "caper", "arugula",
         "azeite", "azeitona", "tomate", "alho", "limao", "berinjela", "abobrinha", "pimentao", "espinafre", "manjericao", "salsinha", "noz", "nozes", "alcachofra", "pepino",
         "alcaparra", "rucula",

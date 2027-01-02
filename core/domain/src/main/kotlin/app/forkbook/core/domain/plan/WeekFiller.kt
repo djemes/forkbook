@@ -27,6 +27,8 @@ data class FillRequest(
     val lastOn: Map<String, LocalDate> = emptyMap(),
     /** Suggested already and not wanted: "Suggest again" and a meal's own "Another recipe". */
     val avoid: Set<String> = emptySet(),
+    /** Uses what's left over too. Not when one suggested meal is being replaced: it would bring back what was turned down. */
+    val leftovers: Boolean = true,
     /** Epoch milliseconds, for how long ago a recipe was swapped out. */
     val now: Long = 0,
 )
@@ -44,7 +46,24 @@ data class WeekFill(
     val unfilled: List<OpenMeal> = emptyList(),
     /** Each new recipe's ingredients the word lists couldn't read, by its ID. */
     val unread: Map<String, List<String>> = emptyMap(),
-)
+) {
+    /** The new recipes in it. */
+    val recipeIds: Set<String> get() = cooks.mapNotNullTo(HashSet()) { it.recipeId }
+
+    /** Without [meal]: with everything from its cook when that's new here, or only this serving of something cooked before. */
+    fun without(meal: PlannedMeal): WeekFill {
+        val cook = cooks.firstOrNull { it.id == meal.cook?.id } ?: return copy(meals = meals.filter { it.id != meal.id })
+        return copy(cooks = cooks - cook, meals = meals.filter { it.cook?.id != cook.id }, unread = unread - setOfNotNull(cook.recipeId))
+    }
+
+    /** This week with what [more] found for its open meals. */
+    operator fun plus(more: WeekFill) = WeekFill(
+        cooks + more.cooks,
+        (meals + more.meals).sortedWith(compareBy({ it.date }, { it.meal.ordinal })),
+        more.unfilled,
+        unread + more.unread,
+    )
+}
 
 /**
  * "Fill my week" (PLAN-18): picks recipes from the Library for the week's open meals, by rules and with no network. What's
@@ -60,13 +79,15 @@ class WeekFiller(private val request: FillRequest, private val newId: () -> Stri
     private val byId = request.recipes.associateBy { it.recipe.id }
 
     /** The recipes the week has: planned before, then picked here. */
-    private val week = request.days.flatMap { day -> day.meals.mapNotNull { it.cook?.recipeId } + day.batches.mapNotNull { it.recipeId } }.distinct().mapNotNull(byId::get).toMutableList()
+    private val week = request.days.flatMap { day -> day.meals.mapNotNull { it.cook?.recipeId } + day.batches.mapNotNull { it.recipeId } }
+        .distinct().mapNotNull(byId::get).toMutableList()
 
     fun fill(): WeekFill {
-        placeLeftovers()
+        if (request.leftovers) placeLeftovers()
         request.days.filter { it.date >= request.today && it.date.dayOfWeek in request.prepDays }.forEach(::prepare)
         while (open.isNotEmpty()) pickFor(open.first())
-        return WeekFill(cooks, meals.sortedWith(compareBy({ it.date }, { it.meal.ordinal })), asked.filter { slot -> meals.none { it.date == slot.date && it.meal == slot.meal } }, unread)
+        val unfilled = asked.filter { slot -> meals.none { it.date == slot.date && it.meal == slot.meal } }
+        return WeekFill(cooks, meals.sortedWith(compareBy({ it.date }, { it.meal.ordinal })), unfilled, unread)
     }
 
     /** What's cooked and has no day yet, while the fridge keeps it. */

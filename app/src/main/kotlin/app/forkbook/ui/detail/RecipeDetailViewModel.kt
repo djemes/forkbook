@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.forkbook.core.data.nutrition.FoodRepository
 import app.forkbook.core.data.nutrition.NutritionRepository
+import app.forkbook.core.data.plan.CheckedRecipe
+import app.forkbook.core.data.plan.PlanSuggester
 import app.forkbook.core.data.recipe.CookingRecord
 import app.forkbook.core.data.recipe.RecipeRepository
 import app.forkbook.core.data.settings.SettingsRepository
@@ -69,6 +71,8 @@ data class DetailUiState(
     val versions: List<RecipeSummary> = emptyList(),
     /** "Let AI match the rest" on the nutrition panel (NUT-9). */
     val aiMatch: AiMatchUi = AiMatchUi(),
+    /** Against the diet style and "Never use" foods (PLAN-15, PLAN-16); null when neither is set. */
+    val checked: CheckedRecipe? = null,
 ) {
     /** How many servings the page shows. */
     val servings: Double get() = chosenServings ?: recipe?.openingServings ?: 1.0
@@ -104,6 +108,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val settings: SettingsRepository,
     private val shopping: ShoppingRepository,
     private val record: CookingRecord,
+    suggester: PlanSuggester,
 ) : ViewModel() {
 
     private val basis = MutableStateFlow(NutritionBasis.SERVING)
@@ -140,7 +145,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
     private val versions = recipes.observeRecipe(recipeId).distinctUntilChangedBy { it?.parentRecipeId }
         .flatMapLatest { recipe -> recipe?.let(recipes::observeVersions) ?: flowOf(emptyList()) }
 
-    val state: StateFlow<DetailUiState> = combine(scaled, basis, picker, versions) { s, b, p, v ->
+    val state: StateFlow<DetailUiState> = combine(scaled, basis, picker, versions, suggester.check(recipeId)) { s, b, p, v, checked ->
         DetailUiState(
             loaded = true,
             recipe = s.content.recipe,
@@ -151,6 +156,7 @@ class RecipeDetailViewModel @AssistedInject constructor(
             chosenServings = s.servings,
             lines = s.lines,
             versions = v,
+            checked = checked,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), DetailUiState())
 

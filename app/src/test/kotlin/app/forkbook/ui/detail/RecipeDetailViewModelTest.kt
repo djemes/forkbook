@@ -54,7 +54,7 @@ class RecipeDetailViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, repos.shopping, record)
+    private fun viewModel() = RecipeDetailViewModel("r", repos.recipes, repos.nutrition, repos.foods, repos.settings, repos.shopping, record, repos.suggester)
 
     private val record by lazy { repos.cooking }
 

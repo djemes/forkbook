@@ -6,6 +6,7 @@ import androidx.navigation.compose.composable
 import app.forkbook.ui.plan.MealPlanningRoute
 import app.forkbook.ui.plan.PlanNav
 import app.forkbook.ui.plan.PlanRoute
+import app.forkbook.ui.taste.TasteRoute
 
 /** The meal plan; a recipe opened from it is a page over it, on tablets too, so Back returns to the week. */
 internal fun NavGraphBuilder.planPage(navController: NavHostController, back: () -> Unit) {
@@ -19,5 +20,6 @@ internal fun NavGraphBuilder.planPage(navController: NavHostController, back: ()
             ),
         )
     }
-    composable<MealPlanningDestination> { MealPlanningRoute(onBack = back) }
+    composable<MealPlanningDestination> { MealPlanningRoute(onBack = back, onTaste = { navController.navigate(TasteDestination) { launchSingleTop = true } }) }
+    composable<TasteDestination> { TasteRoute(onBack = back) }
 }

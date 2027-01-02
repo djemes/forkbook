@@ -70,6 +70,7 @@ internal fun MealRow(meal: PlannedMeal, state: PlanUiState, narrow: Boolean, onR
         )
         if (!skipped) mealNumbers(meal)?.let { Muted(it) }
         mealNote(meal, state)?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (!skipped) CheckWarning(state.checks[meal.cook?.recipeId])
     }
 }
 
@@ -83,7 +84,7 @@ internal fun mealNumbers(meal: PlannedMeal): String? {
 
 /** What the row says about its food: skipped, cooked, how much is made, or whose leftovers these are. */
 @Composable
-private fun mealNote(meal: PlannedMeal, state: PlanUiState): String? {
+internal fun mealNote(meal: PlannedMeal, state: PlanUiState): String? {
     if (meal.state == PlanEntryState.SKIPPED) return stringResource(if (meal.kind == PlanEntryKind.FIXED) R.string.plan_not_today else R.string.plan_skipped)
     val cook = meal.cook ?: return null
     return when {
@@ -103,7 +104,7 @@ internal fun leftoversFrom(cook: PlannedCook): String =
 
 /** A cook with no meal on its own day: made ahead for others. */
 @Composable
-internal fun BatchRow(cook: PlannedCook, state: PlanUiState, narrow: Boolean, onClick: () -> Unit) {
+internal fun BatchRow(cook: PlannedCook, state: PlanUiState, narrow: Boolean, onClick: (() -> Unit)?) {
     PlanRow(
         picture = { Cover(cook) },
         narrow = narrow,
@@ -122,6 +123,7 @@ internal fun BatchRow(cook: PlannedCook, state: PlanUiState, narrow: Boolean, on
         if (cook.state != CookState.SKIPPED && left >= Leftovers.SMALLEST) {
             Text(leftText(left), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (cook.state == CookState.PLANNED) CheckWarning(state.checks[cook.recipeId])
     }
 }
 
@@ -147,7 +149,8 @@ internal fun PrepRow(onClick: () -> Unit) {
 @Composable
 private fun PlanRow(
     picture: (@Composable () -> Unit)?,
-    onClick: () -> Unit,
+    /** Null for a row that only says something. */
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     /** One of seven columns: no room for a picture. */
     narrow: Boolean = false,
@@ -161,7 +164,7 @@ private fun PlanRow(
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
             .then(modifier)
             .padding(8.dp),
     ) {

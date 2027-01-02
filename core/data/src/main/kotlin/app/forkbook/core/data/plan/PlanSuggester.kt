@@ -21,15 +21,21 @@ import app.forkbook.core.domain.plan.WeekFill
 import app.forkbook.core.domain.plan.WeekFiller
 import app.forkbook.core.domain.taste.DietRules
 import app.forkbook.core.domain.taste.RecipeCheck
+import app.forkbook.core.model.DietRule
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedMeal
+import app.forkbook.core.model.TasteRule
 import app.forkbook.core.model.WeekDays
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.LocalDate
@@ -38,6 +44,9 @@ import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
+
+/** A recipe's [check], and what it was checked against. */
+data class CheckedRecipe(val check: RecipeCheck, val diet: DietRule?, val never: List<TasteRule>)
 
 /** Suggests recipes for the plan from the Library (PLAN-17, PLAN-18): on the phone, with no AI and no network. It changes nothing by itself. */
 @Singleton
@@ -53,18 +62,35 @@ class PlanSuggester @Inject constructor(
     private val dao = db.recipeDao()
 
     /** Every recipe against the user's diet style and "Never use" foods, by ID; empty when neither is set. */
-    val checks: Flow<Map<String, RecipeCheck>> = combine(traits.observe(), taste.profile) { all, profile ->
-        if (profile.checks) all.mapValues { DietRules.check(it.value, profile) } else emptyMap()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val checks: Flow<Map<String, RecipeCheck>> = taste.profile.flatMapLatest { profile ->
+        if (profile.checks) traits.observe().map { all -> all.mapValues { DietRules.check(it.value, profile) } } else flowOf(emptyMap())
     }.distinctUntilChanged()
+
+    /** One recipe, for its page; null when there's nothing to check it against. */
+    fun check(recipeId: String): Flow<CheckedRecipe?> = combine(checks, taste.profile) { all, profile ->
+        all[recipeId]?.let { CheckedRecipe(it, profile.diet, profile.neverUse) }
+    }.distinctUntilChanged()
+
+    /** What a recipe is made of, in its own words: to say which ingredient isn't liked. */
+    suspend fun ingredients(recipeId: String): List<String> = traits.observe().first()[recipeId]?.lines?.map { it.name }?.distinct().orEmpty()
 
     /**
      * A week for the open meals from today on, in the week starting [start]. Null under the lowest daily budget, where
      * Forkbook doesn't choose meals by itself (PLAN-2).
      */
-    suspend fun fill(start: LocalDate, twice: Boolean, avoid: Set<String> = emptySet()): WeekFill? {
+    suspend fun fill(start: LocalDate, twice: Boolean, avoid: Set<String> = emptySet()): WeekFill? = fill(start, twice, avoid, null)
+
+    /** Something else in place of [meal], with the rest of the suggested week as it is. */
+    suspend fun another(start: LocalDate, twice: Boolean, week: WeekFill, meal: PlannedMeal, avoid: Set<String>): WeekFill? {
+        val rest = week.without(meal)
+        return fill(start, twice, avoid + setOfNotNull(meal.cook?.recipeId), rest)?.let { rest + it }
+    }
+
+    private suspend fun fill(start: LocalDate, twice: Boolean, avoid: Set<String>, kept: WeekFill?): WeekFill? {
         val planning = settings.settings.first().planning
         if (!BudgetFloor.plansByItself(planning.budgetKcal)) return null
-        val data = plan.read(start.minusDays(LOOK_BACK_DAYS))
+        val data = plan.read(start.minusDays(LOOK_BACK_DAYS)).let { if (kept == null) it else it.copy(cooks = it.cooks + kept.cooks, meals = it.meals + kept.meals) }
         val recipes = candidates()
         val request = FillRequest(
             days = data.days(start, PlanMath.DAYS_IN_WEEK.toInt(), clock.today()),
@@ -76,6 +102,7 @@ class PlanSuggester @Inject constructor(
             prepDays = WeekDays(planning.prepDays),
             lastOn = lastOn(start, data, recipes),
             avoid = avoid,
+            leftovers = kept == null,
             now = clock.now(),
         )
         return withContext(Dispatchers.Default) { WeekFiller(request) { UUID.randomUUID().toString() }.fill() }

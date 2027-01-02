@@ -63,6 +63,7 @@ import app.forkbook.ui.nutrition.NutritionBasis
 import app.forkbook.ui.nutrition.NutritionPanel
 import app.forkbook.ui.nutrition.NutritionView
 import app.forkbook.ui.nutrition.PickerActions
+import app.forkbook.ui.plan.FoodCheckCard
 import app.forkbook.ui.recipe.CoverImage
 import app.forkbook.ui.recipe.OriginBadge
 import app.forkbook.ui.recipe.PersonalMarker
@@ -270,6 +271,7 @@ private fun RecipeContent(recipe: Recipe, state: DetailUiState, actions: DetailA
                 session = state.video?.let { actions.videoSession?.invoke(it) },
             )
             Header(recipe, state.parentTitle, nutrition)
+            state.checked?.let { FoodCheckCard(it) }
             if (recipe.steps.isNotEmpty()) {
                 Button(onClick = actions.onStartCooking, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Text(stringResource(R.string.cooking_start))

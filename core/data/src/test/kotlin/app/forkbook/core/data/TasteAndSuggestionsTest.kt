@@ -154,6 +154,31 @@ class TasteAndSuggestionsTest {
         assertThat(read().meals).hasSize(2)
     }
 
+    @Test fun anotherRecipeForOneMealLeavesTheRestAlone() = runTest {
+        library()
+        val week = t.suggester.fill(MONDAY, twice = false)!!
+        t.now++
+        add("stew", "Beef stew", "500 g beef", "2 carrots")
+        val turnedDown = week.meals[1]
+        val again = t.suggester.another(MONDAY, twice = false, week, turnedDown, avoid = emptySet())!!
+        assertThat(again.meals.first()).isEqualTo(week.meals.first())
+        assertThat(again.meals[1].date).isEqualTo(turnedDown.date)
+        assertThat(again.meals[1].title).isEqualTo("Beef stew")
+        assertThat(again.cooks.map { it.id }).doesNotContain(turnedDown.cook!!.id)
+        assertThat(again.meals.map { it.date }).containsNoDuplicates()
+    }
+
+    @Test fun aRecipePageHearsOnlyWhatWasFoundAndWhatWasNot() = runTest {
+        library()
+        assertThat(t.suggester.check("tofu").first()).isNull()
+        t.taste.set(TasteRule(TasteKind.NEVER, TasteSubject.FOOD, "#SOY"))
+        t.taste.set(TasteRule(TasteKind.NEVER, TasteSubject.FOOD, "#FISH"))
+        val checked = t.suggester.check("tofu").first()!!
+        assertThat(checked.check.never.map { it.rule.value }).containsExactly("#SOY")
+        assertThat(checked.never.map { it.value }).containsExactly("#SOY", "#FISH")
+        assertThat(t.suggester.ingredients("fish")).hasSize(2)
+    }
+
     @Test fun belowTheLowestBudgetNothingIsSuggested() = runTest {
         library()
         t.settings.update { it.copy(planning = it.planning.copy(budgetKcal = 1_199.0)) }

@@ -108,6 +108,9 @@ import kotlinx.serialization.Serializable
 /** The meal plan (PLAN-3), and Settings › Meal planning. */
 @Serializable data object PlanDestination
 @Serializable data object MealPlanningDestination
+
+/** Settings › Meal planning › Your taste (PLAN-16). */
+@Serializable data object TasteDestination
 @Serializable data object SettingsDestination
 @Serializable data object UnitsDestination
 @Serializable data object CookingSettingsDestination

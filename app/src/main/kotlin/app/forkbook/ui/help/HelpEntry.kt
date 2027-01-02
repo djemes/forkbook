@@ -78,6 +78,10 @@ enum class HelpEntry(val topic: HelpTopic, @StringRes val question: Int, @String
 
     PLAN_HOW(HelpTopic.PLANNING, R.string.help_q_plan, R.string.help_a_plan),
     PLAN_BUDGET(HelpTopic.PLANNING, R.string.help_q_plan_budget, R.string.help_a_plan_budget),
+    PLAN_FILL(HelpTopic.PLANNING, R.string.help_q_plan_fill, R.string.help_a_plan_fill),
+    PLAN_SWAP(HelpTopic.PLANNING, R.string.help_q_plan_swap, R.string.help_a_plan_swap),
+    PLAN_LEAVE_OUT(HelpTopic.PLANNING, R.string.help_q_leave_out, R.string.help_a_leave_out),
+    PLAN_TASTE(HelpTopic.PLANNING, R.string.help_q_taste, R.string.help_a_taste),
     PLAN_LEFTOVERS(HelpTopic.PLANNING, R.string.help_q_plan_leftovers, R.string.help_a_plan_leftovers),
     PLAN_PREP(HelpTopic.PLANNING, R.string.help_q_plan_prep, R.string.help_a_plan_prep),
     PLAN_STORAGE(HelpTopic.PLANNING, R.string.help_q_plan_storage, R.string.help_a_plan_storage),

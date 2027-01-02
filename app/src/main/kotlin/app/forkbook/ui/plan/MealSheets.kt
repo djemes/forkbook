@@ -37,6 +37,7 @@ internal fun MealContent(meal: PlannedMeal, state: PlanUiState, actions: MealShe
     val rest = if (cook != null && first) state.data.meals.filter { it.cook?.id == cook.id && it.id != meal.id } else emptyList()
     SheetColumn(meal.title, mealAndDay(meal.meal, meal.date, state.today)) {
         if (planned) mealNumbers(meal)?.let { Muted(it) }
+        CheckWarning(state.checks[cook?.recipeId])
         if (cook != null) {
             val change = { to: ServingSteps ->
                 steps = to
@@ -52,6 +53,7 @@ internal fun MealContent(meal: PlannedMeal, state: PlanUiState, actions: MealShe
             if (first) PutAway(MealPrep.stored(cook, state.data.meals))
             CookRows(cook, state, left, meal.date, actions)
         }
+        if (cook != null && meal.date >= state.today) SheetRow(R.drawable.ic_swap, stringResource(R.string.plan_swap), onClick = actions.onSwap)
         if (meal.kind == PlanEntryKind.OUT) SheetRow(R.drawable.ic_edit, stringResource(R.string.plan_edit), onClick = actions.onEditOut)
         if (meal.kind == PlanEntryKind.FIXED) {
             SheetRow(R.drawable.ic_edit, stringResource(R.string.plan_fixed_edit), onClick = actions.onSettings)

@@ -80,6 +80,7 @@ object RankWeights {
 }
 
 /** Ranks recipes for one meal from the user's taste and the week around it: plain arithmetic, on the phone (PLAN-17, PLAN-18). */
+@Suppress("TooManyFunctions") // One small function for each thing that counts, as RankWeights lists them.
 class MealRanking(private val profile: TasteProfile, private val now: Long = 0) {
 
     /** What can be suggested for [spot], best first. With none, nothing fits what the user set. */

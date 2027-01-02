@@ -25,6 +25,7 @@ import app.forkbook.core.domain.plan.PlanDay
 import app.forkbook.core.domain.plan.PlanFit
 import app.forkbook.core.domain.plan.PlanMath
 import app.forkbook.core.domain.plan.PlanWeeks
+import app.forkbook.core.domain.taste.RecipeCheck
 import app.forkbook.core.model.CookState
 import app.forkbook.core.model.LibraryQuery
 import app.forkbook.core.model.MealKind
@@ -34,11 +35,9 @@ import app.forkbook.core.model.PlanEntryState
 import app.forkbook.core.model.PlannedCook
 import app.forkbook.core.model.PlannedMeal
 import app.forkbook.core.model.RecipeSummary
+import app.forkbook.core.model.TasteRule
 import app.forkbook.core.model.WeekDays
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.time.LocalDate
-import java.util.Locale
-import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +51,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.util.Locale
+import javax.inject.Inject
 
 data class PlanUiState(
     val loaded: Boolean = false,
@@ -66,6 +68,10 @@ data class PlanUiState(
     val data: PlanData = PlanData(),
     /** The weekdays usually cooked ahead on. */
     val prepDays: WeekDays = WeekDays.NONE,
+    /** Recipes against the diet style and "Never use" foods, by ID. */
+    val checks: Map<String, RecipeCheck> = emptyMap(),
+    /** Something Forkbook noticed and asks about (PLAN-19). */
+    val question: TasteRule? = null,
 ) {
     val end: LocalDate get() = start.plusDays(PlanMath.DAYS_IN_WEEK - 1)
     val isThisWeek: Boolean get() = today in start..end
@@ -76,6 +82,8 @@ data class PlanUiState(
 
     /** Something on this week besides fixed meals. */
     val anyPlanned: Boolean get() = days.any { day -> day.batches.isNotEmpty() || day.meals.any { it.kind != PlanEntryKind.FIXED } }
+    /** A meal from today on waits for something: Fill my week has work. */
+    val canFill: Boolean get() = days.any { it.date >= today && it.open.isNotEmpty() }
     val canClear: Boolean get() = end >= today && anyPlanned
 
     /** Last week has something to copy, and this one still has days for it. */
@@ -98,10 +106,11 @@ data class PlanUiState(
     /** [meal] is planned on [date]'s setting and still empty, in this week or a later one. */
     fun isOpen(date: LocalDate, meal: MealKind): Boolean = meal in data.days(date, 1, today).single().open
 
-    /** The room for a meal with nothing planned yet; none for a second one beside it, which would only get the crumbs. */
-    fun room(date: LocalDate, meal: MealKind): MealRoom {
-        val day = day(date)?.takeIf { day -> day.meals.none { it.meal == meal && it.state == PlanEntryState.PLANNED } } ?: return MealRoom(null, null)
-        return PlanMath.room(budget, data.slots, day.meals, day.open, meal).rounded()
+    /** The room for a meal with nothing planned yet, or only [without], which is being swapped; none for a second one beside it, which would only get the crumbs. */
+    fun room(date: LocalDate, meal: MealKind, without: String? = null): MealRoom {
+        val taken = { day: PlanDay -> day.meals.any { it.id != without && it.meal == meal && it.state == PlanEntryState.PLANNED } }
+        val day = day(date)?.takeIf { !taken(it) } ?: return MealRoom(null, null)
+        return PlanMath.room(budget, data.slots, day.meals, day.open, meal, without).rounded()
     }
 }
 
@@ -116,8 +125,8 @@ data class ShopChoice(
     val recipeOnList: Boolean = false,
 )
 
-/** What a plan says after a change, with its Undo. */
-class PlanEvent(val undo: PlanUndo? = null, val message: (Resources, Locale) -> String)
+/** What a plan says after a change, with its Undo: of the plan, or [takeBack] for anything else. */
+class PlanEvent(val undo: PlanUndo? = null, val takeBack: (() -> Unit)? = null, val message: (Resources, Locale) -> String)
 
 /** The plan page (PLAN-3): a week at a time, and everything done to it. Every change has an Undo. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -276,7 +285,7 @@ class PlanViewModel @Inject constructor(
 
     private fun change(edit: suspend () -> PlanUndo?, message: (Resources, Locale) -> String) = viewModelScope.launch {
         val undo = edit() ?: return@launch
-        events.send(PlanEvent(undo, message))
+        events.send(PlanEvent(undo, message = message))
     }
 
     // ---- The shopping list

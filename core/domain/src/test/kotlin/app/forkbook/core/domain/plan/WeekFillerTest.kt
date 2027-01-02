@@ -140,7 +140,8 @@ class WeekFillerTest {
         assertThat(first(library, TasteProfile(listOf(TasteRule(TasteKind.LIKE, TasteSubject.FOOD, "tofu"))))).isEqualTo("tofu bowl")
         assertThat(first(library, TasteProfile(listOf(TasteRule(TasteKind.LIKE, TasteSubject.CUISINE, "INDIAN"))))).isEqualTo("chicken curry")
         assertThat(first(library, TasteProfile(focus = DietFocus.HIGH_FIBER))).isEqualTo("bean chili")
-        assertThat(first(listOf(recipe("steak", "beef"), recipe("greek fish", "cod", "olive oil", "lemon", "tomatoes")), TasteProfile(focus = DietFocus.MEDITERRANEAN))).isEqualTo("greek fish")
+        val two = listOf(recipe("steak", "beef"), recipe("greek fish", "cod", "olive oil", "lemon", "tomatoes"))
+        assertThat(first(two, TasteProfile(focus = DietFocus.MEDITERRANEAN))).isEqualTo("greek fish")
         assertThat(first(listOf(recipe("a", "beef", protein = 15.0), recipe("b", "beef", protein = 50.0)), TasteProfile(focus = DietFocus.HIGH_PROTEIN))).isEqualTo("b")
     }
 
